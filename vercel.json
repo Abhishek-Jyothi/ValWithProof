@@ -1,139 +1,105 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-
-  "//": [
-    "ValWithProof — the frontend, on Vercel.",
-    "",
-    "This is a static deployment of shell/ plus a set of rewrites that put the",
-    "backend on Render behind the SAME origin. That last part is the whole",
-    "design and it is worth understanding before changing anything here.",
-    "",
-    "WHY REWRITES AND NOT A REDIRECT, OR A CORS SETUP.",
-    "The session this product runs on is an opaque token in an HttpOnly cookie",
-    "that the page cannot read. A cookie belongs to an origin. Put the shell on",
-    "vercel.app and the API on onrender.com and you have two origins, which",
-    "means either a cross-site cookie (SameSite=None, blocked by default in",
-    "Safari and by every tracking-prevention setting there is) or moving the",
-    "session into JavaScript where an XSS bug can steal it. Both are worse.",
-    "",
-    "A rewrite is a server-side proxy: the browser only ever sees your Vercel",
-    "domain, the cookie is first-party, and nothing about the gateway changes.",
-    "",
-    "BEFORE DEPLOYING, replace every valwithproof-api.onrender.com below with",
-    "your own Render hostname. There is no way to read an environment variable",
-    "from this file — Vercel resolves it at build time and this is static JSON",
-    "— so it is four edits, and the deploy guide says so too.",
-    "",
-    "See docs/DEPLOY-PRODUCTION.md."
-  ],
-
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "npm install --no-audit --no-fund",
   "framework": null,
-
   "rewrites": [
     {
-      "//": "The API, the SSE stream, payments and the file routes. Everything under /api is the gateway's.",
       "source": "/api/:path*",
-      "destination": "https://valwithproof-api.onrender.com/api/:path*"
+      "destination": "https://valwithproof-0s6q.onrender.com/api/:path*"
     },
     {
-      "//": "The framed feature engines, proxied by the gateway on to their own ports.",
       "source": "/f/:path*",
-      "destination": "https://valwithproof-api.onrender.com/f/:path*"
+      "destination": "https://valwithproof-0s6q.onrender.com/f/:path*"
     },
     {
-      "//": "Opening a feature unframed, on its own origin.",
       "source": "/go/:path*",
-      "destination": "https://valwithproof-api.onrender.com/go/:path*"
+      "destination": "https://valwithproof-0s6q.onrender.com/go/:path*"
     },
     {
-      "//": [
-        "The app shell, proxied rather than served statically — deliberately.",
-        "",
-        "/app is gated server-side: no session and the gateway redirects to",
-        "/founder. Serving this document from the CDN would move that check",
-        "into the page, where it is a suggestion rather than a gate. The",
-        "document holds nothing secret and every API call behind it is checked",
-        "anyway, so the downgrade would be survivable — but it is a downgrade,",
-        "and this costs one proxy hop to avoid."
-      ],
       "source": "/app/:path*",
-      "destination": "https://valwithproof-api.onrender.com/app/:path*"
+      "destination": "https://valwithproof-0s6q.onrender.com/app/:path*"
     },
     {
       "source": "/app",
-      "destination": "https://valwithproof-api.onrender.com/app"
+      "destination": "https://valwithproof-0s6q.onrender.com/app"
     },
     {
-      "//": "Render's own health endpoint, so uptime checks can point at one domain.",
       "source": "/healthz",
-      "destination": "https://valwithproof-api.onrender.com/healthz"
+      "destination": "https://valwithproof-0s6q.onrender.com/healthz"
     },
-
     {
-      "//": [
-        "The portals. Static documents with no server-side gate of their own —",
-        "each one checks the session by calling /api/auth/me on load, which is",
-        "proxied above and is the check that carries weight. Serving these from",
-        "the CDN is what makes a sign-in screen paint instantly on a phone in",
-        "a lift, which is where a lot of them are opened."
-      ],
       "source": "/",
       "destination": "/portals/sign-in.html"
     },
-    { "source": "/sign-in", "destination": "/portals/sign-in.html" },
-    { "source": "/founder", "destination": "/portals/founder-auth.html" },
-    { "source": "/mentor", "destination": "/portals/mentor-portal.html" },
-    { "source": "/investor", "destination": "/portals/investor-portal.html" },
-    { "source": "/intros", "destination": "/portals/investor-portal.html" },
-    { "source": "/admin", "destination": "/portals/admin-portal.html" },
-    { "source": "/meeting", "destination": "/portals/meeting-room.html" }
+    {
+      "source": "/sign-in",
+      "destination": "/portals/sign-in.html"
+    },
+    {
+      "source": "/founder",
+      "destination": "/portals/founder-auth.html"
+    },
+    {
+      "source": "/mentor",
+      "destination": "/portals/mentor-portal.html"
+    },
+    {
+      "source": "/investor",
+      "destination": "/portals/investor-portal.html"
+    },
+    {
+      "source": "/intros",
+      "destination": "/portals/investor-portal.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/portals/admin-portal.html"
+    },
+    {
+      "source": "/meeting",
+      "destination": "/portals/meeting-room.html"
+    }
   ],
-
   "headers": [
     {
-      "//": [
-        "assets/ is this product's own CSS and JS and changes with a deploy, so",
-        "it is cached briefly and revalidated. vendor/ is React, ReactDOM and",
-        "Babel — pinned files that never change under the same name, so they get",
-        "the year. babel.min.js alone is 2.8 MB and is the single best reason to",
-        "have a CDN in front of this at all."
-      ],
       "source": "/vendor/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     },
     {
       "source": "/assets/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, must-revalidate"
+        }
       ]
     },
     {
-      "//": [
-        "A portal is a document that holds a session. These four headers are",
-        "the cheap half of not having that end badly.",
-        "",
-        "frame-ancestors 'none' rather than X-Frame-Options: this product frames",
-        "its OWN features in an iframe, so the header has to forbid being framed",
-        "by others without forbidding framing by us — which is what the CSP",
-        "directive does and the older header cannot express as precisely.",
-        "",
-        "No script-src here on purpose. The portals compile JSX in the browser",
-        "in development, which needs 'unsafe-eval'; a CSP that allows it is a",
-        "CSP that has given up the thing it was for. `npm run build` compiles",
-        "them ahead of time and drops the compiler, so a script-src is worth",
-        "adding once you are certain every deploy is a built one."
-      ],
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
       ]
     }
   ]
