@@ -1,0 +1,1241 @@
+/* Mentor profile — proof, history, slot picker, booking. */
+
+import { el, mount } from '../dom.js';
+import { api } from '../api.js';
+import { state, refresh } from '../store.js';
+import { portrait } from '../portrait.js';
+import { stars, atOffset, upcomingDays, dateKey, dateLabel, DAY_NAMES,
+         empty, errorBar, spinner, priceRange, linkOrText } from '../format.js';
+import { toast, openModal, closeModal } from '../ui.js';
+import { navigate, viewToken, isStale } from '../router.js';
+import { requestPayment, withPayment } from '../pay.js';
+
+/* Which part of the founder's day an hour falls in. The boundaries are the
+   ones people use when they say "morning" — not thirds of a clock.
+
+   Module scope, with MONTH_NAMES below it, for the same hoisting reason spelled
+   out on cellKey(): everything inside mentorView is reached from the render()
+   near the top of it, so a `const` declared further down is still in its
+   temporal dead zone when it is first needed. Module-level consts are
+   evaluated when the file loads and are always safe. */
+/* Are the founder and the mentor on the same clock? A tolerance rather than
+   equality, because offsets are fractional — IST is +5.5 — and two records
+   holding 5.5 and 5.500000001 describe one zone to anybody reading a time.
+
+   Where it is true the mentor's column is dropped entirely: "10:30 AM ·
+   10:30 AM for Priya" is one fact printed twice, and a reader who sees the
+   same number in two places looks for the difference between them. */
+const sameZone = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 0.01;
+
+const PARTS = [
+  ['Morning', (h) => h < 12],
+  ['Afternoon', (h) => h >= 12 && h < 17],
+  ['Evening', (h) => h >= 17],
+];
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December'];
+
+const MONTH_ABBR = MONTH_NAMES.map(m => m.slice(0, 3));
+
+/* ── dates as YYYY-MM-DD strings ────────────────────────────────────────────
+   Every date in the scheduler is a plain `YYYY-MM-DD` string in the FOUNDER'S
+   own zone — `s.localDate` off buildSlots — and never a Date object. That is
+   deliberate: a Date carries a time and a zone, and every bug this picker has
+   ever had came from one of those two travelling somewhere it was not wanted.
+
+   Arithmetic goes through UTC midnight, which has no daylight-saving
+   transitions to fall into, and comes straight back out as a string. */
+
+const VIEWS = ['day', 'week', 'month'];
+const VIEW_KEY = 'vwp.slotView';
+
+function readView() {
+  try {
+    const saved = localStorage.getItem(VIEW_KEY);
+    if (VIEWS.includes(saved)) return saved;
+  } catch { /* storage blocked — the default is a fine answer */ }
+  return 'month';
+}
+
+function saveView(v) {
+  try { localStorage.setItem(VIEW_KEY, v); } catch { /* nothing to do about it */ }
+}
+
+const dayMs = (d) => Date.parse(`${d}T00:00:00Z`);
+const asKey = (ms) => new Date(ms).toISOString().slice(0, 10);
+const addDays = (d, n) => asKey(dayMs(d) + n * 86_400_000);
+
+/* Monday of the week containing `d`. Monday-first because a working week is,
+   and getUTCDay() is Sunday-first, so Sunday's six days back come from (0+6)%7. */
+const weekStart = (d) => addDays(d, -((new Date(dayMs(d)).getUTCDay() + 6) % 7));
+
+/* "Tuesday 25 August" / "Tue 25 Aug" — read off UTC fields so the string
+   describes the date it was given rather than the reader's own midnight. */
+const longDate = (d) => new Date(dayMs(d)).toLocaleDateString('en-GB',
+  { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const shortDate = (d) => new Date(dayMs(d)).toLocaleDateString('en-GB',
+  { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** "25–31 Aug 2026", collapsing the half that both ends share. */
+function weekLabel(start) {
+  const end = addDays(start, 6);
+  const [ys, ms, ds] = start.split('-').map(Number);
+  const [ye, me, de] = end.split('-').map(Number);
+  if (ys === ye && ms === me) return `${ds}–${de} ${MONTH_ABBR[ms - 1]} ${ys}`;
+  if (ys === ye) return `${ds} ${MONTH_ABBR[ms - 1]} – ${de} ${MONTH_ABBR[me - 1]} ${ys}`;
+  return `${ds} ${MONTH_ABBR[ms - 1]} ${ys} – ${de} ${MONTH_ABBR[me - 1]} ${ye}`;
+}
+
+export async function mentorView(root, id) {
+  /* This view fetches before it paints, and a founder who presses Back while
+     that fetch is in flight has already been given another view. Painting
+     then would drop a profile on top of it. The token says which render this
+     is; anything after an await checks it before touching the DOM. */
+  const token = viewToken();
+  mount(root, spinner('Loading profile…'));
+
+  let m;
+  try {
+    m = await api.mentor(id);
+  } catch (err) {
+    if (isStale(token)) return;
+    return mount(root, errorBar(err), empty('🤷', 'Mentor not found.',
+      el('button.btn.p', { onclick: () => navigate('/match') }, 'Back to matching')));
+  }
+  if (isStale(token)) return;
+
+  const account = state.account;
+  const hours = state.brief?.win ?? account.workingHours ?? [9, 22];
+  let bar, requestBtn;
+  const picks = new Set();
+  /* Which day the calendar is showing times for. Set on first paint to the
+     earliest day that has any, and remembered across repaints so choosing a
+     time does not bounce the founder back to the start of the month. */
+  let selectedDay = null;
+  /* How the founder is browsing those days: 'day', 'week' or 'month'. Three
+     scales for three questions, and a founder arrives with one of them:
+
+       month  "when is this person around at all?"  — the widest view, and the
+              default, because somebody who has never seen this mentor's
+              calendar is asking that one first.
+       week   "what does the week I care about look like?" — every open hour
+              across seven days at once, which is the view that gets a meeting
+              booked when both parties are busy.
+       day    "which hour on THAT day?" — one day, full width, nothing else
+              competing for the room.
+
+     The choice is a preference, not state of this booking, so it outlives the
+     view. localStorage is wrapped because a browser with site data blocked
+     throws on the property access itself, and a founder who has locked their
+     browser down should still get a slot picker. */
+  let view = readView();
+  let topic = m.expertise?.[0] ?? 'Advisory';
+  let goal = state.brief?.idea ?? '';
+
+  /* ── what this founder may already do with this mentor ────────────────
+     Asked before anything is clicked, so the Message and Book buttons can
+     say what they cost. A button that looks free and then opens a payment
+     sheet is the second-worst thing a marketplace can do; the worst is a
+     price that grows at the checkout, which the quote below already
+     prevents.
+
+     Null until it answers, and null means "we do not know yet" rather than
+     "locked" — the page paints immediately and the labels settle a moment
+     later, which is the right way round for something this small. */
+  let access = null;
+
+  render();
+
+  fetch(`/api/expert/access?mentorId=${encodeURIComponent(m.id)}&mins=${m.sessionMins ?? 45}`,
+    { cache: 'no-store', credentials: 'same-origin' })
+    .then(r => (r.ok ? r.json() : null))
+    .then(a => { if (a && !isStale(token)) { access = a; render(); } })
+    .catch(() => { /* the buttons stay on their neutral labels */ });
+
+  function render() {
+    mount(root,
+      el('div.crumb',
+        el('button', { onclick: () => navigate('/match') }, 'Mentors'),
+        el('span', '/'),
+        el('span', { style: { color: 'var(--ink)', fontWeight: 600 } }, m.name),
+        el('div', { style: { flex: 1 } }),
+        /* Message before you book. A founder with one question does not need
+           a calendar slot for it, and a mentor answering it is how most of
+           these conversations start. Opening the thread is idempotent — the
+           button can be pressed twice without producing two inboxes.
+
+           The label used to turn into "🔒 Message · paid" once `access`
+           answered. A padlock on a button is a claim that the thing behind it
+           is shut, and what is actually behind this one is a thread that opens
+           and a note saying the mentor answers it as part of a paid session —
+           which is a different sentence and a better one. The button says what
+           it does; the sheet it opens says what it costs. */
+        el('button.btn.sm', {
+          onclick: () => navigate(`/messages/${m.id}`),
+        }, '💬 Message'),
+        el('button.btn.sm', { onclick: () => navigate('/match') }, '← Back')),
+      hero(),
+      accessBar(),
+      el('div.grid', { style: { gridTemplateColumns: '1.45fr 1fr', marginTop: '16px', alignItems: 'start' } },
+        el('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0 } },
+          aboutCard(), proofCard(), careerCard(), quotesCard(), schedulerCard()),
+        el('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px', position: 'sticky', top: '74px' } },
+          bookingCard(), verificationCard(), contactCard())));
+  }
+
+  function hero() {
+    return el('div.hero',
+      portrait(m, { size: 124, ring: true }),
+      el('div', { style: { flex: 1, minWidth: '260px' } },
+        el('div.row.wrap', { style: { gap: '8px', marginBottom: '7px' } },
+          heroTag('◆ Business mentor'),
+          heroTag('✓ ID · LinkedIn · Company verified')),
+        el('h1', m.name),
+        el('div.role', `${m.occupation} · ${m.company}`),
+        el('div.kv',
+          kv(`${m.rating.toFixed(1)}★`, `${m.reviews} REVIEWS`),
+          kv(`${m.years} yrs`, 'EXPERIENCE'),
+          kv(m.sessions, 'MEETINGS'),
+          kv(`${m.completion}%`, 'COMPLETION'),
+          kv(m.tier.tier, 'TIER'))));
+  }
+
+  /* The one line that answers "what is this going to cost me and what do I
+     get", stated at the top of the profile rather than at a checkout.
+
+     Three states, and each one is a different sentence:
+       free           nothing to say about money, so it says what is included
+       paid, unpaid   the price, and that one payment covers both things
+       paid, paid     what they already own, so they stop wondering
+  */
+  function accessBar() {
+    if (!access) return null;
+
+    if (!access.isPaid) {
+      return el('div.accessbar.open',
+        el('span.lock', '✓'),
+        el('span.grow',
+          el('b', `${m.name.split(' ')[0]} meets founders for free.`),
+          ' Message them, or pick a time below and send the request — nothing to pay and no card to add.'),
+        el('span.pricetag', 'Free', el('small', `${m.sessionMins ?? 45} min`)));
+    }
+
+    if (access.chat) {
+      const bought = access.sessionsBought ?? 1;
+      return el('div.accessbar.open',
+        el('span.lock', '✓'),
+        el('span.grow',
+          el('b', 'You have already paid for a session with them.'),
+          ` Your conversation is open for good — ${bought} session${bought === 1 ? '' : 's'} bought so far. `,
+          access.meeting
+            ? 'One is unused, so your next booking costs nothing more.'
+            : 'Booking another session is a new payment.'),
+        el('span.pricetag',
+          access.quote?.display?.total ?? '—',
+          el('small', 'next session')));
+    }
+
+    /* A paid mentor whose founder has not paid yet.
+       This used to open with a padlock and the sentence "X charges for their
+       time", which described the page as shut. It never was: this whole
+       profile — the proof, the history, the verification record, the
+       availability, the price itself — is open to anyone signed in, and the
+       only thing money buys is the session at the end of it.
+
+       A padlock at the top of a page that is not locked costs a founder the
+       thing the page exists to give them. They came to decide whether this
+       person is worth talking to; being told at the door that it will cost
+       them makes them leave before they have read anything, and mentors lose
+       the bookings they would have got from being read.
+
+       So it says what is true, in the order it becomes true: everything here
+       is free to read, and the price applies when you book. The tag still
+       carries the number, because hiding the price would be the opposite
+       mistake. */
+    return el('div.accessbar.open',
+      el('span.lock', '✓'),
+      el('span.grow',
+        el('b', 'Everything on this page is free to read.'),
+        ` ${m.name.split(' ')[0]} charges for the session itself — one payment covers the meeting `,
+        el('b', 'and'),
+        ' the conversation around it, before and after. ',
+        'You see the whole price before you commit, and a session cancelled in time is refunded.'),
+      el('span.pricetag',
+        access.quote?.display?.total ?? '—',
+        el('small', `per ${access.quote?.sessionMins ?? m.sessionMins ?? 45} min`)));
+  }
+
+  function aboutCard() {
+    return el('div.card.pad',
+      el('h2', 'About'),
+      el('p', { style: { fontSize: '13.5px', marginTop: '8px' } }, m.bio),
+      el('div.divider', { style: { margin: '14px 0' } }),
+      el('h3', 'Advisory areas'),
+      el('div.row.wrap', { style: { gap: '6px' } }, (m.expertise ?? []).map(e => el('span.tag.g', e))),
+      el('h3', { style: { marginTop: '14px' } }, 'Domains'),
+      el('div.row.wrap', { style: { gap: '6px' } }, (m.domains ?? []).map(d => el('span.tag', d))),
+      el('h3', { style: { marginTop: '14px' } }, 'Works with'),
+      el('div.row.wrap', { style: { gap: '6px' } }, (m.stages ?? []).map(s => el('span.tag', s))));
+  }
+
+  /* Declarations, not const arrows — render() runs before this point. */
+  function proofCard() {
+    if (!m.wins?.length) return null;
+    return el('div.card.pad',
+      el('h2', 'Proof of impact'),
+      el('ul', { style: { margin: '10px 0 0', paddingLeft: '18px', fontSize: '13px', color: 'var(--ink2)' } },
+        m.wins.map(w => el('li', { style: { marginBottom: '7px' } }, w))));
+  }
+
+  function careerCard() {
+    if (!m.career?.length) return null;
+    return el('div.card.pad',
+      el('h2', 'Career history'),
+      el('table', { style: { marginTop: '9px' } }, el('tbody', m.career.map(([yr, co, role]) =>
+        el('tr',
+          el('td', { style: { width: '110px', color: 'var(--muted)', whiteSpace: 'nowrap' } }, yr),
+          el('td', el('b', co), el('div', { style: { fontSize: '11.5px', color: 'var(--muted)' } }, role)))))));
+  }
+
+  function quotesCard() {
+    if (!m.quotes?.length) return null;
+    return el('div.card.pad',
+      el('h2', 'What founders said'),
+      el('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' } },
+        m.quotes.map(([q, who]) => el('div', {
+          style: { background: 'var(--g50)', border: '1px solid var(--line2)',
+                   borderRadius: '11px', padding: '12px 14px' } },
+          el('div', { style: { fontSize: '13px', fontStyle: 'italic' } }, `“${q}”`),
+          el('div.help', { style: { marginTop: '5px' } }, `— ${who}`)))));
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     Pick a time.
+
+     This was a seven-column grid: one column per day, every published hour
+     stacked inside it as a small button carrying two clock readings. It had
+     three problems, and only the last one is cosmetic.
+
+     1. IT SHOWED THE WRONG DAY. Availability is stored as a UTC date plus a
+        UTC hour, and the grid used that UTC date as the column heading while
+        printing the founder's LOCAL time inside the button. For a founder in
+        IST every hour before 18:30 UTC lands on the next day — so "Mon" with
+        "9:30 AM" in it was in fact Tuesday morning, and the grid said so only
+        with a "+1" appended to the time in 9.5px type. A founder could offer
+        three times, be confirmed, and turn up a day early.
+
+        Slots are grouped by the founder's OWN date now — one instant, read on
+        the founder's clock, and the calendar cell it appears in is the day
+        their calendar would call it.
+
+     2. IT ONLY EVER SHOWED SEVEN DAYS, and always the seven starting tomorrow,
+        so an hour the mentor opened for later today was unreachable and an
+        hour three weeks out could not be represented at all. A month grid has
+        room for both; `firstMonthWith` opens on whichever month actually has
+        something in it rather than on this one.
+
+     3. It did not fit. Seven columns of stacked buttons is unusable under
+        about 700px, which is most phones, and there was no fallback.
+
+     Structure now: a month calendar to choose a DAY, then that day's hours as
+     a list grouped by part of day. Two decisions instead of one compound one.
+
+     `picks` still holds `${utcDateKey}|${utcHour}` — the server's own
+     identifier for a slot, unchanged — so book() and the review sheet did not
+     move. Only what a founder looks at changed.
+     ══════════════════════════════════════════════════════════════════════ */
+
+  /* Every published hour, resolved to a real instant and to both clocks.
+     Built once per render rather than per cell: the old grid recomputed
+     `atOffset` twice for every hour of every day it drew. */
+  function buildSlots() {
+    const taken = new Set(m.taken ?? []);
+    const myOff = account.tzOff ?? 5.5;
+    const theirOff = m.tzOff ?? 0;
+    /* Half-hour offsets are real (IST is +5:30), so this is a tolerance rather
+       than an equality — two offsets stored as 5.5 and 5.500000001 are the same
+       zone as far as anybody reading a clock is concerned. */
+    /* An hour that starts in the next few minutes cannot be offered to a
+       stranger who has to accept it first. LEAD is the smallest gap that makes
+       a request answerable. */
+    const LEAD_MS = 60 * 60 * 1000;
+    const out = [];
+
+    for (const [dateKeyUtc, hoursUtc] of Object.entries(m.avail ?? {})) {
+      const dayMs = Date.parse(`${dateKeyUtc}T00:00:00Z`);
+      if (Number.isNaN(dayMs)) continue;
+      for (const h of hoursUtc ?? []) {
+        const at = dayMs + h * 3600_000;
+        if (at < Date.now() + LEAD_MS) continue;      // already gone
+        /* Shift the instant by the offset and read the UTC fields: that gives
+           the wall clock in that zone without a timezone database. */
+        const local = new Date(at + myOff * 3600_000);
+        out.push({
+          key: `${dateKeyUtc}|${h}`,
+          at,
+          localDate: local.toISOString().slice(0, 10),
+          localHour: local.getUTCHours() + local.getUTCMinutes() / 60,
+          mine: atOffset(h, myOff).t,
+          taken: taken.has(`${dateKeyUtc}|${h}`),
+          /* Null when the two of you are on the same clock — see sameZone. */
+          theirsShown: sameZone(myOff, theirOff) ? null : atOffset(h, theirOff).t,
+        });
+      }
+    }
+    out.sort((a, b) => a.at - b.at);
+    return out;
+  }
+
+  function schedulerCard() {
+    const slots = buildSlots();
+    const byDay = new Map();
+    for (const s of slots) {
+      if (!byDay.has(s.localDate)) byDay.set(s.localDate, []);
+      byDay.get(s.localDate).push(s);
+    }
+    const openDays = [...byDay.keys()].sort();
+    const maxPicks = state.config.rules.maxTimeOptions;
+    const first = m.name.split(' ')[0];
+
+    if (!openDays.length) {
+      return el('div.card.pad', { id: 'pick-a-time' },
+        el('h2', 'Pick a time'),
+        el('p.help', { style: { marginTop: '6px' } },
+          (m.avail && Object.keys(m.avail).length)
+            ? `Every hour ${first} has published has either passed or been taken. `
+              + 'Message them and ask for a time — mentors usually open more when asked.'
+            : `${first} has not published any availability yet. `
+              + 'Message them and ask for a time.'),
+        el('div', { style: { marginTop: '12px' } },
+          el('button.btn', { onclick: () => navigate(`/messages/${m.id}`) },
+            `💬 Message ${first}`)));
+    }
+
+    /* Open on the first month that has something in it, not on this one — a
+       calendar that greets you empty is a calendar you assume is broken. */
+    let cursor = monthOf(selectedDay ?? openDays[0]);
+    if (!selectedDay) selectedDay = openDays[0];
+
+    const card = el('div.card.pad', { id: 'pick-a-time' });
+    paint();
+    return card;
+
+    function monthOf(dateStr) {
+      const [y, mo] = dateStr.split('-').map(Number);
+      return { y, mo: mo - 1 };
+    }
+
+    function paint() {
+      mount(card,
+        el('div.sched-top',
+          el('h2', { style: { margin: 0 } }, 'Pick a time'),
+          viewToggle()),
+        el('p.help', { style: { marginBottom: '13px' } },
+          sameZone(account.tzOff ?? 5.5, m.tzOff ?? 0)
+            ? [`You and ${first} are both on ${m.tz ?? 'the same clock'}, so these times `,
+               'mean the same thing to both of you. ']
+            : ['Times are shown on ', el('b', 'your'), ` clock, with ${first}'s beside them. `],
+          `Offer up to ${maxPicks} time${maxPicks > 1 ? 's' : ''} — `,
+          'they confirm one of them.'),
+        scale(),
+        pickSummary(),
+        el('div.divider', { style: { margin: '16px 0' } }),
+        el('label.f', 'Meeting topic'),
+        el('select.inp', { onchange: e => { topic = e.target.value; } },
+          (m.expertise ?? []).map(x => el('option', { value: x, selected: topic === x }, x))),
+        el('div', { style: { marginTop: '12px' } },
+          el('label.f', 'What do you want out of this meeting?'),
+          el('textarea.inp', {
+            value: goal,
+            placeholder: 'The idea, the proof you have, and the decision you are stuck on.',
+            oninput: e => { goal = e.target.value; updateBar(); },
+          })));
+    }
+
+    /* ── choosing the scale ─────────────────────────────────────────────── */
+
+    /**
+     * Day / Week / Month.
+     *
+     * A radiogroup rather than three buttons, because that is what it is: one
+     * choice out of three, and a screen reader should say "Week, 2 of 3"
+     * instead of reading three unrelated press-me controls. Arrow keys move
+     * between them for the same reason.
+     *
+     * Switching never loses the founder's place. `selectedDay` is the anchor
+     * all three views are drawn around — the month opens on its month, the
+     * week on its week, the day on it — so Month → Week → Day narrows onto the
+     * same date rather than resetting to whatever is earliest.
+     */
+    function viewToggle() {
+      const labels = { day: 'Day', week: 'Week', month: 'Month' };
+      const hint = {
+        day: 'One day at a time',
+        week: 'Seven days at once',
+        month: 'The whole month',
+      };
+      return el('div.vtog', { role: 'radiogroup', 'aria-label': 'How to browse open times' },
+        VIEWS.map((v, i) => el('button.vtog-b', {
+          key: v,
+          class: view === v ? 'on' : '',
+          role: 'radio',
+          'aria-checked': view === v ? 'true' : 'false',
+          tabindex: view === v ? '0' : '-1',
+          title: hint[v],
+          onclick: () => setView(v),
+          onkeydown: (e) => {
+            const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1
+              : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+            if (!step) return;
+            e.preventDefault();
+            setView(VIEWS[(i + step + VIEWS.length) % VIEWS.length], true);
+          },
+        }, labels[v])));
+    }
+
+    function setView(v, focus = false) {
+      if (view === v) return;
+      view = v;
+      saveView(v);
+      /* The month cursor follows the selected day. Without this, switching to
+         Month after paging the week into October would open the calendar on
+         whatever month was last looked at rather than on the day standing
+         selected — the two would disagree about where the founder is. */
+      cursor = monthOf(selectedDay);
+      paint();
+      if (focus) card.querySelector('.vtog-b.on')?.focus();
+    }
+
+    /** Whichever view is current, drawn at the scale it is named for. */
+    function scale() {
+      if (view === 'day') return el('div.sched.wide', dayPanel({ wide: true }));
+      if (view === 'week') return el('div.sched.wide', weekPanel());
+      return el('div.sched', calendar(), dayPanel());
+    }
+
+    /* ── the month ──────────────────────────────────────────────────────── */
+    function calendar() {
+      const { y, mo } = cursor;
+      const firstOfMonth = new Date(Date.UTC(y, mo, 1));
+      /* Monday-first, which is what a working week is. getUTCDay() is
+         Sunday-first, so Sunday's six columns of padding come from (0+6)%7. */
+      const lead = (firstOfMonth.getUTCDay() + 6) % 7;
+      const days = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+
+      const has = (n) => byDay.get(cellKey(y, mo, n));
+      const prevOpen = openDays.some(d => d < `${String(y).padStart(4, '0')}-${String(mo + 1).padStart(2, '0')}-01`);
+      const nextOpen = openDays.some(d => d > `${String(y).padStart(4, '0')}-${String(mo + 1).padStart(2, '0')}-${String(days).padStart(2, '0')}`);
+
+      const step = (delta) => () => {
+        const d = new Date(Date.UTC(y, mo + delta, 1));
+        cursor = { y: d.getUTCFullYear(), mo: d.getUTCMonth() };
+        paint();
+      };
+
+      return el('div.cal',
+        el('div.cal-hd',
+          el('button.cal-nav', {
+            onclick: step(-1), disabled: !prevOpen,
+            'aria-label': 'Previous month', title: prevOpen ? '' : 'Nothing open before this',
+          }, '‹'),
+          el('span.cal-mo', `${MONTH_NAMES[mo]} ${y}`),
+          el('button.cal-nav', {
+            onclick: step(1), disabled: !nextOpen,
+            'aria-label': 'Next month', title: nextOpen ? '' : 'Nothing open after this',
+          }, '›')),
+        el('div.cal-grid',
+          ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) =>
+            el('span.cal-dow', { key: i }, d)),
+          Array.from({ length: lead }, () => el('span.cal-pad')),
+          Array.from({ length: days }, (_, i) => {
+            const n = i + 1;
+            const key = cellKey(y, mo, n);
+            const open = has(n);
+            const free = (open ?? []).filter(s => !s.taken).length;
+            const chosen = (open ?? []).filter(s => picks.has(s.key)).length;
+            if (!open || !free) {
+              return el('span.cal-day.off', { title: open ? 'All taken' : '' }, n);
+            }
+            return el('button.cal-day', {
+              class: (selectedDay === key ? 'on' : '') + (chosen ? ' has' : ''),
+              title: `${free} time${free > 1 ? 's' : ''} open`,
+              onclick: () => { selectedDay = key; paint(); },
+            }, n, el('i.cal-mark'));
+          })),
+        el('div.cal-key',
+          el('span', el('i.cal-mark'), 'Open'),
+          el('span', el('i.cal-mark.sel'), 'Offered')));
+    }
+
+    /* A function declaration, not a const arrow, and that is the whole reason
+       this comment exists. `paint()` runs on the line above `return card`,
+       reaches calendar(), and calendar() calls this — all before the body of
+       schedulerCard has finished evaluating. As a `const` the name would still
+       be in its temporal dead zone and the entire profile would throw on
+       render. `node --check` does not catch it; opening the page does. The
+       same trap took bookingCard() out once already. */
+    function cellKey(y, mo, n) {
+      return `${String(y).padStart(4, '0')}-${String(mo + 1).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
+    }
+
+    /* ── the week ───────────────────────────────────────────────────────── */
+
+    /**
+     * Seven days side by side, each column that day's open hours.
+     *
+     * This is the view that books a meeting between two busy people, and it is
+     * the one the picker never had: the month says which days exist and the
+     * day view says which hours, but "offer them Tuesday morning or Thursday
+     * afternoon" needs both at once, and needs them close enough together to
+     * compare.
+     *
+     * The seven columns are the seven days of the week, every one of them,
+     * including the empty ones. Showing only the days with hours in them would
+     * be denser and would misrepresent the week — a mentor free on Monday and
+     * Friday would render as two adjacent columns, and a founder scanning them
+     * would read that as two days in a row.
+     */
+    function weekPanel() {
+      const start = weekStart(selectedDay);
+      const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+      const open = days.reduce((n, d) => n + (byDay.get(d) ?? []).filter(s => !s.taken).length, 0);
+
+      /* Where the founder can still go. `openDays` is sorted, so the first day
+         outside this week in either direction is the whole test. */
+      const prevWeek = openDays.some(d => d < start);
+      const nextWeek = openDays.some(d => d > days[6]);
+
+      const jump = (delta) => () => {
+        /* Step to the next week that HAS something rather than the adjacent
+           one. A mentor who publishes a fortnight ahead leaves an empty week
+           in between, and making the founder press through it — with no way to
+           know how many presses it will take — is how a calendar gets
+           abandoned. */
+        const target = delta > 0
+          ? openDays.find(d => d > days[6])
+          : [...openDays].reverse().find(d => d < start);
+        if (!target) return;
+        selectedDay = target;
+        cursor = monthOf(target);
+        paint();
+      };
+
+      return el('div.wk',
+        el('div.wk-hd',
+          el('button.cal-nav', {
+            onclick: jump(-1), disabled: !prevWeek,
+            'aria-label': 'Previous week with open times',
+            title: prevWeek ? 'Earlier open times' : 'Nothing open before this',
+          }, '‹'),
+          el('span.wk-lbl', weekLabel(start)),
+          el('button.cal-nav', {
+            onclick: jump(1), disabled: !nextWeek,
+            'aria-label': 'Next week with open times',
+            title: nextWeek ? 'Later open times' : 'Nothing open after this',
+          }, '›'),
+          el('span.wk-count', open ? `${open} open this week` : 'Nothing open this week')),
+        el('div.wk-scroll',
+          el('div.wk-grid', days.map(weekColumn))));
+    }
+
+    function weekColumn(d) {
+      const rows = byDay.get(d) ?? [];
+      const free = rows.filter(s => !s.taken);
+      const [, , dd] = d.split('-');
+      /* DAY_NAMES is indexed by getUTCDay(), which is Sunday-first. The COLUMN
+         ORDER is Monday-first — that is `days` in weekPanel, built by adding to
+         weekStart — but the name of a given date is still looked up by its own
+         weekday number. Shifting the index here as well would have printed
+         every column's heading one day out. */
+      const dow = DAY_NAMES[new Date(dayMs(d)).getUTCDay()];
+
+      return el('div.wk-col', { key: d, class: selectedDay === d ? 'on' : '' },
+        /* The heading is a button: pressing it selects the day and drops into
+           Day view, which is the natural next move once a founder has spotted
+           the day they want. */
+        el('button.wk-day', {
+          title: free.length
+            ? `Open ${longDate(d)} — see the whole day`
+            : `Nothing open on ${longDate(d)}`,
+          disabled: !free.length,
+          onclick: () => { selectedDay = d; setView('day'); },
+        },
+          el('span.wk-dow', String(dow).slice(0, 3)),
+          el('span.wk-dd', Number(dd))),
+        el('div.wk-slots',
+          rows.length
+            ? rows.map(weekSlot)
+            : el('span.wk-none', '·')));
+    }
+
+    /* One hour in a week column. Time only — a seventh of the row is not enough
+       for the mentor's clock beside it, so that stays on the hover title and on
+       the wider views, where there is room to print it honestly. */
+    function weekSlot(s) {
+      const picked = picks.has(s.key);
+      if (s.taken) {
+        return el('span.wslot.taken', { key: s.key, title: 'Already taken' }, s.mine);
+      }
+      return el('button.wslot', {
+        key: s.key,
+        class: picked ? 'on' : '',
+        'aria-pressed': picked ? 'true' : 'false',
+        title: s.theirsShown ? `${s.mine} — ${s.theirsShown} for ${first}` : s.mine,
+        onclick: () => togglePick(s),
+      }, s.mine);
+    }
+
+    /* ── the chosen day ─────────────────────────────────────────────────── */
+
+    /**
+     * One day's hours.
+     *
+     * `wide` is Day view: the same rows, given the full width of the card and
+     * a header that can be navigated. Beside the month calendar it is a narrow
+     * column with a plain heading, which is what it has always been.
+     */
+    function dayPanel({ wide = false } = {}) {
+      const list = (byDay.get(selectedDay) ?? []);
+      const free = list.filter(s => !s.taken).length;
+
+      const groups = PARTS.map(([name, test]) => [name, list.filter(s => test(s.localHour))])
+        .filter(([, rows]) => rows.length);
+
+      const prev = [...openDays].reverse().find(d => d < selectedDay);
+      const next = openDays.find(d => d > selectedDay);
+
+      const step = (d) => () => { selectedDay = d; cursor = monthOf(d); paint(); };
+
+      const head = wide
+        ? el('div.dayp-hd.nav',
+            el('button.cal-nav', {
+              onclick: prev ? step(prev) : null, disabled: !prev,
+              'aria-label': 'Previous open day',
+              title: prev ? shortDate(prev) : 'Nothing open before this',
+            }, '‹'),
+            el('b', longDate(selectedDay)),
+            el('button.cal-nav', {
+              onclick: next ? step(next) : null, disabled: !next,
+              'aria-label': 'Next open day',
+              title: next ? shortDate(next) : 'Nothing open after this',
+            }, '›'),
+            el('span', free ? `${free} open` : 'None open'))
+        : el('div.dayp-hd', el('b', longDate(selectedDay)),
+            el('span', `${free} open`));
+
+      return el('div.dayp', { class: wide ? 'wide' : '' },
+        head,
+        groups.length
+          ? groups.map(([name, rows]) => el('div.dayp-grp',
+              el('div.dayp-part', name),
+              el('div.dayp-rows', rows.map(slotRow))))
+          : el('div.help', { style: { padding: '10px 0' } },
+              next
+                ? [`Nothing open on this day. `,
+                   el('button.linkish', { onclick: step(next) },
+                     `Jump to ${shortDate(next)} →`)]
+                : 'Nothing open on this day.'));
+    }
+
+    /**
+     * Offer an hour, or take the offer back.
+     *
+     * Lifted out of slotRow because the week grid needs exactly this and must
+     * not have its own copy: two implementations of "at most N" is how one of
+     * them ends up letting a founder offer four times to a mentor whose limit
+     * is three. One rule, both views.
+     */
+    function togglePick(s) {
+      if (picks.has(s.key)) picks.delete(s.key);
+      else if (picks.size >= maxPicks) {
+        return toast(`Offer at most ${maxPicks} time${maxPicks > 1 ? 's' : ''} — remove one first`);
+      } else picks.add(s.key);
+      updateBar();
+      paint();
+    }
+
+    function slotRow(s) {
+      const picked = picks.has(s.key);
+      if (s.taken) {
+        return el('div.slotr.taken',
+          el('span.slotr-t', s.mine),
+          el('span.slotr-th', s.theirsShown ? `${s.theirsShown} for ${first}` : ''),
+          el('span.slotr-x', 'Taken'));
+      }
+      return el('button.slotr', {
+        class: picked ? 'on' : '',
+        'aria-pressed': picked ? 'true' : 'false',
+        onclick: () => togglePick(s),
+      },
+        el('span.slotr-t', s.mine),
+        el('span.slotr-th', s.theirsShown ? `${s.theirsShown} for ${first}` : ''),
+        el('span.slotr-x', picked ? '✓ Offered' : 'Offer'));
+    }
+
+    /* ── what has been offered so far ───────────────────────────────────── */
+    function pickSummary() {
+      if (!picks.size) {
+        return el('div.picksum.empty',
+          `Nothing offered yet — choose up to ${maxPicks} time${maxPicks > 1 ? 's' : ''} above.`);
+      }
+      const chosen = slots.filter(s => picks.has(s.key));
+      return el('div.picksum',
+        el('span.picksum-l', `Offering ${chosen.length} of ${maxPicks}`),
+        el('div.picksum-list', chosen.map(s => el('button.picksum-chip', {
+          title: 'Remove this time',
+          onclick: () => { picks.delete(s.key); updateBar(); paint(); },
+        },
+          `${new Date(`${s.localDate}T00:00:00Z`)
+            .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} · ${s.mine}`,
+          el('span.picksum-x', '×')))));
+    }
+  }
+
+  function bookingCard() {
+    requestBtn = el('button.btn.p', { onclick: reviewAndBook }, 'Request meeting');
+    bar = el('div', { style: { flex: 1, fontSize: '12px', color: 'var(--muted)' } });
+
+    const mins = m.sessionMins ?? 45;
+    const paid = m.priceMode === 'paid' && Number(m.sessionPriceInr) > 0;
+
+    /* The fee breakdown, filled in by loadQuote once the server answers.
+       Declared HERE, inside the only function that uses it, and before the
+       first line that references it. It was a `const` further down the module
+       — which reads fine and is a ReferenceError: bookingCard() is called
+       near the top of mentorView, long before that declaration is reached, so
+       the name was still in its temporal dead zone and the whole profile
+       threw on render. `node --check` does not catch that; running the page
+       does. */
+    const breakdown = el('div', { style: { marginTop: '10px' } });
+
+    /* The price headline. Filled from the gateway's own quote — see
+       loadQuote() — rather than computed here, because the total a founder
+       pays includes a platform fee and the browser is not allowed to work out
+       what anybody is owed. Until it arrives this says the mentor's own rate,
+       which is true and is never the larger number. */
+    const priceBig = el('span', { style: { fontSize: '31px', fontWeight: 800, letterSpacing: '-1.2px' } },
+      paid ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}` : 'Free');
+    const priceNote = el('div.help',
+      paid
+        ? 'Loading the full price…'
+        : 'Pick a time and send the request. Nothing to pay, nothing to set up.');
+
+    /* Start now. Only rendered while the mentor's own availability window is
+       open — an instant-meeting button for somebody who is not there is a
+       button that fails. A paid mentor's room asks for payment first; that
+       happens at the gateway, not here. */
+    /* Starting a meeting with a stranger is a decision, and the button used
+       to say nothing about what would happen after it. Three questions a
+       founder actually has, answered before the click rather than after:
+
+         is anyone there?     the live state, with how long it holds for
+         what happens next?   a room opens and they are alerted immediately
+         what does it cost?   the total, on the button itself when it is paid
+
+       The minutes remaining matter: "available now" with four minutes left
+       is a different offer from one with an hour, and hiding that is how a
+       founder ends up alone in a room. */
+    /* When nobody is free, this used to render NOTHING — so a founder had no
+       way to learn the capability exists, and no way to find out what makes
+       it appear. "Where is the instant meeting option?" is the predictable
+       result of hiding a feature behind a state its user cannot see or set.
+
+       Absent is now off rather than gone: the row still says what it is and
+       what has to be true for it to work. */
+    const instantRow = !availableNow()
+      ? el('div.instant-off', { style: { marginTop: '12px' } },
+          el('div.row', { style: { gap: '7px', alignItems: 'center', marginBottom: '5px' } },
+            el('span', { style: { width: '7px', height: '7px', borderRadius: '50%',
+                                  background: 'var(--line2)', flex: 'none' } }),
+            el('span', { style: { fontSize: '12.5px', fontWeight: 700, color: 'var(--muted)' } },
+              'Instant meeting unavailable')),
+          el('div.help', { style: { lineHeight: '1.55' } },
+            `${m.name.split(' ')[0]} is not marked free right now. Pick a time below and send a `
+            + 'request — or check back: mentors switch this on when they have a spare half hour.'),
+          el('div.divider', { style: { margin: '13px 0' } }))
+      : el('div.instant', { style: { marginTop: '12px' } },
+          el('div.row', { style: { gap: '7px', alignItems: 'center', marginBottom: '7px' } },
+            el('span.livedot'),
+            el('span', { style: { fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)' } },
+              `${m.name.split(' ')[0]} is free right now`),
+            el('span', { style: { fontSize: '11.5px', color: 'var(--muted)' } },
+              `· ${minutesLeft()} min left`)),
+          el('button.btn.p', {
+            style: { width: '100%' },
+            onclick: startInstant,
+          }, paid ? 'Request & pay now' : 'Request instant meeting'),
+          el('div.help', { style: { marginTop: '7px', lineHeight: '1.55' } },
+            paid
+              ? 'They see your request straight away and have three minutes to accept. Accept and you are both in the room immediately — decline or no answer and you are refunded in full.'
+              : 'They see your request straight away and have three minutes to accept. Accept and you are both in the room immediately.'),
+          el('div.divider', { style: { margin: '13px 0' } }));
+
+    const card = el('div.card',
+      el('div.pad',
+        el('div.row',
+          el('span.tier', { style: { background: m.tier.color } }, `${m.tier.tier} · ${m.band}`),
+          m.bumped ? el('span.tag.g', '+1 tier · revenue') : null),
+        el('div.row', { style: { marginTop: '11px', alignItems: 'baseline' } },
+          priceBig,
+          el('span', { style: { fontSize: '12.5px', color: 'var(--muted)', fontWeight: 700 } },
+            `${mins} min video`)),
+        priceNote,
+        breakdown,
+        /* The mentor's own listed range, in the currency they quote in — a
+           different fact from the price above, and said as such. The number
+           above is what this booking costs; this is the band they usually
+           work in, which is what tells a founder whether the quote is a
+           discount, a standard rate, or a mistake. Omitted entirely when the
+           mentor has not listed one: an empty range is not a range. */
+        priceRange(m)
+          ? el('div.pricerange', { style: { marginTop: '10px' } },
+              el('span.pr-label', 'Usually charges'),
+              el('span.pr-value', priceRange(m)),
+              el('span.pr-per', `per ${mins} min`),
+              (m.currency && m.currency !== 'INR')
+                ? el('div.help', { style: { marginTop: '5px', width: '100%' } },
+                    `Listed in ${m.currency}. This booking is charged in rupees, at the price shown above.`)
+                : null)
+          : null,
+        el('div.divider', { style: { margin: '13px 0' } }),
+        instantRow,
+        el('div', { style: { fontSize: '12.5px', display: 'flex', flexDirection: 'column', gap: '7px' } },
+          [['📹', `${mins} minutes on video — link created instantly`],
+           ['💬', 'Direct messages with your mentor, before and after'],
+           ['📄', 'They read your brief before you meet'],
+           ['🔁', 'Cancel any time before it starts']].map(([i, t]) =>
+            el('div.row', { style: { gap: '8px', alignItems: 'flex-start' } },
+              el('span', i), el('span', { style: { color: 'var(--ink2)' } }, t))))),
+      el('div.buybar', bar, requestBtn));
+
+    if (paid) loadQuote(priceBig, priceNote, breakdown);
+    updateBar();
+    return card;
+  }
+
+  /* Is the mentor's own availability window still open? Read at render time
+     rather than trusted from when the record was written — the whole point of
+     storing it as an expiry is that it stops being true on its own.
+
+     A function declaration, not a const arrow: everything in this module is
+     called from the render at the top of mentorView, so anything it reaches
+     for has to be hoisted. The same reason startInstant and loadQuote
+     below are both `function` too. */
+  function availableNow() { return (m.availableUntil ?? 0) > Date.now(); }
+
+  /* How much of the mentor's own window is left. A founder deciding whether
+     to walk in needs to know whether they are walking into four minutes or
+     an hour. */
+  function minutesLeft() {
+    return Math.max(1, Math.ceil(((m.availableUntil ?? 0) - Date.now()) / 60000));
+  }
+
+  /**
+   * Ask the gateway what this session actually costs.
+   *
+   * The mentor's price is on the record here, but the platform fee and the
+   * total are not, and must not be: the split is computed server-side and
+   * nothing in a browser is allowed to decide what a mentor is owed. This
+   * shows the founder the same three numbers the payment sheet will, before
+   * they commit to anything — a price that grows at the checkout is the one
+   * thing a marketplace must never do.
+   */
+  async function loadQuote(bigEl, noteEl, breakdown) {
+    try {
+      const res = await fetch(`/api/expert/quote?mentorId=${encodeURIComponent(m.id)}&mins=${m.sessionMins ?? 45}`,
+        { cache: 'no-store', credentials: 'same-origin' });
+      if (!res.ok) throw new Error(`gateway answered ${res.status}`);
+      const { quote } = await res.json();
+      if (!quote?.isPaid) return;
+
+      bigEl.textContent = quote.display.total;
+      noteEl.textContent = 'Total you pay, in rupees. The mentor sets their price; the platform fee is added on top of it.';
+
+      const row = (label, value, strong) => el('div.row', {
+        style: { justifyContent: 'space-between', gap: '12px', fontSize: '12.5px',
+                 marginTop: strong ? '6px' : '3px' },
+      },
+        el('span', { style: { color: strong ? 'var(--ink)' : 'var(--muted)', fontWeight: strong ? 700 : 400 } }, label),
+        el('span', { style: { fontWeight: strong ? 800 : 600, color: 'var(--ink)' } }, value));
+
+      mount(breakdown,
+        row('Expert fee', quote.display.expertFee),
+        row(`Platform service fee (${quote.platformFeePct}%)`, quote.display.platformFee),
+        row('Total', quote.display.total, true));
+    } catch {
+      /* The card still works without it: the headline stays on the mentor's
+         own rate and the payment sheet will state the total before anybody
+         pays. A failed quote must not take the profile down with it. */
+      noteEl.textContent = 'Paid session. The full price is shown before you pay.';
+    }
+  }
+
+  /**
+   * Start a meeting with a mentor who is available right now.
+   *
+   * Posts to the gateway, which owns both the room and the paywall. For a
+   * paid mentor with nothing paid for, that answers 402 and the product shell
+   * takes over: it shows the fee breakdown, takes the payment, and retries
+   * this exact request. From here that is invisible — one fetch simply takes
+   * longer — which is why there is no payment code in this file.
+   */
+  /**
+   * Ask for a session now.
+   *
+   * No longer opens a room: a founder walking into a stranger's call and
+   * hoping was the thing that made this feel uncertain for both sides. This
+   * asks, and the mentor answers.
+   *
+   * Everything after the POST is the product shell's — it holds the live
+   * connection, draws the waiting state over this frame, and takes the
+   * founder into the room the moment the answer is yes. A paid mentor
+   * answers 402 here and the shell's payment sheet retries this exact
+   * request, which is why there is still no payment code in this file.
+   */
+  async function startInstant() {
+    try {
+      const res = await fetch('/api/instant/request', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          mentorId: m.id,
+          sessionMins: m.sessionMins ?? 45,
+          goal: goal || state.brief?.idea || '',
+          founderCompany: state.account?.company ?? '',
+        }),
+      });
+      /* ── the paywall ──────────────────────────────────────────────────
+         The gateway has answered 402 with a server-computed quote since the
+         money layer was written, and this used to say "Payment cancelled —
+         nothing was requested" and stop. Nothing had been cancelled: nothing
+         had ever been offered. The shell draws the sheet, takes the money,
+         and this request is made again — once — with the ticket now in
+         hand. */
+      if (res.status === 402) {
+        const detail = await res.json().catch(() => null);
+        const paid = detail ? await requestPayment(detail) : false;
+        if (!paid) {
+          toast(detail
+            ? 'Nothing was charged, and nothing was requested.'
+            : 'This mentor charges for sessions. Open Experts inside ValWithProof to pay.');
+          return;
+        }
+        return startInstant();
+      }
+      if (res.status === 401) { toast('Sign in as a founder to request a session.'); return; }
+      const out = await res.json().catch(() => ({}));
+      if (res.status === 409) { toast(out.detail || 'They are not available right now.'); return; }
+      /* Google would not give us a room, or this deploy has no way to make
+         one. Nothing was charged — the gateway refunds before it answers —
+         and saying so is the difference between a founder retrying and a
+         founder wondering where their money went. */
+      if (res.status === 503) {
+        toast(out.detail || 'Could not start the meeting. Nothing was charged — try again in a moment.');
+        return;
+      }
+      if (!res.ok) throw new Error(out.error || `gateway answered ${res.status}`);
+
+      /* ── already in one? ───────────────────────────────────────────────
+         The gateway answers 200 with `replayed` when these two are already
+         in a meeting: a second click, a second tab, a page that was left
+         open. There is nothing to wait for — the room exists and this
+         founder belongs in it — so go, rather than showing a waiting state
+         for an answer that arrived days ago.
+
+         The URL is the one the gateway returned. This file does not build
+         meeting URLs and must not start: every founder–mentor pair has
+         exactly one room, and it is the server that knows which. */
+      if (out.replayed && out.meeting?.joinUrl) {
+        toast('You are already in a meeting with ' + m.name.split(' ')[0]);
+        window.open(out.meeting.joinUrl, '_blank', 'noopener');
+        return;
+      }
+      toast(`Asked ${m.name.split(' ')[0]} — waiting for them to accept`);
+    } catch (err) {
+      toast(`Could not send the request: ${err.message}`);
+    }
+  }
+
+
+  function updateBar() {
+    if (!bar) return;
+    bar.textContent = picks.size
+      ? `${picks.size} time option${picks.size > 1 ? 's' : ''} selected`
+      : 'Select at least one time above';
+    if (picks.size) bar.style.color = 'var(--ink)';
+    requestBtn.disabled = !picks.size || !goal.trim();
+  }
+
+  /* The times currently selected, in the order the founder picked them and in
+     the shape the server takes. Read from `picks` rather than kept in step
+     with it — one source, so the sheet below and the request cannot disagree
+     about what was chosen. */
+  const chosenOptions = () => [...picks].map(k => {
+    const [date, h] = k.split('|');
+    return { date, utcHour: Number(h) };
+  });
+
+  /**
+   * Review before sending.
+   *
+   * Pressing "Request meeting" used to BE the request: one click on a sticky
+   * bar, and the next thing a founder saw was a different page. Everything
+   * that click commits to — which hours a stranger is being asked to hold, in
+   * two time zones, on what topic, at what price — was scattered across three
+   * cards, and nothing gathered it up at the moment it stopped being editable.
+   *
+   * This gathers it. Nothing here is new information; it is the same facts,
+   * assembled where the decision is. The sheet is a read-only summary with two
+   * buttons, and Cancel returns to the page with every selection intact —
+   * backing out has to be free or the review is just a speed bump.
+   *
+   * `book()` is unchanged below and is still the only thing that talks to the
+   * server, so the payment retry and the 409 handling are untouched.
+   */
+  function reviewAndBook() {
+    const options = chosenOptions();
+    if (!options.length || !goal.trim()) return;
+
+    const mins = m.sessionMins ?? 45;
+    const paid = m.priceMode === 'paid' && Number(m.sessionPriceInr) > 0;
+    const first = m.name.split(' ')[0];
+
+    const confirm = el('button.btn.p', { onclick: () => { closeModal(); book(); } },
+      paid ? 'Confirm & pay' : 'Send request');
+
+    openModal(el('div',
+      el('h2', `Send this to ${first}?`),
+      el('p.help', { style: { marginBottom: '14px' } },
+        `${first} picks one of these times and confirms it. Until they do, nothing `
+        + 'is booked and the hours stay held for you.'),
+
+      /* Who. The face, so a founder who opened three profiles in three tabs
+         cannot send this to the wrong one. */
+      el('div.rvw-who',
+        portrait(m, { size: 44 }),
+        el('div', { style: { flex: 1, minWidth: 0 } },
+          el('div.rvw-name', m.name),
+          el('div.help', `${m.occupation} · ${m.company}`))),
+
+      /* When. Both zones on every row: the founder is choosing hours in
+         somebody else's day, and "4:00 PM" alone has never been enough to
+         know whether that is a reasonable thing to ask. */
+      el('div.rvw-block',
+        el('div.rvw-lbl', options.length > 1
+          ? `${options.length} times offered — they confirm one`
+          : 'Time offered'),
+        options.map(o => {
+          const mine = atOffset(o.utcHour, account.tzOff ?? 5.5);
+          const theirs = atOffset(o.utcHour, m.tzOff ?? 0);
+          return el('div.rvw-slot',
+            el('span.rvw-day', dateLabel(o.date)),
+            el('span.rvw-time', `${mine.t}${mine.day ? (mine.day > 0 ? ' +1' : ' −1') : ''}`),
+            el('span.rvw-their', `${theirs.t} for ${first}`));
+        })),
+
+      el('div.rvw-block',
+        el('div.rvw-lbl', 'Topic'),
+        el('div.rvw-val', topic)),
+
+      /* What they will have read before the call. Shown in full rather than
+         truncated — this is the last chance to notice it is a placeholder. */
+      el('div.rvw-block',
+        el('div.rvw-lbl', 'What you want out of it'),
+        el('div.rvw-goal', goal.trim())),
+
+      el('div.rvw-block',
+        el('div.rvw-lbl', 'Session'),
+        el('div.rvw-val', `${mins} minutes on video · `,
+          el('b', paid
+            ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')} + platform fee`
+            : 'Free'))),
+
+      el('p.help', { style: { marginTop: '12px' } },
+        paid
+          ? 'You pay now and are refunded in full if they decline, cancel or do not answer.'
+          : 'Nothing to pay. You can cancel any time before it starts.'),
+
+      el('div.row', { style: { marginTop: '16px', justifyContent: 'flex-end' } },
+        el('button.btn', { onclick: closeModal }, 'Back'),
+        confirm)));
+  }
+
+  async function book() {
+    requestBtn.disabled = true;
+    requestBtn.textContent = 'Requesting…';
+    const options = chosenOptions();
+    try {
+      /* A paid mentor's booking is refused by the gateway's meter before it
+         ever reaches this app's own server. `withPayment` shows the sheet,
+         and on success sends exactly this request again — the second one
+         finds the paid ticket and goes through. */
+      const out = await withPayment(() => api.book({ mentorId: m.id, topic, goal, options }));
+      if (out?.cancelled) {
+        toast('Nothing was charged, and no request was sent.');
+        requestBtn.disabled = false;
+        requestBtn.textContent = 'Request meeting';
+        return;
+      }
+      await refresh();
+      toast(`Request sent to ${m.name}`);
+      navigate('/meetings');
+    } catch (err) {
+      toast(err.message);
+      requestBtn.disabled = false;
+      requestBtn.textContent = 'Request meeting';
+    }
+  }
+
+  function verificationCard() {
+    const rows = [['Government ID', m.idVerified], ['LinkedIn profile', m.linkedinVerified],
+                  ['Company & role', m.companyVerified], ['Company revenue', m.revenueVerified]];
+    return el('div.card.pad',
+      el('h3', 'Verification'),
+      rows.map(([label, ok]) => el('div.row', {
+        style: { padding: '7px 0', borderBottom: '1px solid var(--line2)' } },
+        el('span', { style: { color: ok ? 'var(--g600)' : '#bcccc3', fontWeight: 800 } }, ok ? '✓' : '○'),
+        el('span', { style: { flex: 1, fontSize: '12.5px' } }, label),
+        el('span', { class: `tag ${ok ? 'g' : 'w'}` }, ok ? 'Verified' : 'Pending'))),
+      el('div.trust', { style: { gridTemplateColumns: 'repeat(2,1fr)' } },
+        el('div.tbox', el('div.n', `${m.onTime}%`), el('div.l', 'ON TIME')),
+        el('div.tbox', el('div.n', m.cancels12mo), el('div.l', 'CANCELS/12MO')),
+        el('div.tbox', el('div.n', `~${m.replyHrs}h`), el('div.l', 'REPLY TIME')),
+        el('div.tbox', el('div.n', m.references ?? 0), el('div.l', 'REFERENCES'))));
+  }
+
+  function contactCard() {
+    /* The first two rows are somewhere a founder can GO, and until now they
+       were somewhere a founder could only read. A LinkedIn profile is the
+       single strongest thing on this page for deciding whether a stranger is
+       who they say they are — the product asked the mentor for it, verified
+       it, printed a "LinkedIn verified" tick against it, and then rendered the
+       URL as flat text you had to select and paste. Every other row here is a
+       fact; these two are a destination.
+
+       `linkOrText` decides which it is. A value that does not parse as an
+       http(s) URL — and mentors do type things like "aqswdefrtyui;" into that
+       field — prints as text rather than becoming an anchor that goes nowhere.
+       See format.js for what it refuses and why. */
+    const rows = [
+      ['LinkedIn', linkOrText(m.linkedin, { fallback: 'Not provided' })],
+      ['Website', linkOrText(m.website, { fallback: '—' })],
+      ['Company', el('span', m.company)],
+      ['Experience band', el('span', m.band)],
+      ['Time zone', el('span', m.tz)],
+      ['Languages', el('span', (m.langs ?? []).join(', '))],
+    ];
+    return el('div.card.pad',
+      el('h3', 'Contact & profile'),
+      el('table', el('tbody', rows.map(([k, v]) => el('tr',
+        el('td', { style: { color: 'var(--muted)', width: '104px' } }, k),
+        el('td.tright', { style: { fontWeight: 600 } }, v))))),
+      el('div.help', { style: { marginTop: '9px' } },
+        'Email and phone are shared once a meeting is confirmed.'));
+  }
+}
+
+const heroTag = text => el('span.tag', {
+  style: { background: 'rgba(255,255,255,.16)', color: '#fff', borderColor: 'transparent' } }, text);
+const kv = (big, small) => el('div', el('b', big), el('span', small));

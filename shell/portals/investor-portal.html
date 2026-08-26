@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ValwithProof — Investors</title>
+
+<!-- ── one document, two roles ──────────────────────────────────────────────
+     An introduction has two people on it, and this page is what both of them
+     look at. The investor sees founders and the requests they have sent; the
+     founder sees the requests that have arrived and answers them. The records
+     are the same records.
+
+     That is the meeting room's rule, applied for the meeting room's reason:
+     two sides of one interaction built as two documents drift apart, one gets
+     a fix the other does not, and the disagreement shows up in front of the
+     two people it is about.
+
+     Which half paints is decided by /api/auth/me — the session, not the URL.
+     /investor and /intros are two front doors into one page, and typing the
+     other one gets you your own side either way.
+     ───────────────────────────────────────────────────────────────────────── -->
+
+<link rel="stylesheet" href="/assets/polish.css">
+<script src="/vendor/react.min.js"></script>
+<script src="/vendor/react-dom.min.js"></script>
+<script src="/vendor/babel.min.js" data-vwp-jsx-compiler></script>
+<!-- The other three ways in. A classic script, not a module: this document
+     compiles its JSX in the browser and Babel standalone does not resolve
+     imports — the same reason attach.js is loaded this way in the mentor
+     console. It publishes window.VWPSupabase and nothing else. -->
+<script src="/assets/supabase-auth.js"></script>
+<style>
+:root{
+  --bg:#F6F9F9; --panel:#fff; --ink:#0F2137; --ink2:#3D4F5C; --muted:#5F727C;
+  --line:#DDE9E7; --line2:#EBF3F2;
+  --g900:#08312D; --g700:#0B6A61; --g600:#0E7C70; --g500:#119488; --g100:#CCF5EF; --g50:#F0FBF9;
+  --gold:#B45309; --gold-soft:#FEF3C7;
+  --danger:#DC2626; --danger-soft:#FEE2E2; --warn:#B45309; --warn-soft:#FEF3C7;
+  --info:#0B6A61; --info-soft:#E6F5F3;
+  --r-sm:8px; --r-md:12px; --r-lg:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
+a{color:var(--g700)}
+
+.app{max-width:1180px;margin:0 auto;padding:0 20px 72px}
+@media(max-width:620px){.app{padding-left:14px;padding-right:14px}}
+
+/* ── chrome ───────────────────────────────────────────────────────────── */
+.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);
+  backdrop-filter:blur(9px);border-bottom:1px solid var(--line);margin-bottom:22px}
+.topbar-in{max-width:1180px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:14px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:-.3px;
+  text-decoration:none;color:inherit}
+.logo .mark{width:27px;height:27px;border-radius:8px;object-fit:contain}
+.logo small{display:block;font-size:9.5px;font-weight:700;color:var(--g600);letter-spacing:.7px}
+.spacer{flex:1}
+.topnav{display:flex;gap:4px;margin-left:22px}
+.topnav button{font-size:13px;font-weight:600;color:var(--muted);padding:7px 11px;border-radius:9px}
+.topnav button:hover{background:var(--g50);color:var(--ink)}
+.topnav button.on{background:var(--g100);color:var(--g700)}
+.navcount{margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--g600);color:#fff;
+  font-size:10.5px;font-weight:700}
+.navcount.red{background:var(--danger)}
+.whoami{text-align:right;line-height:1.25}
+.whoami b{display:block;font-size:13px}
+.whoami span{font-size:11px;color:var(--muted)}
+/* ── the top bar on a narrow screen ───────────────────────────────────────
+   Five things want the same row: the wordmark, three tabs, a name and a sign
+   out. At 390 px they need 468, and the overflow pushed the whole document
+   sideways — which is the worst way for a layout to fail, because every
+   screen below it inherits a horizontal scrollbar from a bar nobody was
+   looking at.
+
+   Solved by deciding what actually has to be there rather than by shrinking
+   everything until it fits. The wordmark becomes the mark alone (the tab
+   title says where you are, and nobody is lost inside a portal they signed
+   into). The name goes — it is on the Profile tab. The tabs scroll, because
+   they are the navigation and hiding navigation to save space is how a
+   feature becomes undiscoverable on phones. */
+@media(max-width:760px){.topnav{margin-left:8px}.topnav button{padding:7px 8px;font-size:12px}
+  .whoami{display:none}}
+@media(max-width:620px){
+  .topbar-in{padding:10px 14px;gap:8px}
+  .logo span{display:none}
+  .logo .mark{width:26px;height:26px}
+  .topnav{margin-left:0;min-width:0;overflow-x:auto;flex:1;
+    scrollbar-width:none;-ms-overflow-style:none}
+  .topnav::-webkit-scrollbar{display:none}
+  .topnav button{white-space:nowrap;flex:none}
+  .spacer{display:none}
+}
+
+/* ── shared bits ──────────────────────────────────────────────────────── */
+.btn{padding:8px 14px;border-radius:var(--r-md);border:1px solid var(--line);background:#fff;
+  font-size:13px;font-weight:600;transition:border-color .14s,background .14s,box-shadow .14s}
+.btn:hover{border-color:var(--g500)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.g{background:var(--g600);border-color:var(--g600);color:#fff}
+.btn.g:hover{background:var(--g700);border-color:var(--g700)}
+.btn.dg{color:var(--danger);border-color:var(--danger-soft)}
+.btn.dg:hover{border-color:var(--danger);background:var(--danger-soft)}
+.btn.sm{padding:6px 11px;font-size:12px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;
+  margin-bottom:14px}
+h1{font-size:21px;letter-spacing:-.5px;margin:0 0 4px}
+h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 18px;max-width:64ch;line-height:1.6}
+
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+  border:1px solid var(--line);font-size:11px;font-weight:650;color:var(--ink2);background:var(--g50)}
+.pill.ok{color:var(--g700);border-color:var(--g100);background:var(--g50)}
+.pill.wait{color:var(--gold);border-color:var(--gold-soft);background:var(--gold-soft)}
+.pill.no{color:var(--danger);border-color:var(--danger-soft);background:var(--danger-soft)}
+.pillrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+
+.field{margin-bottom:13px}
+.field label{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);
+  letter-spacing:.3px;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:9px 11px;border-radius:var(--r-md);
+  border:1px solid var(--line);background:#fff;font-size:13.5px}
+.field textarea{min-height:90px;resize:vertical;line-height:1.55}
+.field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--g500);
+  outline-offset:-1px;border-color:var(--g500)}
+.field .hint{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.two{grid-template-columns:1fr}}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;
+  font-size:12px;font-weight:600;color:var(--ink2);transition:border-color .13s,background .13s}
+.chip:hover{border-color:var(--g500)}
+.chip.on{background:var(--g600);border-color:var(--g600);color:#fff}
+
+.err{padding:10px 12px;border-radius:var(--r-md);background:var(--danger-soft);
+  border:1px solid rgba(220,38,38,.25);color:#7F1D1D;font-size:12.5px;margin-bottom:13px;line-height:1.55}
+.note{padding:11px 13px;border-radius:var(--r-md);background:var(--g50);border:1px solid var(--g100);
+  font-size:12.5px;color:var(--ink2);line-height:1.6;margin-bottom:14px}
+
+.empty{text-align:center;padding:46px 20px;color:var(--muted)}
+.empty b{display:block;font-size:15px;color:var(--ink);margin-bottom:5px}
+.empty span{font-size:13px;line-height:1.6;display:block;max-width:44ch;margin:0 auto}
+
+/* ── the sign-in / apply card ─────────────────────────────────────────── */
+.gate{min-height:100vh;display:grid;place-items:center;padding:26px}
+.gatecard{width:100%;max-width:520px}
+.gatehead{text-align:center;margin-bottom:22px}
+.gatehead img{width:52px;height:52px;border-radius:15px;margin:0 auto 13px;display:block;object-fit:contain}
+.gatehead h1{font-size:21px;margin:0 0 5px}
+.gatehead p{margin:0;font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:3px;padding:3px;background:var(--g50);border:1px solid var(--line);
+  border-radius:var(--r-md);margin-bottom:18px}
+.tabs button{flex:1;padding:8px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,33,55,.08)}
+
+/* ── founder cards, for the investor to read ──────────────────────────── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;
+  display:flex;flex-direction:column;transition:border-color .14s,box-shadow .14s}
+.fcard:hover{border-color:var(--g500);box-shadow:0 6px 20px rgba(15,33,55,.07)}
+.fhead{display:flex;gap:11px;align-items:flex-start;margin-bottom:11px}
+.disc{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(140deg,var(--g600),var(--g900));color:#fff;font-weight:700;font-size:14px}
+.fname{font-weight:650;font-size:14.5px;letter-spacing:-.2px}
+.frole{font-size:12px;color:var(--muted);margin-top:1px}
+.fline{font-size:13px;color:var(--ink2);line-height:1.55;margin:0 0 10px}
+.fmeta{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:11px}
+.fmeta b{color:var(--ink2);font-weight:600}
+.fcard .foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line2);
+  display:flex;align-items:center;gap:9px}
+
+/* ── introductions ────────────────────────────────────────────────────── */
+.intro{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:16px;margin-bottom:12px}
+.intro.live{border-color:var(--g500)}
+.ihead{display:flex;gap:11px;align-items:flex-start}
+.ititle{flex:1;min-width:0}
+.ititle b{font-size:14.5px;letter-spacing:-.2px}
+.ititle span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.ipitch{margin:12px 0 0;padding:11px 13px;border-radius:var(--r-md);background:var(--g50);
+  border:1px solid var(--line2);font-size:13px;line-height:1.6;color:var(--ink2);
+  white-space:pre-wrap;overflow-wrap:anywhere}
+.iacts{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+
+.thread{margin-top:13px;border-top:1px solid var(--line2);padding-top:13px}
+.msgs{max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:11px}
+.msg{max-width:82%;padding:9px 12px;border-radius:13px;font-size:13px;line-height:1.55;
+  white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--g600);color:#fff;border-bottom-right-radius:5px}
+.msg.them{align-self:flex-start;background:var(--g50);border:1px solid var(--line2);
+  border-bottom-left-radius:5px}
+.msg.sys{align-self:center;background:none;color:var(--muted);font-size:11.5px;padding:2px;
+  text-align:center;max-width:100%}
+.msg .when{display:block;font-size:10.5px;opacity:.65;margin-top:3px}
+.composer{display:flex;gap:8px;align-items:flex-end}
+.composer textarea{flex:1;min-height:40px;max-height:130px;padding:9px 11px;border-radius:var(--r-md);
+  border:1px solid var(--line);resize:vertical;font-size:13.5px}
+
+/* ── the other ways in ────────────────────────────────────────────────────
+   Below the form, behind a divider, because they are alternatives to it
+   rather than steps in it — without the line people press them expecting the
+   fields they just filled in to be used. */
+.orline{display:flex;align-items:center;gap:11px;margin:18px 0 13px;
+  font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--muted)}
+.orline::before,.orline::after{content:'';flex:1;height:1px;background:var(--line)}
+.alt{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
+  padding:11px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:#fff;
+  font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:9px;
+  transition:border-color .14s,box-shadow .14s,transform .14s}
+.alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(15,33,55,.08);
+  transform:translateY(-1px)}
+.alt:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+.alt svg{width:18px;height:18px;flex:none}
+.otprow{display:flex;gap:8px}
+.otprow input{flex:1}
+.otprow button{flex:none;white-space:nowrap}
+
+.boot{display:grid;place-items:center;min-height:100vh;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const {useState,useEffect,useCallback,useRef} = React;
+
+/* ── talking to the gateway ───────────────────────────────────────────────
+   One helper, because every call in this document has the same shape and the
+   same failure mode: a JSON body, a cookie the page cannot read, and an error
+   the person needs to see as a sentence rather than as a status code.
+
+   `error` is thrown with the server's own wording. The gateway writes those
+   carefully — "You have already asked this founder — they have not answered
+   yet" is a better message than anything this page could reconstruct from a
+   409, and rewriting it here would mean two places to keep true. */
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    method: opts.method || 'GET',
+    headers: {'content-type':'application/json'},
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  let data = null;
+  try { data = await res.json() } catch(e) { /* empty body */ }
+  if (!res.ok) {
+    const err = new Error((data && (data.detail || data.error)) || ('Request failed (' + res.status + ')'));
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+const ini = n => String(n||'?').split(' ').filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+
+/* Rupees, the way an Indian reader expects to see a cheque size. Crores and
+   lakhs rather than "25,000,000" — a fund that writes ₹2.5Cr thinks in
+   crores, and rendering the raw number makes them count digits. */
+function inr(paiseFreeRupees){
+  const n = Number(paiseFreeRupees)||0;
+  if (!n) return '—';
+  if (n >= 10000000) return '₹' + (n/10000000).toFixed(n % 10000000 ? 2 : 0).replace(/\.00$/,'') + 'Cr';
+  if (n >= 100000)  return '₹' + (n/100000).toFixed(n % 100000 ? 1 : 0).replace(/\.0$/,'') + 'L';
+  return '₹' + n.toLocaleString('en-IN');
+}
+function ticketRange(iv){
+  if (!iv.ticketMinInr && !iv.ticketMaxInr) return '';
+  if (iv.ticketMinInr && iv.ticketMaxInr) return inr(iv.ticketMinInr) + ' – ' + inr(iv.ticketMaxInr);
+  return inr(iv.ticketMinInr || iv.ticketMaxInr);
+}
+
+const timeAgo = ms => {
+  const s = Math.max(0, Math.round((Date.now()-ms)/1000));
+  if (s < 45) return 'just now';
+  const m = Math.round(s/60); if (m < 60) return m+'m ago';
+  const h = Math.round(m/60); if (h < 24) return h+'h ago';
+  const d = Math.round(h/24); if (d < 30) return d+'d ago';
+  return new Date(ms).toLocaleDateString();
+};
+
+const TAXONOMY = {
+  types: ['Angel','Syndicate','Micro VC','Venture fund','Family office','Corporate VC','Accelerator'],
+  stages: ['Idea / validating','Pre-MVP','MVP live','Early revenue','Scaling'],
+  markets: ['India','SEA','EU','US','Africa','LatAm','Global'],
+  domains: ['B2B SaaS','Fintech & payments','Consumer & D2C','Marketplaces','Healthtech',
+            'Edtech','Climate & energy','Logistics & supply chain','AI applications','Deeptech & hardware'],
+};
+
+
+/* ══════════════════════════════════════════════════ Supabase sign-in ══
+   Google and a phone number, for anybody who would rather not invent a
+   fourteenth password.
+
+   Rendered only if the gateway says Supabase is configured AND says the
+   specific provider is switched on. Both halves matter: a Google button that
+   opens a "provider is not enabled" page is worse than no Google button, and
+   an install with no Supabase project should show nothing here rather than a
+   row of controls that all fail the same way.
+
+   An investor arriving this way still lands PENDING. Signing in with Google
+   proves an email address; it proves nothing at all about running a fund,
+   and the verification queue is what a founder is relying on. Nothing in
+   this component can skip it — the gateway decides, and it decides the same
+   thing whichever door was used.
+
+   `onError` hands failures back to the form above rather than growing a
+   second error box. One place a person looks for what went wrong. */
+function SupabaseWays({role, onIn, onError}){
+  const [cfg,setCfg] = useState(null);
+  const [busy,setBusy] = useState('');
+  const [phone,setPhone] = useState('');
+  const [code,setCode] = useState('');
+  const [sent,setSent] = useState(false);
+  const [showPhone,setShowPhone] = useState(false);
+
+  useEffect(()=>{
+    if(!window.VWPSupabase) return;
+    /* Coming back FROM Google. Checked before the config, because this page
+       load is the second half of a sign-in that already happened. */
+    window.VWPSupabase.completeRedirect(role).then(out => {
+      if(!out) return;
+      if(out.ok) return onIn();
+      onError(out.error);
+    });
+    window.VWPSupabase.config().then(setCfg);
+  }, [role, onIn, onError]);
+
+  if(!cfg || !cfg.enabled) return null;
+  const p = cfg.providers || {};
+  if(!p.google && !p.phone) return null;
+
+  const google = () => {
+    setBusy('google');
+    window.VWPSupabase.signInWithGoogle(role).then(out => {
+      if(out && !out.ok){ setBusy(''); onError(out.error) }
+    });
+  };
+
+  const send = () => {
+    if(!phone.trim()) return onError('Enter your phone number, including the country code.');
+    setBusy('send'); onError('');
+    window.VWPSupabase.sendPhoneCode(phone.trim()).then(out => {
+      setBusy('');
+      if(!out.ok) return onError(out.error);
+      setSent(true);
+    });
+  };
+
+  const verify = () => {
+    if(!code.trim()) return onError('Enter the code we sent you.');
+    setBusy('verify'); onError('');
+    window.VWPSupabase.verifyPhoneCode(phone.trim(), code.trim(), role).then(out => {
+      setBusy('');
+      if(!out.ok) return onError(out.error);
+      onIn();
+    });
+  };
+
+  return <div>
+    <div className="orline">OR CONTINUE WITH</div>
+
+    {p.google && <button type="button" className="alt" disabled={Boolean(busy)} onClick={google}>
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.2-.4-4.7H24v8.9h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"/>
+        <path fill="#34A853" d="M24 46c6 0 11-2 14.5-5.2l-7.1-5.5a13.6 13.6 0 0 1-20.3-7.1H3.8v5.7A22 22 0 0 0 24 46z"/>
+        <path fill="#FBBC05" d="M11.1 28.2a13.2 13.2 0 0 1 0-8.4v-5.7H3.8a22 22 0 0 0 0 19.8l7.3-5.7z"/>
+        <path fill="#EA4335" d="M24 9.9c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3A21.1 21.1 0 0 0 24 2 22 22 0 0 0 3.8 14.1l7.3 5.7A13.1 13.1 0 0 1 24 9.9z"/>
+      </svg>
+      {busy==='google' ? 'Taking you to Google…' : 'Continue with Google'}
+    </button>}
+
+    {p.phone && !showPhone && <button type="button" className="alt" onClick={()=>setShowPhone(true)}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M7.5 2.5h9a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V4a1.5 1.5 0 0 1 1.5-1.5z"/>
+        <path d="M10.5 18.5h3"/>
+      </svg>
+      Continue with a phone number
+    </button>}
+
+    {p.phone && showPhone && <div className="card" style={{marginBottom:0,padding:14}}>
+      <div className="field" style={{marginBottom:sent?13:0}}>
+        <label htmlFor="sb-phone">Phone number</label>
+        <div className="otprow">
+          <input id="sb-phone" type="tel" autoComplete="tel" value={phone} autoFocus
+            placeholder="+91 98765 43210" onChange={e=>setPhone(e.target.value)}
+            onKeyDown={e=>{ if(e.key==='Enter') send() }}/>
+          <button type="button" className="btn" disabled={busy==='send'} onClick={send}>
+            {busy==='send' ? 'Sending…' : sent ? 'Resend' : 'Send code'}</button>
+        </div>
+        <div className="hint">Include the country code.</div>
+      </div>
+      {sent && <div className="field" style={{marginBottom:0}}>
+        <label htmlFor="sb-code">The code we sent</label>
+        <div className="otprow">
+          <input id="sb-code" inputMode="numeric" autoComplete="one-time-code" maxLength={10}
+            value={code} placeholder="6 digits" onChange={e=>setCode(e.target.value)}
+            onKeyDown={e=>{ if(e.key==='Enter') verify() }}/>
+          <button type="button" className="btn g" disabled={busy==='verify'} onClick={verify}>
+            {busy==='verify' ? 'Checking…' : 'Sign in'}</button>
+        </div>
+      </div>}
+    </div>}
+  </div>;
+}
+
+/* ══════════════════════════════════════════════════════════ the gate ══ */
+
+function Gate({onIn}){
+  const [mode,setMode] = useState('in');
+  const [busy,setBusy] = useState(false);
+  const [err,setErr] = useState('');
+  const [f,setF] = useState({
+    email:'', password:'', name:'', firm:'', title:'', type:'Angel',
+    ticketMinInr:'', ticketMaxInr:'', thesis:'', linkedin:'',
+    stages:[], domains:[], markets:[],
+  });
+  const set = (k,v) => setF(p=>({...p,[k]:v}));
+  const toggle = (k,v) => setF(p=>({...p,[k]: p[k].includes(v) ? p[k].filter(x=>x!==v) : [...p[k], v]}));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setErr(''); setBusy(true);
+    try{
+      if (mode === 'in'){
+        await api('/api/auth/investor/login', {method:'POST', body:{email:f.email, password:f.password}});
+      } else {
+        await api('/api/auth/investor/register', {method:'POST', body:{
+          ...f,
+          ticketMinInr: Number(f.ticketMinInr)||0,
+          ticketMaxInr: Number(f.ticketMaxInr)||0,
+        }});
+      }
+      onIn();
+    }catch(ex){ setErr(ex.message) }
+    finally{ setBusy(false) }
+  };
+
+  return <div className="gate"><div className="gatecard">
+    <div className="gatehead">
+      <img src="/assets/logo.svg" alt="" aria-hidden="true"/>
+      <h1>Investors</h1>
+      <p>Find founders who have already validated an idea here.</p>
+    </div>
+    <form className="card" onSubmit={submit}>
+      <div className="tabs">
+        <button type="button" className={mode==='in'?'on':''} onClick={()=>{setMode('in');setErr('')}}>Sign in</button>
+        <button type="button" className={mode==='up'?'on':''} onClick={()=>{setMode('up');setErr('')}}>Apply</button>
+      </div>
+
+      {err && <div className="err">{err}</div>}
+
+      {mode==='up' && <div className="note">
+        Applications are reviewed before they go live. A founder here is
+        deciding whether to spend an hour with you on the strength of what
+        this form says, so an administrator checks it first — the same rule
+        mentors are held to.
+      </div>}
+
+      <div className="field">
+        <label htmlFor="iv-email">Email</label>
+        <input id="iv-email" type="email" autoComplete="email" required
+          value={f.email} onChange={e=>set('email', e.target.value)}/>
+      </div>
+      <div className="field">
+        <label htmlFor="iv-pw">Password</label>
+        <input id="iv-pw" type="password" required minLength={8}
+          autoComplete={mode==='in'?'current-password':'new-password'}
+          value={f.password} onChange={e=>set('password', e.target.value)}/>
+        {mode==='up' && <div className="hint">At least 8 characters.</div>}
+      </div>
+
+      {mode==='up' && <React.Fragment>
+        <div className="two">
+          <div className="field">
+            <label htmlFor="iv-name">Your name</label>
+            <input id="iv-name" required value={f.name} onChange={e=>set('name', e.target.value)}/>
+          </div>
+          <div className="field">
+            <label htmlFor="iv-firm">Firm or fund</label>
+            <input id="iv-firm" value={f.firm} onChange={e=>set('firm', e.target.value)}
+              placeholder="Leave blank if you invest personally"/>
+          </div>
+        </div>
+        <div className="two">
+          <div className="field">
+            <label htmlFor="iv-title">Title</label>
+            <input id="iv-title" value={f.title} onChange={e=>set('title', e.target.value)}/>
+          </div>
+          <div className="field">
+            <label htmlFor="iv-type">Type</label>
+            <select id="iv-type" value={f.type} onChange={e=>set('type', e.target.value)}>
+              {TAXONOMY.types.map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="two">
+          <div className="field">
+            <label htmlFor="iv-min">Cheque from (₹)</label>
+            <input id="iv-min" type="number" min="0" inputMode="numeric"
+              value={f.ticketMinInr} onChange={e=>set('ticketMinInr', e.target.value)} placeholder="2500000"/>
+          </div>
+          <div className="field">
+            <label htmlFor="iv-max">Cheque to (₹)</label>
+            <input id="iv-max" type="number" min="0" inputMode="numeric"
+              value={f.ticketMaxInr} onChange={e=>set('ticketMaxInr', e.target.value)} placeholder="25000000"/>
+          </div>
+        </div>
+        <div className="field">
+          <label>Stages you back</label>
+          <div className="chips">{TAXONOMY.stages.map(s =>
+            <button type="button" key={s} className={'chip'+(f.stages.includes(s)?' on':'')}
+              aria-pressed={f.stages.includes(s)} onClick={()=>toggle('stages', s)}>{s}</button>)}</div>
+        </div>
+        <div className="field">
+          <label>Sectors</label>
+          <div className="chips">{TAXONOMY.domains.map(s =>
+            <button type="button" key={s} className={'chip'+(f.domains.includes(s)?' on':'')}
+              aria-pressed={f.domains.includes(s)} onClick={()=>toggle('domains', s)}>{s}</button>)}</div>
+        </div>
+        <div className="field">
+          <label htmlFor="iv-thesis">What you look for</label>
+          <textarea id="iv-thesis" value={f.thesis} onChange={e=>set('thesis', e.target.value)}
+            placeholder="One or two sentences. This is what a founder reads before deciding whether to talk to you."/>
+        </div>
+        <div className="field">
+          <label htmlFor="iv-li">LinkedIn</label>
+          <input id="iv-li" value={f.linkedin} onChange={e=>set('linkedin', e.target.value)}
+            placeholder="linkedin.com/in/…"/>
+        </div>
+      </React.Fragment>}
+
+      <button className="btn g" style={{width:'100%',padding:'11px'}} disabled={busy}>
+        {busy ? 'Working…' : mode==='in' ? 'Sign in' : 'Submit application'}
+      </button>
+    </form>
+
+    <SupabaseWays role="investor" onIn={onIn} onError={setErr}/>
+    <p style={{textAlign:'center',fontSize:12.5,color:'var(--muted)'}}>
+      <a href="/">Back to the role picker</a>
+    </p>
+  </div></div>;
+}
+
+/* ═════════════════════════════════════════════════ waiting on review ══ */
+
+function Pending({me,onOut}){
+  return <div className="app">
+    <div className="card" style={{marginTop:26,textAlign:'center',padding:'40px 24px'}}>
+      <span className="pill wait" style={{marginBottom:14}}>Awaiting review</span>
+      <h1 style={{marginTop:6}}>Your application is with an administrator</h1>
+      <p className="sub" style={{margin:'8px auto 20px'}}>
+        You will be able to browse founders and request introductions once it
+        is approved. This page picks the decision up on its own — there is
+        nothing to refresh and nothing else to send.
+      </p>
+      <div style={{fontSize:13,color:'var(--muted)',lineHeight:1.7,textAlign:'left',
+        maxWidth:420,margin:'0 auto 22px',padding:'14px 16px',background:'var(--g50)',
+        border:'1px solid var(--line2)',borderRadius:'var(--r-md)'}}>
+        <div><b style={{color:'var(--ink)'}}>{me.name}</b></div>
+        {me.firm && <div>{me.title ? me.title+' · ' : ''}{me.firm}</div>}
+        <div>{me.type}{ticketRange(me) ? ' · '+ticketRange(me) : ''}</div>
+        <div style={{marginTop:6}}>Applied {timeAgo(me.appliedAt)}</div>
+      </div>
+      <button className="btn" onClick={onOut}>Sign out</button>
+    </div>
+  </div>;
+}
+
+function Rejected({onOut}){
+  return <div className="app">
+    <div className="card" style={{marginTop:26,textAlign:'center',padding:'40px 24px'}}>
+      <span className="pill no" style={{marginBottom:14}}>Not accepted</span>
+      <h1 style={{marginTop:6}}>This application was not accepted</h1>
+      <p className="sub" style={{margin:'8px auto 20px'}}>
+        An administrator reviewed it and decided not to list the account. If
+        you think that is wrong, reply to the email you signed up with and a
+        person will look again.
+      </p>
+      <button className="btn" onClick={onOut}>Sign out</button>
+    </div>
+  </div>;
+}
+
+/* ═══════════════════════════════════════════════ browsing founders ══ */
+
+function FounderCard({row, onAsk}){
+  const p = row.profile || {};
+  const intro = row.intro;
+  return <div className="fcard">
+    <div className="fhead">
+      <span className="disc">{ini(row.name)}</span>
+      <span style={{minWidth:0}}>
+        <div className="fname">{p.company || row.name}</div>
+        <div className="frole">{row.name}{p.role ? ' · '+p.role : ''}</div>
+      </span>
+    </div>
+    {p.oneLiner && <p className="fline">{p.oneLiner}</p>}
+    <div className="fmeta">
+      {p.stage && <div><b>Stage</b> · {p.stage}</div>}
+      {p.market && <div><b>Market</b> · {p.market}</div>}
+      {p.revenue && <div><b>Revenue</b> · {p.revenue}</div>}
+      {p.funding && <div><b>Funding</b> · {p.funding}</div>}
+    </div>
+    {(p.domains||[]).length > 0 && <div className="pillrow" style={{marginTop:0,marginBottom:11}}>
+      {p.domains.slice(0,3).map(d => <span className="pill" key={d}>{d}</span>)}
+    </div>}
+    {p.askingFor && <p className="fline" style={{color:'var(--muted)',fontSize:12.5}}>
+      <b style={{color:'var(--ink2)'}}>Wants help with:</b> {p.askingFor}</p>}
+    <div className="foot">
+      {intro
+        ? <span className={'pill '+(intro.status==='accepted'?'ok':intro.status==='declined'?'no':'wait')}>
+            {intro.status==='requested' ? 'Waiting on them'
+              : intro.status==='accepted' ? 'Introduced'
+              : intro.status==='declined' ? 'Declined' : 'Withdrawn'}
+          </span>
+        : <button className="btn g sm" onClick={()=>onAsk(row)}>Request an introduction</button>}
+    </div>
+  </div>;
+}
+
+function AskSheet({row, onClose, onSent}){
+  const [pitch,setPitch] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [err,setErr] = useState('');
+  const ref = useRef(null);
+  useEffect(()=>{ ref.current && ref.current.focus() }, []);
+
+  const send = async () => {
+    setErr(''); setBusy(true);
+    try{
+      const out = await api('/api/intros', {method:'POST', body:{founderId: row.founderId, pitch}});
+      onSent(out.intro);
+    }catch(ex){ setErr(ex.message); setBusy(false) }
+  };
+
+  return <div style={{position:'fixed',inset:0,zIndex:70,background:'rgba(15,33,55,.42)',
+    display:'grid',placeItems:'center',padding:20}}
+    onClick={e=>{ if(e.target===e.currentTarget) onClose() }}>
+    <div className="card" style={{maxWidth:520,width:'100%',margin:0}} role="dialog" aria-modal="true">
+      <h2>Ask {row.name} for an introduction</h2>
+      <p className="sub" style={{marginBottom:14}}>
+        They decide. Say why you are interested and what you would bring —
+        this is the only thing they see before answering.
+      </p>
+      {err && <div className="err">{err}</div>}
+      <div className="field">
+        <label htmlFor="pitch">Your note</label>
+        <textarea id="pitch" ref={ref} value={pitch} onChange={e=>setPitch(e.target.value)}
+          placeholder="We back inventory software in India and have worked through this exact pricing question twice."/>
+        <div className="hint">{pitch.trim().length < 20
+          ? (20 - pitch.trim().length) + ' more characters — a sentence at least.'
+          : pitch.length + ' characters'}</div>
+      </div>
+      <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn g" disabled={busy || pitch.trim().length < 20} onClick={send}>
+          {busy ? 'Sending…' : 'Send request'}</button>
+      </div>
+    </div>
+  </div>;
+}
+
+function Browse({onIntro}){
+  const [rows,setRows] = useState(null);
+  const [err,setErr] = useState('');
+  const [q,setQ] = useState('');
+  const [stage,setStage] = useState('');
+  const [asking,setAsking] = useState(null);
+
+  const load = useCallback(async () => {
+    try{ setRows((await api('/api/investors/founders')).founders) }
+    catch(ex){ setErr(ex.message) }
+  }, []);
+  useEffect(()=>{ load() }, [load]);
+
+  if (err) return <div className="err">{err}</div>;
+  if (!rows) return <div className="empty"><span>Loading founders…</span></div>;
+
+  const needle = q.trim().toLowerCase();
+  const shown = rows.filter(r => {
+    if (stage && (r.profile||{}).stage !== stage) return false;
+    if (!needle) return true;
+    const hay = [r.name, (r.profile||{}).company, (r.profile||{}).oneLiner,
+      ((r.profile||{}).domains||[]).join(' ')].join(' ').toLowerCase();
+    return hay.includes(needle);
+  });
+
+  return <div>
+    <h1>Founders</h1>
+    <p className="sub">
+      Everyone here has filled in enough of a profile to be worth reading. An
+      introduction is a request, not a message — they decide whether to open
+      the conversation.
+    </p>
+
+    <div style={{display:'flex',gap:9,flexWrap:'wrap',marginBottom:16}}>
+      <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search company, sector or idea"
+        aria-label="Search founders"
+        style={{flex:'1 1 240px',padding:'9px 12px',borderRadius:'var(--r-md)',
+          border:'1px solid var(--line)',background:'#fff',fontSize:13.5}}/>
+      <select value={stage} onChange={e=>setStage(e.target.value)} aria-label="Filter by stage"
+        style={{padding:'9px 12px',borderRadius:'var(--r-md)',border:'1px solid var(--line)',
+          background:'#fff',fontSize:13.5}}>
+        <option value="">Any stage</option>
+        {TAXONOMY.stages.map(s => <option key={s} value={s}>{s}</option>)}
+      </select>
+    </div>
+
+    {shown.length === 0
+      ? <div className="empty">
+          <b>{rows.length === 0 ? 'No founders yet' : 'Nothing matches that'}</b>
+          <span>{rows.length === 0
+            ? 'Founders appear here once they have filled in a profile. Nobody is hidden from you — there is simply nobody to show.'
+            : 'Try a broader search, or clear the stage filter.'}</span>
+        </div>
+      : <div className="grid">{shown.map(r =>
+          <FounderCard key={r.founderId} row={r} onAsk={setAsking}/>)}</div>}
+
+    {asking && <AskSheet row={asking} onClose={()=>setAsking(null)}
+      onSent={(intro)=>{ setAsking(null); load(); onIntro && onIntro(intro) }}/>}
+  </div>;
+}
+
+/* ═══════════════════════════════════════════════════ introductions ══ */
+
+function Thread({intro, side, onPosted}){
+  const [text,setText] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [err,setErr] = useState('');
+  const endRef = useRef(null);
+  useEffect(()=>{ endRef.current && endRef.current.scrollIntoView({block:'end'}) }, [intro.messages.length]);
+
+  const send = async () => {
+    if (!text.trim()) return;
+    setBusy(true); setErr('');
+    try{
+      const out = await api('/api/intros/'+encodeURIComponent(intro.id)+'/messages',
+        {method:'POST', body:{text}});
+      setText('');
+      onPosted(out.intro);
+    }catch(ex){ setErr(ex.message) }
+    finally{ setBusy(false) }
+  };
+
+  return <div className="thread">
+    {err && <div className="err">{err}</div>}
+    <div className="msgs">
+      {intro.messages.map(m =>
+        <div key={m.id} className={'msg '+(m.by==='system' ? 'sys' : m.by===side ? 'me' : 'them')}>
+          {m.text}
+          {m.by !== 'system' && <span className="when">{timeAgo(m.at)}</span>}
+        </div>)}
+      <div ref={endRef}/>
+    </div>
+    <div className="composer">
+      <textarea value={text} onChange={e=>setText(e.target.value)} rows={1}
+        aria-label="Write a message"
+        placeholder="Write a message…"
+        onKeyDown={e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); send() } }}/>
+      <button className="btn g" disabled={busy || !text.trim()} onClick={send}>Send</button>
+    </div>
+  </div>;
+}
+
+const STATUS_PILL = {
+  requested: ['wait','Waiting'],
+  accepted:  ['ok','Introduced'],
+  declined:  ['no','Declined'],
+  withdrawn: ['','Withdrawn'],
+};
+
+function IntroRow({intro, side, onChange}){
+  const [busy,setBusy] = useState('');
+  const [err,setErr] = useState('');
+  const [pill,label] = STATUS_PILL[intro.status] || ['','—'];
+
+  const act = async (verb) => {
+    setBusy(verb); setErr('');
+    try{
+      const out = await api('/api/intros/'+encodeURIComponent(intro.id)+'/'+verb, {method:'POST', body:{}});
+      onChange(out.intro);
+    }catch(ex){ setErr(ex.message) }
+    finally{ setBusy('') }
+  };
+
+  const theirName = side === 'investor'
+    ? (intro.founderCompany ? intro.founderName+' · '+intro.founderCompany : intro.founderName)
+    : (intro.investorFirm ? intro.investorName+' · '+intro.investorFirm : intro.investorName);
+
+  return <div className={'intro'+(intro.status==='accepted'?' live':'')}>
+    <div className="ihead">
+      <span className="disc">{ini(side==='investor' ? intro.founderName : intro.investorName)}</span>
+      <span className="ititle">
+        <b>{theirName}</b>
+        <span>{timeAgo(intro.at)}</span>
+      </span>
+      <span className={'pill '+pill}>{label}</span>
+    </div>
+
+    {err && <div className="err" style={{marginTop:11,marginBottom:0}}>{err}</div>}
+
+    {intro.pitch && <p className="ipitch">{intro.pitch}</p>}
+
+    {/* The founder's decision. Two buttons and no default — an introduction
+        that expires into "yes" or into "no" on its own is a decision the
+        product made on somebody's behalf. */}
+    {side==='founder' && intro.status==='requested' && <div className="iacts">
+      <button className="btn g" disabled={Boolean(busy)} onClick={()=>act('accept')}>
+        {busy==='accept' ? 'Accepting…' : 'Accept the introduction'}</button>
+      <button className="btn dg" disabled={Boolean(busy)} onClick={()=>act('decline')}>
+        {busy==='decline' ? 'Declining…' : 'Not right now'}</button>
+    </div>}
+
+    {side==='investor' && intro.status==='requested' && <div className="iacts">
+      <button className="btn" disabled={Boolean(busy)} onClick={()=>act('withdraw')}>
+        {busy==='withdraw' ? 'Withdrawing…' : 'Withdraw'}</button>
+    </div>}
+
+    {side==='investor' && intro.status==='declined' && <p className="fline"
+      style={{marginTop:11,marginBottom:0,color:'var(--muted)',fontSize:12.5}}>
+      You can ask again thirty days after a decline.
+    </p>}
+
+    {intro.status==='accepted' &&
+      <Thread intro={intro} side={side} onPosted={onChange}/>}
+  </div>;
+}
+
+function Intros({side}){
+  const [intros,setIntros] = useState(null);
+  const [err,setErr] = useState('');
+  const [filter,setFilter] = useState('all');
+
+  const load = useCallback(async () => {
+    try{ setIntros((await api('/api/intros')).intros) }
+    catch(ex){ setErr(ex.message) }
+  }, []);
+  useEffect(()=>{ load() }, [load]);
+
+  /* A slow poll behind everything. The gateway also publishes these on the
+     SSE bus, and this page does not open one — a founder answering an
+     introduction is not a thing that needs to land in under a second, and a
+     stream held open for that is a connection per idle tab. */
+  useEffect(()=>{ const t = setInterval(load, 20000); return ()=>clearInterval(t) }, [load]);
+
+  const replace = (next) => setIntros(list => (list||[]).map(x => x.id===next.id ? next : x));
+
+  if (err) return <div className="err">{err}</div>;
+  if (!intros) return <div className="empty"><span>Loading…</span></div>;
+
+  const waiting = intros.filter(x => x.status==='requested');
+  const live = intros.filter(x => x.status==='accepted');
+  const done = intros.filter(x => x.status==='declined' || x.status==='withdrawn');
+  const shown = filter==='waiting' ? waiting : filter==='live' ? live : filter==='done' ? done : intros;
+
+  return <div>
+    <h1>{side==='founder' ? 'Investor introductions' : 'Your introductions'}</h1>
+    <p className="sub">{side==='founder'
+      ? 'Verified investors asking to talk. Nobody can message you until you accept, and declining is a complete answer — they cannot ask again for thirty days.'
+      : 'Every founder you have asked, and what they said. A conversation opens only once they accept.'}</p>
+
+    <div className="topnav" style={{marginLeft:0,marginBottom:16}}>
+      {[['all','All',intros.length],['waiting','Waiting',waiting.length],
+        ['live','Open',live.length],['done','Closed',done.length]].map(([k,label,n]) =>
+        <button key={k} className={filter===k?'on':''} onClick={()=>setFilter(k)}>
+          {label}{n>0 && <span className="navcount">{n}</span>}</button>)}
+    </div>
+
+    {shown.length === 0
+      ? <div className="empty">
+          <b>Nothing here</b>
+          <span>{side==='founder'
+            ? 'When a verified investor asks for an introduction it lands here, and you decide.'
+            : 'Ask a founder for an introduction from the Founders tab.'}</span>
+        </div>
+      : shown.map(x => <IntroRow key={x.id} intro={x} side={side} onChange={replace}/>)}
+  </div>;
+}
+
+/* ══════════════════════════════════════════════════════ the profile ══ */
+
+function Profile({me, onSaved}){
+  const [f,setF] = useState(me);
+  const [busy,setBusy] = useState(false);
+  const [err,setErr] = useState('');
+  const [saved,setSaved] = useState(false);
+  const set = (k,v) => { setF(p=>({...p,[k]:v})); setSaved(false) };
+  const toggle = (k,v) => { setF(p=>({...p,[k]: (p[k]||[]).includes(v)
+    ? p[k].filter(x=>x!==v) : [...(p[k]||[]), v]})); setSaved(false) };
+
+  const save = async () => {
+    setBusy(true); setErr('');
+    try{
+      const out = await api('/api/investors/me', {method:'PATCH', body:{
+        ...f,
+        ticketMinInr: Number(f.ticketMinInr)||0,
+        ticketMaxInr: Number(f.ticketMaxInr)||0,
+      }});
+      setSaved(true);
+      onSaved(out.investor);
+    }catch(ex){ setErr(ex.message) }
+    finally{ setBusy(false) }
+  };
+
+  return <div style={{maxWidth:620}}>
+    <h1>Your profile</h1>
+    <p className="sub">
+      This is what a founder reads before deciding whether to talk to you.
+      Verification is an administrator's call and cannot be edited here.
+    </p>
+
+    {err && <div className="err">{err}</div>}
+
+    <div className="card">
+      <div className="pillrow" style={{marginTop:0,marginBottom:16}}>
+        <span className={'pill '+(me.status==='active'?'ok':me.status==='rejected'?'no':'wait')}>
+          {me.status==='active' ? 'Verified' : me.status==='rejected' ? 'Not accepted' : 'Awaiting review'}</span>
+        {me.identityVerified && <span className="pill ok">Identity checked</span>}
+        {me.firmVerified && <span className="pill ok">Firm checked</span>}
+        {me.trackRecordVerified && <span className="pill ok">Track record checked</span>}
+      </div>
+
+      <div className="two">
+        <div className="field"><label htmlFor="p-name">Name</label>
+          <input id="p-name" value={f.name||''} onChange={e=>set('name', e.target.value)}/></div>
+        <div className="field"><label htmlFor="p-firm">Firm or fund</label>
+          <input id="p-firm" value={f.firm||''} onChange={e=>set('firm', e.target.value)}/></div>
+      </div>
+      <div className="two">
+        <div className="field"><label htmlFor="p-title">Title</label>
+          <input id="p-title" value={f.title||''} onChange={e=>set('title', e.target.value)}/></div>
+        <div className="field"><label htmlFor="p-type">Type</label>
+          <select id="p-type" value={f.type||'Angel'} onChange={e=>set('type', e.target.value)}>
+            {TAXONOMY.types.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
+      </div>
+      <div className="two">
+        <div className="field"><label htmlFor="p-min">Cheque from (₹)</label>
+          <input id="p-min" type="number" min="0" value={f.ticketMinInr||''}
+            onChange={e=>set('ticketMinInr', e.target.value)}/></div>
+        <div className="field"><label htmlFor="p-max">Cheque to (₹)</label>
+          <input id="p-max" type="number" min="0" value={f.ticketMaxInr||''}
+            onChange={e=>set('ticketMaxInr', e.target.value)}/></div>
+      </div>
+      <div className="field"><label>Stages you back</label>
+        <div className="chips">{TAXONOMY.stages.map(s =>
+          <button type="button" key={s} className={'chip'+((f.stages||[]).includes(s)?' on':'')}
+            aria-pressed={(f.stages||[]).includes(s)} onClick={()=>toggle('stages', s)}>{s}</button>)}</div></div>
+      <div className="field"><label>Sectors</label>
+        <div className="chips">{TAXONOMY.domains.map(s =>
+          <button type="button" key={s} className={'chip'+((f.domains||[]).includes(s)?' on':'')}
+            aria-pressed={(f.domains||[]).includes(s)} onClick={()=>toggle('domains', s)}>{s}</button>)}</div></div>
+      <div className="field"><label>Markets</label>
+        <div className="chips">{TAXONOMY.markets.map(s =>
+          <button type="button" key={s} className={'chip'+((f.markets||[]).includes(s)?' on':'')}
+            aria-pressed={(f.markets||[]).includes(s)} onClick={()=>toggle('markets', s)}>{s}</button>)}</div></div>
+      <div className="field"><label htmlFor="p-thesis">What you look for</label>
+        <textarea id="p-thesis" value={f.thesis||''} onChange={e=>set('thesis', e.target.value)}/></div>
+      <div className="two">
+        <div className="field"><label htmlFor="p-li">LinkedIn</label>
+          <input id="p-li" value={f.linkedin||''} onChange={e=>set('linkedin', e.target.value)}/></div>
+        <div className="field"><label htmlFor="p-web">Website</label>
+          <input id="p-web" value={f.website||''} onChange={e=>set('website', e.target.value)}/></div>
+      </div>
+
+      <div style={{display:'flex',alignItems:'center',gap:11}}>
+        <button className="btn g" disabled={busy} onClick={save}>{busy?'Saving…':'Save'}</button>
+        {saved && <span style={{fontSize:12.5,color:'var(--g700)'}}>Saved.</span>}
+      </div>
+    </div>
+  </div>;
+}
+
+/* ═════════════════════════════════════════════════════════ the shell ══ */
+
+/* ── the poll ─────────────────────────────────────────────────────────────
+   Deliberately NOT inside the verified console.
+
+   It was, in the first draft, and that was a bug with a promise on top of it:
+   the waiting screen says "this page picks the decision up on its own — there
+   is nothing to refresh", and the only component polling was the one that
+   renders after the decision. So the sentence was false for the exact screen
+   it appears on. Somebody approved on Tuesday would have sat looking at
+   "awaiting review" until they thought to reload.
+
+   Lifted to a hook every investor state uses. Pending, rejected and verified
+   all ask the same question — what is my status — and the answer is what
+   decides which of the three paints.
+
+   It also catches the account going away underneath the page. A 401 means an
+   administrator locked it or the session expired; reloading drops the reader
+   back at the gate, which is the truth, rather than leaving a console whose
+   every button now fails. */
+function useInvestorStatus(me, setMe){
+  const [waiting,setWaiting] = useState(0);
+  useEffect(()=>{
+    let live = true;
+    const tick = async () => {
+      try{
+        const out = await api('/api/investors/me');
+        if (!live) return;
+        setWaiting(out.waiting || 0);
+        if (out.investor.status !== me.status) setMe(out.investor);
+      }catch(ex){
+        if (ex.status === 401 || ex.status === 410) location.reload();
+      }
+    };
+    /* Faster while waiting on a decision than while working. Somebody staring
+       at "awaiting review" is waiting on this specific request; somebody
+       browsing founders is not waiting on anything. */
+    const every = me.status === 'active' ? 15000 : 6000;
+    const t = setInterval(tick, every);
+    return ()=>{ live = false; clearInterval(t) };
+  }, [me.status, setMe]);
+  return waiting;
+}
+
+function InvestorApp({me, setMe, onOut, waiting}){
+  const [tab,setTab] = useState('browse');
+
+  return <React.Fragment>
+    <div className="topbar"><div className="topbar-in">
+      <a className="logo" href="/investor">
+        <img className="mark" src="/assets/logo.svg" alt="" aria-hidden="true"/>
+        <span>ValwithProof<small>INVESTOR</small></span>
+      </a>
+      <nav className="topnav">
+        <button className={tab==='browse'?'on':''} onClick={()=>setTab('browse')}>Founders</button>
+        <button className={tab==='intros'?'on':''} onClick={()=>setTab('intros')}>
+          Introductions{waiting>0 && <span className="navcount">{waiting}</span>}</button>
+        <button className={tab==='profile'?'on':''} onClick={()=>setTab('profile')}>Profile</button>
+      </nav>
+      <span className="spacer"/>
+      <span className="whoami"><b>{me.name}</b><span>{me.firm || me.type}</span></span>
+      <button className="btn sm" onClick={onOut}>Sign out</button>
+    </div></div>
+    <div className="app">
+      {tab==='browse' && <Browse onIntro={()=>setTab('intros')}/>}
+      {tab==='intros' && <Intros side="investor"/>}
+      {tab==='profile' && <Profile me={me} onSaved={setMe}/>}
+    </div>
+  </React.Fragment>;
+}
+
+function FounderSide({me, onOut}){
+  return <React.Fragment>
+    <div className="topbar"><div className="topbar-in">
+      <a className="logo" href="/app">
+        <img className="mark" src="/assets/logo.svg" alt="" aria-hidden="true"/>
+        <span>ValwithProof<small>FOUNDER</small></span>
+      </a>
+      <nav className="topnav">
+        <button className="on">Introductions</button>
+      </nav>
+      <span className="spacer"/>
+      <a className="btn sm" href="/app" style={{textDecoration:'none'}}>Back to the app</a>
+    </div></div>
+    <div className="app"><Intros side="founder"/></div>
+  </React.Fragment>;
+}
+
+function Root(){
+  const [state,setState] = useState({phase:'boot'});
+
+  const load = useCallback(async () => {
+    try{
+      const who = await api('/api/auth/me');
+      if (who.role === 'investor') return setState({phase:'investor', me: who.investor});
+      if (who.role === 'founder') return setState({phase:'founder', me: who.founder});
+      /* An administrator landing here is looking at what investors see. The
+         admin console is where they act; this page has nothing for them to
+         do, so send them somewhere that does. */
+      if (who.role === 'admin') { location.replace('/admin'); return; }
+      if (who.role === 'mentor') { location.replace('/mentor'); return; }
+      setState({phase:'gate'});
+    }catch(ex){ setState({phase:'gate'}) }
+  }, []);
+  useEffect(()=>{ load() }, [load]);
+
+  const signOut = async () => {
+    try{ await api('/api/auth/logout', {method:'POST'}) }catch(e){}
+    try{ sessionStorage.removeItem('vwp.session') }catch(e){}
+    location.href = '/';
+  };
+
+  if (state.phase === 'boot') return <div className="boot">Loading…</div>;
+  if (state.phase === 'gate') return <Gate onIn={load}/>;
+  if (state.phase === 'founder') return <FounderSide me={state.me} onOut={signOut}/>;
+  return <Investor me={state.me} setMe={(next)=>setState(s=>({...s, me:next}))} onOut={signOut}/>;
+}
+
+/* One component for all three investor states, so the status poll above runs
+   in every one of them. Splitting at the Root level is what put the poll on
+   the wrong side of the decision the first time. */
+function Investor({me, setMe, onOut}){
+  const waiting = useInvestorStatus(me, setMe);
+  if (me.status === 'pending') return <Pending me={me} onOut={onOut}/>;
+  if (me.status === 'rejected') return <Rejected onOut={onOut}/>;
+  return <InvestorApp me={me} setMe={setMe} onOut={onOut} waiting={waiting}/>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Root/>);
+</script>
+</body>
+</html>

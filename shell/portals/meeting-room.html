@@ -1,0 +1,1379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting — ValWithProof</title>
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- React, ReactDOM and Babel are served from this origin rather than from a
+     CDN. Three reasons, in order of how much they cost:
+
+       • A product that stops working when cdnjs is unreachable has a hard
+         dependency on somebody else's uptime for its own login screen.
+       • Behind a corporate proxy, on a plane, or on a locked-down network,
+         every portal renders as a blank page with no error a user can act on.
+       • Loading a third-party script into a page that holds a session cookie
+         is trusting that origin with everything the page can do.
+
+     `npm run build` compiles the JSX below ahead of time and drops the Babel
+     tag entirely — see scripts/build.js. In development it stays, because
+     editing one self-contained document and reloading is the whole reason
+     these portals are written this way. -->
+<link rel="stylesheet" href="/assets/attach.css">
+<script src="/assets/attach.js"></script>
+<script src="/vendor/react.min.js"></script>
+<script src="/vendor/react-dom.min.js"></script>
+<script src="/vendor/babel.min.js" data-vwp-jsx-compiler></script>
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   The meeting room.
+
+   Dark on purpose, and the only dark surface in the product outside the app
+   shell: a room is a place you look at faces, and every video tool is dark
+   because a bright frame around a face is what makes the face look wrong.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root{
+  /* ── The room stays dark, and that is not a style choice. ──────────────
+     A bright interface around a video feed washes out the feed and puts a
+     lamp in the viewer's face for forty-five minutes; every conferencing tool
+     is dark for the same reason. What changed is WHICH dark: the grounds were
+     a neutral slate and the accents were a green, a blue and a cyan all at
+     once. They are the mark's navy and the mark's teal now, so the room reads
+     as the same product as the page the founder booked it from.
+
+     The accent rule here is the inverse of everywhere else in the product. On
+     paper the dark end of the teal ramp is the legible one and #2DD4BF is
+     decoration; on this ground it is the other way round — #2DD4BF is 8.75:1
+     on --panel and #0E7C70 is 3.2:1, so the light teal does the work and the
+     dark ramp is used for fills only, never for text.
+
+     Measured on --panel #122132: ink 14.9, ink-2 6.6, ink-3 4.8, accent 8.75,
+     warn 9.8, danger 4.3. */
+  --bg:#08121C; --stage:#0C1826; --panel:#122132; --panel-2:#18293C;
+  --line:rgba(148,169,173,.13); --line-2:rgba(148,169,173,.22);
+  /* ink-3 is LIGHTER than its counterpart on the light surfaces, not darker.
+     The product-wide muted ink (#5F727C) is tuned for white paper and lands
+     at 3.2:1 here — legible on a monitor in a dark room and not much else. */
+  --ink:#F0F6F5; --ink-2:#94A9AD; --ink-3:#7C8F96;
+  --g:#0E7C70; --g-2:#2DD4BF; --brand:#2DD4BF; --cyan:#5EE7D5;
+  --danger:#EF4444; --warn:#FBBF24;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:8px}
+
+.room{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
+
+/* ── header ─────────────────────────────────────────────────────────── */
+.rhead{display:flex;align-items:center;gap:16px;padding:0 22px;height:60px;
+  border-bottom:1px solid var(--line);background:rgba(11,14,22,.9);backdrop-filter:blur(10px)}
+.rbrand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:15.5px}
+.rbrand .mk{width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,#0F2137,#5EE7D5);
+  display:grid;place-items:center;font-size:12px;font-weight:800;color:#060A13}
+.rtopic{color:var(--ink-2);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rspacer{flex:1}
+.clock{display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
+  background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums;
+  font-weight:650;font-size:14px;letter-spacing:.2px}
+.clock .pip{width:8px;height:8px;border-radius:50%;background:var(--g-2)}
+.clock.warn{border-color:rgba(251,191,36,.4);color:var(--warn)} .clock.warn .pip{background:var(--warn)}
+.clock.over{border-color:rgba(239,68,68,.45);color:#FCA5A5} .clock.over .pip{background:var(--danger)}
+.roleTag{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--ink-3)}
+
+/* ── stage ──────────────────────────────────────────────────────────── */
+/* The stage used to hold the call: two camera tiles, and later an embedded
+   Jitsi iframe filling the whole rectangle. The call is on Google Meet now,
+   in a tab of its own — meet.google.com refuses to be framed, so there is no
+   version of this where the video lives here.
+
+   What is left is the doorway to it. One card, centred, saying where the
+   session happens and giving you one thing to press. Everything the product
+   adds around a call — the brief, chat, files, notes, recommendations — is in
+   the sidebar and stays exactly where it was. */
+.stagewrap{display:grid;grid-template-columns:auto minmax(0,1fr);min-height:0}
+.stage{padding:18px;min-height:0;display:grid;place-items:center;overflow-y:auto}
+.joinbox{width:min(560px,100%);text-align:center;padding:34px 32px;border-radius:20px;
+  background:var(--stage);border:1px solid var(--line)}
+.joinbox .mark{width:64px;height:64px;margin:0 auto 18px;border-radius:18px;display:grid;
+  place-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.joinbox h2{margin:0 0 8px;font-size:19px;font-weight:680;letter-spacing:-.01em}
+.joinbox .sub{margin:0 auto 22px;max-width:400px;font-size:13px;line-height:1.65;color:var(--ink-2)}
+.joinbox .link{display:inline-block;margin-bottom:20px;padding:8px 14px;border-radius:10px;
+  background:var(--panel-2);border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);
+  font-variant-numeric:tabular-nums;word-break:break-all}
+.joinbox .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.joinbox .big{height:50px;padding:0 26px;font-size:14px;border-radius:14px}
+.joinbox .foot{margin:22px 0 0;padding-top:18px;border-top:1px solid var(--line);
+  font-size:12px;line-height:1.6;color:var(--ink-3)}
+/* Waiting on a link the mentor has not pasted yet is a real state, not an
+   error. It is the amber one, and it says whose move it is. */
+.joinbox.pending{border-color:rgba(251,191,36,.32);background:rgba(251,191,36,.05)}
+.joinbox.pending h2{color:#FDE68A}
+/* The mentor's way out of that state, without leaving the room. */
+.setlink{display:flex;gap:8px;margin:4px auto 0;max-width:420px}
+.setlink .inp{flex:1;text-align:center}
+
+/* ── side panel ─────────────────────────────────────────────────────── */
+.side{width:390px;border-right:1px solid var(--line);background:var(--panel);
+  display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0}
+.side.hide{display:none}
+
+/* Who you are meeting, above the tabs and never behind one. It was the first
+   thing you wanted and the last thing you could see: the details lived in a
+   panel that was closed by default and a tab you had to pick. */
+.side{position:relative}
+.side-collapse{position:absolute;right:8px;top:10px;width:24px;height:24px;border-radius:7px;
+  display:grid;place-items:center;color:var(--ink-3);font-size:13px;z-index:2;
+  transition:color .15s ease,background .15s ease}
+.side-collapse:hover{color:var(--ink);background:var(--panel-2)}
+.whobox{padding:14px 16px;border-bottom:1px solid var(--line)}
+.whobox .nm{display:flex;align-items:center;gap:10px}
+.whobox .disc{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  font-size:14px;font-weight:700;color:#fff;flex:none}
+.whobox .who-n{font-size:13.5px;font-weight:650;line-height:1.2}
+.whobox .who-r{font-size:11px;color:var(--ink-3);margin-top:2px}
+.whobox .line{margin-top:11px;font-size:12px;color:var(--ink-2);line-height:1.5}
+.whobox .line b{color:var(--ink);font-weight:600}
+/* Waiting, said properly. The three dots are the one moving thing in this
+   panel, and they stop the moment the other side arrives. */
+.waiting{display:flex;gap:11px;align-items:flex-start;margin:12px 0 0;padding:12px 13px;
+  border-radius:11px;background:rgba(125,226,176,.10);border:1px solid rgba(125,226,176,.34)}
+.waiting b{display:block;font-size:13px;color:#D6F2EE;margin-bottom:3px}
+.waiting span{font-size:12px;color:#9DC4BE;line-height:1.55}
+.waiting-dots{display:flex;gap:4px;flex:none;padding-top:6px}
+.waiting-dots i{width:5px;height:5px;border-radius:50%;background:#7FE3D6;
+  animation:wait-pulse 1.4s ease-in-out infinite}
+.waiting-dots i:nth-child(2){animation-delay:.18s}
+.waiting-dots i:nth-child(3){animation-delay:.36s}
+@keyframes wait-pulse{0%,60%,100%{opacity:.25;transform:translateY(0)}
+  30%{opacity:1;transform:translateY(-3px)}}
+.waiting.long{background:rgba(148,169,173,.09);border-color:rgba(148,169,173,.3)}
+.waiting.long b{color:#E2ECEA}
+.waiting.long span{color:#94A9AD}
+.waiting.long .waiting-dots i{animation:none;opacity:.45;background:#94A9AD}
+@media (prefers-reduced-motion:reduce){.waiting-dots i{animation:none;opacity:.8}}
+/* ── the arrival banner ───────────────────────────────────────────────────
+   Louder than anything else in this room, on purpose, and gone in twelve
+   seconds. It is the only element here that gets the brand colour as a fill
+   rather than as an accent, because it is the only one competing with a
+   browser tab the reader is actually looking at.
+
+   The entrance slides down and settles rather than fading: a fade in a
+   peripheral region reads as something that was always there and is only now
+   being noticed, which is the opposite of the message. */
+.arrived{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:13px 14px;
+  border-radius:13px;color:#04211C;
+  background:linear-gradient(135deg,#7FE3D6,#2DD4BF 60%,#14B8A6);
+  /* Neutral elevation, not a coloured halo. A bright teal fill on a near-black
+     panel already has all the contrast this needs; a glow in its own colour
+     would add loudness without adding legibility. */
+  box-shadow:0 8px 24px -14px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.14) inset;
+  animation:arrive-in .42s cubic-bezier(.16,1,.3,1) both}
+@keyframes arrive-in{from{opacity:0;transform:translateY(-14px) scale(.985)}
+  to{opacity:1;transform:none}}
+.arrived-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;
+  background:rgba(4,33,28,.14)}
+.arrived-ic svg{width:19px;height:19px}
+.arrived-txt{min-width:0;display:flex;flex-direction:column;gap:1px}
+.arrived-txt b{font-size:14px;font-weight:700;letter-spacing:-.01em}
+.arrived-txt span{font-size:12px;opacity:.78}
+.arrived-x{flex:none;margin-left:auto;width:28px;height:28px;border-radius:8px;
+  font-size:19px;line-height:1;color:#04211C;opacity:.55;
+  transition:opacity .14s ease,background .14s ease}
+.arrived-x:hover{opacity:1;background:rgba(4,33,28,.12)}
+.arrived-x:focus-visible{outline:2px solid #04211C;outline-offset:1px;opacity:1}
+@media (prefers-reduced-motion:reduce){.arrived{animation:none}}
+
+.whobox .pillrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.whobox .pill{padding:3px 9px;border-radius:999px;background:var(--panel-2);
+  border:1px solid var(--line);font-size:10.5px;font-weight:600;color:var(--ink-2)}
+.whobox .pill.live{color:#A7F0E6;border-color:rgba(45,212,191,.3)}
+.whobox .pill.away{color:var(--ink-3)}
+.stabs{display:flex;gap:2px;padding:10px 12px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.stabs button{padding:9px 12px;font-size:12.5px;font-weight:600;color:var(--ink-3);
+  border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.stabs button.on{color:var(--ink);border-bottom-color:var(--brand)}
+.stabs .n{margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--panel-2);
+  font-size:10.5px;color:var(--ink-2)}
+.sbody{overflow-y:auto;padding:16px;min-height:0}
+.sbody h4{margin:0 0 4px;font-size:13.5px;font-weight:650}
+.sbody .hint{margin:0 0 14px;font-size:12px;color:var(--ink-3);line-height:1.55}
+
+/* chat */
+.chatlist{display:flex;flex-direction:column;gap:10px;position:relative}
+/* The chat pane is a drop target for the whole conversation, not just the
+   composer — you drag a file at the messages, which is where you are looking. */
+.msg.filesonly{background:transparent;border:none;padding:2px 0}
+.msg{max-width:88%;padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.msg.me{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:5px}
+.msg.them{align-self:flex-start;background:var(--panel-2);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.sys{align-self:center;background:none;color:var(--ink-3);font-size:11.5px;text-align:center;padding:2px}
+.msg .by{display:block;font-size:10.5px;opacity:.7;margin-bottom:3px;font-weight:600}
+.composer{display:flex;gap:8px;align-items:flex-end;margin-top:14px}
+.composer textarea{flex:1;min-height:44px;max-height:120px;resize:vertical;padding:11px 13px;border-radius:12px;
+  background:var(--panel-2);border:1px solid var(--line);font-size:13px;line-height:1.5}
+
+/* forms */
+.f{display:block;font-size:11.5px;font-weight:650;color:var(--ink-2);margin:14px 0 6px}
+.f:first-child{margin-top:0}
+.inp{width:100%;padding:10px 12px;border-radius:11px;background:var(--panel-2);
+  border:1px solid var(--line);font-size:13px;line-height:1.5}
+.inp:focus{outline:none;border-color:rgba(96,165,250,.55)}
+textarea.inp{min-height:78px;resize:vertical}
+.ro{background:transparent;border-style:dashed;color:var(--ink)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 15px;
+  border-radius:11px;background:var(--panel-2);border:1px solid var(--line);
+  font-size:12.5px;font-weight:600;transition:border-color .15s ease,background .15s ease}
+.btn:hover{border-color:var(--line-2)}
+.btn.p{background:var(--brand);border-color:transparent;color:#fff}
+.btn.g{background:var(--g);border-color:transparent;color:#fff}
+.btn.dg{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.4);color:#FCA5A5}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:6px 11px;font-size:11.5px;border-radius:9px}
+.row{display:flex;align-items:center;gap:9px}
+.row.wrap{flex-wrap:wrap}
+
+/* files */
+.file{display:flex;align-items:center;gap:11px;padding:11px;border-radius:12px;
+  background:var(--panel-2);border:1px solid var(--line);margin-bottom:9px}
+.file .ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:15px;
+  background:rgba(45,212,191,.14);flex:none}
+.file .meta{flex:1;min-width:0}
+.file .nm{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file .sub{font-size:11px;color:var(--ink-3);margin-top:2px}
+.drop{border:1px dashed var(--line-2);border-radius:12px;padding:16px;text-align:center;
+  color:var(--ink-3);font-size:12.5px;cursor:pointer;transition:border-color .15s ease}
+.drop:hover{border-color:var(--brand);color:var(--ink-2)}
+
+.kind{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;
+  letter-spacing:.4px;text-transform:uppercase;background:var(--panel);border:1px solid var(--line);color:var(--ink-2)}
+.kind.deck{color:#7FE3D6;border-color:rgba(167,139,250,.4)}
+.kind.report{color:#7FE3D6;border-color:rgba(56,189,248,.4)}
+.kind.prototype{color:#5EE7D5;border-color:rgba(45,212,191,.4)}
+
+.note{padding:11px 13px;border-radius:11px;background:rgba(45,212,191,.09);
+  border:1px solid rgba(96,165,250,.24);font-size:12px;line-height:1.55;color:#A7F0E6}
+.note.warn{background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.26);color:#FDE68A}
+.note.ok{background:rgba(45,212,191,.09);border-color:rgba(45,212,191,.26);color:#A7F0E6}
+
+.reclist{list-style:none;padding:0;margin:0}
+.reclist li{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.55}
+.reclist li:last-child{border-bottom:0}
+.reclist .x{color:var(--ink-3);font-size:15px;line-height:1}
+
+/* ── control bar ────────────────────────────────────────────────────── */
+.bar{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 22px;
+  border-top:1px solid var(--line);background:rgba(11,14,22,.92);backdrop-filter:blur(10px);flex-wrap:wrap}
+.ctl{display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 17px;border-radius:14px;
+  background:var(--panel);border:1px solid var(--line);font-size:13px;font-weight:600;
+  transition:background .15s ease,border-color .15s ease,color .15s ease}
+.ctl:hover{background:var(--panel-2);border-color:var(--line-2)}
+.ctl.round{width:46px;padding:0;justify-content:center}
+.ctl.on{background:rgba(45,212,191,.18);border-color:rgba(96,165,250,.45);color:#CCF5EF}
+.ctl.off{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45);color:#FCA5A5}
+.ctl.leave{background:var(--danger);border-color:transparent;color:#fff}
+.ctl.leave:hover{background:#DC2626}
+.ctl .n{padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.14);font-size:10.5px;font-weight:700}
+.ctl svg{flex:none}
+
+.scrim{position:fixed;inset:0;background:rgba(4,7,13,.72);display:grid;place-items:center;z-index:60;padding:22px}
+.modal{width:min(480px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.modal h3{margin:0 0 6px;font-size:16px}
+.modal p{margin:0 0 16px;font-size:13px;color:var(--ink-2);line-height:1.6}
+
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:70;
+  padding:10px 18px;border-radius:11px;background:var(--panel-2);border:1px solid var(--line-2);
+  font-size:12.5px;font-weight:600}
+
+.gate{display:grid;place-items:center;height:100vh;padding:24px;text-align:center}
+.gate .card{max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px}
+
+@media (max-width:1000px){
+  .stagewrap{grid-template-columns:minmax(0,1fr)}
+  .stagewrap{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;left:0;top:60px;bottom:74px;width:min(390px,100%);z-index:50;
+    border-right:1px solid var(--line);box-shadow:0 0 0 100vmax rgba(4,7,13,.6)}
+  .stage{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  .rtopic{display:none}
+}
+/* The brand badge is the real mark now, not a letter in a box. Keeping the
+   size and radius from the rules above and letting the artwork fill it. */
+.mk,.mark,.rbrand .mk,.logo .mark{object-fit:contain;background:none!important;color:transparent}
+</style>
+<!-- Loaded last, deliberately: the cross-product rules that should be the
+     same in all five documents — keyboard focus, disabled and pressed
+     states, reduced motion, print. See the head of the file. -->
+<link rel="stylesheet" href="/assets/polish.css">
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback} = React;
+
+/* ── who and which meeting ────────────────────────────────────────────────
+   Both come off the URL, because a room is something you are sent a link to.
+   The role decides which tile is yours and which half of the product's
+   features you get: the founder shares the startup, the mentor writes the
+   recommendations. Everything else is the same room. */
+const qs = new URLSearchParams(location.search);
+const ROLE = qs.get('role') === 'mentor' ? 'mentor' : 'founder';
+const OTHER = ROLE === 'mentor' ? 'founder' : 'mentor';
+const MEETING_ID = qs.get('id') || '';
+const HOME = qs.get('home') || '/';
+
+const ROLE_NAME = {mentor:'Mentor', founder:'Founder'};
+const uid = () => Math.random().toString(36).slice(2,9);
+const ini = n => String(n||'?').split(' ').filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const inr = n => '₹'+Math.round(n).toLocaleString('en-IN');
+const kb = b => b < 1024 ? b+' B' : b < 1048576 ? (b/1024).toFixed(0)+' KB' : (b/1048576).toFixed(1)+' MB';
+const mmss = ms => {
+  const neg = ms < 0; const t = Math.abs(Math.round(ms/1000));
+  return (neg?'-':'')+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+};
+const FILE_KINDS = [
+  {k:'deck', label:'Pitch deck', ico:'📊'},
+  {k:'report', label:'Validation report', ico:'📄'},
+  {k:'prototype', label:'Prototype', ico:'🧩'},
+  {k:'document', label:'Document', ico:'📎'},
+];
+const MAX_FILE_MB = 3;
+
+/* ── the arrival tone ─────────────────────────────────────────────────────
+   Two notes, a fifth apart, four hundred milliseconds end to end. The same
+   shape the notification bell uses everywhere else in the product, because a
+   person should not have to learn a second sound to recognise the same class
+   of event.
+
+   Synthesised rather than fetched. An audio file is a network request that
+   has to succeed before a sound can play, and the moment this plays is the
+   moment the network is least worth depending on. Two oscillators cost
+   nothing and cannot 404.
+
+   Every part of this is inside a try. Autoplay policy blocks audio until the
+   page has been interacted with, a browser may have no AudioContext at all,
+   and the correct behaviour in both cases is a silent banner — never a
+   thrown exception on the path that tells somebody their meeting started. */
+let AC = null;
+function twoNote() {
+  try {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume?.();
+    const at = AC.currentTime;
+    /* A4 then E5. Rising, because the event is somebody arriving. */
+    [[440, 0], [659.25, 0.16]].forEach(([hz, off]) => {
+      const osc = AC.createOscillator();
+      const gain = AC.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = hz;
+      /* Ramped, not switched. A gain that jumps from 0 clicks, and a click is
+         the part people find unpleasant rather than the note. */
+      gain.gain.setValueAtTime(0.0001, at + off);
+      gain.gain.exponentialRampToValueAtTime(0.13, at + off + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + off + 0.22);
+      osc.connect(gain).connect(AC.destination);
+      osc.start(at + off);
+      osc.stop(at + off + 0.24);
+    });
+  } catch (e) { /* a silent arrival is still an arrival */ }
+}
+
+const api = {
+  async get(id){
+    const r = await fetch('/api/meetings/'+encodeURIComponent(id), {cache:'no-store'});
+    if(!r.ok){
+      /* Say what the server said. "meeting not found (404)" is a status code
+         wearing a sentence — it tells somebody staring at a dead link nothing
+         about why it is dead or what to do next, and the gateway does know. */
+      let why='';
+      try{ const b=await r.json(); why=b.detail||b.error||''; }catch(e){}
+      throw new Error(why||('meeting not found ('+r.status+')'));
+    }
+    return (await r.json()).meeting;
+  },
+  async create(body){
+    const r = await fetch('/api/meetings', {method:'POST',
+      headers:{'content-type':'application/json'}, body:JSON.stringify(body)});
+    if(!r.ok) throw new Error('could not open the meeting ('+r.status+')');
+    return (await r.json()).meeting;
+  },
+  async patch(id, fields){
+    const r = await fetch('/api/meetings/'+encodeURIComponent(id), {method:'PATCH',
+      headers:{'content-type':'application/json'}, body:JSON.stringify(fields)});
+    if(!r.ok) throw new Error('not saved ('+r.status+')');
+    return (await r.json()).meeting;
+  },
+  async say(id, message){
+    const r = await fetch('/api/meetings/'+encodeURIComponent(id)+'/chat', {method:'POST',
+      headers:{'content-type':'application/json'}, body:JSON.stringify(message)});
+    if(!r.ok) throw new Error('message not sent ('+r.status+')');
+    return (await r.json()).meeting;
+  },
+  async upload(id, file){
+    const r = await fetch('/api/meetings/'+encodeURIComponent(id)+'/files', {method:'POST',
+      headers:{'content-type':'application/json'}, body:JSON.stringify(file)});
+    if(!r.ok){
+      let msg = 'upload failed ('+r.status+')';
+      try{ msg = (await r.json()).error || msg }catch(e){}
+      throw new Error(msg);
+    }
+    return (await r.json()).meeting;
+  }
+};
+
+/* ═══════════════ THE CALL ═══════════════
+   There is no media code in this file any more, and that is the change.
+
+   It used to capture the camera locally and paint two tiles, then embed a
+   Jitsi conference over the top of them with the tiles as a fallback. Both are
+   gone. Video is Google Meet, on Google's page, in the mentor's own room.
+
+   Two reasons it cannot be in here. Google Meet refuses to be framed, so an
+   iframe was never available. And a camera can only be held by one page at a
+   time — a preview in this tab would fight the real call in the other one for
+   the same device, which is a bug that looks like broken hardware.
+
+   So this tab does not touch the camera, the microphone, or the screen. It
+   opens the door to the call and holds everything around it.
+
+   Screen sharing went the same way. This build could capture your own screen
+   and tell the other side it was happening, but never carried the picture —
+   the button said "sharing" while the other person saw nothing. Google Meet
+   shares screens for real; a button here that only pretends to is worse than
+   no button, so it is Meet's job now. */
+
+/* THE video URL for this room, and the browser's half of one rule.
+
+   The server has the same expression in `joinUrlFor` and its answer is the
+   authoritative one — /api/meetings/:id/join returns it, and that is what the
+   founder's app and the mentor's console act on. This exists because the
+   workspace already holds the whole meeting record and asking the server for
+   a field it just handed us would be a round trip to learn something we know.
+
+   The room is the MENTOR'S, in every path. `googleMeetUrl` is the field the
+   server froze this session's room into — write-once, so nothing moves the
+   two participants apart once they are in — and what it was frozen from is
+   the mentor's own link. `meetLink` behind it covers a room that has not been
+   opened yet.
+
+   AN ENDED MEETING HAS NO LINK. The server already withholds both fields once
+   `status` is done or cancelled, so this normally never sees one — but the
+   page holds a `meeting` object it fetched some time ago, and the moment
+   either side presses Leave that object is stale. Checked here too, on what
+   the page currently believes, so the button goes the instant the record says
+   the meeting is over rather than on the next poll. */
+const MEETING_OVER = new Set(['done','cancelled']);
+const isOver = (m) => Boolean(m && (MEETING_OVER.has(m.status) || m.endedAt));
+const joinUrlOf = (m) => (isOver(m) ? '' : (m?.googleMeetUrl || m?.meetLink || ''));
+
+/* Whether a string is a Google Meet link, asked in the browser so a mentor
+   pasting one into the room gets told immediately. The gateway asks the same
+   question in `meetLinkOf` and its answer is the one that counts. */
+const MEET_RE = /^(https?:\/\/)?meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3}|lookup\/[A-Za-z0-9_-]{1,60})\/?$/i;
+const meetOk = v => MEET_RE.test(String(v||'').trim().split('?')[0]);
+
+/* ═══════════════ THE JOIN CARD ═══════════════
+   The middle of the room. Three states, and the difference between them is
+   whose move it is:
+
+     • there is a link          -> one button, and it is obvious
+     • no link, you are the     -> the field to paste one, right here, because
+       mentor                      the founder is waiting on you specifically
+     • no link, you are the     -> what is actually happening and what you can
+       founder                     do about it, which is message them
+
+   A Join button that opens a Meet error page would be the worst of the three,
+   so it is never rendered. */
+function JoinCard({meeting, role, themName, themHere, joined, onJoin, onSetLink, notify}){
+  const link = joinUrlOf(meeting);
+  const [draft,setDraft] = useState('');
+  const [busy,setBusy] = useState(false);
+
+  const copy = async () => {
+    try{ await navigator.clipboard.writeText(link); notify('Meet link copied'); }
+    catch(e){ notify('Could not copy — select the link and copy it'); }
+  };
+
+  const save = async () => {
+    const v = draft.trim();
+    if(!meetOk(v) || busy) return;
+    setBusy(true);
+    await onSetLink(v);
+    setBusy(false);
+    setDraft('');
+  };
+
+  if(link) return <div className="joinbox">
+    <div className="mark"><MeetGlyph/></div>
+    <h2>{joined ? 'Your call is in the other tab' : 'Video runs on Google Meet'}</h2>
+    <p className="sub">{joined
+      ? 'Leave this tab open beside it — the brief, chat, files and notes all live here, and this is where the mentor writes up recommendations afterwards.'
+      : 'The call opens in a new tab. Keep this one open next to it: the brief, chat, files and notes are here.'}</p>
+    <div className="link">{link.replace(/^https:\/\//,'')}</div>
+    <div className="acts">
+      <a className="btn p big" href={link} target="_blank" rel="noopener noreferrer" onClick={onJoin}>
+        {joined ? 'Reopen Google Meet' : 'Join Google Meet'} ↗</a>
+      <button className="btn big" onClick={copy}>Copy link</button>
+    </div>
+    <p className="foot">{themHere
+      ? themName + ' has this workspace open.'
+      : themName + ' has not opened the workspace yet. They may already be in the Meet call — it is worth joining and looking.'}</p>
+  </div>;
+
+  /* Over. Said plainly, and with no door — neither side, and not the mentor
+     either, because the room may already belong to their next session. What
+     is left is the part worth keeping: the notes, the files, the chat. */
+  if(isOver(meeting)) return <div className="joinbox pending">
+    <div className="mark"><MeetGlyph/></div>
+    <h2>{meeting.status === 'cancelled' ? 'This meeting was cancelled' : 'This meeting has ended'}</h2>
+    <p className="sub">The Google Meet link is closed. Everything else is still here —
+      the brief, the chat, the files and {role === 'mentor'
+        ? 'your recommendations, which you can still write up below.'
+        : 'whatever your mentor wrote up afterwards.'}</p>
+  </div>;
+
+  if(role === 'mentor') return <div className="joinbox pending">
+    <div className="mark"><MeetGlyph/></div>
+    <h2>Add your Google Meet link</h2>
+    <p className="sub">{themName} cannot join until you do — their Join button has nowhere to go.
+      Open <a href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer">meet.google.com/new</a>,
+      copy the link from the address bar, and paste it here. It saves to your profile, so every
+      session after this one already has it.</p>
+    <div className="setlink">
+      <input className="inp" value={draft} placeholder="meet.google.com/abc-defg-hij"
+        onChange={e=>setDraft(e.target.value)}
+        onKeyDown={e=>{ if(e.key==='Enter') save() }}/>
+      <button className="btn p" disabled={!meetOk(draft.trim())||busy} onClick={save}>
+        {busy?'Saving…':'Save'}</button>
+    </div>
+    {draft.trim() && !meetOk(draft.trim()) &&
+      <p className="foot" style={{color:'#FCA5A5',borderTop:'none',paddingTop:12,marginTop:8}}>
+        That is not a Google Meet link — it should look like meet.google.com/abc-defg-hij.</p>}
+  </div>;
+
+  return <div className="joinbox pending">
+    <div className="mark"><MeetGlyph/></div>
+    <h2>Waiting for {themName}'s Meet link</h2>
+    <p className="sub">This session runs on Google Meet, and the link comes from your mentor. They have
+      not added one yet. The moment they do it appears right here — this page is watching for it, so
+      there is nothing to reload.</p>
+    <p className="foot">Everything else is ready: your brief, the chat, files and notes are all in the
+      sidebar. Sending them a message in Chat is the fastest way to prompt them.</p>
+  </div>;
+}
+
+/* A camera, drawn inline in the current text colour.
+
+   Deliberately NOT a reproduction of Google's four-colour Meet mark. Fetching
+   it is a third-party request on every room open and a broken picture the day
+   they move the file; redrawing it from memory gets a logo subtly wrong on
+   somebody else's brand. The word "Google Meet" is right next to this in every
+   place it appears, which is what actually tells you where the button goes. */
+function MeetGlyph(){
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="2.5" y="6" width="12" height="12" rx="2.5"/>
+    <path d="M14.5 10.5 21.5 7v10l-7-3.5z"/>
+  </svg>;
+}
+
+/* ═══════════════ PANELS ═══════════════ */
+
+/* One attachment inside a meeting. `meeting` is passed on the URL because the
+   room is the one place in this product where not having an account is a
+   legitimate way to be a participant — a mentor sends a founder a link over
+   WhatsApp and the link is the credential. The gateway applies exactly the
+   gate the meeting route applies; see meetingFileAllowed(). */
+function ChatFile({file, meetingId}){
+  const A = window.VWPAttach;
+  if(!A || !file) return null;
+  const d = A.describe(file.kind);
+  const href = A.urlFor(file, {meeting: meetingId});
+  return file.inline
+    ? <a className="fchip img" href={href} target="_blank" rel="noopener noreferrer"
+        title={file.name+' · '+A.humanSize(file.size)}>
+        <img src={A.urlFor(file,{meeting:meetingId,inline:true})} alt={file.name} loading="lazy"/>
+        <span className="fchip-cap">{file.name}</span></a>
+    : <a className="fchip doc" href={href} target="_blank" rel="noopener noreferrer">
+        <span className="fchip-ico" style={{background:d.tint}}>{d.icon}</span>
+        <span className="fchip-meta">
+          <span className="fchip-name">{file.name}</span>
+          <span className="fchip-sub">{d.label} · {A.humanSize(file.size)} · download</span></span></a>;
+}
+
+function ChatPanel({meeting, onSend, notify}){
+  const [draft,setDraft] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [pending,setPending] = useState([]);
+  const [uploading,setUploading] = useState('');
+  const endRef = useRef(null);
+  const paneRef = useRef(null);
+  const boxRef = useRef(null);
+  useEffect(() => { endRef.current?.scrollIntoView({behavior:'smooth'}) },
+    [meeting.chat.length, pending.length]);
+
+  /* Attachments in the chat rather than only in the Files tab. Both still
+     exist and they are different things: Files is the shelf you put a deck on
+     before the call, chat is "look at row 14 of this" while you are talking
+     about row 14. Splitting the second into the first is what made people
+     paste screenshots into the notes field. */
+  const A = () => window.VWPAttach;
+  const take = async list => {
+    const A_ = A(); if(!A_) return;
+    const room = A_.MAX_PER_MESSAGE - pending.length;
+    if(room <= 0){ notify && notify(`Up to ${A_.MAX_PER_MESSAGE} files per message.`); return }
+    setUploading('Uploading…');
+    const out = await A_.upload(Array.prototype.slice.call(list).slice(0, room), {
+      onProgress:(d_,t_)=>setUploading(t_>1?`Uploading ${Math.min(d_+1,t_)} of ${t_}…`:'Uploading…'),
+    });
+    setUploading('');
+    if(out.files.length) setPending(p=>[...p,...out.files]);
+    out.failed.forEach(f => notify && notify(f.name+' — '+f.error));
+  };
+
+  useEffect(() => {
+    const A_ = A(); if(!A_) return;
+    const offs = [];
+    if(paneRef.current) offs.push(A_.dropzone(paneRef.current, take));
+    if(boxRef.current) offs.push(A_.pasteZone(boxRef.current, take));
+    return () => offs.forEach(f => f && f());
+  }, [paneRef.current, boxRef.current, pending.length]);
+
+  const send = async () => {
+    const t = draft.trim();
+    const outgoing = pending;
+    if((!t && !outgoing.length) || busy || uploading) return;
+    setBusy(true); setDraft(''); setPending([]);
+    const ok = await onSend(t, outgoing);
+    /* Put it back rather than pretending it went. The bytes are already on the
+       server, so this costs no re-upload. */
+    if(ok === false){ setDraft(t); setPending(outgoing) }
+    setBusy(false);
+  };
+
+  const A_ = A();
+  return <>
+    <div className="chatlist" ref={paneRef}>
+      {!meeting.chat.length && <p className="hint" style={{textAlign:'center'}}>
+        Nothing said yet. Drop a file in, paste a screenshot, or type — whatever is
+        quicker than describing it out loud.</p>}
+      {meeting.chat.map(m =>
+        <div key={m.id} className={'msg '+(m.by === 'system' ? 'sys' : m.by === ROLE ? 'me' : 'them')
+          +(!m.text && (m.files||[]).length ? ' filesonly' : '')}>
+          {m.by !== 'system' && m.by !== ROLE &&
+            <span className="by">{m.by === 'mentor' ? meeting.mentorName : meeting.founderName}</span>}
+          {m.text}
+          {(m.files||[]).length>0 && <div className={'fchips '+(m.by===ROLE?'mine':'')}>
+            {m.files.map(f => <ChatFile key={f.id} file={f} meetingId={meeting.id}/>)}</div>}
+        </div>)}
+      <div ref={endRef}/>
+      <div className="dropveil"><div className="dropveil-in">
+        <span style={{fontSize:24}}>📎</span>
+        <div><b>Drop to share</b><div className="hint" style={{marginTop:2}}>
+          It appears in the chat for both of you</div></div></div></div>
+    </div>
+    {(pending.length>0||uploading) && <div className="tray">
+      {pending.map(f => {
+        const d = A_ ? A_.describe(f.kind) : {icon:'📎',tint:'#18293C'};
+        return <span className="trayitem" key={f.id}>
+          {f.inline ? <img className="trayimg" src={A_.urlFor(f,{inline:true})} alt=""/>
+                    : <span className="trayico" style={{background:d.tint}}>{d.icon}</span>}
+          <span className="trayname" title={f.name}>{f.name}</span>
+          <button className="trayx" onClick={()=>setPending(p=>p.filter(x=>x.id!==f.id))}>✕</button>
+        </span>;
+      })}
+      {uploading && <span className="trayitem busy"><span className="spin sm"/> {uploading}</span>}
+    </div>}
+    <div className="composer">
+      <button className="clip" disabled={!!uploading} title="Attach an image, PDF, deck or document"
+        onClick={async()=>{ const A2=A(); if(!A2) return; const c=await A2.pick(); if(c.length) take(c) }}>📎</button>
+      <textarea ref={boxRef} value={draft} maxLength={1200} placeholder="Message, or drop a file…"
+        onChange={e=>setDraft(e.target.value)}
+        onKeyDown={e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); send(); } }}/>
+      <button className="btn p" disabled={(!draft.trim()&&!pending.length)||busy||!!uploading}
+        onClick={send}>Send</button>
+    </div>
+  </>;
+}
+
+function FilesPanel({meeting, onUpload, notify}){
+  const [kind,setKind] = useState('document');
+  const [busy,setBusy] = useState(false);
+  const input = useRef(null);
+
+  const pick = async (ev) => {
+    const file = ev.target.files?.[0];
+    ev.target.value = '';
+    if(!file) return;
+    if(file.size > MAX_FILE_MB * 1024 * 1024){
+      notify(`${file.name} is ${kb(file.size)} — the limit is ${MAX_FILE_MB} MB.`);
+      return;
+    }
+    setBusy(true);
+    try{
+      const data = await new Promise((resolve,reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('could not read the file'));
+        r.readAsDataURL(file);
+      });
+      await onUpload({name:file.name, mime:file.type, bytes:file.size, kind, by:ROLE, data});
+    }catch(e){ notify(e.message) }
+    setBusy(false);
+  };
+
+  const mine = meeting.files.filter(f => f.by === ROLE);
+  const theirs = meeting.files.filter(f => f.by !== ROLE);
+
+  const list = (files, empty) => files.length
+    ? files.map(f => {
+        const k = FILE_KINDS.find(x => x.k === f.kind) || FILE_KINDS[3];
+        return <div className="file" key={f.id}>
+          <span className="ico">{k.ico}</span>
+          <span className="meta">
+            <span className="nm">{f.name}</span>
+            <span className="sub"><span className={'kind '+f.kind}>{k.label}</span> · {kb(f.bytes)}</span>
+          </span>
+          <a className="btn sm" href={f.data} download={f.name} target="_blank" rel="noopener">Open</a>
+        </div>;
+      })
+    : <p className="hint">{empty}</p>;
+
+  return <>
+    <h4>Shared in this meeting</h4>
+    <p className="hint">PDFs, images, decks — up to {MAX_FILE_MB} MB each. Both of you see everything here,
+      and it stays with the meeting afterwards.</p>
+
+    <label className="f">What is this?</label>
+    <div className="row wrap" style={{gap:6,marginBottom:12}}>
+      {FILE_KINDS.map(k =>
+        <button key={k.k} className={'btn sm'+(kind===k.k?' p':'')} onClick={()=>setKind(k.k)}>{k.ico} {k.label}</button>)}
+    </div>
+    <div className="drop" onClick={()=>input.current?.click()}>
+      {busy ? 'Uploading…' : '＋  Choose a file to share'}
+    </div>
+    <input ref={input} type="file" hidden onChange={pick}
+      accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.zip"/>
+
+    <h4 style={{marginTop:20}}>From {ROLE_NAME[OTHER].toLowerCase()}</h4>
+    <div style={{marginTop:8}}>{list(theirs, 'Nothing shared yet.')}</div>
+    <h4 style={{marginTop:18}}>From you</h4>
+    <div style={{marginTop:8}}>{list(mine, 'You have not shared anything yet.')}</div>
+  </>;
+}
+
+function NotesPanel({meeting, onSave, notify}){
+  const [draft,setDraft] = useState(meeting.notes);
+  const [dirty,setDirty] = useState(false);
+  /* Only take the other side's version while this box is not being typed in,
+     or a poll lands mid-sentence and eats the sentence. */
+  useEffect(() => { if(!dirty) setDraft(meeting.notes) }, [meeting.notes, dirty]);
+
+  return <>
+    <h4>Shared notes</h4>
+    <p className="hint">Both of you can write here, and it is saved with the meeting. Action items
+      are worth more than a transcript.</p>
+    <textarea className="inp" style={{minHeight:220}} value={draft}
+      onChange={e=>{ setDraft(e.target.value); setDirty(true) }}
+      placeholder={'• Interview all three paying buyers this week\n• Rebuild TAM bottom-up\n• Commit to one channel for eight weeks'}/>
+    <div className="row" style={{marginTop:12}}>
+      <button className="btn p" disabled={!dirty} onClick={async () => {
+        await onSave(draft); setDirty(false); notify('Notes saved');
+      }}>Save notes</button>
+      {dirty && <span style={{fontSize:11.5,color:'var(--ink-3)'}}>unsaved</span>}
+    </div>
+  </>;
+}
+
+/* The founder fills this in; the mentor reads it. Same panel, and which side
+   of it you get is the whole difference between the two roles. */
+function StartupPanel({meeting, onSave, notify}){
+  const s = meeting.startup;
+  const [f,setF] = useState(s);
+  const [dirty,setDirty] = useState(false);
+  useEffect(() => { if(!dirty) setF(meeting.startup) }, [meeting.startup, dirty]);
+  const set = (k,v) => { setF(x => ({...x,[k]:v})); setDirty(true) };
+
+  const decks = meeting.files.filter(x => x.by === 'founder');
+
+  if(ROLE === 'mentor'){
+    const filled = s.name || s.oneLiner || s.traction || s.asks;
+    return <>
+      <h4>Before you meet</h4>
+      <p className="hint">What {meeting.founderName} filled in ahead of the session. Read it before
+        the first minute rather than spending the first ten on it.</p>
+      {!filled && <div className="note warn">Nothing filled in yet. It appears here the moment the
+        founder writes it — the panel updates on its own.</div>}
+      {filled && <>
+        <label className="f">Startup</label>
+        <div className="inp ro">{s.name || '—'}</div>
+        <label className="f">In one line</label>
+        <div className="inp ro" style={{whiteSpace:'pre-wrap'}}>{s.oneLiner || '—'}</div>
+        <label className="f">Stage</label>
+        <div className="inp ro">{s.stage || '—'}</div>
+        <label className="f">Traction so far</label>
+        <div className="inp ro" style={{whiteSpace:'pre-wrap'}}>{s.traction || '—'}</div>
+        <label className="f">What they want from you</label>
+        <div className="inp ro" style={{whiteSpace:'pre-wrap'}}>{s.asks || '—'}</div>
+        {s.links.length > 0 && <>
+          <label className="f">Links</label>
+          {s.links.map((l,i) => <div className="inp ro" key={i} style={{marginBottom:6}}>
+            <a href={/^https?:/.test(l) ? l : 'https://'+l} target="_blank" rel="noopener noreferrer">{l}</a>
+          </div>)}
+        </>}
+      </>}
+      <h4 style={{marginTop:20}}>Their documents</h4>
+      <div style={{marginTop:8}}>
+        {decks.length ? decks.map(x => {
+          const k = FILE_KINDS.find(y => y.k === x.kind) || FILE_KINDS[3];
+          return <div className="file" key={x.id}>
+            <span className="ico">{k.ico}</span>
+            <span className="meta"><span className="nm">{x.name}</span>
+              <span className="sub"><span className={'kind '+x.kind}>{k.label}</span> · {kb(x.bytes)}</span></span>
+            <a className="btn sm" href={x.data} download={x.name} target="_blank" rel="noopener">Open</a>
+          </div>;
+        }) : <p className="hint">Nothing shared yet.</p>}
+      </div>
+    </>;
+  }
+
+  return <>
+    <h4>Your startup</h4>
+    <p className="hint">The mentor reads this before and during the meeting. Two minutes here buys you
+      ten of the session back. Attach the deck, report or prototype under <b>Files</b>.</p>
+    <label className="f">Startup name</label>
+    <input className="inp" value={f.name} onChange={e=>set('name',e.target.value)} placeholder="Loomly Ops"/>
+    <label className="f">In one line</label>
+    <textarea className="inp" style={{minHeight:60}} value={f.oneLiner} onChange={e=>set('oneLiner',e.target.value)}
+      placeholder="What it does, and who for."/>
+    <label className="f">Stage</label>
+    <select className="inp" value={f.stage} onChange={e=>set('stage',e.target.value)}>
+      <option value="">Choose…</option>
+      {['Idea / validating','Pre-MVP','MVP live','Early revenue','Scaling'].map(x=><option key={x}>{x}</option>)}
+    </select>
+    <label className="f">Traction so far</label>
+    <textarea className="inp" value={f.traction} onChange={e=>set('traction',e.target.value)}
+      placeholder="Users, revenue, pilots, waitlist — whatever is real."/>
+    <label className="f">What you want from this session</label>
+    <textarea className="inp" value={f.asks} onChange={e=>set('asks',e.target.value)}
+      placeholder="Be specific. 'Should we charge per seat or per workspace?' beats 'feedback on pricing'."/>
+    <label className="f">Links (one per line)</label>
+    <textarea className="inp" style={{minHeight:60}} value={f.links.join('\n')}
+      onChange={e=>set('links', e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,6))}
+      placeholder={'loomly.app\nloomly.app/demo'}/>
+    <div className="row" style={{marginTop:14}}>
+      <button className="btn p" disabled={!dirty} onClick={async () => {
+        await onSave(f); setDirty(false); notify('Sent to your mentor');
+      }}>Share with mentor</button>
+      {dirty && <span style={{fontSize:11.5,color:'var(--ink-3)'}}>unsaved</span>}
+    </div>
+  </>;
+}
+
+/* Founder asks for another session; mentor answers, and adds what to do next.
+   Both halves of "what happens after this meeting" in one place. */
+function FollowUpPanel({meeting, onSave, notify}){
+  const fu = meeting.followUp;
+  const [note,setNote] = useState(fu.note);
+  const [when,setWhen] = useState(fu.when || 'Next week');
+  const [rec,setRec] = useState('');
+
+  const request = async () => {
+    await onSave({followUp:{requestedBy:ROLE, note, when, status:'requested'}});
+    notify('Follow-up requested');
+  };
+  const answer = async (status) => {
+    await onSave({followUp:{...fu, status}});
+    notify(status === 'accepted' ? 'Follow-up accepted' : 'Follow-up declined');
+  };
+  const addRec = async () => {
+    const t = rec.trim();
+    if(!t) return;
+    setRec('');
+    await onSave({recommendations:[...meeting.recommendations, t].slice(0,12)});
+  };
+  const dropRec = async (i) =>
+    onSave({recommendations: meeting.recommendations.filter((_,x) => x !== i)});
+
+  return <>
+    {ROLE === 'mentor' && <>
+      <h4>Recommendations</h4>
+      <p className="hint">What {meeting.founderName} should do next, in their words afterwards.
+        These stay on the meeting, so neither of you has to remember them.</p>
+      <ul className="reclist">
+        {meeting.recommendations.map((r,i) =>
+          <li key={i}><span>{i+1}.</span><span style={{flex:1}}>{r}</span>
+            <button className="x" title="Remove" onClick={()=>dropRec(i)}>×</button></li>)}
+        {!meeting.recommendations.length && <li style={{color:'var(--ink-3)'}}>Nothing yet.</li>}
+      </ul>
+      <div className="row" style={{marginTop:10}}>
+        <input className="inp" value={rec} onChange={e=>setRec(e.target.value)}
+          onKeyDown={e=>{ if(e.key==='Enter') addRec() }}
+          placeholder="Interview all three paying buyers this week"/>
+        <button className="btn p" disabled={!rec.trim()} onClick={addRec}>Add</button>
+      </div>
+    </>}
+
+    {ROLE === 'founder' && meeting.recommendations.length > 0 && <>
+      <h4>What your mentor recommends</h4>
+      <ul className="reclist">
+        {meeting.recommendations.map((r,i) => <li key={i}><span>{i+1}.</span><span>{r}</span></li>)}
+      </ul>
+    </>}
+
+    <h4 style={{marginTop:20}}>Another session</h4>
+    {fu.status === 'requested' && <div className="note">
+      <b>{fu.requestedBy === ROLE ? 'You' : ROLE_NAME[fu.requestedBy]}</b> asked for a follow-up
+      {fu.when ? ' — '+fu.when : ''}. {fu.note && <><br/>“{fu.note}”</>}
+    </div>}
+    {fu.status === 'accepted' && <div className="note ok">Follow-up agreed{fu.when ? ' — '+fu.when : ''}.
+      It will show up in both of your meeting lists.</div>}
+    {fu.status === 'declined' && <div className="note warn">Follow-up declined.</div>}
+
+    {fu.status === 'requested' && fu.requestedBy !== ROLE && <div className="row" style={{marginTop:12}}>
+      <button className="btn g" onClick={()=>answer('accepted')}>Accept</button>
+      <button className="btn dg" onClick={()=>answer('declined')}>Decline</button>
+    </div>}
+
+    {(fu.status === '' || fu.status === 'declined') && <>
+      <label className="f">When suits you?</label>
+      <select className="inp" value={when} onChange={e=>setWhen(e.target.value)}>
+        {['In a few days','Next week','In two weeks','In a month','Once I have data'].map(x=><option key={x}>{x}</option>)}
+      </select>
+      <label className="f">What for?</label>
+      <textarea className="inp" value={note} onChange={e=>setNote(e.target.value)}
+        placeholder="What you want to have solved by then."/>
+      <button className="btn p" style={{marginTop:12}} onClick={request}>Request a follow-up</button>
+    </>}
+  </>;
+}
+
+/* ═══════════════ ROOM ═══════════════ */
+
+function Room({meeting, setMeeting}){
+  const [tab,setTab] = useState(ROLE === 'founder' ? 'startup' : 'brief');
+  const [panel,setPanel] = useState(() => {
+    try{ return localStorage.getItem('vwp.room.panel') !== '0' }catch(e){ return true }
+  });
+  const [toast,setToast] = useState(null);
+  const [leaving,setLeaving] = useState(false);
+  const [now,setNow] = useState(Date.now());
+  const notify = useCallback(m => { setToast(m); setTimeout(()=>setToast(null), 2800) }, []);
+
+  const meName = ROLE === 'mentor' ? meeting.mentorName : meeting.founderName;
+
+  /* Whether this side has opened the Meet tab. Local only, deliberately: it
+     changes one button's wording and nothing else, and the other side already
+     learns what matters — that somebody is here — from presence. Telling them
+     "they clicked Join" would be a claim this page cannot stand behind, since
+     clicking a link is not the same as being in the call. */
+  const [joined,setJoined] = useState(false);
+
+  const seenChat = useRef(meeting.chat.length);
+
+  useEffect(() => { const t = setInterval(()=>setNow(Date.now()), 1000); return ()=>clearInterval(t) }, []);
+
+  /* Ctrl+B collapses the sidebar, the same shortcut the shell and the prototype
+     preview use. Not while somebody is typing a message — Ctrl+B is bold in
+     every text field anybody has ever used. */
+  useEffect(() => {
+    const onKey = e => {
+      if(!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'b' || e.altKey || e.shiftKey) return;
+      const t = e.target;
+      if(t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable)) return;
+      e.preventDefault();
+      setPanel(v => { try{ localStorage.setItem('vwp.room.panel', v ? '0' : '1') }catch(err){} return !v });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  /* Presence: what the other side is allowed to know, which is now one fact —
+     is this person's workspace open. It used to also carry mic, camera and
+     sharing state, because this page ran the call and knew them. Google Meet
+     runs the call and tells us nothing about it, so reporting a microphone
+     here would be reporting a guess. One honest bit beats four stale ones.
+
+     Pushed on a slow heartbeat, so a browser that was closed rather than left
+     stops looking like somebody sitting there in silence. */
+  const pushPresence = useCallback(async (extra = {}) => {
+    try{
+      const m = await api.patch(meeting.id, {
+        presence: {...meeting.presence, [ROLE]: {here:true, at:Date.now(), ...extra}}
+      });
+      setMeeting(m);
+    }catch(e){ /* the poll will catch up */ }
+  }, [meeting.id, meeting.presence, setMeeting]);
+
+  useEffect(() => {
+    pushPresence();
+    const t = setInterval(() => pushPresence(), 15000);
+    const bye = () => {
+      navigator.sendBeacon?.('/api/meetings/'+meeting.id, new Blob([JSON.stringify({
+        presence:{...meeting.presence, [ROLE]:{here:false, at:Date.now()}}
+      })], {type:'application/json'}));
+    };
+    window.addEventListener('pagehide', bye);
+    return () => { clearInterval(t); window.removeEventListener('pagehide', bye) };
+  }, [pushPresence, meeting.id]);
+
+  /* The room's own poll. Two people, one record. */
+  useEffect(() => {
+    const t = setInterval(async () => {
+      try{ setMeeting(await api.get(meeting.id)) }catch(e){}
+    }, 2500);
+    return () => clearInterval(t);
+  }, [meeting.id, setMeeting]);
+
+  useEffect(() => {
+    if(meeting.chat.length > seenChat.current && tab !== 'chat'){
+      const last = meeting.chat[meeting.chat.length-1];
+      if(last && last.by !== ROLE && last.by !== 'system') notify('New message');
+    }
+    seenChat.current = meeting.chat.length;
+  }, [meeting.chat.length, tab, notify]);
+
+  const save = async (fields) => {
+    try{ setMeeting(await api.patch(meeting.id, fields)) }
+    catch(e){ notify(e.message) }
+  };
+
+  const endsAt = (meeting.startedAt || meeting.createdAt) + meeting.durationMin*60000;
+  const left = endsAt - now;
+  const clockClass = left < 0 ? 'over' : left < 5*60000 ? 'warn' : '';
+
+  const them = meeting.presence[OTHER];
+  const themName = OTHER === 'mentor' ? meeting.mentorName : meeting.founderName;
+  const themHere = them.here && (Date.now() - them.at) < 60000;
+
+  /* How long this side has been waiting alone. Drives the copy and stops the
+     dots: an indicator that pulses forever is decoration, not status. */
+  const [waitedLong, setWaitedLong] = useState(false);
+  useEffect(() => {
+    if (themHere) { setWaitedLong(false); return; }
+    const t = setTimeout(() => setWaitedLong(true), 120000);
+    return () => clearTimeout(t);
+  }, [themHere, meeting.id]);
+
+  /* ── the arrival ────────────────────────────────────────────────────────
+     The moment the other person walks in.
+
+     A pill quietly changing from "○ not here yet" to "● in the room" is the
+     correct *state*, and it is a terrible *event*. Somebody who has been
+     waiting four minutes is, by then, reading their email in another window;
+     the one thing they are not doing is watching a five-pixel dot in a
+     sidebar they may have collapsed. The state was already right and the
+     product still failed to tell anybody.
+
+     So the transition gets its own treatment: a banner across the stage that
+     is impossible to miss and disappears on its own, plus one short tone.
+
+     Held for ARRIVAL_MS and then gone, deliberately. A banner that stays is a
+     second, permanent claim about presence competing with the pill — and when
+     they step out again it becomes a lie. The pill is the state; this is the
+     news, and news expires. */
+  const ARRIVAL_MS = 12000;
+  const [arrived, setArrived] = useState(false);
+  const wasHere = useRef(themHere);
+  useEffect(() => {
+    if (themHere === wasHere.current) return;
+    const justArrived = themHere && !wasHere.current;
+    wasHere.current = themHere;
+    if (!justArrived) return;
+    setArrived(true);
+    twoNote();
+    const t = setTimeout(() => setArrived(false), ARRIVAL_MS);
+    return () => clearTimeout(t);
+  }, [themHere]);
+
+  const open = (t) => { setTab(t); setPanel(true) };
+
+  /* Opening the call. The <a> does the navigating — this only records that it
+     happened and says so in the room, so the other side sees "they have gone
+     through to Meet" in the chat rather than wondering at an empty call. */
+  const onJoin = () => {
+    if(joined) return;
+    setJoined(true);
+    api.say(meeting.id, {by:'system', text:`${meName} joined the Google Meet call`}).catch(()=>{});
+  };
+
+  /* A mentor pasting their link from inside the room. It goes to their profile
+     first — that is where every future booking reads it from, and fixing this
+     one meeting while leaving the next one broken is not a fix. The meeting's
+     own copy is written too, because this room already exists and shapeMeeting
+     only seeds from the profile while the field is still empty. */
+  const setMeetLink = async (link) => {
+    /* Whether it reached the profile as well as this room. The profile write
+       needs a mentor session — one this mentor has if they came through their
+       console, and does not if they opened the room from a bare link. Either
+       way this meeting gets the link, because the founder waiting on the other
+       side of it is the urgent problem. Only the wording changes, and it has
+       to be accurate: telling somebody their profile is fixed when it is not
+       means they discover it on the next booking, in front of the next
+       founder. */
+    let onProfile = false;
+    if(meeting.mentorId){
+      try{
+        const r = await fetch('/api/mentors/'+encodeURIComponent(meeting.mentorId), {
+          method:'PATCH', headers:{'content-type':'application/json'},
+          body: JSON.stringify({meetLink: link}),
+        });
+        onProfile = r.ok;
+      }catch(e){ /* the meeting write below still gets this room working */ }
+    }
+    await save({meetLink: link});
+    api.say(meeting.id, {by:'system', text:'Google Meet link added — the Join button is live'}).catch(()=>{});
+    notify(onProfile
+      ? 'Saved to your profile and this meeting'
+      : 'Saved for this meeting — sign in to your mentor console to save it for every session');
+  };
+
+  const leave = async (complete) => {
+    await save(complete
+      ? {status:'done', endedAt:Date.now(),
+         presence:{...meeting.presence, [ROLE]:{here:false, at:Date.now()}}}
+      : {presence:{...meeting.presence, [ROLE]:{here:false, at:Date.now()}}});
+    location.href = HOME;
+  };
+
+  const TABS = ROLE === 'founder'
+    ? [['startup','Startup'],['chat','Chat'],['files','Files'],['notes','Notes'],['follow','Follow-up']]
+    : [['brief','Founder'],['chat','Chat'],['files','Files'],['notes','Notes'],['follow','Wrap-up']];
+
+  return <div className="room">
+    <header className="rhead">
+      <span className="rbrand"><img className="mk" src="/assets/logo.svg" alt="" aria-hidden="true"/>ValWithProof</span>
+      <span className="rtopic">{meeting.topic || 'Mentor session'} · {themName}</span>
+      <span className="rspacer"/>
+      <span className="roleTag">{ROLE_NAME[ROLE]}</span>
+      <span className={'clock '+clockClass}>
+        <span className="pip"/>{mmss(left)} {left < 0 ? 'over' : 'remaining'}
+      </span>
+    </header>
+
+    <div className="stagewrap">
+      {/* Sidebar first: it is on the left, and source order matches. */}
+      <aside className={'side'+(panel?'':' hide')}>
+        {/* Who is on the other side, permanently. Everything below it is a
+            tab you chose; this is the thing you always want and never want to
+            go looking for. For the mentor it is the founder and what they came
+            to ask; for the founder it is the mentor and what the session is. */}
+        <button className="side-collapse" title="Collapse sidebar (Ctrl+B)" aria-label="Collapse sidebar"
+          onClick={()=>setPanel(false)} title="Hide the workspace" aria-label="Hide the workspace">‹</button>
+        <div className="whobox">
+          <div className="nm">
+            <span className="disc" style={{background: OTHER === 'mentor'
+              ? 'linear-gradient(135deg,#2DD4BF,#059669)' : 'linear-gradient(135deg,#4FD1C5,#0E7C70)'}}>
+              {ini(themName)}</span>
+            <span style={{minWidth:0}}>
+              <div className="who-n">{themName}</div>
+              <div className="who-r">{ROLE_NAME[OTHER]}
+                {OTHER === 'founder' && meeting.founderCompany ? ' · '+meeting.founderCompany : ''}</div>
+            </span>
+          </div>
+
+          {OTHER === 'founder' && meeting.startup.name && <div className="line">
+            <b>{meeting.startup.name}</b>{meeting.startup.stage ? ' · '+meeting.startup.stage : ''}
+            {meeting.startup.oneLiner && <div style={{marginTop:2}}>{meeting.startup.oneLiner}</div>}
+          </div>}
+          {OTHER === 'founder' && meeting.startup.asks && <div className="line">
+            <b>Wants:</b> {meeting.startup.asks}</div>}
+          {OTHER === 'mentor' && meeting.goal && <div className="line">
+            <b>This session:</b> {meeting.goal}</div>}
+
+          {/* Waiting is the whole founder experience of an instant meeting, and
+              "○ not here yet" was the only thing the product said about it —
+              which leaves the obvious question unanswered: does the mentor
+              even know I am here?
+
+              They do. The gateway alerts them the moment the room opens, and
+              saying so is the difference between waiting and wondering. */}
+          {/* No longer instant-meetings-only. The copy below promises that the
+              other side has been alerted, and until the gateway learned to
+              push a notification on presence that promise was only true for
+              an instant request — so it was shown only there. It is true of
+              every meeting now, so it is shown on every meeting. */}
+          {!themHere && <div className={'waiting'+(waitedLong?' long':'')}>
+            {/* The dots animate only while the wait is still plausibly about
+                to end. Motion that never resolves stops meaning anything —
+                after two minutes this becomes a still indicator and the copy
+                stops promising an arrival it cannot promise, and offers the
+                thing a founder can actually do instead. */}
+            <span className="waiting-dots" aria-hidden="true"><i/><i/><i/></span>
+            <div>
+              <b>{waitedLong
+                ? themName + ' has not joined yet.'
+                : themName + ' has been notified.'}</b>
+              <span>{waitedLong
+                ? 'They may have stepped away. You can wait here, or leave and message them — the room stays open and this link keeps working.'
+                : 'Their console is alerting them now. Stay on this page — they will appear here the moment they join.'}</span>
+            </div>
+          </div>}
+
+          <div className="pillrow">
+            <span className={'pill '+(themHere ? 'live' : 'away')}>
+              {themHere ? '● in the room' : '○ not here yet'}</span>
+            <span className="pill">{meeting.durationMin} min</span>
+            <span className="pill">{meeting.priceInr > 0 ? inr(meeting.priceInr) : 'free'}</span>
+            {meeting.files.length > 0 && <span className="pill">{meeting.files.length} file{meeting.files.length===1?'':'s'}</span>}
+          </div>
+        </div>
+
+        <div className="stabs">
+          {TABS.map(([k,label]) =>
+            <button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>
+              {label}
+              {k==='chat' && meeting.chat.length>0 && <span className="n">{meeting.chat.length}</span>}
+              {k==='files' && meeting.files.length>0 && <span className="n">{meeting.files.length}</span>}
+            </button>)}
+        </div>
+        <div className="sbody">
+          {tab==='chat' && <ChatPanel meeting={meeting} notify={notify}
+            onSend={async (t, files) => {
+              try{
+                setMeeting(await api.say(meeting.id,
+                  {by:ROLE, text:t, files:(files||[]).map(f=>({id:f.id}))}));
+                return true;
+              }catch(e){ notify(e.message); return false }
+            }}/>}
+          {tab==='files' && <FilesPanel meeting={meeting} notify={notify}
+            onUpload={async f => {
+              try{
+                setMeeting(await api.upload(meeting.id, f));
+                notify('Shared with '+ROLE_NAME[OTHER].toLowerCase());
+              }catch(e){ notify(e.message) }
+            }}/>}
+          {tab==='notes' && <NotesPanel meeting={meeting} notify={notify} onSave={n=>save({notes:n})}/>}
+          {(tab==='startup'||tab==='brief') && <StartupPanel meeting={meeting} notify={notify}
+            onSave={s=>save({startup:s})}/>}
+          {tab==='follow' && <FollowUpPanel meeting={meeting} notify={notify} onSave={save}/>}
+        </div>
+      </aside>
+      <div className="stage">
+        {/* The banner. Above the join card rather than over it, because the
+            first thing somebody does after reading "they are here" is press
+            Join, and a notice that covers the button it is telling you to
+            press is an obstacle wearing the costume of an announcement. */}
+        {arrived && <div className="arrived" role="status" aria-live="polite">
+          <span className="arrived-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"
+              strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3.5 6.5h11a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/>
+              <path d="m15.5 10.5 5-3v9l-5-3z"/>
+            </svg>
+          </span>
+          <span className="arrived-txt">
+            <b>{themName} has joined</b>
+            <span>{ROLE_NAME[OTHER]} is in the room now.</span>
+          </span>
+          <button className="arrived-x" onClick={()=>setArrived(false)}
+            aria-label="Dismiss">×</button>
+        </div>}
+        <JoinCard meeting={meeting} role={ROLE} themName={themName} themHere={themHere}
+          joined={joined} onJoin={onJoin} onSetLink={setMeetLink} notify={notify}/>
+      </div>
+
+    </div>
+
+    {/* The bar lost its microphone, camera and share buttons. They drove a call
+        this page was running; Google Meet runs it now and has its own controls
+        one tab away. A mute button here that muted nothing is the kind of
+        control that makes a product feel broken at the exact moment somebody
+        is trying to speak. */}
+    <div className="bar">
+      {joinUrlOf(meeting) && <a className="ctl on" href={joinUrlOf(meeting)} target="_blank"
+        rel="noopener noreferrer" onClick={onJoin}
+        title="Opens Google Meet in a new tab — this workspace stays open">
+        <MeetGlyph/> {joined ? 'Reopen Meet' : 'Join Google Meet'}</a>}
+      <button className={'ctl '+(panel&&tab==='chat'?'on':'')} onClick={()=>open('chat')}>
+        💬 Chat{meeting.chat.length>0 && <span className="n">{meeting.chat.length}</span>}</button>
+      <button className={'ctl '+(panel&&tab==='files'?'on':'')} onClick={()=>open('files')}>
+        📄 Files{meeting.files.length>0 && <span className="n">{meeting.files.length}</span>}</button>
+      <button className={'ctl '+(panel&&tab==='notes'?'on':'')} onClick={()=>open('notes')}>
+        📝 Notes</button>
+      <button className={'ctl '+(panel&&(tab==='startup'||tab==='brief'||tab==='follow')?'on':'')}
+        title={ROLE==='founder'?'Startup details and follow-up':'Founder details and wrap-up'}
+        onClick={()=>open(tab==='startup'||tab==='brief' ? 'follow' : (ROLE==='founder'?'startup':'brief'))}>⋯</button>
+      <button className="ctl round" title={(panel?'Collapse sidebar':'Show sidebar')+' (Ctrl+B)'}
+        aria-label={(panel?'Collapse sidebar':'Show sidebar')+' (Ctrl+B)'} aria-expanded={panel}
+        onClick={()=>setPanel(v=>{ try{ localStorage.setItem('vwp.room.panel', v?'0':'1') }catch(e){} return !v })}>
+        {/* Single guillemets, not U+27E8/27E9. Those are mathematical angle
+            brackets, Inter has no glyph for either, and the fallback rendered
+            this control as a bare "(" in both places it appears. */}
+        {panel?'‹':'›'}</button>
+      <button className="ctl leave" onClick={()=>setLeaving(true)}>🔴 Leave</button>
+    </div>
+
+    {leaving && <div className="scrim" onClick={e=>{ if(e.target===e.currentTarget) setLeaving(false) }}>
+      <div className="modal">
+        <h3>Leave the meeting?</h3>
+        <p>{ROLE === 'mentor'
+          ? 'Ending it closes the session for both of you and files the notes, recommendations and everything shared. Leaving keeps it open in case you come back.'
+          : 'Everything shared here — files, notes and your mentor’s recommendations — stays on the meeting. You can reopen it from your meetings list.'}</p>
+        <div className="row">
+          <button className="btn" onClick={()=>setLeaving(false)}>Stay</button>
+          <span style={{flex:1}}/>
+          <button className="btn dg" onClick={()=>leave(false)}>Leave</button>
+          {ROLE === 'mentor' && <button className="btn g" onClick={()=>leave(true)}>End meeting</button>}
+        </div>
+      </div>
+    </div>}
+
+    {toast && <div className="toast">{toast}</div>}
+  </div>;
+}
+
+/* ═══════════════ ENTRY ═══════════════ */
+
+function App(){
+  const [meeting,setMeeting] = useState(null);
+  const [error,setError] = useState('');
+
+  useEffect(() => {
+    (async () => {
+      try{
+        if(MEETING_ID){
+          const m = await api.get(MEETING_ID);
+          /* The first person through the door starts the clock. */
+          setMeeting(m.startedAt ? m : await api.patch(m.id, {startedAt:Date.now(), status:'live'}));
+          return;
+        }
+        /* No id — open a room anyway rather than showing a dead end. Useful
+           for trying the room out, and it is a real meeting record: share the
+           link and the other side joins the same one. */
+        const m = await api.create({
+          mentorName: qs.get('mentor') || 'Your mentor',
+          founderName: qs.get('founder') || 'Founder',
+          topic: qs.get('topic') || 'Mentor session',
+          durationMin: Number(qs.get('mins')) || 45,
+          startedAt: Date.now(), status:'live',
+        });
+        history.replaceState(null,'', `?id=${m.id}&role=${ROLE}`);
+        setMeeting(m);
+      }catch(e){ setError(e.message) }
+    })();
+  }, []);
+
+  if(error) return <div className="gate"><div className="card">
+    <h3 style={{margin:'0 0 8px'}}>This meeting could not be opened</h3>
+    <p style={{color:'var(--ink-2)',fontSize:13,lineHeight:1.6,margin:'0 0 18px'}}>{error}</p>
+    <a className="btn p" href={HOME}>Back to ValWithProof</a>
+  </div></div>;
+
+  if(!meeting) return <div className="gate"><div className="card">
+    <p style={{color:'var(--ink-2)',fontSize:13,margin:0}}>Opening the room…</p></div></div>;
+
+  return <Room meeting={meeting} setMeeting={setMeeting}/>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

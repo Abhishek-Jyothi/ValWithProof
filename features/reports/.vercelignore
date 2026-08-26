@@ -1,0 +1,29 @@
+# The Vercel CLI uploads the whole root directory before building. Without
+# this it would push the venv (~700 MB) and data/ (~440 MB of index and
+# intermediate parts) over the wire on every single deploy.
+#
+# data/ is excluded on purpose even though the app needs the index: it is
+# fetched from Supabase Storage into /tmp at cold start by
+# scripts/fetch_index.py, never bundled. See VERCEL.md.
+
+venv/
+.venv/
+data/
+reports/
+frontend/
+tests/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.env
+.env.*
+!.env.example
+
+# Build-only tooling. Nothing on the serving path imports these, and
+# export_serving_index.py and parity_check.py both need scikit-learn, which is
+# deliberately not installed in production.
+scripts/export_serving_index.py
+scripts/parity_check.py
+scripts/upload_index.py
+scripts/fetch_index.sh

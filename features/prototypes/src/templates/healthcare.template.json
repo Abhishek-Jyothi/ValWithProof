@@ -1,0 +1,204 @@
+{
+  "id": "healthcare",
+  "label": "Healthcare",
+  "extends": "base",
+  "match": {
+    "industries": [
+      "healthcare"
+    ],
+    "businessModels": [
+      "commission",
+      "transaction",
+      "subscription"
+    ],
+    "keywords": [
+      "doctor",
+      "patient",
+      "clinic",
+      "appointment",
+      "consultation",
+      "medical",
+      "vet",
+      "therapy",
+      "health"
+    ],
+    "features": [
+      "booking",
+      "medical-records",
+      "teleconsultation",
+      "prescriptions"
+    ],
+    "archetypes": [
+      "booking",
+      "content",
+      "dashboard"
+    ]
+  },
+  "theme": "calm",
+  "mainScreen": "search",
+  "vocabulary": {
+    "entity": "Appointment",
+    "entityPlural": "Appointments",
+    "provider": "Practitioner",
+    "providerPlural": "Practitioners",
+    "consumer": "Patient",
+    "consumerPlural": "Patients",
+    "catalogue": "Practitioners",
+    "mainAction": "Book an appointment",
+    "primaryCta": "Book an appointment",
+    "secondaryCta": "Join as a {{vocab.provider}}"
+  },
+  "entities": [
+    "Patient",
+    "Practitioner",
+    "Appointment",
+    "MedicalRecord"
+  ],
+  "defaultFeatures": [
+    "booking",
+    "authentication",
+    "notifications",
+    "medical-records",
+    "reviews-ratings"
+  ],
+  "screens": [
+    {
+      "id": "search",
+      "title": "Find {{vocab.providerPlural}}",
+      "shape": "list",
+      "nav": "primary",
+      "route": "/find",
+      "order": 11,
+      "public": true
+    },
+    {
+      "id": "listing-detail",
+      "title": "{{vocab.provider}} profile",
+      "shape": "detail",
+      "nav": "none",
+      "route": "/practitioner/:id",
+      "order": 12,
+      "public": true
+    },
+    {
+      "id": "booking",
+      "title": "Book",
+      "shape": "wizard",
+      "nav": "none",
+      "route": "/book/:id",
+      "order": 13
+    },
+    {
+      "id": "my-bookings",
+      "title": "My {{vocab.entityPlural}}",
+      "shape": "list",
+      "nav": "primary",
+      "route": "/app/appointments",
+      "order": 20
+    },
+    {
+      "id": "records",
+      "title": "Records",
+      "shape": "table",
+      "nav": "primary",
+      "route": "/app/records",
+      "order": 22
+    },
+    {
+      "id": "provider-dashboard",
+      "title": "Practice dashboard",
+      "shape": "dashboard",
+      "nav": "sidebar",
+      "route": "/app/practice",
+      "order": 21,
+      "persona": "provider"
+    },
+    {
+      "id": "availability",
+      "title": "Availability",
+      "shape": "calendar",
+      "nav": "sidebar",
+      "route": "/app/availability",
+      "order": 24,
+      "persona": "provider"
+    },
+    {
+      "id": "privacy",
+      "title": "Privacy and consent",
+      "shape": "settings",
+      "nav": "sidebar",
+      "route": "/app/privacy",
+      "order": 80
+    }
+  ],
+  "screenOverrides": {
+    "landing": {
+      "sections": [
+        "Hero",
+        "SearchBlock",
+        "TrustStrip",
+        "SpecialityRail",
+        "HowItWorks",
+        "SocialProof",
+        "FAQ",
+        "CtaBanner"
+      ]
+    },
+    "dashboard": {
+      "widgets": [
+        "NextAppointment",
+        "CarePlanCard",
+        "RecordShortcuts",
+        "MessagePreview"
+      ]
+    }
+  },
+  "navigation": {
+    "primary": [
+      "search",
+      "my-bookings",
+      "records",
+      "messages"
+    ],
+    "sidebar": [
+      "provider-dashboard",
+      "availability",
+      "analytics",
+      "privacy"
+    ],
+    "public": [
+      "landing",
+      "search",
+      "help"
+    ]
+  },
+  "flows": [
+    {
+      "id": "care-journey",
+      "label": "Symptom to consultation",
+      "steps": [
+        "landing",
+        "search",
+        "listing-detail",
+        "booking",
+        "payment",
+        "confirmation",
+        "my-bookings",
+        "records"
+      ],
+      "persona": "consumer"
+    },
+    {
+      "id": "practice-day",
+      "label": "Practitioner day",
+      "steps": [
+        "login",
+        "provider-dashboard",
+        "my-bookings",
+        "records",
+        "prescriptions"
+      ],
+      "persona": "provider"
+    }
+  ]
+}

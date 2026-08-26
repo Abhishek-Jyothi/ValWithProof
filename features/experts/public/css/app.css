@@ -1,0 +1,1062 @@
+/* ─────────────────────────────────────────────────────────────
+   ValwithProof design system.
+   Tokens first, then primitives, then components. No preprocessor —
+   plain CSS3 with custom properties.
+   ───────────────────────────────────────────────────────────── */
+
+/* ValWithProof founder portal palette — see docs/DESIGN-TOKENS.md.
+
+   This app was built green-on-white, then repainted in a generic blue whose
+   only relationship to ValWithProof was that both were blue: #2563EB is
+   Tailwind's blue-600, and it appears nowhere in the mark. So the product had
+   a logo in one colour and an interface in another, and a founder looking at
+   the two together had no reason to believe they were the same company.
+
+   The accent is the mark's own teal now, and the two colours the mark is
+   actually drawn in have names of their own below. What did NOT change is the
+   shape of the ramp: `--g500…--g900` keeps its name because a hundred rules
+   reference it, and keeps its ordering, so a rule asking for "the strong
+   accent" still gets the strong accent. No selector, no component and no
+   layout is touched — this block is the whole retheme.
+
+   Every step was measured rather than eyeballed, against the two grounds it is
+   actually used on:
+
+     #fff on --g600 …… 5.08:1   (primary buttons — was 5.17 in blue)
+     --g700 on #fff …… 6.46:1   (link and active-tab ink — was 6.70)
+     --g700 on --g100 … 5.50:1   (tag pills)
+     #fff on --g500 …… 3.74:1   (selected chips — was 3.68, so slightly better)
+
+   which is to say the contrast is a wash against the blue it replaces. This
+   is a brand correction, not a legibility regression. */
+:root{
+  --bg:#F6F9F9; --panel:#FFFFFF; --ink:#0F2137; --ink2:#3D4F5C; --muted:#5F727C;
+  --line:rgba(15,33,55,.11); --line2:rgba(15,33,55,.07);
+
+  /* The mark, exactly. Two colours, taken off shell/assets/favicon.svg rather
+     than picked to look like it: --navy is the tile the monogram sits on and
+     --teal is the V's left arm. They are the only two colours in this file
+     allowed to appear in a gradient that reads as "the logo" — the hero, the
+     directory banner and the topbar mark — because that is what makes those
+     surfaces recognisably this product rather than a nice blue-green. */
+  --navy:#0F2137; --teal:#2DD4BF;
+
+  /* The working ramp, derived from --teal by darkening towards --navy. Runs
+     dark-to-light the way it did when it was green and when it was blue: g900
+     is the emphasis colour, g50 is the palest wash.
+
+     --teal itself is NOT in this ramp on purpose. It is beautiful on a dark
+     surface (8.72:1 on --navy) and unusable as a fill under white text
+     (1.86:1), and a token used for both is a token that will eventually be
+     used for the wrong one. Fills come from the ramp; the mark's teal is for
+     dark grounds only. */
+  --g900:#08312D; --g800:#0B4F49; --g700:#0B6A61; --g600:#0E7C70; --g500:#119488;
+  --g100:#CCF5EF; --g50:#F0FBF9;
+
+  --gold:#B45309; --gold-soft:#FEF3C7;
+  --danger:#DC2626; --danger-soft:#FEE2E2;
+  --warn:#B45309;   --warn-soft:#FEF3C7;
+
+  --surface-raised:#F8FBFA; --surface-hover:#E6F1EF; --well:#F1F6F5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+.app{max-width:1180px;margin:0 auto;padding:0 20px 100px}
+
+.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.92);
+  backdrop-filter:blur(9px);border-bottom:1px solid var(--line);margin-bottom:20px}
+.topbar-in{max-width:1180px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:13px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:-.3px;cursor:pointer}
+.logo .mark{width:28px;height:28px;border-radius:9px;background:linear-gradient(140deg,var(--navy),var(--g600));
+  color:var(--teal);display:grid;place-items:center;font-size:13px;font-weight:800}
+.logo small{display:block;font-size:9px;font-weight:700;color:var(--g600);letter-spacing:.8px}
+.spacer{flex:1}
+/* ── the account menu ────────────────────────────────────────────────────
+   Replaces `.whoami`, which printed the founder's name in the corner and was
+   not a control. See accountMenu() in js/app.js. */
+.acct-menu{position:relative}
+.acct-menu > summary{list-style:none}
+.acct-menu > summary::-webkit-details-marker{display:none}
+.acct-btn{display:flex;align-items:center;gap:9px;padding:5px 9px 5px 5px;border-radius:999px;
+  border:1px solid transparent;cursor:pointer;transition:background .14s,border-color .14s}
+.acct-btn:hover{background:var(--surface-hover);border-color:var(--line2)}
+.acct-menu[open] .acct-btn{background:var(--surface-hover);border-color:var(--line)}
+.acct-ini{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--navy);color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.02em}
+.acct-who{display:flex;flex-direction:column;line-height:1.25;text-align:left;min-width:0}
+.acct-who b{font-size:12.5px;color:var(--ink);font-weight:700}
+.acct-who span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;max-width:150px}
+.acct-caret{font-size:10px;color:var(--muted);flex:none}
+/* Under 560px the name and company come off and the disc stands alone — at
+   that width they were being ellipsised to two characters anyway. */
+@media(max-width:560px){ .acct-who,.acct-caret{display:none} }
+
+.acct-pop{position:absolute;top:calc(100% + 7px);right:0;z-index:60;min-width:232px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 14px 34px -12px rgba(15,33,55,.28),0 2px 6px rgba(15,33,55,.06);
+  padding:6px;animation:acctIn .13s ease-out}
+@keyframes acctIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){ .acct-pop{animation:none} }
+.acct-head{padding:8px 10px 9px;border-bottom:1px solid var(--line2);margin-bottom:5px}
+.acct-head b{display:block;font-size:13px;color:var(--ink)}
+.acct-head span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;
+  overflow-wrap:anywhere}
+.acct-item{display:block;width:100%;text-align:left;border:0;background:0;border-radius:8px;
+  padding:7px 10px;cursor:pointer}
+.acct-item:hover{background:var(--surface-hover)}
+.acct-item-l{display:block;font-size:13px;font-weight:600;color:var(--ink)}
+.acct-item-h{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.acct-sep{height:1px;background:var(--line2);margin:5px 0}
+/* Sign out is the last item and the only destructive one, so it reads as
+   itself rather than as one more navigation. */
+.acct-item:last-child .acct-item-l{color:var(--danger)}
+.acct-item:last-child:hover{background:var(--danger-soft)}
+
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:22px;overflow-x:auto}
+.tabs button{border:0;background:0;padding:10px 0 12px;font-size:13.5px;font-weight:600;
+  color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;
+  display:flex;align-items:center;gap:6px}
+.tabs button.on{color:var(--g700);border-bottom-color:var(--g600)}
+.tabs .count{background:var(--g100);color:var(--g700);border-radius:999px;padding:1px 7px;
+  font-size:11px;font-weight:700}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.pad{padding:17px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.5px}
+h2{font-size:15.5px;margin:0 0 3px;letter-spacing:-.2px}
+h3{font-size:13px;margin:0 0 8px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 18px;max-width:800px}
+.row{display:flex;gap:10px;align-items:center}
+.wrap{flex-wrap:wrap}
+.grid{display:grid;gap:14px}
+.g5{grid-template-columns:repeat(5,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:1020px){.g5,.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}}
+@media(max-width:760px){.g5,.g4,.g2{grid-template-columns:1fr}}
+
+.btn{border:1px solid var(--line);background:var(--surface-raised);color:var(--ink);border-radius:9px;
+  padding:8px 14px;font-size:13px;font-weight:600}
+.btn:hover{border-color:rgba(15,33,55,.22)}
+.btn.p{background:var(--g600);border-color:var(--g600);color:#fff}
+.btn.p:hover{background:var(--g700)}
+.btn:disabled{background:var(--line2);border-color:transparent;color:var(--muted);cursor:not-allowed}
+.btn.sm{padding:5px 11px;font-size:12px;border-radius:8px}
+.btn.lg{padding:11px 20px;font-size:14px;border-radius:11px}
+.btn.dg{color:var(--danger);border-color:rgba(248,113,113,.35)}
+.btn.gh{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.blk{width:100%}
+
+.tag{display:inline-block;background:var(--g50);color:var(--ink2);border-radius:7px;
+  padding:2.5px 8px;font-size:11.5px;font-weight:600;border:1px solid var(--line2)}
+.tag.g{background:var(--g100);color:var(--g700);border-color:rgba(17,148,136,.32)}
+.tag.w{background:var(--warn-soft);color:var(--warn);border-color:rgba(251,191,36,.32)}
+.tag.d{background:var(--danger-soft);color:var(--danger);border-color:rgba(248,113,113,.32)}
+
+.stars{color:var(--gold);letter-spacing:1px;font-size:13px}
+.vbadge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;
+  color:var(--g700);background:var(--g100);border-radius:999px;padding:2px 7px;border:1px solid rgba(14,124,112,.26)}
+.tier{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;
+  font-size:11px;font-weight:800;color:#fff}
+.cost{display:inline-flex;align-items:baseline;gap:4px;font-weight:800;letter-spacing:-.3px}
+.cost .n{font-size:17px} .cost .u{font-size:11px;color:var(--muted);font-weight:700}
+
+.banner{display:flex;gap:11px;border-radius:12px;padding:12px 15px;font-size:12.5px;margin-bottom:18px;
+  background:var(--g50);border:1px solid var(--line);color:var(--ink2)}
+.banner b{color:var(--g900)}
+.banner.warn{background:var(--warn-soft);border-color:rgba(180,83,9,.30);color:var(--warn)}
+.banner.warn b{color:#7C3D05}
+
+label.f{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);margin:0 0 5px}
+.inp{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--well);
+  font-size:13px;outline:0}
+.inp:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(17,148,136,.24)}
+textarea.inp{resize:vertical;min-height:74px}
+.help{font-size:11.5px;color:var(--muted);margin-top:4px}
+.chip{border:1px solid var(--line);background:var(--surface-raised);border-radius:999px;padding:5px 12px;
+  font-size:12px;font-weight:600;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--g500);border-color:var(--g500);color:#fff}
+
+/* How many mentors advise on this area. A count on the chip, so the founder
+   sees the supply side of their own choice before they choose it. */
+.chip .chipn{min-width:16px;padding:0 4px;border-radius:999px;font-size:10px;font-weight:800;
+  line-height:15px;text-align:center;background:var(--line2);color:var(--muted);
+  font-variant-numeric:tabular-nums}
+.chip.on .chipn{background:rgba(255,255,255,.24);color:#fff}
+/* Nobody has ticked this in their advisory scope. Dimmed rather than disabled:
+   it is still a true thing to be stuck on, the pipeline will fall back to
+   related areas, and hiding it would hide the gap from whoever needs to fill
+   it. */
+.chip.nomentor{opacity:.62;border-style:dashed}
+.chip.nomentor.on{opacity:1;border-style:solid}
+
+/* ── business areas vs advisory scope ────────────────────────────────────
+   On a shortlist card: the founder's own picks, each ticked, linked or
+   crossed against what this mentor said they advise on. The same comparison
+   the skill score is made of, said in the founder's words. */
+.cover{margin-top:12px;border:1px solid var(--line2);border-radius:11px;
+  background:var(--g50);padding:9px 11px}
+.cover-hd{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
+.cover-ttl{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--muted)}
+.cover-n{margin-left:auto;font-size:11px;font-weight:700;color:var(--g700);
+  font-variant-numeric:tabular-nums}
+.cover-list{display:flex;flex-wrap:wrap;gap:5px}
+.cover-item{display:inline-flex;align-items:center;gap:5px;border-radius:7px;padding:3px 8px;
+  font-size:11.5px;font-weight:600;border:1px solid transparent;line-height:1.35}
+.cover-item small{font-weight:500;opacity:.8}
+.cover-ic{font-weight:800;font-size:11px;line-height:1}
+.cover-item.yes{background:var(--g100);color:var(--g700);border-color:rgba(14,124,112,.26)}
+.cover-item.near{background:var(--gold-soft);color:var(--gold);border-color:rgba(251,191,36,.34)}
+/* The gap. Stated plainly and not in red — a mentor not covering one of four
+   areas is information, not an error. */
+.cover-item.no{background:var(--surface-raised);color:var(--muted);border-color:var(--line)}
+
+.stat{padding:15px 16px}
+.stat .n{font-size:21px;font-weight:800;letter-spacing:-.7px}
+.stat .l{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px}
+.stat .d{font-size:11px;font-weight:700;margin-top:4px}
+.up{color:var(--g600)} .dn{color:var(--danger)}
+.divider{height:1px;background:var(--line);margin:2px 0}
+.item{display:flex;gap:13px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line2)}
+.item:last-child{border-bottom:0}
+.item .grow{flex:1;min-width:0}
+.ttl{font-weight:700;font-size:13.5px}
+.meta{font-size:12px;color:var(--muted);margin-top:2px}
+.empty{text-align:center;padding:44px 20px;color:var(--muted);font-size:13px}
+.empty .ico{font-size:27px;display:block;margin-bottom:8px;opacity:.55}
+
+/* ── an outbound link ────────────────────────────────────────────────────
+   Anything that leaves this product. The arrow is part of the promise: it says
+   a new tab is about to open, before it opens. */
+.exlink{color:var(--g700);font-weight:600;text-decoration:none;
+  border-bottom:1px solid rgba(11,106,97,.3);transition:border-color .14s,color .14s}
+.exlink:hover{color:var(--g800);border-bottom-color:var(--g600)}
+.exlink-ic{font-size:.82em;margin-left:3px;opacity:.75;vertical-align:baseline}
+
+/* ── portraits ───────────────────────────────────────────────────────────
+   A real photo, or the person's initials. Never an invented face — see the
+   head of js/portrait.js for why that went. */
+.pf{border-radius:14px;overflow:hidden;flex:none;background:var(--surface-hover);display:block}
+.pf.rnd{border-radius:50%}
+.pf.ring{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--g100)}
+/* The monogram. Its ground colour and its font-size are set inline, because
+   both depend on the person and the size this instance was asked for; what
+   belongs here is only what is the same every time. `letter-spacing` is
+   positive on purpose — two capitals set tight read as one glyph at 34px. */
+.pf-ini{
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:700;letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;user-select:none;
+  /* line-height is set inline to centre the letters; this stops a tall glyph
+     (a Devanagari matra, say) from pushing the disc out of shape. */
+  overflow:hidden;
+}
+
+/* expert cards */
+.xcard{position:relative;overflow:hidden;cursor:pointer;transition:border-color .12s,transform .12s}
+.xcard:hover{border-color:rgba(17,148,136,.4);transform:translateY(-1px)}
+.stripe{height:4px}
+.rank{position:absolute;top:0;left:0;background:var(--g500);color:#fff;font-size:10.5px;
+  font-weight:800;padding:3px 11px;border-radius:0 0 12px 0;letter-spacing:.4px;z-index:2}
+.fit{text-align:right;flex:none}
+.fit .n{font-size:25px;font-weight:800;letter-spacing:-1px;line-height:1}
+.fit .l{font-size:9.5px;color:var(--muted);font-weight:800;letter-spacing:.5px}
+.brkrow{display:grid;grid-template-columns:118px 1fr 36px;gap:9px;align-items:center;font-size:11px;margin-bottom:5px}
+.brkrow .lb{color:var(--muted);font-weight:600}
+.brkrow .vl{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.track{height:5px;background:var(--well);border-radius:3px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:3px;background:var(--g500)}
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}
+.tbox{background:var(--g50);border:1px solid var(--line2);border-radius:10px;padding:8px 9px;text-align:center}
+.tbox .n{font-size:14px;font-weight:800;letter-spacing:-.3px}
+.tbox .l{font-size:9.5px;color:var(--muted);font-weight:700;margin-top:1px}
+.why{background:var(--g50);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin-top:11px}
+.why li{font-size:12px;color:var(--ink2);margin-bottom:4px}
+.why li:last-child{margin-bottom:0}
+
+/* expert page */
+.crumb{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:14px}
+.crumb button{border:0;background:0;color:var(--g700);font-weight:700;font-size:12px;padding:0}
+.hero{background:linear-gradient(135deg,var(--navy),var(--g500));border-radius:16px;padding:24px;
+  color:#fff;display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.hero h1{color:#fff;font-size:25px;margin:0}
+.hero .role{font-size:13.5px;opacity:.9;margin-top:3px}
+.hero .kv{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px;font-size:12.5px}
+.hero .kv b{display:block;font-size:16px;letter-spacing:-.3px}
+.hero .kv span{opacity:.78;font-size:10.5px;font-weight:700;letter-spacing:.4px}
+.buybar{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);
+  padding:13px 17px;display:flex;gap:12px;align-items:center;border-radius:0 0 14px 14px;flex-wrap:wrap}
+
+/* ══ picking a time ══════════════════════════════════════════════════════
+   A month calendar to choose the day, then that day's hours as a list. This
+   replaces `.daycol/.dayhd/.slot/.legend`, which styled a seven-column grid of
+   stacked hour buttons — see the comment on schedulerCard() in
+   js/views/mentor.js for why that grid had to go.
+
+   Three scales now, not one: Day, Week and Month, chosen with `.vtog` and
+   drawn by `.dayp.wide`, `.wk` and `.sched` respectively. The month grid a
+   seven-column stack of buttons could not be is fine as SEVEN COLUMNS OF ONE
+   LINE EACH — `.wslot` is a time and nothing else — which is what makes the
+   week view work where the old grid did not. */
+.sched-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.sched-top h2{flex:1;min-width:120px}
+
+/* ── Day / Week / Month ─────────────────────────────────────────────────── */
+.vtog{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);
+  border-radius:9px;background:var(--well);flex:none}
+.vtog-b{border:none;background:transparent;color:var(--muted);border-radius:7px;
+  padding:5px 12px;font-size:12px;font-weight:700;line-height:1.4;
+  transition:background .12s,color .12s}
+.vtog-b:hover{color:var(--ink2)}
+.vtog-b.on{background:var(--panel);color:var(--g700);
+  box-shadow:0 1px 3px rgba(15,33,55,.1)}
+/* The keyboard has to be able to see which one is focused, and `.on` alone
+   cannot say that — a founder tabbing in lands on the checked radio and would
+   otherwise get no ring at all, because the group is one tab stop. */
+.vtog-b:focus-visible{outline:2px solid var(--g600);outline-offset:1px}
+
+/* Day and Week take the whole card; only Month is two columns. */
+.sched{display:grid;grid-template-columns:250px 1fr;gap:16px;align-items:start}
+.sched.wide{grid-template-columns:1fr}
+/* Under 640px the calendar goes full width and the day's times sit beneath it.
+   Side by side, the month grid was down to 28px cells. */
+@media(max-width:640px){ .sched{grid-template-columns:1fr} }
+
+/* ── the week ───────────────────────────────────────────────────────────── */
+.wk{border:1px solid var(--line);border-radius:12px;background:var(--panel);
+  padding:11px 12px 12px;min-width:0}
+.wk-hd{display:flex;align-items:center;gap:7px;margin-bottom:10px;flex-wrap:wrap}
+.wk-lbl{font-size:13px;font-weight:700;color:var(--ink);letter-spacing:-.2px;
+  font-variant-numeric:tabular-nums}
+.wk-count{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--g700)}
+/* Seven columns do not fit a phone and must not be allowed to squeeze: at
+   ~46px a column the times inside wrap mid-number. The grid keeps a floor and
+   the week scrolls sideways instead, which is a gesture people already have
+   for a calendar. */
+.wk-scroll{overflow-x:auto;margin:0 -2px;padding:0 2px 2px;
+  scrollbar-width:thin;overscroll-behavior-x:contain}
+.wk-grid{display:grid;grid-template-columns:repeat(7,minmax(74px,1fr));gap:5px;min-width:min-content}
+.wk-col{min-width:0;border-radius:10px;padding:2px;border:1px solid transparent}
+/* The day the other two views are centred on. Marked here so that switching
+   Week → Month → Week lands somewhere recognisable rather than anywhere. */
+.wk-col.on{border-color:rgba(14,124,112,.3);background:var(--g50)}
+.wk-day{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;
+  border:none;background:transparent;border-radius:8px;padding:5px 2px 6px;
+  transition:background .12s}
+.wk-day:hover:not(:disabled){background:var(--surface-hover)}
+.wk-day:disabled{cursor:default}
+.wk-dow{font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--muted)}
+.wk-dd{font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.4px;
+  font-variant-numeric:tabular-nums;line-height:1.15}
+.wk-day:disabled .wk-dd{color:var(--line-strong,#B6C2C8);font-weight:600}
+.wk-slots{display:flex;flex-direction:column;gap:3px;padding:3px 1px 1px}
+/* An empty day still occupies its column — see weekPanel() for why every day
+   of the week is drawn. A centred middot says "nothing here" without printing
+   the word seven times. */
+.wk-none{text-align:center;color:var(--line-strong,#B6C2C8);font-size:14px;
+  line-height:1.9;user-select:none}
+.wslot{width:100%;border:1px solid var(--line);background:var(--surface-raised);
+  border-radius:7px;padding:5px 2px;font-size:11.5px;font-weight:700;color:var(--ink);
+  font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;
+  transition:background .12s,border-color .12s}
+.wslot:hover{background:var(--g50);border-color:rgba(14,124,112,.32)}
+.wslot.on{background:var(--g600);border-color:var(--g600);color:#fff}
+.wslot.taken{display:block;background:var(--well);border-color:transparent;color:var(--muted);
+  text-decoration:line-through;text-decoration-thickness:1px;cursor:not-allowed;font-weight:600}
+
+/* ── the chosen day's hours ─────────────────────────────────────────────── */
+.dayp{border:1px solid var(--line);border-radius:12px;background:var(--panel);
+  padding:11px 12px;min-width:0}
+.dayp-hd{display:flex;align-items:baseline;gap:9px;padding-bottom:9px;
+  border-bottom:1px solid var(--line2);margin-bottom:4px}
+/* Day view's header carries the two arrows, so it centres rather than sitting
+   on a shared baseline — a 26px button and a 13.5px date do not share one. */
+.dayp-hd.nav{align-items:center}
+.dayp-hd.nav b{flex:1;text-align:center}
+.dayp-hd b{font-size:13.5px;letter-spacing:-.2px}
+.dayp-hd span{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--g700)}
+.dayp-hd.nav span{margin-left:0;flex:none;min-width:56px;text-align:right}
+.dayp-part{font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--muted);margin:11px 0 5px}
+/* At full width one hour per line leaves two thirds of the card empty and
+   pushes the evening below the fold. Columns as wide as the row needs and as
+   many as fit. */
+.dayp.wide .dayp-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));
+  gap:0 10px}
+.linkish{border:none;background:none;padding:0;color:var(--g700);font-size:11.5px;
+  font-weight:700;text-decoration:underline;text-underline-offset:2px}
+
+/* ── the month ──────────────────────────────────────────────────────────── */
+.cal{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 11px 11px}
+.cal-hd{display:flex;align-items:center;gap:6px;margin-bottom:9px}
+.cal-mo{flex:1;text-align:center;font-size:13px;font-weight:700;color:var(--ink);
+  letter-spacing:-.2px}
+.cal-nav{width:26px;height:26px;flex:none;border:1px solid var(--line);background:var(--panel);
+  border-radius:7px;font-size:15px;line-height:1;color:var(--ink2);display:grid;place-items:center}
+.cal-nav:hover:not(:disabled){background:var(--surface-hover);border-color:var(--line-strong,var(--line))}
+/* Disabled rather than hidden: an arrow that vanishes makes a founder think
+   the calendar ends, where a dim one says "nothing that way". */
+.cal-nav:disabled{opacity:.32;cursor:not-allowed}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-dow{font-size:10px;font-weight:800;color:var(--muted);text-align:center;padding:2px 0 5px;
+  letter-spacing:.04em}
+.cal-pad{aspect-ratio:1}
+.cal-day{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;border:1px solid transparent;border-radius:8px;background:var(--surface-raised);
+  font-size:12px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;
+  padding:0;line-height:1;transition:background .12s,border-color .12s}
+.cal-day:hover{background:var(--g50);border-color:rgba(14,124,112,.3)}
+.cal-day.on{background:var(--g600);border-color:var(--g600);color:#fff}
+/* A day with nothing on it. Rendered as a span rather than a disabled button:
+   there is nothing to press, so it should not be in the tab order at all. */
+.cal-day.off{aspect-ratio:1;display:grid;place-items:center;font-size:12px;font-weight:500;
+  color:var(--line-strong,#B6C2C8);background:transparent;border:1px solid transparent}
+.cal-mark{width:4px;height:4px;border-radius:50%;background:var(--g500);display:block}
+.cal-day.on .cal-mark{background:#fff}
+/* A day some of whose hours are already being offered. */
+.cal-day.has .cal-mark{width:12px;border-radius:2px;background:var(--g600)}
+.cal-day.on.has .cal-mark{background:#fff}
+.cal-key{display:flex;gap:12px;justify-content:center;margin-top:9px;font-size:10.5px;
+  color:var(--muted)}
+.cal-key span{display:inline-flex;align-items:center;gap:5px}
+.cal-key .cal-mark.sel{width:12px;border-radius:2px;background:var(--g600)}
+
+/* `.dayp`, `.dayp-hd` and `.dayp-part` were declared again here, identically,
+   and are now defined once above with the Day-view rules that extend them. Two
+   copies of a rule is one copy that gets edited and one that silently wins. */
+
+/* One row per hour, and the two clocks are columns rather than stacked type at
+   9.5px. `1fr auto` lets the mentor's time keep its own column at every width
+   without the founder's time wrapping. */
+.slotr{display:grid;grid-template-columns:74px 1fr auto;align-items:center;gap:10px;width:100%;
+  text-align:left;border:1px solid var(--line);background:var(--surface-raised);
+  border-radius:9px;padding:8px 11px;margin-bottom:5px;transition:background .12s,border-color .12s}
+.slotr:hover{background:var(--g50);border-color:rgba(14,124,112,.32)}
+.slotr-t{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.slotr-th{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.slotr-x{font-size:11px;font-weight:700;color:var(--g700)}
+.slotr.on{background:var(--g600);border-color:var(--g600)}
+.slotr.on .slotr-t,.slotr.on .slotr-x{color:#fff}
+.slotr.on .slotr-th{color:var(--g100)}
+/* An hour somebody else has already asked for. Shown rather than removed: a
+   slot that quietly disappears between two visits reads as a broken calendar,
+   where "taken" reads as somebody having been quicker. */
+.slotr.taken{background:var(--well);border-color:transparent;cursor:not-allowed}
+.slotr.taken .slotr-t{color:var(--muted);text-decoration:line-through;
+  text-decoration-thickness:1px}
+.slotr.taken .slotr-x{color:var(--muted);font-weight:600}
+
+/* ── what has been offered ──────────────────────────────────────────────── */
+.picksum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px;
+  padding:9px 12px;border-radius:10px;background:var(--g50);border:1px solid var(--line2)}
+.picksum.empty{display:block;color:var(--muted);font-size:12px;background:transparent;
+  border-style:dashed}
+.picksum-l{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--g700)}
+.picksum-list{display:flex;flex-wrap:wrap;gap:6px}
+.picksum-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--g600);
+  background:var(--panel);color:var(--g800);border-radius:999px;padding:4px 10px;
+  font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.picksum-chip:hover{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+.picksum-x{font-size:13px;line-height:1;opacity:.7}
+.dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+
+/* `.lockwrap .blur .lockover .lockcard .prog` lived here — the frosted overlay
+   and progress bar that gated Investor Pitch until 100 credits were purchased.
+   Nothing is gated any more. */
+
+/* upload */
+.drop{border:2px dashed rgba(17,148,136,.35);border-radius:14px;padding:26px;text-align:center;background:var(--g50)}
+.drop.has{border-style:solid;border-color:var(--g600);background:var(--surface-raised);text-align:left;padding:15px}
+.filerow{display:flex;gap:12px;align-items:center}
+.pdfic{width:40px;height:48px;border-radius:6px;background:var(--surface-raised);border:1px solid var(--line);
+  display:grid;place-items:center;font-size:9px;font-weight:800;color:var(--danger);flex:none;
+  box-shadow:0 6px 16px -6px rgba(2,6,16,.55)}
+
+/* `.pack` lived here — the credit-pack cards. There are no credit packs. */
+.pack .sv{font-size:11.5px;color:var(--g600);font-weight:700;margin-top:2px}
+
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);
+  font-weight:700;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--g50)}
+td{padding:11px 14px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.tright{text-align:right}
+
+/* messages */
+.msgwrap{display:grid;grid-template-columns:290px 1fr;gap:14px;align-items:start}
+@media(max-width:860px){.msgwrap{grid-template-columns:1fr}}
+.thlist{max-height:560px;overflow:auto}
+.thread{display:flex;gap:11px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line2);
+  cursor:pointer;background:var(--panel);width:100%;border-left:3px solid transparent;text-align:left;border-top:0;
+  border-right:0}
+.thread:last-child{border-bottom:0}
+.thread:hover{background:var(--g50)}
+.thread.on{background:var(--g50);border-left-color:var(--g600)}
+.thread .nm{font-weight:700;font-size:13px}
+.thread .pv{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unread{background:var(--g500);color:#fff;border-radius:999px;min-width:18px;height:18px;padding:0 5px;
+  font-size:10.5px;font-weight:800;display:grid;place-items:center;flex:none}
+.panehd{display:flex;gap:11px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}
+.stream{height:400px;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--g50)}
+.bub{max-width:74%;padding:9px 13px;border-radius:13px;font-size:12.5px;line-height:1.45}
+.bub.them{background:var(--surface-raised);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.bub.me{background:var(--g500);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.bub.sys{align-self:center;background:transparent;color:var(--muted);font-size:11px;text-align:center;max-width:100%}
+.stamp{font-size:10px;opacity:.62;margin-top:3px}
+.sendrow{border-top:1px solid var(--line);padding:12px;display:flex;gap:9px;align-items:flex-end}
+.sendrow textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;
+  outline:0;resize:none;min-height:44px;max-height:120px;background:var(--well)}
+.sendrow textarea:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(17,148,136,.24)}
+
+/* google meet */
+/* ── waiting on a mentor ────────────────────────────────────────────────
+   The pending half of a booking card: what was offered, how long ago, and
+   whether that is still a normal amount of time to be waiting. */
+.waiting{margin-top:10px;border:1px solid var(--line2);border-radius:12px;
+  background:var(--g50);padding:11px 13px}
+.waiting-hd{display:flex;align-items:center;gap:8px}
+.waiting-ttl{font-size:12.5px;font-weight:700;color:var(--ink)}
+.waiting-age{margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:600;
+  font-variant-numeric:tabular-nums}
+/* A pulse rather than a spinner: nothing is in flight, a person is deciding,
+   and a spinner would promise a resolution that is not coming on its own. */
+.waiting-dot{width:8px;height:8px;border-radius:50%;background:var(--g500);flex:none;
+  box-shadow:0 0 0 0 rgba(17,148,136,.5);animation:waitpulse 2.4s ease-out infinite}
+@keyframes waitpulse{
+  0%{box-shadow:0 0 0 0 rgba(17,148,136,.45)}
+  70%{box-shadow:0 0 0 7px rgba(17,148,136,0)}
+  100%{box-shadow:0 0 0 0 rgba(17,148,136,0)}
+}
+.waiting-body{margin-top:9px}
+.waiting-lbl{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:6px}
+.waiting-slots{display:flex;flex-wrap:wrap;gap:6px}
+.waiting-slot{display:inline-flex;align-items:baseline;gap:6px;background:var(--panel);
+  border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12px;
+  font-variant-numeric:tabular-nums}
+.waiting-slot b{font-weight:700;color:var(--ink)}
+.waiting-slot small{font-size:10.5px;color:var(--muted)}
+/* Past the mentor's own usual reply time. Amber, not red: a slow reply is
+   not a failure, it is the point at which the founder has a decision. */
+.waiting.late{background:var(--warn-soft);border-color:rgba(251,191,36,.34)}
+.waiting.late .waiting-dot{background:var(--gold);box-shadow:none;animation:none}
+.waiting.late .waiting-ttl{color:var(--gold)}
+@media(prefers-reduced-motion:reduce){
+  .waiting-dot{animation:none}
+}
+
+/* ── the mentor answered, and the answer was a different time ────────────
+   Not a warning and not a success: a question addressed to the founder. So
+   it borrows the waiting panel's shape and changes only what has changed —
+   the dot stops pulsing, because nothing is being waited for any more, and
+   the proposed slot is the one thing on the panel drawn as chosen. */
+.waiting.proposed{background:var(--g100);border-color:rgba(17,148,136,.34)}
+.waiting-dot.answered{background:var(--g600);animation:none;
+  box-shadow:0 0 0 3px rgba(17,148,136,.18)}
+.waiting-slot.pick{background:var(--g600);border-color:var(--g600);color:#fff}
+.waiting-slot.pick b{color:#fff}
+.waiting-slot.pick small{color:#CDECE9}
+
+/* ── review before sending ──────────────────────────────────────────────
+   The confirmation sheet a founder sees before a booking request leaves.
+   Read-only: every row restates something already on the page, gathered at
+   the point it stops being editable. */
+.rvw-who{display:flex;gap:11px;align-items:center;padding:11px 12px;border-radius:11px;
+  background:var(--g50);border:1px solid var(--line2)}
+.rvw-name{font-size:14px;font-weight:700;letter-spacing:-.2px}
+.rvw-block{margin-top:13px}
+.rvw-lbl{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:5px}
+.rvw-val{font-size:13px;color:var(--ink)}
+.rvw-slot{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;padding:7px 10px;border-radius:9px;
+  border:1px solid var(--line);background:var(--panel);margin-bottom:5px;font-size:12.5px;
+  font-variant-numeric:tabular-nums}
+.rvw-slot:last-child{margin-bottom:0}
+.rvw-day{font-weight:700;min-width:88px}
+.rvw-time{font-weight:700;color:var(--g700)}
+.rvw-their{margin-left:auto;font-size:11.5px;color:var(--muted)}
+/* The brief, in full and never truncated — this is the last moment it can be
+   noticed that it still says "test". */
+.rvw-goal{font-size:12.5px;line-height:1.6;color:var(--ink2);background:var(--well);
+  border:1px solid var(--line2);border-radius:9px;padding:9px 11px;white-space:pre-wrap;
+  max-height:160px;overflow:auto}
+
+.meetbox{display:flex;gap:11px;align-items:center;background:var(--g50);border:1px solid var(--line2);
+  border-radius:11px;padding:10px 12px;margin-top:9px;flex-wrap:wrap}
+.meetlink{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;
+  color:var(--g700);font-weight:600;letter-spacing:-.2px}
+.gmk{width:26px;height:26px;border-radius:7px;background:var(--surface-raised);border:1px solid var(--line);
+  display:grid;place-items:center;flex:none;font-size:13px}
+/* ── the Join button ──────────────────────────────────────────────────────
+   Google blue, because this one leaves the product and lands in Meet, and
+   the colour is the promise about where it goes.
+
+   Filled ONLY when joining is the thing to do — inside the ten minutes
+   before, and while the meeting runs. Every other hour of the week it is an
+   outline, which is the same button with the same colour saying "later".
+
+   That distinction did not exist before and the page was worse for it: four
+   meetings across four days each carried an identical filled Join, so the
+   one that meant "now" looked exactly like the one three days out. A button
+   that is always the loudest thing on the card is not a signal. */
+.btn.meet{background:transparent;border-color:#1a73e8;color:#1666d0}
+.btn.meet:hover{background:rgba(26,115,232,.08);border-color:#1666d0;color:#1450a8}
+.btn.meet.p{background:#1a73e8;border-color:#1a73e8;color:#fff}
+.btn.meet.p:hover{background:#1666d0;border-color:#1666d0;color:#fff}
+.btn.meet:focus-visible{outline:2px solid #1a73e8;outline-offset:2px}
+/* Not joinable yet: either awaiting confirmation, or confirmed but the mentor
+   has not added their Google Meet link.
+
+   This used to be `opacity:.55` over the whole box, which was right when the
+   box held a link and a dead button and there was nothing in it to read. It
+   now explains WHY there is no Join button and what happens next — and dimming
+   the one sentence that answers the founder's question is the wrong way round.
+   Amber instead: quieter than the joinable green box, every word legible. */
+.pending-meet{background:#fdf6e3;border-color:#f0dfba}
+.pending-meet .meetlink{color:#6b4708}
+.pending-meet .help{color:#6b4708}
+
+/* modal */
+.mwrap{position:fixed;inset:0;background:rgba(6,26,18,.5);z-index:85;display:grid;place-items:center;padding:20px}
+.modal{background:var(--panel);border-radius:16px;width:min(520px,100%);padding:24px;
+  box-shadow:0 26px 60px -14px rgba(2,6,16,.78);max-height:90vh;overflow:auto}
+.bigstars{display:flex;gap:6px;justify-content:center;margin:11px 0}
+.bigstars button{border:0;background:0;font-size:31px;color:#2A3651;line-height:1;padding:0}
+.bigstars button.on{color:var(--gold)}
+.x{border:0;background:var(--g50);width:29px;height:29px;border-radius:9px;color:var(--muted);font-size:15px}
+
+/* support bot */
+.fab{position:fixed;right:22px;bottom:22px;z-index:75;border:0;border-radius:999px;
+  background:var(--g500);color:#fff;padding:13px 19px;font-size:13px;font-weight:700;
+  box-shadow:0 14px 30px -8px rgba(2,6,16,.7),0 4px 8px rgba(2,6,16,.5);
+  display:flex;align-items:center;gap:8px}
+.chatwin{position:fixed;right:22px;bottom:22px;z-index:76;width:min(372px,calc(100vw - 44px));
+  height:min(540px,calc(100vh - 60px));background:#fff;border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 22px 52px -14px rgba(2,6,16,.72);display:flex;flex-direction:column;overflow:hidden}
+.cwh{background:var(--g500);color:#fff;padding:12px 15px;display:flex;align-items:center;gap:9px}
+.cwh .t{font-weight:700;font-size:13.5px} .cwh .s{font-size:11px;opacity:.85}
+.cwb{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:9px;background:var(--g50)}
+.bmsg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.45}
+.bmsg.bot{background:var(--surface-raised);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.bmsg.usr{background:var(--g500);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px;background:var(--g50)}
+.quick button{border:1px solid var(--line);background:var(--surface-raised);border-radius:999px;padding:5px 10px;
+  font-size:11.5px;font-weight:600;color:var(--g700)}
+.cwf{border-top:1px solid var(--line);padding:10px;display:flex;gap:8px}
+.cwf input{flex:1;border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:12.5px;outline:0}
+.pipe{display:flex;gap:6px;align-items:center;margin-top:9px;flex-wrap:wrap}
+.step{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface-hover);color:var(--muted)}
+.step.done{background:var(--g100);color:var(--g700)}
+.step.cur{background:var(--g500);color:#fff}
+.arrow{color:var(--muted);font-size:11px}
+
+/* ── app-shell additions (vanilla build) ─────────────────── */
+
+.hidden{display:none !important}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);
+  border-top-color:var(--g600);animation:sp .7s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loading{display:grid;place-items:center;padding:60px 20px;gap:12px;color:var(--muted);font-size:13px}
+
+.errbar{background:var(--danger-soft);border:1px solid rgba(248,113,113,.32);color:#FCA5A5;border-radius:11px;
+  padding:11px 14px;font-size:12.5px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start}
+.errbar b{color:#FECACA}
+
+/* brief analysis panel — what the Python pipeline inferred */
+.insight{background:var(--g50);border:1px solid var(--line2);border-radius:12px;padding:14px 16px;margin-top:14px}
+.insight h3{margin:0 0 9px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.infrow{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:12.5px;margin-bottom:7px}
+.infrow:last-child{margin-bottom:0}
+.infrow .k{color:var(--muted);min-width:74px;font-weight:600}
+.conf{font-size:10px;font-weight:800;color:var(--g700);background:var(--g100);border-radius:999px;
+  padding:1px 7px;border:1px solid rgba(14,124,112,.26)}
+.ev{font-size:11px;color:var(--muted);font-style:italic}
+.qmeter{display:flex;align-items:center;gap:10px;margin-top:4px}
+.qmeter .bar{flex:1;height:7px;background:var(--well);border-radius:4px;overflow:hidden}
+.qmeter .bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--g500),var(--g700))}
+.qmeter .v{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+.notelist{margin:9px 0 0;padding-left:17px;font-size:12px;color:var(--ink2)}
+.notelist li{margin-bottom:4px}
+
+.toast{position:fixed;bottom:82px;left:50%;transform:translateX(-50%);background:var(--surface-hover);color:var(--ink);
+  padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;z-index:95;
+  box-shadow:0 14px 32px -10px rgba(2,6,16,.75);opacity:0;transition:opacity .18s,transform .18s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+
+
+/* ── the shared idea ────────────────────────────────────────────────────────
+   Replaced the brief's idea textarea. The idea is written once, on the
+   ValWithProof home page, and every feature reads the same one. */
+.idea-banner{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  background:var(--g50);border:1px solid var(--line2);border-radius:12px;padding:14px 16px}
+.idea-body{flex:1;min-width:220px}
+.idea-label{display:block;font-size:10.5px;font-weight:800;letter-spacing:.9px;
+  text-transform:uppercase;color:var(--g700)}
+.idea-text{margin:6px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink)}
+.idea-change{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;
+  padding:7px 14px;font-size:12.5px;font-weight:700;color:var(--ink2);text-decoration:none;white-space:nowrap}
+.idea-change:hover{border-color:var(--g600);color:var(--g700)}
+
+
+/* ── embedded in the product shell ────────────────────────────────────── */
+body.embed .topbar { display: none; }
+/* .app does double duty as the tab strip and the content column, so the 100px
+   of bottom padding meant for the content was also sitting under the tabs —
+   122px of nothing between the tab row and the first heading. */
+body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
+
+
+/* ── the mentor directory ───────────────────────────────────────────────
+   The live bar is the only thing on a card with an expiry on it, so it gets
+   the top edge rather than a tag among tags. */
+.browse-card{overflow:hidden}
+.browse-card .livebar{display:flex;align-items:center;gap:7px;padding:6px 14px;
+  background:var(--g100);border-bottom:1px solid var(--line2);
+  font-size:11px;font-weight:700;color:var(--g700);letter-spacing:.2px}
+.browse-card .livedot{width:7px;height:7px;border-radius:50%;background:var(--g600);
+  box-shadow:0 0 0 3px rgba(14,124,112,.18);animation:livepulse 1.6s ease-in-out infinite}
+@keyframes livepulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Experts, as the front of the product.
+
+   Experts is the only thing in ValWithProof that costs anything and the only
+   thing a person is on the other end of, and it opened with a plain heading, a
+   paragraph and a form. Reports gets a hero on the landing page; the feature
+   people actually pay for got less furniture than the free ones.
+
+   What follows is that furniture. Nothing below invents a colour or a radius —
+   it is the same token block at the head of this file, arranged so that the
+   first thing on the page is who is here rather than a form to fill in.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.xhero{
+  position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--navy) 0%,var(--g900) 45%,var(--g600) 100%);
+  border-radius:18px;padding:26px 28px;margin-bottom:18px;color:#fff;
+}
+/* One soft light source, off the top-right corner. Not a glow on anything —
+   the card is a dark surface and this is where the light is coming from. */
+.xhero::after{
+  content:'';position:absolute;top:-40%;right:-8%;width:52%;height:180%;
+  background:radial-gradient(closest-side,rgba(45,212,191,.30),transparent 70%);
+  pointer-events:none;
+}
+.xhero-in{position:relative;z-index:1;max-width:none}
+.xhero .eyebrow{
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--g100);
+}
+.xhero h1{color:#fff;font-size:27px;line-height:1.2;letter-spacing:-.7px;margin:11px 0 8px;max-width:19ch}
+.xhero p{margin:0;max-width:56ch;font-size:13.5px;line-height:1.65;color:rgba(255,255,255,.82)}
+
+/* The live counts. Facts about right now, which is the one thing a directory
+   can say that a brochure cannot. */
+.xstats{display:flex;flex-wrap:wrap;gap:26px;margin-top:20px}
+.xstat b{display:block;font-size:22px;font-weight:800;letter-spacing:-.6px;line-height:1.15}
+.xstat span{display:block;margin-top:2px;font-size:10.5px;font-weight:700;letter-spacing:.05em;
+  text-transform:uppercase;color:rgba(255,255,255,.62)}
+.xstat.live b{color:var(--teal)}
+
+.xhero-act{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}
+.xhero-act .btn{
+  border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;
+  backdrop-filter:blur(3px);
+}
+.xhero-act .btn:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.45)}
+.xhero-act .btn.p{background:#fff;border-color:#fff;color:var(--navy)}
+.xhero-act .btn.p:hover{background:var(--g50)}
+
+@media(max-width:640px){
+  .xhero{padding:22px 20px}
+  .xhero h1{font-size:22px}
+  .xstats{gap:18px}
+}
+
+/* ── free right now ─────────────────────────────────────────────────────
+   A rail rather than a list. Whoever is free has minutes left on it, and a
+   thing with an expiry belongs where the eye lands first. */
+.nowrail{margin:0 0 20px}
+.nowrail-hd{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.nowrail-hd h2{margin:0;font-size:15px}
+.nowrail-hd .livedot{width:8px;height:8px;border-radius:50%;background:var(--g600);
+  box-shadow:0 0 0 3px rgba(14,124,112,.16);animation:livepulse 1.6s ease-in-out infinite}
+.nowrail-scroll{display:flex;gap:11px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity}
+.nowrail-scroll::-webkit-scrollbar{height:6px}
+.nowrail-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+.nowcard{
+  flex:0 0 246px;scroll-snap-align:start;
+  background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px;
+  display:flex;flex-direction:column;gap:9px;transition:border-color .12s,transform .12s;
+}
+.nowcard:hover{border-color:rgba(14,124,112,.4);transform:translateY(-1px)}
+.nowcard .nm{font-weight:700;font-size:13.5px;letter-spacing:-.15px}
+.nowcard .rl{font-size:11.5px;color:var(--muted);line-height:1.4}
+.nowcard .left{font-size:11px;font-weight:700;color:var(--g700)}
+.nowcard .btn{width:100%;justify-content:center;text-align:center}
+
+/* ── the brief, when it came from somewhere ─────────────────────────────
+   A form that filled itself in has to say so, or it reads as a form that
+   remembered something it should not have. */
+.prefill{
+  display:flex;align-items:flex-start;gap:10px;
+  background:var(--g50);border:1px solid var(--line2);border-radius:12px;
+  padding:12px 14px;margin-bottom:13px;font-size:12.5px;line-height:1.6;color:var(--ink2);
+}
+.prefill b{color:var(--g900)}
+.prefill .ic{flex:none;font-size:15px;line-height:1.2}
+.prefill .edit{
+  flex:none;margin-left:auto;background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--ink2);
+  white-space:nowrap;
+}
+.prefill .edit:hover{border-color:var(--g600);color:var(--g700)}
+
+/* ── what a session with this mentor costs you, up front ────────────────
+   On the profile, beside the buttons, rather than discovered at a payment
+   sheet. A price that appears at checkout is the one thing a marketplace
+   must never do, and the second is a button that looks free and is not. */
+.accessbar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:9px;
+  background:var(--surface-raised);border:1px solid var(--line2);border-radius:12px;
+  padding:11px 13px;margin-bottom:14px;font-size:12.5px;color:var(--ink2);
+}
+.accessbar .lock{flex:none;font-size:14px}
+.accessbar b{color:var(--ink)}
+.accessbar .grow{flex:1;min-width:170px;line-height:1.55}
+.accessbar.open{background:var(--g50);border-color:rgba(14,124,112,.22)}
+
+.pricetag{
+  display:inline-flex;align-items:baseline;gap:5px;
+  background:var(--panel);border:1px solid var(--line);border-radius:999px;
+  padding:4px 11px;font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap;
+}
+.pricetag small{font-weight:600;color:var(--muted);font-size:10.5px}
+
+/* ══ the bell ═════════════════════════════════════════════════════════════
+   One place in the chrome for everything that happened while you were looking
+   at something else. See public/js/bell.js for what is allowed to ring.
+
+   Sits in the topbar, which is `position: sticky` and a flex row — so the
+   popover is `position: fixed` and placed from the button's own rectangle.
+   An absolutely positioned panel in there is clipped by the first ancestor
+   with an overflow, and on a narrow screen the topbar has one. */
+.bell{position:relative;flex:none}
+
+.bell-btn{position:relative;width:36px;height:36px;display:grid;place-items:center;
+  border:1px solid transparent;border-radius:10px;background:transparent;
+  color:var(--muted);cursor:pointer;
+  transition:background .14s ease,color .14s ease,border-color .14s ease}
+.bell-btn:hover{background:var(--surface-hover);color:var(--ink2)}
+.bell-btn:focus-visible{outline:2px solid var(--g600);outline-offset:2px}
+.bell-btn:active{transform:translateY(.5px)}
+.bell.on .bell-btn{background:var(--surface-hover);border-color:var(--line);color:var(--ink)}
+/* Something unread is a state of the bell, not of the badge alone: the icon
+   itself darkens, so the change is legible before the number is read and to
+   anyone who cannot resolve an 11px digit. */
+.bell.has-unread .bell-btn{color:var(--g700)}
+
+.bell-svg{width:20px;height:20px;display:block;overflow:visible}
+/* The pivot is the crown, where a bell actually hangs from. Rotating about the
+   centre is the giveaway that a picture is being turned rather than a thing
+   swinging. */
+.bell-body{transform-origin:12px 3px}
+.bell-clapper{transform-origin:12px 3px}
+
+/* ── the swing ────────────────────────────────────────────────────────────
+   A damped oscillation: a big first throw, then each one smaller, settling to
+   rest. The clapper runs the same curve on a slightly longer duration, so it
+   trails the body and catches up at the end — which is what a clapper does,
+   and the reason this reads as a bell rather than as a rotation.
+
+   Custom keyframes rather than an ease: no cubic-bezier crosses zero more
+   than once, and a swing is nine crossings. */
+@keyframes bell-swing{
+  0%{transform:rotate(0)}
+  8%{transform:rotate(15deg)}
+  20%{transform:rotate(-12deg)}
+  32%{transform:rotate(8deg)}
+  44%{transform:rotate(-5deg)}
+  56%{transform:rotate(3deg)}
+  68%{transform:rotate(-1.6deg)}
+  82%{transform:rotate(.7deg)}
+  100%{transform:rotate(0)}
+}
+.bell.ringing .bell-body{animation:bell-swing 1.15s cubic-bezier(.36,.07,.19,.97) both}
+.bell.ringing .bell-clapper{animation:bell-swing 1.28s cubic-bezier(.36,.07,.19,.97) both}
+/* The colour flashes with the first swing and decays with it, so the eye is
+   pulled by the same event twice rather than by two effects. */
+.bell.ringing .bell-btn{color:var(--g600)}
+
+.bell-badge{position:absolute;top:3px;right:3px;min-width:16px;height:16px;padding:0 4px;
+  border-radius:999px;background:var(--danger);color:#fff;
+  font-size:10px;font-weight:800;line-height:16px;text-align:center;
+  font-variant-numeric:tabular-nums;
+  /* A ring in the topbar's own colour, so the badge reads as sitting on the
+     bell rather than as floating near it. */
+  box-shadow:0 0 0 2px var(--panel);
+  /* Exponential ease-out, not an overshoot. A badge that springs past its
+     size and settles back is an object bouncing, and nothing here is — the
+     number simply became true. The curve is ease-out-quart. */
+  animation:bell-pop .22s cubic-bezier(.25,1,.5,1) both}
+@keyframes bell-pop{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* ── the panel ──────────────────────────────────────────────────────────── */
+.bell-pop{position:fixed;z-index:60;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  box-shadow:0 24px 56px -20px rgba(15,33,55,.34),0 4px 12px rgba(15,33,55,.07);
+  animation:bell-in .16s cubic-bezier(.2,.8,.3,1) both}
+@keyframes bell-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+.bell-pop-hd{display:flex;align-items:center;gap:10px;padding:11px 14px;
+  border-bottom:1px solid var(--line2);background:var(--surface-raised)}
+.bell-pop-hd b{font-size:13px;letter-spacing:-.2px;flex:1}
+.bell-mute{border:1px solid var(--line);background:var(--panel);border-radius:999px;
+  padding:3px 10px;font-size:11px;font-weight:700;color:var(--g700);cursor:pointer;
+  transition:color .12s ease,border-color .12s ease}
+.bell-mute:hover{border-color:var(--g600)}
+.bell-mute.off{color:var(--muted)}
+.bell-mute:focus-visible{outline:2px solid var(--g600);outline-offset:1px}
+
+.bell-pop-body{max-height:min(64vh,460px);overflow-y:auto;padding:6px}
+.bell-pop-body:focus{outline:none}
+
+/* ── an instant request ─────────────────────────────────────────────────── */
+/* Not a row. It is a question with a three-minute clock on it, and a question
+   you have to click through to answer is a question that expires. */
+.bell-invite{border:1px solid var(--g600);border-radius:12px;background:var(--g50);
+  padding:11px 12px;margin:4px 4px 8px}
+.bell-invite-hd{display:flex;align-items:flex-start;gap:9px}
+.bell-invite-ic{width:26px;height:26px;flex:none;display:grid;place-items:center;
+  border-radius:8px;background:var(--g600);color:#fff}
+.bell-invite-ic svg{width:15px;height:15px}
+.bell-invite-hd b{display:block;font-size:13px;letter-spacing:-.2px;color:var(--ink);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bell-invite-sub{display:block;font-size:11.5px;color:var(--g700);font-weight:600;margin-top:1px}
+.bell-invite-left{margin-left:auto;flex:none;font-size:12px;font-weight:800;color:var(--g700);
+  font-variant-numeric:tabular-nums;padding-top:2px}
+.bell-invite-left.urgent{color:var(--danger)}
+.bell-invite-goal{margin:8px 0 0;font-size:12px;line-height:1.45;color:var(--ink2);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bell-invite-act{display:flex;gap:7px;margin-top:10px}
+.bell-yes{flex:1;border:none;background:var(--g600);color:#fff;border-radius:9px;
+  padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer;
+  transition:background .12s ease}
+.bell-yes:hover:not(:disabled){background:var(--g700)}
+.bell-yes:disabled{background:var(--muted);cursor:default}
+.bell-no{border:1px solid var(--line);background:var(--panel);color:var(--ink2);
+  border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer;
+  transition:border-color .12s ease,color .12s ease}
+.bell-no:hover:not(:disabled){border-color:var(--danger);color:var(--danger)}
+.bell-no:disabled{opacity:.5;cursor:default}
+.bell-yes:focus-visible,.bell-no:focus-visible{outline:2px solid var(--g800);outline-offset:1px}
+
+/* ── a row ──────────────────────────────────────────────────────────────── */
+.bell-row{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;
+  width:100%;text-align:left;border:none;background:none;border-radius:10px;
+  padding:9px 10px;cursor:pointer;transition:background .12s ease}
+.bell-row:hover{background:var(--surface-hover)}
+.bell-row:focus-visible{outline:2px solid var(--g600);outline-offset:-2px}
+.bell-row-ic{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;
+  background:var(--well);color:var(--muted)}
+.bell-row-ic svg{width:15px;height:15px}
+/* Colour marks the kinds that mean something happened TO you, and nothing
+   else — see operate.md: accent on state, never on decoration. */
+.bell-row-ic.k-instant-invite,.bell-row-ic.k-meeting-soon{background:var(--g100);color:var(--g800)}
+.bell-row-ic.k-booking-confirmed{background:var(--g50);color:var(--g700)}
+.bell-row-ic.k-booking-cancelled{background:var(--danger-soft);color:var(--danger)}
+.bell-row-txt{min-width:0}
+.bell-row-txt b{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);
+  line-height:1.35}
+.bell-row-txt span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bell-row-at{font-size:10.5px;color:var(--muted);white-space:nowrap;padding-top:2px}
+/* Unread: the title goes to full ink and a dot marks the row. Weight alone is
+   too quiet next to a read row at the same size, and a coloured background on
+   every unread row turns the panel into a block of green. */
+.bell-row.fresh .bell-row-txt b{color:var(--ink);font-weight:700}
+.bell-row.fresh{position:relative}
+.bell-row.fresh::before{content:'';position:absolute;left:2px;top:50%;
+  width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--g600)}
+
+/* ── the other states ───────────────────────────────────────────────────── */
+.bell-msg{padding:10px 12px;font-size:12px;border-radius:9px;margin:4px}
+.bell-msg.bad{background:var(--danger-soft);color:var(--danger)}
+
+.bell-skel-row{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:9px 10px}
+.bell-skel-ic{width:28px;height:28px;border-radius:9px}
+.bell-skel-l{display:grid;gap:6px;padding-top:3px}
+.bell-skel-l i{display:block;height:8px;border-radius:4px}
+.bell-skel-ic,.bell-skel-l i{background:var(--well);
+  animation:bell-shimmer 1.3s ease-in-out infinite}
+@keyframes bell-shimmer{0%,100%{opacity:1}50%{opacity:.45}}
+
+.bell-empty{text-align:center;padding:30px 26px 34px}
+.bell-empty-ic{width:38px;height:38px;margin:0 auto 11px;display:grid;place-items:center;
+  border-radius:12px;background:var(--g50);color:var(--g600)}
+.bell-empty-ic svg{width:19px;height:19px}
+.bell-empty b{display:block;font-size:13px;color:var(--ink);letter-spacing:-.2px}
+.bell-empty span{display:block;font-size:11.5px;color:var(--muted);margin-top:5px;
+  line-height:1.5;max-width:34ch;margin-inline:auto}
+
+/* ── motion, for people who asked for less of it ────────────────────────── */
+/* The swing is the notification, so it is not simply deleted: the bell still
+   changes colour and the badge still appears, both instantly. What goes is the
+   movement and the shimmer. */
+@media (prefers-reduced-motion:reduce){
+  .bell.ringing .bell-body,.bell.ringing .bell-clapper{animation:none}
+  .bell-badge,.bell-pop{animation:none}
+  .bell-skel-ic,.bell-skel-l i{animation:none}
+  .bell-btn,.bell-row,.bell-yes,.bell-no,.bell-mute{transition:none}
+}
+
+/* ══ is it now? ═══════════════════════════════════════════════════════════
+   One strip per confirmed meeting, above the room. See whenStrip() in
+   js/views/meetings.js: a meeting in eight minutes and one in eight days
+   used to render identically, and this is the difference.
+
+   Three weights for three situations, and the ramp is deliberate — the page
+   should have exactly one loud card at a time, and only when something is
+   actually happening. */
+.when{display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  margin-top:10px;padding:8px 12px;border-radius:10px;
+  background:var(--surface-raised);border:1px solid var(--line2)}
+.when b{font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:-.15px;
+  font-variant-numeric:tabular-nums}
+.when span{font-size:11.5px;color:var(--muted)}
+
+/* Ten minutes out: the room is open and the clock is running. */
+.when.soon{background:var(--g50);border-color:var(--g600)}
+.when.soon b{color:var(--g800)}
+.when.soon span{color:var(--g700)}
+
+/* Running. The only card on this page allowed to be this loud, and only
+   while it is true. */
+.when.live{background:var(--g900);border-color:var(--g900)}
+.when.live b{color:#fff}
+.when.live span{color:var(--g100)}
+
+/* Over, and nobody said so. Amber rather than red: nothing is wrong, there is
+   just one thing left to do. */
+.when.past{background:var(--warn-soft);border-color:rgba(180,83,9,.28)}
+.when.past b{color:var(--warn)}
+.when.past span{color:var(--warn);opacity:.85}
+.when.past .btn{margin-left:auto}
+
+/* A pulse, not a spinner. A spinner claims something is in progress and will
+   finish; this marks a moment in time. */
+.when-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--g600);
+  animation:when-pulse 2.1s ease-in-out infinite}
+.when.live .when-dot{background:var(--teal)}
+@keyframes when-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+@media (prefers-reduced-motion:reduce){ .when-dot{animation:none} }

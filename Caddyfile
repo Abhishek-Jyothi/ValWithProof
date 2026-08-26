@@ -1,0 +1,50 @@
+# ──────────────────────────────────────────────────────────────────────────
+# ValWithProof — TLS in front of the gateway.
+#
+# This is the config README.md and docs/RUNNING.md have been pointing at. It
+# exists now. Its whole job is HTTPS.
+#
+# HTTPS used to be load-bearing for video: this product captured the camera
+# itself and embedded a Jitsi frame, and a browser refuses getUserMedia on a
+# plain http:// address with a hostname or an IP. Video is Google Meet now, on
+# Google's own secure origin, so a camera is never requested here.
+#
+# HTTPS still matters for everything else: the session cookie is only marked
+# Secure behind it, files uploaded to a room travel in the clear without it,
+# and a sign-in page served over http:// is a sign-in page browsers will warn
+# your mentors about.
+#
+# Caddy gets a certificate from Let's Encrypt on its own, and sets
+# X-Forwarded-Proto, which is what gateway/auth.js reads to decide whether the
+# session cookie is marked Secure.
+#
+#   caddy run --config Caddyfile
+#
+# Set the address first — a bare domain gets automatic HTTPS:
+#   export VWP_SITE_ADDRESS=meet.yourdomain.com
+#
+# For a local look at it without a certificate, use:
+#   VWP_SITE_ADDRESS=:80 caddy run --config Caddyfile
+# ──────────────────────────────────────────────────────────────────────────
+
+{$VWP_SITE_ADDRESS:localhost} {
+	encode zstd gzip
+
+	# One upstream, one origin. The gateway already proxies the four features
+	# under /f/* itself, so nothing else belongs in this file.
+	#
+	# reverse_proxy passes WebSocket upgrades through untouched, which the
+	# gateway needs for Vite's HMR socket when the features are running, and
+	# sets X-Forwarded-Proto for the Secure-cookie decision.
+	reverse_proxy {$VWP_UPSTREAM:127.0.0.1:8080} {
+		# The meeting room uploads decks and reports as data URLs, up to 3 MB
+		# each, and the gateway accepts a 6 MB body for them. Read timeouts
+		# are generous for the same reason.
+		flush_interval -1
+	}
+
+	log {
+		output stderr
+		format console
+	}
+}

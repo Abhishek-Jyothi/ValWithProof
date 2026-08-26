@@ -1,0 +1,3818 @@
+{
+  "meta": {
+    "specVersion": "1.0.0",
+    "buildId": "0fotwt7",
+    "productName": "TiffinHub",
+    "templateId": "food-delivery",
+    "templateLabel": "Food delivery",
+    "templateReasons": [
+      "industry:food",
+      "model:commission",
+      "feature:menu-management",
+      "feature:delivery-tracking",
+      "feature:order-management",
+      "keyword:food",
+      "keyword:delivery",
+      "rule-boost:+120"
+    ],
+    "industry": "food",
+    "industryConfidence": 1,
+    "businessModel": "commission",
+    "platform": [
+      "mobile"
+    ],
+    "device": "mobile",
+    "personas": [
+      {
+        "id": "customer",
+        "label": "Customer",
+        "role": "consumer",
+        "primary": true
+      },
+      {
+        "id": "delivery-partner",
+        "label": "Delivery Partner",
+        "role": "provider",
+        "primary": false
+      },
+      {
+        "id": "home-chef",
+        "label": "Home Chef",
+        "role": "provider",
+        "primary": false
+      },
+      {
+        "id": "admin",
+        "label": "Admin",
+        "role": "internal",
+        "primary": false
+      }
+    ],
+    "features": [
+      "menu-management",
+      "subscription-billing",
+      "delivery-tracking",
+      "payments",
+      "reviews-ratings",
+      "maps",
+      "sms-alerts",
+      "payouts",
+      "order-management",
+      "authentication",
+      "notifications",
+      "listings",
+      "cart",
+      "checkout"
+    ],
+    "featureSources": [
+      {
+        "id": "menu-management",
+        "source": "declared"
+      },
+      {
+        "id": "subscription-billing",
+        "source": "declared"
+      },
+      {
+        "id": "delivery-tracking",
+        "source": "declared"
+      },
+      {
+        "id": "payments",
+        "source": "declared"
+      },
+      {
+        "id": "reviews-ratings",
+        "source": "declared"
+      },
+      {
+        "id": "maps",
+        "source": "declared"
+      },
+      {
+        "id": "sms-alerts",
+        "source": "inferred"
+      },
+      {
+        "id": "payouts",
+        "source": "business-model"
+      },
+      {
+        "id": "order-management",
+        "source": "business-model"
+      },
+      {
+        "id": "authentication",
+        "source": "implied"
+      },
+      {
+        "id": "notifications",
+        "source": "required-by:sms-alerts"
+      },
+      {
+        "id": "listings",
+        "source": "template-default:food-delivery"
+      },
+      {
+        "id": "cart",
+        "source": "template-default:food-delivery"
+      },
+      {
+        "id": "checkout",
+        "source": "required-by:cart"
+      }
+    ],
+    "vocabulary": {
+      "entity": "Order",
+      "entityPlural": "Orders",
+      "provider": "Restaurant",
+      "providerPlural": "Restaurants",
+      "consumer": "Customer",
+      "consumerPlural": "Customers",
+      "catalogue": "Restaurants",
+      "mainAction": "Order food",
+      "primaryCta": "Order food",
+      "secondaryCta": "Become a Restaurant",
+      "mediaDensity": "normal"
+    },
+    "copy": {
+      "heroTitle": "Find the right Restaurant, first time",
+      "heroSubtitle": "Built for Customers who are tired of phone calls, spreadsheets and waiting.",
+      "ctaTitle": "Start with your first Order",
+      "supplyCtaTitle": "Reach more Customers without ads",
+      "dashboardSubtitle": "Everything moving right now.",
+      "confirmationBody": "Done. The Restaurant has been notified.",
+      "emptyState": "Nothing here yet. Your first Order will show up on this screen.",
+      "problemLine": "Today: Office workers want home-cooked food but subscriptions are managed over WhatsApp with no tracking."
+    },
+    "tags": [
+      "multi-persona",
+      "mobile-first",
+      "two-sided",
+      "field-app"
+    ],
+    "notes": [
+      "Navigation is generated as a five-item bottom tab bar; secondary destinations move into a More sheet.",
+      "Map screen renders full-bleed with a draggable result sheet on mobile.",
+      "Field persona detected: the provider app is generated mobile-first."
+    ],
+    "warnings": [],
+    "generatedFrom": {
+      "idea": "A daily tiffin delivery app connecting home chefs with office workers.",
+      "problem": "Office workers want home-cooked food but subscriptions are managed over WhatsApp with no tracking.",
+      "industry": "food delivery",
+      "users": [
+        "Customer",
+        "Home chef",
+        "Delivery partner"
+      ],
+      "platform": [
+        "mobile"
+      ],
+      "businessModel": "commission",
+      "coreFeatures": [
+        "menu",
+        "subscription",
+        "delivery tracking",
+        "payments",
+        "ratings",
+        "maps"
+      ]
+    }
+  },
+  "theme": {
+    "id": "startup",
+    "label": "Startup",
+    "mode": "light",
+    "tokens": {
+      "color": {
+        "bg": "#fbfbfd",
+        "surface": "#ffffff",
+        "surfaceAlt": "#f1f0fb",
+        "border": "#e3e1f2",
+        "text": "#160f2e",
+        "muted": "#635b81",
+        "accent": "#6b3df5",
+        "accentText": "#ffffff",
+        "success": "#12a37a",
+        "warning": "#d98a00",
+        "danger": "#e0435a"
+      },
+      "type": {
+        "display": "'Plus Jakarta Sans', 'Inter Tight', system-ui, sans-serif",
+        "body": "'Inter', system-ui, sans-serif",
+        "mono": "ui-monospace, monospace",
+        "scale": 1.05
+      },
+      "shape": {
+        "radius": "14px",
+        "radiusLarge": "26px",
+        "border": "1px",
+        "shadow": "0 2px 4px rgba(22,15,46,.05), 0 18px 40px rgba(107,61,245,.10)"
+      },
+      "space": {
+        "unit": "8px",
+        "gutter": "28px",
+        "section": "88px"
+      }
+    },
+    "devices": {
+      "desktop": {
+        "width": 1280,
+        "contentMax": 1160,
+        "columns": 12,
+        "navStyle": "sidebar",
+        "typeScale": 1
+      },
+      "tablet": {
+        "width": 834,
+        "contentMax": 780,
+        "columns": 8,
+        "navStyle": "sidebar",
+        "typeScale": 0.98
+      },
+      "mobile": {
+        "width": 390,
+        "contentMax": 358,
+        "columns": 4,
+        "navStyle": "bottom-tabs",
+        "typeScale": 0.94
+      }
+    },
+    "cssVariables": {
+      "--pg-color-bg": "#fbfbfd",
+      "--pg-color-surface": "#ffffff",
+      "--pg-color-surface-alt": "#f1f0fb",
+      "--pg-color-border": "#e3e1f2",
+      "--pg-color-text": "#160f2e",
+      "--pg-color-muted": "#635b81",
+      "--pg-color-accent": "#6b3df5",
+      "--pg-color-accent-text": "#ffffff",
+      "--pg-color-success": "#12a37a",
+      "--pg-color-warning": "#d98a00",
+      "--pg-color-danger": "#e0435a",
+      "--pg-shape-radius": "14px",
+      "--pg-shape-radius-large": "26px",
+      "--pg-shape-border": "1px",
+      "--pg-shape-shadow": "0 2px 4px rgba(22,15,46,.05), 0 18px 40px rgba(107,61,245,.10)",
+      "--pg-space-unit": "8px",
+      "--pg-space-gutter": "28px",
+      "--pg-space-section": "88px",
+      "--pg-font-display": "'Plus Jakarta Sans', 'Inter Tight', system-ui, sans-serif",
+      "--pg-font-body": "'Inter', system-ui, sans-serif",
+      "--pg-font-mono": "ui-monospace, monospace",
+      "--pg-type-scale": "1.05"
+    }
+  },
+  "navigation": {
+    "header": {
+      "brand": "TiffinHub",
+      "items": [
+        {
+          "id": "landing",
+          "label": "TiffinHub",
+          "route": "/",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "restaurants",
+          "label": "Restaurants near you",
+          "route": "/restaurants",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "help",
+          "label": "Help centre",
+          "route": "/help",
+          "icon": "life-buoy",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "pricing",
+          "label": "Pricing",
+          "route": "/pricing",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        }
+      ],
+      "actions": [
+        {
+          "label": "Sign in",
+          "route": "/login",
+          "variant": "ghost"
+        },
+        {
+          "label": "Order food",
+          "route": "/signup",
+          "variant": "primary"
+        }
+      ]
+    },
+    "primary": [
+      {
+        "id": "restaurants",
+        "label": "Restaurants near you",
+        "route": "/restaurants",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": true
+      },
+      {
+        "id": "cart",
+        "label": "Cart",
+        "route": "/cart",
+        "icon": "cart",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "tracking",
+        "label": "Track order",
+        "route": "/app/track/:id",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "browse",
+        "label": "Browse",
+        "route": "/app/browse",
+        "icon": "grid",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "dashboard",
+        "label": "Dashboard",
+        "route": "/app",
+        "icon": "gauge",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "map",
+        "label": "Map",
+        "route": "/app/map",
+        "icon": "map",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "menu",
+        "label": "Menu",
+        "route": "/restaurant/:id",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": true
+      },
+      {
+        "id": "search",
+        "label": "Search",
+        "route": "/app/search",
+        "icon": "search",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      }
+    ],
+    "secondary": [
+      {
+        "id": "notifications",
+        "label": "Notifications",
+        "route": "/app/notifications",
+        "icon": "bell",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "profile",
+        "label": "Profile",
+        "route": "/app/profile",
+        "icon": "user",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "route": "/app/settings",
+        "icon": "settings",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "reviews",
+        "label": "Reviews",
+        "route": "/app/reviews",
+        "icon": "circle",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      }
+    ],
+    "sidebar": [
+      {
+        "persona": "all",
+        "label": "Workspace",
+        "items": [
+          {
+            "id": "menu",
+            "label": "Menu",
+            "route": "/restaurant/:id",
+            "icon": "circle",
+            "persona": "all",
+            "group": "sidebar",
+            "public": true
+          },
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "icon": "chart",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "billing",
+            "label": "Billing",
+            "route": "/app/billing",
+            "icon": "settings",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      },
+      {
+        "persona": "provider",
+        "label": "Delivery Partner tools",
+        "items": [
+          {
+            "id": "kitchen",
+            "label": "Kitchen",
+            "route": "/app/kitchen",
+            "icon": "circle",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      }
+    ],
+    "admin": [
+      {
+        "id": "admin",
+        "label": "Admin",
+        "route": "/admin",
+        "icon": "shield",
+        "persona": "internal",
+        "group": "admin",
+        "public": false
+      },
+      {
+        "id": "dispatch",
+        "label": "Dispatch",
+        "route": "/admin/dispatch",
+        "icon": "circle",
+        "persona": "internal",
+        "group": "admin",
+        "public": false
+      }
+    ],
+    "footer": [
+      {
+        "id": "landing",
+        "label": "TiffinHub",
+        "route": "/",
+        "icon": "circle",
+        "persona": "all",
+        "group": null,
+        "public": true
+      },
+      {
+        "id": "help",
+        "label": "Help centre",
+        "route": "/help",
+        "icon": "life-buoy",
+        "persona": "all",
+        "group": null,
+        "public": true
+      }
+    ],
+    "mobile": {
+      "style": "bottom-tabs",
+      "items": [
+        {
+          "id": "restaurants",
+          "label": "Restaurants near you",
+          "route": "/restaurants",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": true
+        },
+        {
+          "id": "cart",
+          "label": "Cart",
+          "route": "/cart",
+          "icon": "cart",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "tracking",
+          "label": "Track order",
+          "route": "/app/track/:id",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "browse",
+          "label": "Browse",
+          "route": "/app/browse",
+          "icon": "grid",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "more",
+          "label": "More",
+          "icon": "menu",
+          "route": "/app/more",
+          "overflow": [
+            "dashboard",
+            "map",
+            "menu",
+            "search",
+            "notifications",
+            "profile",
+            "settings",
+            "reviews"
+          ]
+        }
+      ],
+      "overflow": [
+        {
+          "id": "dashboard",
+          "label": "Dashboard",
+          "route": "/app",
+          "icon": "gauge",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "map",
+          "label": "Map",
+          "route": "/app/map",
+          "icon": "map",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "menu",
+          "label": "Menu",
+          "route": "/restaurant/:id",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": true
+        },
+        {
+          "id": "search",
+          "label": "Search",
+          "route": "/app/search",
+          "icon": "search",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "notifications",
+          "label": "Notifications",
+          "route": "/app/notifications",
+          "icon": "bell",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "profile",
+          "label": "Profile",
+          "route": "/app/profile",
+          "icon": "user",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "settings",
+          "label": "Settings",
+          "route": "/app/settings",
+          "icon": "settings",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "reviews",
+          "label": "Reviews",
+          "route": "/app/reviews",
+          "icon": "circle",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        }
+      ]
+    },
+    "personaSwitcher": {
+      "label": "Viewing as",
+      "options": [
+        {
+          "id": "customer",
+          "label": "Customer",
+          "role": "consumer",
+          "home": "/restaurants"
+        },
+        {
+          "id": "delivery-partner",
+          "label": "Delivery Partner",
+          "role": "provider",
+          "home": "/restaurants"
+        },
+        {
+          "id": "home-chef",
+          "label": "Home Chef",
+          "role": "provider",
+          "home": "/restaurants"
+        },
+        {
+          "id": "admin",
+          "label": "Admin",
+          "role": "internal",
+          "home": "/admin"
+        }
+      ]
+    }
+  },
+  "screens": [
+    {
+      "id": "landing",
+      "title": "TiffinHub",
+      "route": "/",
+      "shape": "marketing",
+      "chrome": "public",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "Navbar",
+            "props": {
+              "variant": "public",
+              "brand": "TiffinHub",
+              "cta": "Order food"
+            },
+            "key": "landing.header.0.0wxmjbd"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "landing.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Hero",
+            "props": {
+              "title": "Find the right Restaurant, first time",
+              "subtitle": "Built for Customers who are tired of phone calls, spreadsheets and waiting.",
+              "primaryCta": "Order food",
+              "secondaryCta": "Become a Restaurant"
+            },
+            "key": "landing.main.0.1tt49nv"
+          },
+          {
+            "type": "SearchBlock",
+            "props": {
+              "title": "Find the right Restaurant, first time",
+              "placeholder": "Enter your location",
+              "cta": "Find Restaurants"
+            },
+            "key": "landing.main.1.1suczy5"
+          },
+          {
+            "type": "CategoryRail",
+            "props": {
+              "title": "What are you craving?",
+              "items": 8
+            },
+            "key": "landing.main.2.1dgdg4t"
+          },
+          {
+            "type": "CardGrid",
+            "props": {
+              "title": "Featured Orders",
+              "cards": 6,
+              "columns": 3,
+              "itemLabel": "Order"
+            },
+            "key": "landing.main.3.0g1xe80"
+          },
+          {
+            "type": "OfferStrip",
+            "props": {
+              "title": "Offers for you",
+              "items": 3
+            },
+            "key": "landing.main.4.1ov2cdj"
+          },
+          {
+            "type": "SocialProof",
+            "props": {
+              "title": "What early users say",
+              "items": 3
+            },
+            "key": "landing.main.5.1khdcsr"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Start with your first Order",
+              "cta": "Order food"
+            },
+            "key": "landing.main.6.04lto7b"
+          }
+        ],
+        "footer": [
+          {
+            "type": "Footer",
+            "props": {
+              "brand": "TiffinHub"
+            },
+            "key": "landing.footer.0.0t8tscm"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Explain the problem and get the visitor to the first action.",
+        "sources": [
+          "template:food-delivery"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "login",
+      "title": "Sign in",
+      "route": "/login",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Sign in to TiffinHub",
+              "submitLabel": "Sign in",
+              "footerLink": "Create an account",
+              "brand": "TiffinHub"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Sign in"
+                },
+                "key": "login.main.0.0.0szpzat"
+              }
+            ],
+            "key": "login.main.0.0sco44b"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "login.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Return a known user to their work in one step.",
+        "sources": [
+          "template:food-delivery",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "signup",
+      "title": "Create your account",
+      "route": "/signup",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Create your account",
+              "submitLabel": "Create account",
+              "footerLink": "I already have an account",
+              "brand": "TiffinHub"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "name",
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Create account"
+                },
+                "key": "signup.main.0.0.0szpzat"
+              }
+            ],
+            "key": "signup.main.0.0sco44b"
+          },
+          {
+            "type": "RoleSelector",
+            "props": {},
+            "injectedBy": "feature.onboarding.multipersona",
+            "key": "signup.main.1.15exdx7"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "signup.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Collect the minimum needed to start, defer everything else to onboarding.",
+        "sources": [
+          "template:food-delivery",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "RoleSelector->main (feature.onboarding.multipersona)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "route": "/app",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Dashboard",
+              "subtitle": "Everything moving right now."
+            },
+            "key": "dashboard.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "dashboard.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "LiveOrderCard",
+            "props": {},
+            "key": "dashboard.main.0.0rj34i1"
+          },
+          {
+            "type": "ReorderRail",
+            "props": {},
+            "key": "dashboard.main.1.14uluvn"
+          },
+          {
+            "type": "OfferCard",
+            "props": {},
+            "key": "dashboard.main.2.05uo5sv"
+          },
+          {
+            "type": "AddressCard",
+            "props": {},
+            "key": "dashboard.main.3.02b4k82"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Order food"
+            },
+            "key": "dashboard.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Dashboard.",
+        "sources": [
+          "template:food-delivery",
+          "persona.consumer.dashboard"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "restaurants",
+      "title": "Restaurants near you",
+      "route": "/restaurants",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Restaurants near you"
+            },
+            "key": "restaurants.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "restaurants.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "restaurants.toolbar.0.02gk2hk"
+          },
+          {
+            "type": "SearchBar",
+            "props": {},
+            "injectedBy": "feature.search.empty",
+            "key": "restaurants.toolbar.1.0cxuudx"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Order",
+              "showMeta": true
+            },
+            "key": "restaurants.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Restaurants near you.",
+        "sources": [
+          "template:food-delivery"
+        ],
+        "feature": null,
+        "injections": [
+          "SearchBar->toolbar (feature.search.empty)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "menu",
+      "title": "Menu",
+      "route": "/restaurant/:id",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Menu"
+            },
+            "key": "menu.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "menu.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "menu.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Order",
+              "showMeta": true
+            },
+            "key": "menu.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Menu.",
+        "sources": [
+          "template:food-delivery",
+          "feature:menu-management"
+        ],
+        "feature": "menu-management",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "onboarding",
+      "title": "Set up your account",
+      "route": "/app/onboarding",
+      "shape": "wizard",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Your role",
+                "Your goal",
+                "Ready"
+              ]
+            },
+            "key": "onboarding.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "onboarding.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ChoiceGrid",
+            "props": {
+              "title": "What brings you here?",
+              "options": 3
+            },
+            "key": "onboarding.main.0.0x738t6"
+          }
+        ],
+        "aside": [
+          {
+            "type": "HelpCard",
+            "props": {
+              "title": "Why we ask",
+              "body": "This decides what you see first. You can change it later in settings."
+            },
+            "key": "onboarding.aside.0.0llj5mo"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Route each persona to the right home screen.",
+        "sources": [
+          "feature.onboarding.multipersona"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "cart",
+      "title": "Cart",
+      "route": "/cart",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Cart"
+            },
+            "key": "cart.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "cart.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "cart.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Order",
+              "showMeta": true
+            },
+            "key": "cart.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Cart.",
+        "sources": [
+          "template:food-delivery",
+          "feature:cart"
+        ],
+        "feature": "cart",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "pricing",
+      "title": "Pricing",
+      "route": "/pricing",
+      "shape": "marketing",
+      "chrome": "public",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "Navbar",
+            "props": {
+              "variant": "public",
+              "brand": "TiffinHub",
+              "cta": "Order food"
+            },
+            "key": "pricing.header.0.0wxmjbd"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "pricing.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Hero",
+            "props": {
+              "title": "Pricing that grows with you",
+              "subtitle": "Start free. Upgrade when Orders start paying for themselves.",
+              "primaryCta": "Start free"
+            },
+            "key": "pricing.main.0.1tt49nv"
+          },
+          {
+            "type": "PricingTable",
+            "props": {
+              "title": "Simple pricing",
+              "plans": [
+                "Free",
+                "Pro",
+                "Team"
+              ]
+            },
+            "key": "pricing.main.1.1mkrp4y"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Questions people ask",
+              "items": 4
+            },
+            "key": "pricing.main.2.1u69t7v"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Start with your first Order",
+              "cta": "Order food"
+            },
+            "key": "pricing.main.3.037vnqg"
+          }
+        ],
+        "footer": [
+          {
+            "type": "Footer",
+            "props": {
+              "brand": "TiffinHub"
+            },
+            "key": "pricing.footer.0.0t8tscm"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Pricing.",
+        "sources": [
+          "feature:subscription-billing",
+          "feature.subscription.pricing"
+        ],
+        "feature": "pricing-plans",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "search",
+      "title": "Search",
+      "route": "/app/search",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Search"
+            },
+            "key": "search.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "search.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search Restaurants"
+            },
+            "key": "search.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 6,
+              "itemLabel": "Restaurant",
+              "showMeta": true,
+              "showRating": true
+            },
+            "key": "search.main.0.1jqkwub"
+          }
+        ],
+        "aside": [
+          {
+            "type": "FilterPanel",
+            "props": {
+              "groups": [
+                "Category",
+                "Price",
+                "Rating",
+                "Distance"
+              ]
+            },
+            "key": "search.aside.0.0wlhazx"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Search.",
+        "sources": [
+          "feature.search.empty"
+        ],
+        "feature": "search",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "confirmation",
+      "title": "Payment successful",
+      "route": "/app/confirmation",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "SuccessHeader",
+            "props": {
+              "title": "Payment successful",
+              "body": "Done. The Restaurant has been notified."
+            },
+            "key": "confirmation.header.0.1s1965r"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "confirmation.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "SummaryCard",
+            "props": {
+              "title": "Details"
+            },
+            "key": "confirmation.main.0.0ivn28f"
+          },
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "In progress",
+                "Completed"
+              ],
+              "current": 0
+            },
+            "key": "confirmation.main.1.1b8r491"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "confirmation.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Back to dashboard",
+              "secondary": "View details"
+            },
+            "key": "confirmation.aside.0.1sovje3"
+          },
+          {
+            "type": "MiniMap",
+            "props": {},
+            "injectedBy": "feature:maps",
+            "key": "confirmation.aside.1.0jvspwv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment successful.",
+        "sources": [
+          "feature.payments.confirmation"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)",
+          "MiniMap->aside (feature:maps)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "kitchen",
+      "title": "Kitchen",
+      "route": "/app/kitchen",
+      "shape": "board",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Kitchen"
+            },
+            "key": "kitchen.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "kitchen.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "New",
+                "Filter"
+              ]
+            },
+            "key": "kitchen.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "KanbanBoard",
+            "props": {
+              "columns": [
+                "New",
+                "In progress",
+                "Done"
+              ],
+              "cardsPerColumn": 3
+            },
+            "key": "kitchen.main.0.0g75nb6"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Kitchen.",
+        "sources": [
+          "template:food-delivery"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "map",
+      "title": "Map",
+      "route": "/app/map",
+      "shape": "map",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside",
+        "sheet"
+      ],
+      "mobileOrder": [
+        "toolbar",
+        "main",
+        "sheet"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Map"
+            },
+            "key": "map.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "map.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search near you"
+            },
+            "key": "map.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "Map",
+            "props": {
+              "pins": 6,
+              "fullBleed": true
+            },
+            "key": "map.main.0.0wkeier"
+          }
+        ],
+        "aside": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 5,
+              "itemLabel": "Restaurant"
+            },
+            "key": "map.aside.0.1jqkwub"
+          }
+        ],
+        "sheet": [
+          {
+            "type": "ResultSheet",
+            "props": {},
+            "injectedBy": "feature.maps.mobile",
+            "key": "map.sheet.0.04z87np"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Map.",
+        "sources": [
+          "feature:maps",
+          "persona.driver"
+        ],
+        "feature": "maps",
+        "injections": [
+          "ResultSheet->sheet (feature.maps.mobile)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "tracking",
+      "title": "Track order",
+      "route": "/app/track/:id",
+      "shape": "tracker",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Track order",
+              "showBack": true
+            },
+            "key": "tracking.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "tracking.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Map",
+            "props": {
+              "pins": 2,
+              "route": true,
+              "fullBleed": true
+            },
+            "key": "tracking.main.0.0wkeier"
+          }
+        ],
+        "aside": [
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "Assigned",
+                "On the way",
+                "Completed"
+              ],
+              "current": 2
+            },
+            "key": "tracking.aside.0.1ayrik2"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Track order.",
+        "sources": [
+          "template:food-delivery",
+          "feature:delivery-tracking",
+          "feature.delivery.tracking"
+        ],
+        "feature": "delivery-tracking",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "billing",
+      "title": "Billing",
+      "route": "/app/billing",
+      "shape": "settings",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Billing"
+            },
+            "key": "billing.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "billing.header.1.141stn2"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SectionNav",
+            "props": {
+              "items": [
+                "Account",
+                "Preferences",
+                "Security"
+              ]
+            },
+            "key": "billing.aside.0.1hju5wb"
+          }
+        ],
+        "main": [
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Account",
+              "fields": [
+                "Name",
+                "Email",
+                "Password"
+              ]
+            },
+            "key": "billing.main.0.12j3fcx"
+          },
+          {
+            "type": "PlanComparison",
+            "props": {},
+            "injectedBy": "feature.subscription.pricing",
+            "key": "billing.main.1.0rubb52"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Billing.",
+        "sources": [
+          "feature:subscription-billing"
+        ],
+        "feature": "subscription-billing",
+        "injections": [
+          "PlanComparison->main (feature.subscription.pricing)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "browse",
+      "title": "Browse",
+      "route": "/app/browse",
+      "shape": "grid",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Browse"
+            },
+            "key": "browse.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "browse.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "browse.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 9,
+              "columns": 3,
+              "itemLabel": "Order"
+            },
+            "key": "browse.main.0.0gvw7ax"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Browse.",
+        "sources": [
+          "feature:listings"
+        ],
+        "feature": "listings",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "checkout",
+      "title": "Checkout",
+      "route": "/app/checkout",
+      "shape": "checkout",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Details",
+                "Payment",
+                "Done"
+              ]
+            },
+            "key": "checkout.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "checkout.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PaymentWidget",
+            "props": {
+              "methods": [
+                "Card",
+                "UPI",
+                "Net banking"
+              ]
+            },
+            "key": "checkout.main.0.0rdtbyj"
+          },
+          {
+            "type": "FeeBreakdown",
+            "props": {},
+            "injectedBy": "model.commission",
+            "key": "checkout.main.1.0179dp9"
+          }
+        ],
+        "aside": [
+          {
+            "type": "OrderSummary",
+            "props": {
+              "lines": 3
+            },
+            "key": "checkout.aside.0.1tz0fpv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Checkout.",
+        "sources": [
+          "feature:checkout"
+        ],
+        "feature": "checkout",
+        "injections": [
+          "FeeBreakdown->main (model.commission)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "payment",
+      "title": "Payment",
+      "route": "/app/payment",
+      "shape": "checkout",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Details",
+                "Payment",
+                "Done"
+              ]
+            },
+            "key": "payment.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "payment.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PaymentWidget",
+            "props": {
+              "methods": [
+                "Card",
+                "UPI",
+                "Net banking"
+              ]
+            },
+            "key": "payment.main.0.0rdtbyj"
+          }
+        ],
+        "aside": [
+          {
+            "type": "OrderSummary",
+            "props": {
+              "lines": 3
+            },
+            "key": "payment.aside.0.1tz0fpv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment.",
+        "sources": [
+          "feature:payments"
+        ],
+        "feature": "payments",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "reviews",
+      "title": "Reviews",
+      "route": "/app/reviews",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Reviews"
+            },
+            "key": "reviews.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "reviews.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "reviews.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Order",
+              "showMeta": true
+            },
+            "key": "reviews.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Reviews.",
+        "sources": [
+          "feature:reviews-ratings"
+        ],
+        "feature": "reviews-ratings",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "route": "/app/notifications",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Notifications"
+            },
+            "key": "notifications.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "notifications.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "All",
+                "Unread",
+                "Mark all read"
+              ]
+            },
+            "key": "notifications.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "NotificationPanel",
+            "props": {
+              "items": 7,
+              "grouped": true
+            },
+            "key": "notifications.main.0.084o8wc"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Notifications.",
+        "sources": [
+          "template:food-delivery",
+          "feature:notifications"
+        ],
+        "feature": "notifications",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "profile",
+      "title": "Profile",
+      "route": "/app/profile",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "ProfileHeader",
+            "props": {
+              "name": "Customer name",
+              "showAvatar": true
+            },
+            "key": "profile.header.0.194x02l"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "profile.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 1,
+              "title": "About"
+            },
+            "key": "profile.main.0.038zcq2"
+          },
+          {
+            "type": "List",
+            "props": {
+              "rows": 4,
+              "itemLabel": "Recent Order"
+            },
+            "key": "profile.main.1.1jglb5c"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "profile.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Edit profile",
+              "secondary": "Share"
+            },
+            "key": "profile.aside.0.1sovje3"
+          },
+          {
+            "type": "MiniMap",
+            "props": {},
+            "injectedBy": "feature:maps",
+            "key": "profile.aside.1.0jvspwv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Profile.",
+        "sources": [
+          "template:food-delivery"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)",
+          "MiniMap->aside (feature:maps)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "route": "/app/settings",
+      "shape": "settings",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Settings"
+            },
+            "key": "settings.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "settings.header.1.141stn2"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SectionNav",
+            "props": {
+              "items": [
+                "Account",
+                "Notifications",
+                "Privacy",
+                "Billing"
+              ]
+            },
+            "key": "settings.aside.0.1hju5wb"
+          }
+        ],
+        "main": [
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Account",
+              "fields": [
+                "Name",
+                "Email",
+                "Phone"
+              ]
+            },
+            "key": "settings.main.0.12j3fcx"
+          },
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Notifications",
+              "fields": [
+                "Email updates",
+                "Push alerts"
+              ]
+            },
+            "key": "settings.main.1.1293tny"
+          },
+          {
+            "type": "PaymentWidget",
+            "props": {},
+            "injectedBy": "feature:payments",
+            "key": "settings.main.2.0rxsjch"
+          },
+          {
+            "type": "ChannelPreferences",
+            "props": {},
+            "injectedBy": "feature:sms-alerts",
+            "key": "settings.main.3.04a7ua7"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Settings.",
+        "sources": [
+          "template:food-delivery"
+        ],
+        "feature": null,
+        "injections": [
+          "PaymentWidget->main (feature:payments)",
+          "ChannelPreferences->main (feature:sms-alerts)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "route": "/app/analytics",
+      "shape": "report",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Analytics"
+            },
+            "key": "analytics.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "analytics.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Last 30 days",
+                "Export"
+              ]
+            },
+            "key": "analytics.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "AnalyticsCards",
+            "props": {
+              "count": 4,
+              "title": "Key numbers"
+            },
+            "key": "analytics.main.0.11pk18u"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "line",
+              "title": "Orders over time"
+            },
+            "key": "analytics.main.1.0fxctv2"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "bar",
+              "title": "By Restaurant"
+            },
+            "key": "analytics.main.2.0fnd863"
+          },
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Restaurant",
+                "Volume",
+                "Rating",
+                "Revenue"
+              ],
+              "rows": 5
+            },
+            "key": "analytics.main.3.1n6yw10"
+          }
+        ],
+        "aside": [
+          {
+            "type": "InsightCard",
+            "props": {
+              "title": "What changed"
+            },
+            "key": "analytics.aside.0.1s8nsyf"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Analytics.",
+        "sources": [
+          "template:food-delivery"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "help",
+      "title": "Help centre",
+      "route": "/help",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Help centre"
+            },
+            "key": "help.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "help.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search help articles"
+            },
+            "key": "help.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 6,
+              "columns": 3,
+              "itemLabel": "Topic"
+            },
+            "key": "help.main.0.0gvw7ax"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Common questions"
+            },
+            "key": "help.main.1.1ug9ewu"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Help centre.",
+        "sources": [
+          "template:food-delivery"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "admin",
+      "title": "Admin",
+      "route": "/admin",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "internal",
+      "nav": "admin",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Operations console",
+              "subtitle": "Everything the team needs to keep the platform healthy."
+            },
+            "key": "admin.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "admin.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PlatformMetrics",
+            "props": {},
+            "key": "admin.main.0.1f1djul"
+          },
+          {
+            "type": "ModerationQueue",
+            "props": {},
+            "key": "admin.main.1.0x2hwb7"
+          },
+          {
+            "type": "IncidentList",
+            "props": {},
+            "key": "admin.main.2.1epiq7b"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Operator actions",
+              "primary": "Review queue"
+            },
+            "key": "admin.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Admin.",
+        "sources": [
+          "template:food-delivery",
+          "persona.internal.console",
+          "persona.internal.console"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "dispatch",
+      "title": "Dispatch",
+      "route": "/admin/dispatch",
+      "shape": "board",
+      "chrome": "app",
+      "persona": "internal",
+      "nav": "admin",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Dispatch"
+            },
+            "key": "dispatch.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "dispatch.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "New",
+                "Filter"
+              ]
+            },
+            "key": "dispatch.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "KanbanBoard",
+            "props": {
+              "columns": [
+                "New",
+                "In progress",
+                "Done"
+              ],
+              "cardsPerColumn": 3
+            },
+            "key": "dispatch.main.0.0g75nb6"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Dispatch.",
+        "sources": [
+          "template:food-delivery"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    }
+  ],
+  "flows": {
+    "flows": [
+      {
+        "id": "upgrade",
+        "label": "Free to paid",
+        "persona": "all",
+        "source": "feature.subscription.pricing",
+        "steps": [
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          },
+          {
+            "screen": "pricing",
+            "label": "Pricing",
+            "route": "/pricing"
+          },
+          {
+            "screen": "checkout",
+            "label": "Checkout",
+            "route": "/app/checkout"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation"
+          },
+          {
+            "screen": "billing",
+            "label": "Billing",
+            "route": "/app/billing"
+          }
+        ],
+        "entry": "dashboard",
+        "exit": "billing"
+      },
+      {
+        "id": "fulfilment",
+        "label": "Order to doorstep",
+        "persona": "all",
+        "source": "feature.delivery.tracking",
+        "steps": [
+          {
+            "screen": "browse",
+            "label": "Browse",
+            "route": "/app/browse"
+          },
+          {
+            "screen": "cart",
+            "label": "Cart",
+            "route": "/cart"
+          },
+          {
+            "screen": "checkout",
+            "label": "Checkout",
+            "route": "/app/checkout"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation"
+          },
+          {
+            "screen": "tracking",
+            "label": "Track order",
+            "route": "/app/track/:id"
+          },
+          {
+            "screen": "reviews",
+            "label": "Reviews",
+            "route": "/app/reviews"
+          }
+        ],
+        "entry": "browse",
+        "exit": "reviews"
+      },
+      {
+        "id": "order-food",
+        "label": "Hungry to delivered",
+        "persona": "consumer",
+        "source": "template:food-delivery",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "TiffinHub",
+            "route": "/"
+          },
+          {
+            "screen": "restaurants",
+            "label": "Restaurants near you",
+            "route": "/restaurants"
+          },
+          {
+            "screen": "menu",
+            "label": "Menu",
+            "route": "/restaurant/:id"
+          },
+          {
+            "screen": "cart",
+            "label": "Cart",
+            "route": "/cart"
+          },
+          {
+            "screen": "checkout",
+            "label": "Checkout",
+            "route": "/app/checkout"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "tracking",
+            "label": "Track order",
+            "route": "/app/track/:id"
+          },
+          {
+            "screen": "reviews",
+            "label": "Reviews",
+            "route": "/app/reviews"
+          }
+        ],
+        "entry": "landing",
+        "exit": "reviews"
+      },
+      {
+        "id": "fulfil",
+        "label": "Kitchen to door",
+        "persona": "provider",
+        "source": "template:food-delivery",
+        "steps": [
+          {
+            "screen": "kitchen",
+            "label": "Kitchen",
+            "route": "/app/kitchen"
+          },
+          {
+            "screen": "dispatch",
+            "label": "Dispatch",
+            "route": "/admin/dispatch"
+          },
+          {
+            "screen": "tracking",
+            "label": "Track order",
+            "route": "/app/track/:id"
+          }
+        ],
+        "entry": "kitchen",
+        "exit": "tracking"
+      },
+      {
+        "id": "activation",
+        "label": "First run",
+        "persona": "all",
+        "source": "template:food-delivery",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "TiffinHub",
+            "route": "/"
+          },
+          {
+            "screen": "signup",
+            "label": "Create your account",
+            "route": "/signup"
+          },
+          {
+            "screen": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "landing",
+        "exit": "dashboard"
+      },
+      {
+        "id": "return",
+        "label": "Returning user",
+        "persona": "all",
+        "source": "template:food-delivery",
+        "steps": [
+          {
+            "screen": "login",
+            "label": "Sign in",
+            "route": "/login"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "login",
+        "exit": "dashboard"
+      }
+    ],
+    "dropped": [
+      {
+        "flow": "return",
+        "step": "main"
+      }
+    ],
+    "primary": "upgrade"
+  },
+  "sitemap": {
+    "tree": [
+      {
+        "id": "public",
+        "label": "Public site",
+        "children": [
+          {
+            "id": "landing",
+            "label": "TiffinHub",
+            "route": "/",
+            "shape": "marketing",
+            "persona": "all"
+          },
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "restaurants",
+            "label": "Restaurants near you",
+            "route": "/restaurants",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "menu",
+            "label": "Menu",
+            "route": "/restaurant/:id",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "pricing",
+            "label": "Pricing",
+            "route": "/pricing",
+            "shape": "marketing",
+            "persona": "all"
+          },
+          {
+            "id": "help",
+            "label": "Help centre",
+            "route": "/help",
+            "shape": "list",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "auth",
+        "label": "Access",
+        "children": [
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "app",
+        "label": "Application",
+        "children": [
+          {
+            "id": "dashboard",
+            "label": "Dashboard",
+            "route": "/app",
+            "shape": "dashboard",
+            "persona": "all"
+          },
+          {
+            "id": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding",
+            "shape": "wizard",
+            "persona": "all"
+          },
+          {
+            "id": "cart",
+            "label": "Cart",
+            "route": "/cart",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "search",
+            "label": "Search",
+            "route": "/app/search",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "kitchen",
+            "label": "Kitchen",
+            "route": "/app/kitchen",
+            "shape": "board",
+            "persona": "provider"
+          },
+          {
+            "id": "map",
+            "label": "Map",
+            "route": "/app/map",
+            "shape": "map",
+            "persona": "all"
+          },
+          {
+            "id": "tracking",
+            "label": "Track order",
+            "route": "/app/track/:id",
+            "shape": "tracker",
+            "persona": "all"
+          },
+          {
+            "id": "billing",
+            "label": "Billing",
+            "route": "/app/billing",
+            "shape": "settings",
+            "persona": "all"
+          },
+          {
+            "id": "browse",
+            "label": "Browse",
+            "route": "/app/browse",
+            "shape": "grid",
+            "persona": "all"
+          },
+          {
+            "id": "checkout",
+            "label": "Checkout",
+            "route": "/app/checkout",
+            "shape": "checkout",
+            "persona": "all"
+          },
+          {
+            "id": "payment",
+            "label": "Payment",
+            "route": "/app/payment",
+            "shape": "checkout",
+            "persona": "all"
+          },
+          {
+            "id": "reviews",
+            "label": "Reviews",
+            "route": "/app/reviews",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "notifications",
+            "label": "Notifications",
+            "route": "/app/notifications",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "profile",
+            "label": "Profile",
+            "route": "/app/profile",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "route": "/app/settings",
+            "shape": "settings",
+            "persona": "all"
+          },
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "shape": "report",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "operations",
+        "label": "Operations",
+        "children": [
+          {
+            "id": "admin",
+            "label": "Admin",
+            "route": "/admin",
+            "shape": "dashboard",
+            "persona": "internal"
+          },
+          {
+            "id": "dispatch",
+            "label": "Dispatch",
+            "route": "/admin/dispatch",
+            "shape": "board",
+            "persona": "internal"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "route": "/",
+        "screen": "landing",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/login",
+        "screen": "login",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/signup",
+        "screen": "signup",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app",
+        "screen": "dashboard",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/restaurants",
+        "screen": "restaurants",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/restaurant/:id",
+        "screen": "menu",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app/onboarding",
+        "screen": "onboarding",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/cart",
+        "screen": "cart",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/pricing",
+        "screen": "pricing",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app/search",
+        "screen": "search",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/confirmation",
+        "screen": "confirmation",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/kitchen",
+        "screen": "kitchen",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/map",
+        "screen": "map",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/track/:id",
+        "screen": "tracking",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/billing",
+        "screen": "billing",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/browse",
+        "screen": "browse",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/checkout",
+        "screen": "checkout",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/payment",
+        "screen": "payment",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/reviews",
+        "screen": "reviews",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/notifications",
+        "screen": "notifications",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/profile",
+        "screen": "profile",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/settings",
+        "screen": "settings",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/analytics",
+        "screen": "analytics",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/help",
+        "screen": "help",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/admin",
+        "screen": "admin",
+        "public": false,
+        "persona": "internal"
+      },
+      {
+        "route": "/admin/dispatch",
+        "screen": "dispatch",
+        "public": false,
+        "persona": "internal"
+      }
+    ],
+    "counts": {
+      "total": 26,
+      "public": 7,
+      "operator": 2
+    },
+    "edges": [
+      {
+        "from": "dashboard",
+        "to": "restaurants",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "cart",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "tracking",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "browse",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "map",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "menu",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "search",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "menu",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "analytics",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "billing",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "kitchen",
+        "kind": "sidebar"
+      },
+      {
+        "from": "landing",
+        "to": "restaurants",
+        "kind": "header"
+      },
+      {
+        "from": "landing",
+        "to": "help",
+        "kind": "header"
+      },
+      {
+        "from": "landing",
+        "to": "pricing",
+        "kind": "header"
+      }
+    ]
+  },
+  "entities": [
+    "Cart",
+    "CartItem",
+    "DeliveryPartner",
+    "Invoice",
+    "Listing",
+    "MenuItem",
+    "Notification",
+    "Order",
+    "OrderItem",
+    "Payment",
+    "PaymentMethod",
+    "Payout",
+    "Plan",
+    "Restaurant",
+    "Review",
+    "Session",
+    "Shipment",
+    "Subscription",
+    "TrackingEvent",
+    "User"
+  ],
+  "trace": [
+    {
+      "stage": "normalize",
+      "features": [
+        "menu-management",
+        "subscription-billing",
+        "delivery-tracking",
+        "payments",
+        "reviews-ratings",
+        "maps",
+        "sms-alerts",
+        "payouts",
+        "order-management",
+        "authentication",
+        "notifications"
+      ],
+      "industry": "food"
+    },
+    {
+      "stage": "template",
+      "chosen": "food-delivery",
+      "reasons": [
+        "industry:food",
+        "model:commission",
+        "feature:menu-management",
+        "feature:delivery-tracking",
+        "feature:order-management",
+        "keyword:food",
+        "keyword:delivery",
+        "rule-boost:+120"
+      ],
+      "ranking": [
+        {
+          "id": "food-delivery",
+          "score": 104,
+          "reasons": [
+            "industry:food",
+            "model:commission",
+            "feature:menu-management",
+            "feature:delivery-tracking",
+            "feature:order-management",
+            "keyword:food",
+            "keyword:delivery",
+            "rule-boost:+120"
+          ],
+          "ruleBoost": 120,
+          "total": 224
+        },
+        {
+          "id": "marketplace",
+          "score": 28,
+          "reasons": [
+            "model:commission",
+            "feature:payouts",
+            "feature:reviews-ratings"
+          ],
+          "ruleBoost": 0,
+          "total": 28
+        },
+        {
+          "id": "on-demand",
+          "score": 28,
+          "reasons": [
+            "model:commission",
+            "feature:maps",
+            "feature:delivery-tracking"
+          ],
+          "ruleBoost": 0,
+          "total": 28
+        },
+        {
+          "id": "booking",
+          "score": 12,
+          "reasons": [
+            "model:commission"
+          ],
+          "ruleBoost": 0,
+          "total": 12
+        },
+        {
+          "id": "finance",
+          "score": 12,
+          "reasons": [
+            "model:commission"
+          ],
+          "ruleBoost": 0,
+          "total": 12
+        }
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "theme.default",
+      "description": "Fallback theme when no industry rule set one.",
+      "priority": 5,
+      "matched": true,
+      "effects": [
+        "theme set to \"startup\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.single",
+      "description": "Single-persona product: skip role switching, keep navigation flat.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"multi-persona\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "platform.mobile.first",
+      "description": "Mobile-only products use bottom-tab navigation and drop the desktop sidebar.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"mobile-first\"",
+        "note: Navigation is generated as a five-item bottom tab bar; secondary destinations move into a More sheet."
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "model.commission",
+      "description": "Take-rate businesses need transparent fees and settlement views.",
+      "priority": 65,
+      "matched": true,
+      "effects": [
+        "screens added: payouts",
+        "FeeBreakdown injected into checkout:main",
+        "vocabulary: primaryCta, secondaryCta"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.search.empty",
+      "description": "Any catalogue product gets search even when the extractor missed it.",
+      "priority": 70,
+      "matched": true,
+      "effects": [
+        "screens added: search",
+        "SearchBar injected into @main:toolbar"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.onboarding.multipersona",
+      "description": "Multi-persona products need a role choice during sign-up.",
+      "priority": 74,
+      "matched": true,
+      "effects": [
+        "RoleSelector injected into signup:main",
+        "screen \"onboarding\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.maps.mobile",
+      "description": "Maps on mobile move to a full-bleed screen with a bottom sheet instead of a sidebar.",
+      "priority": 75,
+      "matched": true,
+      "effects": [
+        "ResultSheet injected into map:sheet",
+        "note: Map screen renders full-bleed with a draggable result sheet on mobile."
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.reviews.trust",
+      "description": "Reviews on a two-sided product need a moderation queue to stay credible.",
+      "priority": 78,
+      "matched": true,
+      "effects": [
+        "screen \"moderation\" added",
+        "RatingSummary injected into provider-dashboard:aside"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.payments.confirmation",
+      "description": "Every payment flow ends on an explicit receipt screen.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "screen \"confirmation\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.subscription.pricing",
+      "description": "Subscriptions need a public pricing page and an in-app upgrade path.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "screens added: pricing",
+        "PlanComparison injected into billing:main",
+        "flow \"upgrade\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.delivery.tracking",
+      "description": "Delivery plus orders produces a live tracking screen and a delivery flow.",
+      "priority": 85,
+      "matched": true,
+      "effects": [
+        "screens added: tracking",
+        "flow \"fulfilment\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.consumer.dashboard",
+      "description": "Demand-side persona gets a home dashboard with its own activity.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"consumer\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.internal.console",
+      "description": "Operators always get an admin console, user management and audit trail.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"internal\"",
+        "screens added: admin, users"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.provider.dashboard",
+      "description": "Any supply-side persona gets its own dashboard, listing manager and earnings view.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"provider\"",
+        "nav item for \"provider-dashboard\" in sidebar",
+        "tagged \"two-sided\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.driver",
+      "description": "Field persona works on a phone: job queue, navigation, proof of completion.",
+      "priority": 95,
+      "matched": true,
+      "effects": [
+        "screen \"jobs\" added",
+        "screen \"job-checklist\" added",
+        "screens added: map",
+        "tagged \"field-app\"",
+        "note: Field persona detected: the provider app is generated mobile-first."
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "industry.food",
+      "description": "Restaurant and food delivery ideas use the food delivery template.",
+      "priority": 100,
+      "matched": true,
+      "effects": [
+        "template candidate \"food-delivery\" (+120)",
+        "theme set to \"startup\"",
+        "vocabulary: entity, entityPlural, provider, providerPlural, consumer, consumerPlural, mainAction, catalogue",
+        "entities: Restaurant, MenuItem, Order"
+      ]
+    },
+    {
+      "stage": "budget",
+      "dropped": [
+        "jobs",
+        "orders",
+        "provider-dashboard",
+        "job-checklist",
+        "forgot-password",
+        "listing-detail",
+        "order-detail",
+        "payouts",
+        "moderation",
+        "users"
+      ]
+    },
+    {
+      "stage": "flows",
+      "dropped": [
+        {
+          "flow": "return",
+          "step": "main"
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "warnings": []
+  }
+}

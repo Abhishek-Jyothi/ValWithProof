@@ -1,0 +1,183 @@
+{
+  "id": "finance",
+  "label": "Finance",
+  "extends": "base",
+  "match": {
+    "industries": [
+      "fintech"
+    ],
+    "businessModels": [
+      "subscription",
+      "transaction",
+      "commission"
+    ],
+    "keywords": [
+      "payment",
+      "bank",
+      "loan",
+      "invest",
+      "insurance",
+      "expense",
+      "credit",
+      "wallet",
+      "tax",
+      "savings"
+    ],
+    "features": [
+      "transactions-ledger",
+      "wallet",
+      "portfolio-tracking",
+      "expense-tracking",
+      "kyc-verification"
+    ],
+    "archetypes": [
+      "dashboard",
+      "storefront"
+    ]
+  },
+  "theme": "corporate",
+  "mainScreen": "accounts",
+  "vocabulary": {
+    "entity": "Account",
+    "entityPlural": "Accounts",
+    "provider": "Institution",
+    "providerPlural": "Institutions",
+    "consumer": "Account holder",
+    "consumerPlural": "Account holders",
+    "catalogue": "Accounts",
+    "mainAction": "Open an account",
+    "primaryCta": "Get started",
+    "secondaryCta": "See how we keep money safe"
+  },
+  "entities": [
+    "Account",
+    "Transaction",
+    "Statement",
+    "VerificationRequest"
+  ],
+  "defaultFeatures": [
+    "authentication",
+    "kyc-verification",
+    "transactions-ledger",
+    "notifications",
+    "audit-logs",
+    "consent-compliance"
+  ],
+  "screens": [
+    {
+      "id": "accounts",
+      "title": "Accounts",
+      "shape": "dashboard",
+      "nav": "primary",
+      "route": "/app/accounts",
+      "order": 11
+    },
+    {
+      "id": "transactions",
+      "title": "Transactions",
+      "shape": "table",
+      "nav": "primary",
+      "route": "/app/transactions",
+      "order": 12
+    },
+    {
+      "id": "transfer",
+      "title": "Send money",
+      "shape": "wizard",
+      "nav": "primary",
+      "route": "/app/transfer",
+      "order": 13
+    },
+    {
+      "id": "verification",
+      "title": "Verify your identity",
+      "shape": "wizard",
+      "nav": "none",
+      "route": "/app/verify",
+      "order": 14
+    },
+    {
+      "id": "statements",
+      "title": "Statements",
+      "shape": "table",
+      "nav": "sidebar",
+      "route": "/app/statements",
+      "order": 40
+    },
+    {
+      "id": "audit-log",
+      "title": "Audit log",
+      "shape": "table",
+      "nav": "admin",
+      "route": "/admin/audit",
+      "order": 91,
+      "persona": "internal"
+    }
+  ],
+  "screenOverrides": {
+    "landing": {
+      "sections": [
+        "Hero",
+        "TrustStrip",
+        "ValueProps",
+        "SecurityBlock",
+        "PricingTable",
+        "FAQ",
+        "CtaBanner"
+      ]
+    },
+    "dashboard": {
+      "widgets": [
+        "BalanceCard",
+        "SpendChart",
+        "RecentTransactions",
+        "ActionRow"
+      ]
+    }
+  },
+  "navigation": {
+    "primary": [
+      "accounts",
+      "transactions",
+      "transfer"
+    ],
+    "sidebar": [
+      "statements",
+      "analytics",
+      "privacy",
+      "settings"
+    ],
+    "public": [
+      "landing",
+      "pricing",
+      "help"
+    ]
+  },
+  "flows": [
+    {
+      "id": "onboard-money",
+      "label": "Sign up to first transaction",
+      "steps": [
+        "landing",
+        "signup",
+        "verification",
+        "accounts",
+        "transfer",
+        "confirmation",
+        "transactions"
+      ],
+      "persona": "consumer"
+    },
+    {
+      "id": "reconcile",
+      "label": "Month-end review",
+      "steps": [
+        "accounts",
+        "transactions",
+        "statements",
+        "analytics"
+      ],
+      "persona": "all"
+    }
+  ]
+}

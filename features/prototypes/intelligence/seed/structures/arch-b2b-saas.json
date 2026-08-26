@@ -1,0 +1,1008 @@
+{
+  "id": "arch-b2b-saas",
+  "product": "B2B SaaS workspace",
+  "provenance": "archetype",
+  "curator": "valwithproof",
+  "confidence": 0.7,
+  "notCheckedNote": "Generalised pattern, not a record of any real product. Archetypes never count as evidence in coverage reporting.",
+  "signals": {
+    "industry": "saas",
+    "businessModel": "subscription",
+    "monetization": [
+      "seat-based",
+      "tiered-plans",
+      "overage"
+    ],
+    "platform": [
+      "web",
+      "api"
+    ],
+    "targetUsers": [
+      {
+        "label": "Team member",
+        "role": "organisation",
+        "primary": true
+      },
+      {
+        "label": "Workspace admin",
+        "role": "organisation",
+        "primary": false
+      },
+      {
+        "label": "Support",
+        "role": "internal",
+        "primary": false
+      }
+    ],
+    "features": [
+      "analytics-dashboard",
+      "api-access",
+      "audit-logs",
+      "authentication",
+      "collaboration",
+      "data-export",
+      "file-uploads",
+      "integrations",
+      "notifications",
+      "onboarding",
+      "pricing-plans",
+      "role-based-access",
+      "search",
+      "subscription-billing",
+      "task-management",
+      "team-accounts"
+    ]
+  },
+  "structure": {
+    "pages": [
+      {
+        "key": "marketing-home",
+        "label": "Home",
+        "route": "/",
+        "shape": "landing",
+        "persona": "all",
+        "public": true
+      },
+      {
+        "key": "pricing",
+        "label": "Pricing",
+        "route": "/pricing",
+        "shape": "landing",
+        "persona": "all",
+        "public": true,
+        "featureKeys": [
+          "pricing-plans"
+        ]
+      },
+      {
+        "key": "signup",
+        "label": "Create account",
+        "route": "/signup",
+        "shape": "auth",
+        "persona": "all",
+        "public": true,
+        "featureKeys": [
+          "authentication"
+        ]
+      },
+      {
+        "key": "onboarding",
+        "label": "Set up workspace",
+        "route": "/onboarding",
+        "shape": "wizard",
+        "persona": "Workspace admin",
+        "public": false,
+        "featureKeys": [
+          "onboarding",
+          "team-accounts"
+        ]
+      },
+      {
+        "key": "workspace-dashboard",
+        "label": "Dashboard",
+        "route": "/app",
+        "shape": "dashboard",
+        "persona": "Team member",
+        "public": false,
+        "featureKeys": [
+          "analytics-dashboard"
+        ]
+      },
+      {
+        "key": "work-list",
+        "label": "Work items",
+        "route": "/app/items",
+        "shape": "list",
+        "persona": "Team member",
+        "public": false,
+        "featureKeys": [
+          "task-management"
+        ]
+      },
+      {
+        "key": "work-detail",
+        "label": "Item detail",
+        "route": "/app/items/:id",
+        "shape": "detail",
+        "persona": "Team member",
+        "public": false,
+        "featureKeys": [
+          "task-management",
+          "collaboration",
+          "file-uploads"
+        ]
+      },
+      {
+        "key": "reports",
+        "label": "Reports",
+        "route": "/app/reports",
+        "shape": "report",
+        "persona": "Workspace admin",
+        "public": false,
+        "featureKeys": [
+          "analytics-dashboard",
+          "data-export"
+        ]
+      },
+      {
+        "key": "team-settings",
+        "label": "Team",
+        "route": "/settings/team",
+        "shape": "settings",
+        "persona": "Workspace admin",
+        "public": false,
+        "featureKeys": [
+          "team-accounts",
+          "role-based-access"
+        ]
+      },
+      {
+        "key": "billing-settings",
+        "label": "Billing",
+        "route": "/settings/billing",
+        "shape": "settings",
+        "persona": "Workspace admin",
+        "public": false,
+        "featureKeys": [
+          "subscription-billing",
+          "pricing-plans"
+        ]
+      },
+      {
+        "key": "integrations",
+        "label": "Integrations",
+        "route": "/settings/integrations",
+        "shape": "list",
+        "persona": "Workspace admin",
+        "public": false,
+        "featureKeys": [
+          "integrations",
+          "api-access"
+        ]
+      },
+      {
+        "key": "audit-logs",
+        "label": "Audit log",
+        "route": "/settings/audit",
+        "shape": "list",
+        "persona": "Workspace admin",
+        "public": false,
+        "featureKeys": [
+          "audit-logs"
+        ]
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "member-dashboard",
+        "label": "My work",
+        "persona": "Team member",
+        "primaryMetric": "open-items",
+        "widgetKeys": [
+          "open-items",
+          "due-soon",
+          "recent-activity",
+          "quick-create"
+        ]
+      },
+      {
+        "key": "admin-dashboard",
+        "label": "Workspace overview",
+        "persona": "Workspace admin",
+        "primaryMetric": "active-seats",
+        "widgetKeys": [
+          "active-seats",
+          "usage-trend",
+          "adoption-funnel",
+          "plan-usage",
+          "top-contributors"
+        ]
+      }
+    ],
+    "widgets": [
+      {
+        "key": "open-items",
+        "label": "Open items",
+        "kind": "kpi",
+        "metric": "items.open",
+        "featureKeys": [
+          "task-management"
+        ]
+      },
+      {
+        "key": "due-soon",
+        "label": "Due soon",
+        "kind": "list",
+        "metric": "items.due_7d",
+        "featureKeys": [
+          "task-management"
+        ]
+      },
+      {
+        "key": "recent-activity",
+        "label": "Recent activity",
+        "kind": "activity-feed",
+        "featureKeys": [
+          "collaboration"
+        ]
+      },
+      {
+        "key": "quick-create",
+        "label": "Create",
+        "kind": "quick-actions",
+        "featureKeys": [
+          "task-management"
+        ]
+      },
+      {
+        "key": "active-seats",
+        "label": "Active seats",
+        "kind": "kpi",
+        "metric": "seats.active",
+        "featureKeys": [
+          "team-accounts",
+          "subscription-billing"
+        ]
+      },
+      {
+        "key": "usage-trend",
+        "label": "Usage over time",
+        "kind": "line-chart",
+        "metric": "events.count",
+        "featureKeys": [
+          "analytics-dashboard"
+        ]
+      },
+      {
+        "key": "adoption-funnel",
+        "label": "Adoption",
+        "kind": "funnel",
+        "metric": "onboarding.steps",
+        "featureKeys": [
+          "onboarding"
+        ]
+      },
+      {
+        "key": "plan-usage",
+        "label": "Plan usage",
+        "kind": "progress",
+        "metric": "quota.consumed",
+        "featureKeys": [
+          "pricing-plans"
+        ]
+      },
+      {
+        "key": "top-contributors",
+        "label": "Top contributors",
+        "kind": "leaderboard",
+        "metric": "items.completed_by_user",
+        "featureKeys": [
+          "team-accounts"
+        ]
+      }
+    ],
+    "navigation": {
+      "pattern": "sidebar",
+      "primary": [
+        "workspace-dashboard",
+        "work-list",
+        "reports"
+      ],
+      "secondary": [
+        "team-settings",
+        "billing-settings",
+        "integrations",
+        "audit-logs"
+      ],
+      "footer": [
+        "marketing-home",
+        "pricing"
+      ],
+      "mobileTabs": [
+        "workspace-dashboard",
+        "work-list",
+        "reports"
+      ],
+      "personaSwitcher": false
+    },
+    "flows": [
+      {
+        "key": "signup-to-activated",
+        "label": "Sign up and reach first value",
+        "persona": "Workspace admin",
+        "trigger": "Admin evaluates the product",
+        "steps": [
+          "marketing-home",
+          "pricing",
+          "signup",
+          "onboarding",
+          "workspace-dashboard",
+          "work-list"
+        ],
+        "successState": "Workspace created, teammates invited, first item created",
+        "featureKeys": [
+          "authentication",
+          "onboarding",
+          "team-accounts"
+        ]
+      },
+      {
+        "key": "invite-teammate",
+        "label": "Invite a teammate",
+        "persona": "Workspace admin",
+        "trigger": "Team grows",
+        "steps": [
+          "team-settings",
+          "billing-settings"
+        ],
+        "successState": "Invite sent and seat count updated",
+        "featureKeys": [
+          "team-accounts",
+          "role-based-access",
+          "subscription-billing"
+        ]
+      },
+      {
+        "key": "upgrade-plan",
+        "label": "Upgrade plan",
+        "persona": "Workspace admin",
+        "trigger": "Quota reached",
+        "steps": [
+          "workspace-dashboard",
+          "billing-settings",
+          "pricing"
+        ],
+        "successState": "Subscription upgraded and quota lifted",
+        "featureKeys": [
+          "pricing-plans",
+          "subscription-billing"
+        ]
+      }
+    ],
+    "adminPanels": [
+      {
+        "key": "tenant-admin",
+        "label": "Workspaces",
+        "capabilities": [
+          "crud",
+          "impersonation",
+          "audit-log",
+          "feature-flags"
+        ],
+        "entityKeys": [
+          "Workspace",
+          "User"
+        ]
+      },
+      {
+        "key": "subscription-admin",
+        "label": "Subscriptions",
+        "capabilities": [
+          "crud",
+          "refunds",
+          "export"
+        ],
+        "entityKeys": [
+          "Subscription",
+          "Invoice"
+        ]
+      },
+      {
+        "key": "support-console",
+        "label": "Support",
+        "capabilities": [
+          "support-inbox",
+          "impersonation",
+          "system-health"
+        ],
+        "entityKeys": [
+          "User",
+          "Workspace"
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "key": "Workspace",
+        "label": "Workspace",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "slug",
+            "type": "string",
+            "required": true,
+            "unique": true,
+            "indexed": true
+          },
+          {
+            "name": "plan",
+            "type": "enum",
+            "required": true
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "required": true
+          }
+        ],
+        "relations": [
+          {
+            "to": "Membership",
+            "kind": "one-to-many"
+          }
+        ],
+        "featureKeys": [
+          "team-accounts"
+        ]
+      },
+      {
+        "key": "User",
+        "label": "User",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "email",
+            "type": "string",
+            "required": true,
+            "unique": true,
+            "indexed": true,
+            "pii": true
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "pii": true
+          },
+          {
+            "name": "last_seen_at",
+            "type": "datetime"
+          }
+        ],
+        "featureKeys": [
+          "authentication"
+        ]
+      },
+      {
+        "key": "Membership",
+        "label": "Membership",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "workspace_id",
+            "type": "ref",
+            "ref": "Workspace",
+            "required": true,
+            "indexed": true
+          },
+          {
+            "name": "user_id",
+            "type": "ref",
+            "ref": "User",
+            "required": true,
+            "indexed": true
+          },
+          {
+            "name": "role",
+            "type": "enum",
+            "required": true
+          },
+          {
+            "name": "invited_at",
+            "type": "datetime"
+          },
+          {
+            "name": "accepted_at",
+            "type": "datetime"
+          }
+        ],
+        "relations": [
+          {
+            "to": "Workspace",
+            "kind": "many-to-many",
+            "via": "user_id"
+          }
+        ],
+        "featureKeys": [
+          "team-accounts",
+          "role-based-access"
+        ]
+      },
+      {
+        "key": "WorkItem",
+        "label": "Work item",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "workspace_id",
+            "type": "ref",
+            "ref": "Workspace",
+            "required": true,
+            "indexed": true
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "body",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "required": true,
+            "indexed": true
+          },
+          {
+            "name": "assignee_id",
+            "type": "ref",
+            "ref": "User",
+            "indexed": true
+          },
+          {
+            "name": "due_at",
+            "type": "datetime"
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "required": true
+          }
+        ],
+        "featureKeys": [
+          "task-management"
+        ]
+      },
+      {
+        "key": "Subscription",
+        "label": "Subscription",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "workspace_id",
+            "type": "ref",
+            "ref": "Workspace",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "plan",
+            "type": "enum",
+            "required": true
+          },
+          {
+            "name": "seats",
+            "type": "int",
+            "required": true
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "required": true
+          },
+          {
+            "name": "current_period_end",
+            "type": "datetime",
+            "required": true
+          },
+          {
+            "name": "external_ref",
+            "type": "string",
+            "indexed": true
+          }
+        ],
+        "featureKeys": [
+          "pricing-plans",
+          "subscription-billing"
+        ]
+      },
+      {
+        "key": "Invoice",
+        "label": "Invoice",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "subscription_id",
+            "type": "ref",
+            "ref": "Subscription",
+            "required": true,
+            "indexed": true
+          },
+          {
+            "name": "amount",
+            "type": "money",
+            "required": true
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "required": true
+          },
+          {
+            "name": "issued_at",
+            "type": "datetime",
+            "required": true
+          }
+        ],
+        "featureKeys": [
+          "subscription-billing"
+        ]
+      },
+      {
+        "key": "AuditEvent",
+        "label": "Audit event",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "workspace_id",
+            "type": "ref",
+            "ref": "Workspace",
+            "required": true,
+            "indexed": true
+          },
+          {
+            "name": "actor_id",
+            "type": "ref",
+            "ref": "User",
+            "indexed": true
+          },
+          {
+            "name": "action",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "target",
+            "type": "string"
+          },
+          {
+            "name": "occurred_at",
+            "type": "datetime",
+            "required": true,
+            "indexed": true
+          }
+        ],
+        "featureKeys": [
+          "audit-logs"
+        ]
+      }
+    ],
+    "apis": [
+      {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "purpose": "Create user and workspace",
+        "auth": "public",
+        "featureKeys": [
+          "authentication"
+        ]
+      },
+      {
+        "method": "GET",
+        "path": "/api/workspaces/:id",
+        "purpose": "Workspace detail",
+        "entityKey": "Workspace",
+        "auth": "user",
+        "featureKeys": [
+          "team-accounts"
+        ]
+      },
+      {
+        "method": "POST",
+        "path": "/api/workspaces/:id/invites",
+        "purpose": "Invite a teammate",
+        "entityKey": "Membership",
+        "auth": "admin",
+        "featureKeys": [
+          "team-accounts"
+        ]
+      },
+      {
+        "method": "GET",
+        "path": "/api/items",
+        "purpose": "List work items with filters",
+        "entityKey": "WorkItem",
+        "auth": "user",
+        "featureKeys": [
+          "task-management",
+          "search"
+        ]
+      },
+      {
+        "method": "POST",
+        "path": "/api/items",
+        "purpose": "Create a work item",
+        "entityKey": "WorkItem",
+        "auth": "user",
+        "featureKeys": [
+          "task-management"
+        ]
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/items/:id",
+        "purpose": "Update status or assignee",
+        "entityKey": "WorkItem",
+        "auth": "user",
+        "featureKeys": [
+          "task-management"
+        ]
+      },
+      {
+        "method": "GET",
+        "path": "/api/reports/usage",
+        "purpose": "Usage aggregates for the dashboard",
+        "auth": "admin",
+        "featureKeys": [
+          "analytics-dashboard"
+        ]
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/portal",
+        "purpose": "Open the billing portal session",
+        "entityKey": "Subscription",
+        "auth": "admin",
+        "featureKeys": [
+          "subscription-billing"
+        ]
+      },
+      {
+        "method": "POST",
+        "path": "/api/webhooks/billing",
+        "purpose": "Billing provider callback",
+        "auth": "service",
+        "featureKeys": [
+          "pricing-plans"
+        ]
+      },
+      {
+        "method": "GET",
+        "path": "/api/export/items.csv",
+        "purpose": "Export work items",
+        "auth": "admin",
+        "featureKeys": [
+          "data-export"
+        ]
+      }
+    ],
+    "auth": {
+      "methods": [
+        "email-password",
+        "magic-link",
+        "oauth-google",
+        "sso-saml"
+      ],
+      "mfa": true,
+      "roles": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
+      ],
+      "sessionModel": "hybrid",
+      "orgModel": "multi-tenant"
+    },
+    "payments": {
+      "providers": [
+        "stripe-billing"
+      ],
+      "capabilities": [
+        "subscription",
+        "metered",
+        "invoicing",
+        "tax",
+        "refunds",
+        "multi-currency"
+      ],
+      "payoutModel": "none"
+    },
+    "notifications": [
+      {
+        "key": "invite-received",
+        "channel": "email",
+        "trigger": "Teammate invited",
+        "audience": "Team member",
+        "featureKeys": [
+          "team-accounts"
+        ]
+      },
+      {
+        "key": "item-assigned",
+        "channel": "in-app",
+        "trigger": "Item assigned to you",
+        "audience": "Team member",
+        "featureKeys": [
+          "task-management"
+        ]
+      },
+      {
+        "key": "item-due",
+        "channel": "email",
+        "trigger": "Item due within 24h",
+        "audience": "Team member",
+        "featureKeys": [
+          "task-management",
+          "notifications"
+        ]
+      },
+      {
+        "key": "mention",
+        "channel": "in-app",
+        "trigger": "Mentioned in a comment",
+        "audience": "Team member",
+        "featureKeys": [
+          "collaboration"
+        ]
+      },
+      {
+        "key": "quota-warning",
+        "channel": "email",
+        "trigger": "80% of plan quota used",
+        "audience": "Workspace admin",
+        "featureKeys": [
+          "pricing-plans"
+        ]
+      },
+      {
+        "key": "payment-failed",
+        "channel": "email",
+        "trigger": "Invoice payment failed",
+        "audience": "Workspace admin",
+        "featureKeys": [
+          "subscription-billing"
+        ]
+      },
+      {
+        "key": "weekly-digest",
+        "channel": "email",
+        "trigger": "Monday 09:00",
+        "audience": "all",
+        "featureKeys": [
+          "notifications"
+        ]
+      },
+      {
+        "key": "integration-broken",
+        "channel": "slack",
+        "trigger": "Integration auth expired",
+        "audience": "Workspace admin",
+        "featureKeys": [
+          "integrations"
+        ]
+      }
+    ],
+    "analytics": [
+      {
+        "key": "signup_completed",
+        "label": "Signup completed",
+        "stage": "acquisition",
+        "properties": [
+          "source",
+          "plan"
+        ]
+      },
+      {
+        "key": "workspace_created",
+        "label": "Workspace created",
+        "stage": "activation",
+        "properties": [
+          "workspace_id"
+        ]
+      },
+      {
+        "key": "teammate_invited",
+        "label": "Teammate invited",
+        "stage": "activation",
+        "properties": [
+          "count"
+        ]
+      },
+      {
+        "key": "first_item_created",
+        "label": "First item created",
+        "stage": "activation",
+        "properties": [
+          "minutes_since_signup"
+        ],
+        "isNorthStar": true
+      },
+      {
+        "key": "weekly_active_user",
+        "label": "Weekly active user",
+        "stage": "retention",
+        "properties": [
+          "workspace_id"
+        ]
+      },
+      {
+        "key": "plan_upgraded",
+        "label": "Plan upgraded",
+        "stage": "revenue",
+        "properties": [
+          "from_plan",
+          "to_plan",
+          "mrr_delta"
+        ]
+      },
+      {
+        "key": "subscription_cancelled",
+        "label": "Subscription cancelled",
+        "stage": "revenue",
+        "properties": [
+          "reason",
+          "tenure_days"
+        ]
+      },
+      {
+        "key": "integration_connected",
+        "label": "Integration connected",
+        "stage": "retention",
+        "properties": [
+          "provider"
+        ]
+      }
+    ]
+  }
+}

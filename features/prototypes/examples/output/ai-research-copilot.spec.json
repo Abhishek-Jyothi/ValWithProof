@@ -1,0 +1,3555 @@
+{
+  "meta": {
+    "specVersion": "1.0.0",
+    "buildId": "09rnt4u",
+    "productName": "CopilotBase",
+    "templateId": "ai-tool",
+    "templateLabel": "AI tool",
+    "templateReasons": [
+      "industry:aitool",
+      "model:freemium",
+      "feature:ai-generation",
+      "feature:ai-assistant",
+      "feature:prompt-library",
+      "keyword:ai",
+      "keyword:copilot",
+      "keyword:summarise",
+      "rule-boost:+120"
+    ],
+    "industry": "aitool",
+    "industryConfidence": 0.6,
+    "businessModel": "freemium",
+    "platform": [
+      "web"
+    ],
+    "device": "desktop",
+    "personas": [
+      {
+        "id": "researcher",
+        "label": "Researcher",
+        "role": "consumer",
+        "primary": true
+      },
+      {
+        "id": "team-lead",
+        "label": "Team Lead",
+        "role": "organisation",
+        "primary": false
+      },
+      {
+        "id": "admin",
+        "label": "Admin",
+        "role": "internal",
+        "primary": false
+      }
+    ],
+    "features": [
+      "ai-generation",
+      "document-management",
+      "prompt-library",
+      "data-export",
+      "collaboration",
+      "ai-assistant",
+      "reviews-ratings",
+      "search",
+      "file-uploads",
+      "rich-text-editor",
+      "pricing-plans",
+      "subscription-billing",
+      "authentication",
+      "payments"
+    ],
+    "featureSources": [
+      {
+        "id": "ai-generation",
+        "source": "declared"
+      },
+      {
+        "id": "document-management",
+        "source": "declared"
+      },
+      {
+        "id": "prompt-library",
+        "source": "declared"
+      },
+      {
+        "id": "data-export",
+        "source": "declared"
+      },
+      {
+        "id": "collaboration",
+        "source": "declared"
+      },
+      {
+        "id": "ai-assistant",
+        "source": "inferred"
+      },
+      {
+        "id": "reviews-ratings",
+        "source": "inferred"
+      },
+      {
+        "id": "search",
+        "source": "inferred"
+      },
+      {
+        "id": "file-uploads",
+        "source": "inferred"
+      },
+      {
+        "id": "rich-text-editor",
+        "source": "inferred"
+      },
+      {
+        "id": "pricing-plans",
+        "source": "business-model"
+      },
+      {
+        "id": "subscription-billing",
+        "source": "business-model"
+      },
+      {
+        "id": "authentication",
+        "source": "implied"
+      },
+      {
+        "id": "payments",
+        "source": "required-by:subscription-billing"
+      }
+    ],
+    "vocabulary": {
+      "entity": "Project",
+      "entityPlural": "Projects",
+      "provider": "Team",
+      "providerPlural": "Teams",
+      "consumer": "User",
+      "consumerPlural": "Users",
+      "catalogue": "Projects",
+      "mainAction": "Open the workspace",
+      "primaryCta": "Start free",
+      "secondaryCta": "See pricing",
+      "mediaDensity": "normal"
+    },
+    "copy": {
+      "heroTitle": "Everything your Projects need, in one place",
+      "heroSubtitle": "Built for Users who are tired of phone calls, spreadsheets and waiting.",
+      "ctaTitle": "Ready to Open the workspace?",
+      "supplyCtaTitle": "Reach more Users without ads",
+      "dashboardSubtitle": "Your Projects at a glance.",
+      "confirmationBody": "You're all set. We've sent the details to your email.",
+      "emptyState": "Nothing here yet. Your first Project will show up on this screen.",
+      "problemLine": "Today: Researchers spend weeks reading before they can write a single review section."
+    },
+    "tags": [
+      "multi-persona"
+    ],
+    "notes": [],
+    "warnings": [],
+    "generatedFrom": {
+      "idea": "An AI copilot that summarises research papers and builds literature review drafts.",
+      "problem": "Researchers spend weeks reading before they can write a single review section.",
+      "industry": "ai tool",
+      "users": [
+        "Researcher",
+        "Team lead"
+      ],
+      "platform": [
+        "web"
+      ],
+      "businessModel": "freemium",
+      "coreFeatures": [
+        "ai generation",
+        "document upload",
+        "prompt library",
+        "export",
+        "collaboration"
+      ]
+    }
+  },
+  "theme": {
+    "id": "dark",
+    "label": "Dark",
+    "mode": "dark",
+    "tokens": {
+      "color": {
+        "bg": "#0c0e12",
+        "surface": "#14171d",
+        "surfaceAlt": "#1b1f27",
+        "border": "#272c36",
+        "text": "#f2f4f8",
+        "muted": "#98a1b0",
+        "accent": "#7c8cff",
+        "accentText": "#0c0e12",
+        "success": "#38c07f",
+        "warning": "#e0a13a",
+        "danger": "#f0616d"
+      },
+      "type": {
+        "display": "'Inter Tight', system-ui, sans-serif",
+        "body": "'Inter', system-ui, sans-serif",
+        "mono": "'JetBrains Mono', ui-monospace, monospace",
+        "scale": 1
+      },
+      "shape": {
+        "radius": "12px",
+        "radiusLarge": "20px",
+        "border": "1px",
+        "shadow": "0 1px 2px rgba(0,0,0,.5), 0 12px 32px rgba(0,0,0,.4)"
+      },
+      "space": {
+        "unit": "8px",
+        "gutter": "24px",
+        "section": "72px"
+      }
+    },
+    "devices": {
+      "desktop": {
+        "width": 1280,
+        "contentMax": 1160,
+        "columns": 12,
+        "navStyle": "sidebar",
+        "typeScale": 1
+      },
+      "tablet": {
+        "width": 834,
+        "contentMax": 780,
+        "columns": 8,
+        "navStyle": "sidebar",
+        "typeScale": 0.98
+      },
+      "mobile": {
+        "width": 390,
+        "contentMax": 358,
+        "columns": 4,
+        "navStyle": "bottom-tabs",
+        "typeScale": 0.94
+      }
+    },
+    "cssVariables": {
+      "--pg-color-bg": "#0c0e12",
+      "--pg-color-surface": "#14171d",
+      "--pg-color-surface-alt": "#1b1f27",
+      "--pg-color-border": "#272c36",
+      "--pg-color-text": "#f2f4f8",
+      "--pg-color-muted": "#98a1b0",
+      "--pg-color-accent": "#7c8cff",
+      "--pg-color-accent-text": "#0c0e12",
+      "--pg-color-success": "#38c07f",
+      "--pg-color-warning": "#e0a13a",
+      "--pg-color-danger": "#f0616d",
+      "--pg-shape-radius": "12px",
+      "--pg-shape-radius-large": "20px",
+      "--pg-shape-border": "1px",
+      "--pg-shape-shadow": "0 1px 2px rgba(0,0,0,.5), 0 12px 32px rgba(0,0,0,.4)",
+      "--pg-space-unit": "8px",
+      "--pg-space-gutter": "24px",
+      "--pg-space-section": "72px",
+      "--pg-font-display": "'Inter Tight', system-ui, sans-serif",
+      "--pg-font-body": "'Inter', system-ui, sans-serif",
+      "--pg-font-mono": "'JetBrains Mono', ui-monospace, monospace",
+      "--pg-type-scale": "1"
+    }
+  },
+  "navigation": {
+    "header": {
+      "brand": "CopilotBase",
+      "items": [
+        {
+          "id": "landing",
+          "label": "CopilotBase",
+          "route": "/",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "pricing",
+          "label": "Pricing",
+          "route": "/pricing",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "help",
+          "label": "Help centre",
+          "route": "/help",
+          "icon": "life-buoy",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        }
+      ],
+      "actions": [
+        {
+          "label": "Sign in",
+          "route": "/login",
+          "variant": "ghost"
+        },
+        {
+          "label": "Start free",
+          "route": "/signup",
+          "variant": "primary"
+        }
+      ]
+    },
+    "primary": [
+      {
+        "id": "workspace",
+        "label": "Workspace",
+        "route": "/app/workspace",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "projects",
+        "label": "Projects",
+        "route": "/app/projects",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "assistant",
+        "label": "Assistant",
+        "route": "/app/assistant",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "dashboard",
+        "label": "Dashboard",
+        "route": "/app",
+        "icon": "gauge",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "documents",
+        "label": "Documents",
+        "route": "/app/documents",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "editor",
+        "label": "Editor",
+        "route": "/app/editor",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "search",
+        "label": "Search",
+        "route": "/app/search",
+        "icon": "search",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      }
+    ],
+    "secondary": [
+      {
+        "id": "notifications",
+        "label": "Notifications",
+        "route": "/app/notifications",
+        "icon": "bell",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "profile",
+        "label": "Profile",
+        "route": "/app/profile",
+        "icon": "user",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "route": "/app/settings",
+        "icon": "settings",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "reviews",
+        "label": "Reviews",
+        "route": "/app/reviews",
+        "icon": "circle",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      }
+    ],
+    "sidebar": [
+      {
+        "persona": "all",
+        "label": "Workspace",
+        "items": [
+          {
+            "id": "prompts",
+            "label": "Prompts",
+            "route": "/app/prompts",
+            "icon": "circle",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "datasets",
+            "label": "Datasets",
+            "route": "/app/datasets",
+            "icon": "circle",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "playground",
+            "label": "Playground",
+            "route": "/app/playground",
+            "icon": "circle",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "billing",
+            "label": "Usage and billing",
+            "route": "/app/billing",
+            "icon": "settings",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "icon": "chart",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      },
+      {
+        "persona": "organisation",
+        "label": "Team Lead tools",
+        "items": [
+          {
+            "id": "team-dashboard",
+            "label": "Team overview",
+            "route": "/app/team-dashboard",
+            "icon": "gauge",
+            "persona": "organisation",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      }
+    ],
+    "admin": [
+      {
+        "id": "admin",
+        "label": "Admin",
+        "route": "/admin",
+        "icon": "shield",
+        "persona": "internal",
+        "group": "admin",
+        "public": false
+      }
+    ],
+    "footer": [
+      {
+        "id": "landing",
+        "label": "CopilotBase",
+        "route": "/",
+        "icon": "circle",
+        "persona": "all",
+        "group": null,
+        "public": true
+      },
+      {
+        "id": "help",
+        "label": "Help centre",
+        "route": "/help",
+        "icon": "life-buoy",
+        "persona": "all",
+        "group": null,
+        "public": true
+      }
+    ],
+    "mobile": {
+      "style": "drawer",
+      "items": [
+        {
+          "id": "workspace",
+          "label": "Workspace",
+          "route": "/app/workspace",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "projects",
+          "label": "Projects",
+          "route": "/app/projects",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "assistant",
+          "label": "Assistant",
+          "route": "/app/assistant",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "dashboard",
+          "label": "Dashboard",
+          "route": "/app",
+          "icon": "gauge",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "more",
+          "label": "More",
+          "icon": "menu",
+          "route": "/app/more",
+          "overflow": [
+            "documents",
+            "editor",
+            "search",
+            "notifications",
+            "profile",
+            "settings",
+            "reviews"
+          ]
+        }
+      ],
+      "overflow": [
+        {
+          "id": "documents",
+          "label": "Documents",
+          "route": "/app/documents",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "editor",
+          "label": "Editor",
+          "route": "/app/editor",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "search",
+          "label": "Search",
+          "route": "/app/search",
+          "icon": "search",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "notifications",
+          "label": "Notifications",
+          "route": "/app/notifications",
+          "icon": "bell",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "profile",
+          "label": "Profile",
+          "route": "/app/profile",
+          "icon": "user",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "settings",
+          "label": "Settings",
+          "route": "/app/settings",
+          "icon": "settings",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "reviews",
+          "label": "Reviews",
+          "route": "/app/reviews",
+          "icon": "circle",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        }
+      ]
+    },
+    "personaSwitcher": {
+      "label": "Viewing as",
+      "options": [
+        {
+          "id": "researcher",
+          "label": "Researcher",
+          "role": "consumer",
+          "home": "/app/workspace"
+        },
+        {
+          "id": "team-lead",
+          "label": "Team Lead",
+          "role": "organisation",
+          "home": "/app/workspace"
+        },
+        {
+          "id": "admin",
+          "label": "Admin",
+          "role": "internal",
+          "home": "/admin"
+        }
+      ]
+    }
+  },
+  "screens": [
+    {
+      "id": "landing",
+      "title": "CopilotBase",
+      "route": "/",
+      "shape": "marketing",
+      "chrome": "public",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "Navbar",
+            "props": {
+              "variant": "public",
+              "brand": "CopilotBase",
+              "cta": "Start free"
+            },
+            "key": "landing.header.0.0wxmjbd"
+          }
+        ],
+        "main": [
+          {
+            "type": "Hero",
+            "props": {
+              "title": "Everything your Projects need, in one place",
+              "subtitle": "Built for Users who are tired of phone calls, spreadsheets and waiting.",
+              "primaryCta": "Start free",
+              "secondaryCta": "See pricing"
+            },
+            "key": "landing.main.0.1tt49nv"
+          },
+          {
+            "type": "DemoBlock",
+            "props": {
+              "title": "Try it on your own input",
+              "cta": "Run example"
+            },
+            "key": "landing.main.1.1wo4vd2"
+          },
+          {
+            "type": "BeforeAfter",
+            "props": {
+              "title": "Before and after",
+              "left": "Manual today",
+              "right": "With CopilotBase"
+            },
+            "key": "landing.main.2.0qaxiwi"
+          },
+          {
+            "type": "ValueProps",
+            "props": {
+              "title": "Why CopilotBase",
+              "items": 3
+            },
+            "key": "landing.main.3.01v11h5"
+          },
+          {
+            "type": "PricingTable",
+            "props": {
+              "title": "Simple pricing",
+              "plans": [
+                "Free",
+                "Pro",
+                "Team"
+              ]
+            },
+            "key": "landing.main.4.1lqsw21"
+          },
+          {
+            "type": "SocialProof",
+            "props": {
+              "title": "What early users say",
+              "items": 3
+            },
+            "key": "landing.main.5.1khdcsr"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Questions people ask",
+              "items": 4
+            },
+            "key": "landing.main.6.1va87zr"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Ready to Open the workspace?",
+              "cta": "Start free"
+            },
+            "key": "landing.main.7.04bu2ic"
+          }
+        ],
+        "footer": [
+          {
+            "type": "Footer",
+            "props": {
+              "brand": "CopilotBase"
+            },
+            "key": "landing.footer.0.0t8tscm"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Explain the problem and get the visitor to the first action.",
+        "sources": [
+          "template:ai-tool"
+        ],
+        "feature": null,
+        "injections": []
+      }
+    },
+    {
+      "id": "login",
+      "title": "Sign in",
+      "route": "/login",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Sign in to CopilotBase",
+              "submitLabel": "Sign in",
+              "footerLink": "Create an account",
+              "brand": "CopilotBase"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Sign in"
+                },
+                "key": "login.main.0.0.0szpzat"
+              }
+            ],
+            "key": "login.main.0.0sco44b"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Return a known user to their work in one step.",
+        "sources": [
+          "template:ai-tool",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": []
+      }
+    },
+    {
+      "id": "signup",
+      "title": "Create your account",
+      "route": "/signup",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Create your account",
+              "submitLabel": "Create account",
+              "footerLink": "I already have an account",
+              "brand": "CopilotBase"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "name",
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Create account"
+                },
+                "key": "signup.main.0.0.0szpzat"
+              }
+            ],
+            "key": "signup.main.0.0sco44b"
+          },
+          {
+            "type": "RoleSelector",
+            "props": {},
+            "injectedBy": "feature.onboarding.multipersona",
+            "key": "signup.main.1.15exdx7"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Collect the minimum needed to start, defer everything else to onboarding.",
+        "sources": [
+          "template:ai-tool",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "RoleSelector->main (feature.onboarding.multipersona)"
+        ]
+      }
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "route": "/app",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Dashboard",
+              "subtitle": "Your Projects at a glance."
+            },
+            "key": "dashboard.header.0.13l14f9"
+          }
+        ],
+        "main": [
+          {
+            "type": "RecentRuns",
+            "props": {},
+            "key": "dashboard.main.0.1kkyk1g"
+          },
+          {
+            "type": "UsageMeter",
+            "props": {},
+            "key": "dashboard.main.1.0v5daag"
+          },
+          {
+            "type": "PromptShortcuts",
+            "props": {},
+            "key": "dashboard.main.2.06sugac"
+          },
+          {
+            "type": "InsightCard",
+            "props": {},
+            "key": "dashboard.main.3.1sinene"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Open the workspace"
+            },
+            "key": "dashboard.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Dashboard.",
+        "sources": [
+          "template:ai-tool",
+          "persona.consumer.dashboard"
+        ],
+        "feature": null,
+        "injections": []
+      }
+    },
+    {
+      "id": "onboarding",
+      "title": "Set up your account",
+      "route": "/app/onboarding",
+      "shape": "wizard",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Your role",
+                "Your goal",
+                "Ready"
+              ]
+            },
+            "key": "onboarding.header.0.0hxn2v8"
+          }
+        ],
+        "main": [
+          {
+            "type": "ChoiceGrid",
+            "props": {
+              "title": "What brings you here?",
+              "options": 3
+            },
+            "key": "onboarding.main.0.0x738t6"
+          }
+        ],
+        "aside": [
+          {
+            "type": "HelpCard",
+            "props": {
+              "title": "Why we ask",
+              "body": "This decides what you see first. You can change it later in settings."
+            },
+            "key": "onboarding.aside.0.0llj5mo"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Route each persona to the right home screen.",
+        "sources": [
+          "feature.onboarding.multipersona"
+        ],
+        "feature": null,
+        "injections": []
+      }
+    },
+    {
+      "id": "projects",
+      "title": "Projects",
+      "route": "/app/projects",
+      "shape": "grid",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Projects"
+            },
+            "key": "projects.header.0.13l14f9"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "projects.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 9,
+              "columns": 3,
+              "itemLabel": "Project"
+            },
+            "key": "projects.main.0.0gvw7ax"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Projects.",
+        "sources": [
+          "template:ai-tool"
+        ],
+        "feature": null,
+        "injections": []
+      }
+    },
+    {
+      "id": "pricing",
+      "title": "Pricing",
+      "route": "/pricing",
+      "shape": "marketing",
+      "chrome": "public",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "Navbar",
+            "props": {
+              "variant": "public",
+              "brand": "CopilotBase",
+              "cta": "Start free"
+            },
+            "key": "pricing.header.0.0wxmjbd"
+          }
+        ],
+        "main": [
+          {
+            "type": "Hero",
+            "props": {
+              "title": "Pricing that grows with you",
+              "subtitle": "Start free. Upgrade when Projects start paying for themselves.",
+              "primaryCta": "Start free"
+            },
+            "key": "pricing.main.0.1tt49nv"
+          },
+          {
+            "type": "PricingTable",
+            "props": {
+              "title": "Simple pricing",
+              "plans": [
+                "Free",
+                "Pro",
+                "Team"
+              ]
+            },
+            "key": "pricing.main.1.1mkrp4y"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Questions people ask",
+              "items": 4
+            },
+            "key": "pricing.main.2.1u69t7v"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Ready to Open the workspace?",
+              "cta": "Start free"
+            },
+            "key": "pricing.main.3.037vnqg"
+          }
+        ],
+        "footer": [
+          {
+            "type": "Footer",
+            "props": {
+              "brand": "CopilotBase"
+            },
+            "key": "pricing.footer.0.0t8tscm"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Pricing.",
+        "sources": [
+          "template:ai-tool",
+          "feature:pricing-plans",
+          "feature:subscription-billing",
+          "model.subscription",
+          "feature.subscription.pricing"
+        ],
+        "feature": "subscription-billing",
+        "injections": []
+      }
+    },
+    {
+      "id": "workspace",
+      "title": "Workspace",
+      "route": "/app/workspace",
+      "shape": "split",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main",
+        "toolbar"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Workspace",
+              "actions": [
+                "Run",
+                "Save"
+              ]
+            },
+            "key": "workspace.header.0.13l14f9"
+          }
+        ],
+        "aside": [
+          {
+            "type": "InputPanel",
+            "props": {
+              "title": "Input",
+              "fields": [
+                "source",
+                "instructions"
+              ]
+            },
+            "key": "workspace.aside.0.1vpr0yh"
+          },
+          {
+            "type": "HistoryList",
+            "props": {},
+            "injectedBy": "feature.ai.workspace",
+            "key": "workspace.aside.1.0ra2un6"
+          }
+        ],
+        "main": [
+          {
+            "type": "OutputPanel",
+            "props": {
+              "title": "Output",
+              "blocks": 3
+            },
+            "key": "workspace.main.0.0lg8rs6"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Regenerate",
+                "Copy",
+                "Export"
+              ]
+            },
+            "key": "workspace.toolbar.0.02gk2hk"
+          },
+          {
+            "type": "SearchBar",
+            "props": {},
+            "injectedBy": "feature:search",
+            "key": "workspace.toolbar.1.0cxuudx"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Workspace.",
+        "sources": [
+          "template:ai-tool",
+          "feature:ai-generation",
+          "feature.ai.workspace"
+        ],
+        "feature": "ai-generation",
+        "injections": [
+          "HistoryList->aside (feature.ai.workspace)",
+          "SearchBar->toolbar (feature:search)"
+        ]
+      }
+    },
+    {
+      "id": "team-dashboard",
+      "title": "Team overview",
+      "route": "/app/team-dashboard",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "organisation",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Team overview",
+              "subtitle": "Your Projects at a glance."
+            },
+            "key": "team-dashboard.header.0.13l14f9"
+          }
+        ],
+        "main": [
+          {
+            "type": "SeatUsageCard",
+            "props": {},
+            "key": "team-dashboard.main.0.1fnpia3"
+          },
+          {
+            "type": "TeamActivity",
+            "props": {},
+            "key": "team-dashboard.main.1.1pxtqhs"
+          },
+          {
+            "type": "SpendCard",
+            "props": {},
+            "key": "team-dashboard.main.2.0r9vh5h"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Open the workspace"
+            },
+            "key": "team-dashboard.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Team overview.",
+        "sources": [
+          "persona.organisation.workspace"
+        ],
+        "feature": null,
+        "injections": []
+      }
+    },
+    {
+      "id": "confirmation",
+      "title": "Payment successful",
+      "route": "/app/confirmation",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "SuccessHeader",
+            "props": {
+              "title": "Payment successful",
+              "body": "You're all set. We've sent the details to your email."
+            },
+            "key": "confirmation.header.0.1s1965r"
+          }
+        ],
+        "main": [
+          {
+            "type": "SummaryCard",
+            "props": {
+              "title": "Details"
+            },
+            "key": "confirmation.main.0.0ivn28f"
+          },
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "In progress",
+                "Completed"
+              ],
+              "current": 0
+            },
+            "key": "confirmation.main.1.1b8r491"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "confirmation.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Back to dashboard",
+              "secondary": "View details"
+            },
+            "key": "confirmation.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment successful.",
+        "sources": [
+          "feature.payments.confirmation"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)"
+        ]
+      }
+    },
+    {
+      "id": "prompts",
+      "title": "Prompts",
+      "route": "/app/prompts",
+      "shape": "grid",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Prompts"
+            },
+            "key": "prompts.header.0.13l14f9"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "prompts.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 9,
+              "columns": 3,
+              "itemLabel": "Project"
+            },
+            "key": "prompts.main.0.0gvw7ax"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Prompts.",
+        "sources": [
+          "template:ai-tool",
+          "feature:prompt-library"
+        ],
+        "feature": "prompt-library",
+        "injections": []
+      }
+    },
+    {
+      "id": "datasets",
+      "title": "Datasets",
+      "route": "/app/datasets",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Datasets"
+            },
+            "key": "datasets.header.0.13l14f9"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "datasets.toolbar.0.02gk2hk"
+          },
+          {
+            "type": "ExportButton",
+            "props": {},
+            "injectedBy": "feature:data-export",
+            "key": "datasets.toolbar.1.0zp6em6"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Project",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "datasets.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Datasets.",
+        "sources": [
+          "template:ai-tool"
+        ],
+        "feature": null,
+        "injections": [
+          "ExportButton->toolbar (feature:data-export)"
+        ]
+      }
+    },
+    {
+      "id": "playground",
+      "title": "Playground",
+      "route": "/app/playground",
+      "shape": "split",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main",
+        "toolbar"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Playground",
+              "actions": [
+                "Run",
+                "Save"
+              ]
+            },
+            "key": "playground.header.0.13l14f9"
+          }
+        ],
+        "aside": [
+          {
+            "type": "InputPanel",
+            "props": {
+              "title": "Input",
+              "fields": [
+                "source",
+                "instructions"
+              ]
+            },
+            "key": "playground.aside.0.1vpr0yh"
+          }
+        ],
+        "main": [
+          {
+            "type": "OutputPanel",
+            "props": {
+              "title": "Output",
+              "blocks": 3
+            },
+            "key": "playground.main.0.0lg8rs6"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Regenerate",
+                "Copy",
+                "Export"
+              ]
+            },
+            "key": "playground.toolbar.0.02gk2hk"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Playground.",
+        "sources": [
+          "template:ai-tool"
+        ],
+        "feature": null,
+        "injections": []
+      }
+    },
+    {
+      "id": "assistant",
+      "title": "Assistant",
+      "route": "/app/assistant",
+      "shape": "chat",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "aside",
+        "header",
+        "main",
+        "toolbar"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "toolbar"
+      ],
+      "regions": {
+        "aside": [
+          {
+            "type": "ConversationList",
+            "props": {
+              "items": 6
+            },
+            "key": "assistant.aside.0.06bo2va"
+          }
+        ],
+        "header": [
+          {
+            "type": "ChatHeader",
+            "props": {
+              "title": "Team"
+            },
+            "key": "assistant.header.0.1di15m6"
+          }
+        ],
+        "main": [
+          {
+            "type": "ChatWindow",
+            "props": {
+              "messages": 6
+            },
+            "key": "assistant.main.0.1nujn7d"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "MessageInput",
+            "props": {
+              "placeholder": "Write a message"
+            },
+            "key": "assistant.toolbar.0.0pvpsnc"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Assistant.",
+        "sources": [
+          "feature:ai-assistant"
+        ],
+        "feature": "ai-assistant",
+        "injections": []
+      }
+    },
+    {
+      "id": "documents",
+      "title": "Documents",
+      "route": "/app/documents",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Documents"
+            },
+            "key": "documents.header.0.13l14f9"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "documents.toolbar.0.02gk2hk"
+          },
+          {
+            "type": "ExportButton",
+            "props": {},
+            "injectedBy": "feature:data-export",
+            "key": "documents.toolbar.1.0zp6em6"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Project",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "documents.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Documents.",
+        "sources": [
+          "feature:document-management"
+        ],
+        "feature": "document-management",
+        "injections": [
+          "ExportButton->toolbar (feature:data-export)"
+        ]
+      }
+    },
+    {
+      "id": "editor",
+      "title": "Editor",
+      "route": "/app/editor",
+      "shape": "editor",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Editor",
+              "actions": [
+                "Save draft",
+                "Publish"
+              ]
+            },
+            "key": "editor.header.0.13l14f9"
+          },
+          {
+            "type": "PresenceBar",
+            "props": {},
+            "injectedBy": "feature:collaboration",
+            "key": "editor.header.1.1pbhuwg"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "EditorToolbar",
+            "props": {},
+            "key": "editor.toolbar.0.11m29dl"
+          }
+        ],
+        "main": [
+          {
+            "type": "RichTextArea",
+            "props": {
+              "placeholder": "Start writing"
+            },
+            "key": "editor.main.0.0dald1n"
+          }
+        ],
+        "aside": [
+          {
+            "type": "PropertiesPanel",
+            "props": {
+              "title": "Settings"
+            },
+            "key": "editor.aside.0.0iwhlcu"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Editor.",
+        "sources": [
+          "feature:rich-text-editor"
+        ],
+        "feature": "rich-text-editor",
+        "injections": [
+          "PresenceBar->header (feature:collaboration)"
+        ]
+      }
+    },
+    {
+      "id": "payment",
+      "title": "Payment",
+      "route": "/app/payment",
+      "shape": "checkout",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Details",
+                "Payment",
+                "Done"
+              ]
+            },
+            "key": "payment.header.0.0hxn2v8"
+          }
+        ],
+        "main": [
+          {
+            "type": "PaymentWidget",
+            "props": {
+              "methods": [
+                "Card",
+                "UPI",
+                "Net banking"
+              ]
+            },
+            "key": "payment.main.0.0rdtbyj"
+          }
+        ],
+        "aside": [
+          {
+            "type": "OrderSummary",
+            "props": {
+              "lines": 3
+            },
+            "key": "payment.aside.0.1tz0fpv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment.",
+        "sources": [
+          "feature:payments"
+        ],
+        "feature": "payments",
+        "injections": []
+      }
+    },
+    {
+      "id": "reviews",
+      "title": "Reviews",
+      "route": "/app/reviews",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Reviews"
+            },
+            "key": "reviews.header.0.13l14f9"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "reviews.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Project",
+              "showMeta": true
+            },
+            "key": "reviews.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Reviews.",
+        "sources": [
+          "feature:reviews-ratings"
+        ],
+        "feature": "reviews-ratings",
+        "injections": []
+      }
+    },
+    {
+      "id": "search",
+      "title": "Search",
+      "route": "/app/search",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Search"
+            },
+            "key": "search.header.0.13l14f9"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search Projects"
+            },
+            "key": "search.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 6,
+              "itemLabel": "Team",
+              "showMeta": true,
+              "showRating": true
+            },
+            "key": "search.main.0.1jqkwub"
+          }
+        ],
+        "aside": [
+          {
+            "type": "FilterPanel",
+            "props": {
+              "groups": [
+                "Category",
+                "Price",
+                "Rating",
+                "Distance"
+              ]
+            },
+            "key": "search.aside.0.0wlhazx"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Search.",
+        "sources": [
+          "feature:search"
+        ],
+        "feature": "search",
+        "injections": []
+      }
+    },
+    {
+      "id": "billing",
+      "title": "Usage and billing",
+      "route": "/app/billing",
+      "shape": "settings",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Usage and billing"
+            },
+            "key": "billing.header.0.13l14f9"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SectionNav",
+            "props": {
+              "items": [
+                "Account",
+                "Preferences",
+                "Security"
+              ]
+            },
+            "key": "billing.aside.0.1hju5wb"
+          }
+        ],
+        "main": [
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Account",
+              "fields": [
+                "Name",
+                "Email",
+                "Password"
+              ]
+            },
+            "key": "billing.main.0.12j3fcx"
+          },
+          {
+            "type": "PlanComparison",
+            "props": {},
+            "injectedBy": "feature.subscription.pricing",
+            "key": "billing.main.1.0rubb52"
+          },
+          {
+            "type": "UsageMeter",
+            "props": {},
+            "injectedBy": "feature.ai.credits",
+            "key": "billing.main.2.0vzc3dd"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Usage and billing.",
+        "sources": [
+          "template:ai-tool",
+          "feature:subscription-billing",
+          "model.subscription",
+          "persona.organisation.workspace"
+        ],
+        "feature": "subscription-billing",
+        "injections": [
+          "PlanComparison->main (feature.subscription.pricing)",
+          "UsageMeter->main (feature.ai.credits)"
+        ]
+      }
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "route": "/app/notifications",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Notifications"
+            },
+            "key": "notifications.header.0.13l14f9"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "All",
+                "Unread",
+                "Mark all read"
+              ]
+            },
+            "key": "notifications.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "NotificationPanel",
+            "props": {
+              "items": 7,
+              "grouped": true
+            },
+            "key": "notifications.main.0.084o8wc"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Notifications.",
+        "sources": [
+          "template:ai-tool"
+        ],
+        "feature": null,
+        "injections": []
+      }
+    },
+    {
+      "id": "profile",
+      "title": "Profile",
+      "route": "/app/profile",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "ProfileHeader",
+            "props": {
+              "name": "User name",
+              "showAvatar": true
+            },
+            "key": "profile.header.0.194x02l"
+          }
+        ],
+        "main": [
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 1,
+              "title": "About"
+            },
+            "key": "profile.main.0.038zcq2"
+          },
+          {
+            "type": "List",
+            "props": {
+              "rows": 4,
+              "itemLabel": "Recent Project"
+            },
+            "key": "profile.main.1.1jglb5c"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "profile.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Edit profile",
+              "secondary": "Share"
+            },
+            "key": "profile.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Profile.",
+        "sources": [
+          "template:ai-tool"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)"
+        ]
+      }
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "route": "/app/settings",
+      "shape": "settings",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Settings"
+            },
+            "key": "settings.header.0.13l14f9"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SectionNav",
+            "props": {
+              "items": [
+                "Account",
+                "Notifications",
+                "Privacy",
+                "Billing"
+              ]
+            },
+            "key": "settings.aside.0.1hju5wb"
+          }
+        ],
+        "main": [
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Account",
+              "fields": [
+                "Name",
+                "Email",
+                "Phone"
+              ]
+            },
+            "key": "settings.main.0.12j3fcx"
+          },
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Notifications",
+              "fields": [
+                "Email updates",
+                "Push alerts"
+              ]
+            },
+            "key": "settings.main.1.1293tny"
+          },
+          {
+            "type": "PaymentWidget",
+            "props": {},
+            "injectedBy": "feature:payments",
+            "key": "settings.main.2.0rxsjch"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Settings.",
+        "sources": [
+          "template:ai-tool"
+        ],
+        "feature": null,
+        "injections": [
+          "PaymentWidget->main (feature:payments)"
+        ]
+      }
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "route": "/app/analytics",
+      "shape": "report",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Analytics"
+            },
+            "key": "analytics.header.0.13l14f9"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Last 30 days",
+                "Export"
+              ]
+            },
+            "key": "analytics.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "AnalyticsCards",
+            "props": {
+              "count": 4,
+              "title": "Key numbers"
+            },
+            "key": "analytics.main.0.11pk18u"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "line",
+              "title": "Projects over time"
+            },
+            "key": "analytics.main.1.0fxctv2"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "bar",
+              "title": "By Team"
+            },
+            "key": "analytics.main.2.0fnd863"
+          },
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Team",
+                "Volume",
+                "Rating",
+                "Revenue"
+              ],
+              "rows": 5
+            },
+            "key": "analytics.main.3.1n6yw10"
+          }
+        ],
+        "aside": [
+          {
+            "type": "InsightCard",
+            "props": {
+              "title": "What changed"
+            },
+            "key": "analytics.aside.0.1s8nsyf"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Analytics.",
+        "sources": [
+          "template:ai-tool"
+        ],
+        "feature": null,
+        "injections": []
+      }
+    },
+    {
+      "id": "help",
+      "title": "Help centre",
+      "route": "/help",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Help centre"
+            },
+            "key": "help.header.0.13l14f9"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search help articles"
+            },
+            "key": "help.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 6,
+              "columns": 3,
+              "itemLabel": "Topic"
+            },
+            "key": "help.main.0.0gvw7ax"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Common questions"
+            },
+            "key": "help.main.1.1ug9ewu"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Help centre.",
+        "sources": [
+          "template:ai-tool"
+        ],
+        "feature": null,
+        "injections": []
+      }
+    },
+    {
+      "id": "admin",
+      "title": "Admin",
+      "route": "/admin",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "internal",
+      "nav": "admin",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Operations console",
+              "subtitle": "Everything the team needs to keep the platform healthy."
+            },
+            "key": "admin.header.0.13l14f9"
+          }
+        ],
+        "main": [
+          {
+            "type": "PlatformMetrics",
+            "props": {},
+            "key": "admin.main.0.1f1djul"
+          },
+          {
+            "type": "ModerationQueue",
+            "props": {},
+            "key": "admin.main.1.0x2hwb7"
+          },
+          {
+            "type": "IncidentList",
+            "props": {},
+            "key": "admin.main.2.1epiq7b"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Operator actions",
+              "primary": "Review queue"
+            },
+            "key": "admin.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Admin.",
+        "sources": [
+          "template:ai-tool",
+          "persona.internal.console",
+          "persona.internal.console"
+        ],
+        "feature": null,
+        "injections": []
+      }
+    }
+  ],
+  "flows": {
+    "flows": [
+      {
+        "id": "upgrade",
+        "label": "Free to paid",
+        "persona": "all",
+        "source": "feature.subscription.pricing",
+        "steps": [
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          },
+          {
+            "screen": "pricing",
+            "label": "Pricing",
+            "route": "/pricing"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation"
+          },
+          {
+            "screen": "billing",
+            "label": "Usage and billing",
+            "route": "/app/billing"
+          }
+        ],
+        "entry": "dashboard",
+        "exit": "billing"
+      },
+      {
+        "id": "generate",
+        "label": "Idea to output",
+        "persona": "all",
+        "source": "feature.ai.workspace",
+        "steps": [
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          },
+          {
+            "screen": "workspace",
+            "label": "Workspace",
+            "route": "/app/workspace"
+          },
+          {
+            "screen": "editor",
+            "label": "Editor",
+            "route": "/app/editor"
+          },
+          {
+            "screen": "documents",
+            "label": "Documents",
+            "route": "/app/documents"
+          }
+        ],
+        "entry": "dashboard",
+        "exit": "documents"
+      },
+      {
+        "id": "first-output",
+        "label": "Input to first output",
+        "persona": "consumer",
+        "source": "template:ai-tool",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "CopilotBase",
+            "route": "/"
+          },
+          {
+            "screen": "signup",
+            "label": "Create your account",
+            "route": "/signup"
+          },
+          {
+            "screen": "workspace",
+            "label": "Workspace",
+            "route": "/app/workspace"
+          },
+          {
+            "screen": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation"
+          },
+          {
+            "screen": "projects",
+            "label": "Projects",
+            "route": "/app/projects"
+          }
+        ],
+        "entry": "landing",
+        "exit": "projects"
+      },
+      {
+        "id": "scale-up",
+        "label": "Free to paid usage",
+        "persona": "all",
+        "source": "template:ai-tool",
+        "steps": [
+          {
+            "screen": "workspace",
+            "label": "Workspace",
+            "route": "/app/workspace"
+          },
+          {
+            "screen": "billing",
+            "label": "Usage and billing",
+            "route": "/app/billing"
+          },
+          {
+            "screen": "pricing",
+            "label": "Pricing",
+            "route": "/pricing"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          }
+        ],
+        "entry": "workspace",
+        "exit": "payment"
+      },
+      {
+        "id": "activation",
+        "label": "First run",
+        "persona": "all",
+        "source": "template:ai-tool",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "CopilotBase",
+            "route": "/"
+          },
+          {
+            "screen": "signup",
+            "label": "Create your account",
+            "route": "/signup"
+          },
+          {
+            "screen": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "landing",
+        "exit": "dashboard"
+      },
+      {
+        "id": "return",
+        "label": "Returning user",
+        "persona": "all",
+        "source": "template:ai-tool",
+        "steps": [
+          {
+            "screen": "login",
+            "label": "Sign in",
+            "route": "/login"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "login",
+        "exit": "dashboard"
+      }
+    ],
+    "dropped": [
+      {
+        "flow": "upgrade",
+        "step": "checkout"
+      },
+      {
+        "flow": "scale-up",
+        "step": "checkout"
+      },
+      {
+        "flow": "return",
+        "step": "main"
+      }
+    ],
+    "primary": "upgrade"
+  },
+  "sitemap": {
+    "tree": [
+      {
+        "id": "public",
+        "label": "Public site",
+        "children": [
+          {
+            "id": "landing",
+            "label": "CopilotBase",
+            "route": "/",
+            "shape": "marketing",
+            "persona": "all"
+          },
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "pricing",
+            "label": "Pricing",
+            "route": "/pricing",
+            "shape": "marketing",
+            "persona": "all"
+          },
+          {
+            "id": "help",
+            "label": "Help centre",
+            "route": "/help",
+            "shape": "list",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "auth",
+        "label": "Access",
+        "children": [
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "app",
+        "label": "Application",
+        "children": [
+          {
+            "id": "dashboard",
+            "label": "Dashboard",
+            "route": "/app",
+            "shape": "dashboard",
+            "persona": "all"
+          },
+          {
+            "id": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding",
+            "shape": "wizard",
+            "persona": "all"
+          },
+          {
+            "id": "projects",
+            "label": "Projects",
+            "route": "/app/projects",
+            "shape": "grid",
+            "persona": "all"
+          },
+          {
+            "id": "workspace",
+            "label": "Workspace",
+            "route": "/app/workspace",
+            "shape": "split",
+            "persona": "all"
+          },
+          {
+            "id": "team-dashboard",
+            "label": "Team overview",
+            "route": "/app/team-dashboard",
+            "shape": "dashboard",
+            "persona": "organisation"
+          },
+          {
+            "id": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "prompts",
+            "label": "Prompts",
+            "route": "/app/prompts",
+            "shape": "grid",
+            "persona": "all"
+          },
+          {
+            "id": "datasets",
+            "label": "Datasets",
+            "route": "/app/datasets",
+            "shape": "table",
+            "persona": "all"
+          },
+          {
+            "id": "playground",
+            "label": "Playground",
+            "route": "/app/playground",
+            "shape": "split",
+            "persona": "all"
+          },
+          {
+            "id": "assistant",
+            "label": "Assistant",
+            "route": "/app/assistant",
+            "shape": "chat",
+            "persona": "all"
+          },
+          {
+            "id": "documents",
+            "label": "Documents",
+            "route": "/app/documents",
+            "shape": "table",
+            "persona": "all"
+          },
+          {
+            "id": "editor",
+            "label": "Editor",
+            "route": "/app/editor",
+            "shape": "editor",
+            "persona": "all"
+          },
+          {
+            "id": "payment",
+            "label": "Payment",
+            "route": "/app/payment",
+            "shape": "checkout",
+            "persona": "all"
+          },
+          {
+            "id": "reviews",
+            "label": "Reviews",
+            "route": "/app/reviews",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "search",
+            "label": "Search",
+            "route": "/app/search",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "billing",
+            "label": "Usage and billing",
+            "route": "/app/billing",
+            "shape": "settings",
+            "persona": "all"
+          },
+          {
+            "id": "notifications",
+            "label": "Notifications",
+            "route": "/app/notifications",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "profile",
+            "label": "Profile",
+            "route": "/app/profile",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "route": "/app/settings",
+            "shape": "settings",
+            "persona": "all"
+          },
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "shape": "report",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "operations",
+        "label": "Operations",
+        "children": [
+          {
+            "id": "admin",
+            "label": "Admin",
+            "route": "/admin",
+            "shape": "dashboard",
+            "persona": "internal"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "route": "/",
+        "screen": "landing",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/login",
+        "screen": "login",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/signup",
+        "screen": "signup",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app",
+        "screen": "dashboard",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/onboarding",
+        "screen": "onboarding",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/projects",
+        "screen": "projects",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/pricing",
+        "screen": "pricing",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app/workspace",
+        "screen": "workspace",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/team-dashboard",
+        "screen": "team-dashboard",
+        "public": false,
+        "persona": "organisation"
+      },
+      {
+        "route": "/app/confirmation",
+        "screen": "confirmation",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/prompts",
+        "screen": "prompts",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/datasets",
+        "screen": "datasets",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/playground",
+        "screen": "playground",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/assistant",
+        "screen": "assistant",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/documents",
+        "screen": "documents",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/editor",
+        "screen": "editor",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/payment",
+        "screen": "payment",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/reviews",
+        "screen": "reviews",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/search",
+        "screen": "search",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/billing",
+        "screen": "billing",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/notifications",
+        "screen": "notifications",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/profile",
+        "screen": "profile",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/settings",
+        "screen": "settings",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/analytics",
+        "screen": "analytics",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/help",
+        "screen": "help",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/admin",
+        "screen": "admin",
+        "public": false,
+        "persona": "internal"
+      }
+    ],
+    "counts": {
+      "total": 26,
+      "public": 5,
+      "operator": 1
+    },
+    "edges": [
+      {
+        "from": "dashboard",
+        "to": "workspace",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "projects",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "assistant",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "documents",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "editor",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "search",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "prompts",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "datasets",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "playground",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "billing",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "analytics",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "team-dashboard",
+        "kind": "sidebar"
+      },
+      {
+        "from": "landing",
+        "to": "pricing",
+        "kind": "header"
+      },
+      {
+        "from": "landing",
+        "to": "help",
+        "kind": "header"
+      }
+    ]
+  },
+  "entities": [
+    "Dataset",
+    "Document",
+    "Folder",
+    "Generation",
+    "Invoice",
+    "Payment",
+    "PaymentMethod",
+    "Plan",
+    "Project",
+    "Review",
+    "Session",
+    "Subscription",
+    "UsageRecord",
+    "User"
+  ],
+  "trace": [
+    {
+      "stage": "normalize",
+      "features": [
+        "ai-generation",
+        "document-management",
+        "prompt-library",
+        "data-export",
+        "collaboration",
+        "ai-assistant",
+        "reviews-ratings",
+        "search",
+        "file-uploads",
+        "rich-text-editor",
+        "pricing-plans",
+        "subscription-billing",
+        "authentication",
+        "payments"
+      ],
+      "industry": "aitool"
+    },
+    {
+      "stage": "template",
+      "chosen": "ai-tool",
+      "reasons": [
+        "industry:aitool",
+        "model:freemium",
+        "feature:ai-generation",
+        "feature:ai-assistant",
+        "feature:prompt-library",
+        "keyword:ai",
+        "keyword:copilot",
+        "keyword:summarise",
+        "rule-boost:+120"
+      ],
+      "ranking": [
+        {
+          "id": "ai-tool",
+          "score": 108,
+          "reasons": [
+            "industry:aitool",
+            "model:freemium",
+            "feature:ai-generation",
+            "feature:ai-assistant",
+            "feature:prompt-library",
+            "keyword:ai",
+            "keyword:copilot",
+            "keyword:summarise",
+            "rule-boost:+120"
+          ],
+          "ruleBoost": 120,
+          "total": 228
+        },
+        {
+          "id": "education",
+          "score": 12,
+          "reasons": [
+            "model:freemium"
+          ],
+          "ruleBoost": 0,
+          "total": 12
+        },
+        {
+          "id": "saas-dashboard",
+          "score": 12,
+          "reasons": [
+            "model:freemium"
+          ],
+          "ruleBoost": 0,
+          "total": 12
+        },
+        {
+          "id": "social-network",
+          "score": 12,
+          "reasons": [
+            "model:freemium"
+          ],
+          "ruleBoost": 0,
+          "total": 12
+        },
+        {
+          "id": "marketplace",
+          "score": 8,
+          "reasons": [
+            "feature:reviews-ratings"
+          ],
+          "ruleBoost": 0,
+          "total": 8
+        }
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "theme.default",
+      "description": "Fallback theme when no industry rule set one.",
+      "priority": 5,
+      "matched": true,
+      "effects": [
+        "theme set to \"startup\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.single",
+      "description": "Single-persona product: skip role switching, keep navigation flat.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"multi-persona\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "model.subscription",
+      "description": "Subscription businesses lead with plans and show value before the paywall.",
+      "priority": 65,
+      "matched": true,
+      "effects": [
+        "screens added: pricing, billing",
+        "PricingTable injected into landing:main",
+        "vocabulary: primaryCta, secondaryCta"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.onboarding.multipersona",
+      "description": "Multi-persona products need a role choice during sign-up.",
+      "priority": 74,
+      "matched": true,
+      "effects": [
+        "RoleSelector injected into signup:main",
+        "screen \"onboarding\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.ai.credits",
+      "description": "AI usage is metered, so usage and limits belong on the billing surface.",
+      "priority": 76,
+      "matched": true,
+      "effects": [
+        "UsageMeter injected into billing:main"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.payments.confirmation",
+      "description": "Every payment flow ends on an explicit receipt screen.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "screen \"confirmation\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.subscription.pricing",
+      "description": "Subscriptions need a public pricing page and an in-app upgrade path.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "screens added: pricing",
+        "PlanComparison injected into billing:main",
+        "flow \"upgrade\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.ai.workspace",
+      "description": "Generative features get a split workspace: input on the left, output on the right.",
+      "priority": 82,
+      "matched": true,
+      "effects": [
+        "screen \"workspace\" added",
+        "HistoryList injected into workspace:aside",
+        "flow \"generate\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.organisation.workspace",
+      "description": "Business customers need team, seats and billing surfaces.",
+      "priority": 88,
+      "matched": true,
+      "effects": [
+        "screens added: team, billing",
+        "dashboard for persona \"organisation\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.consumer.dashboard",
+      "description": "Demand-side persona gets a home dashboard with its own activity.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"consumer\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.internal.console",
+      "description": "Operators always get an admin console, user management and audit trail.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"internal\"",
+        "screens added: admin, users"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "industry.aitool",
+      "description": "AI-first products use the AI tool template with a workspace as the main module.",
+      "priority": 100,
+      "matched": true,
+      "effects": [
+        "template candidate \"ai-tool\" (+120)",
+        "theme set to \"dark\"",
+        "vocabulary: entity, entityPlural, provider, providerPlural, consumer, consumerPlural, mainAction, catalogue"
+      ]
+    },
+    {
+      "stage": "budget",
+      "dropped": [
+        "forgot-password",
+        "team",
+        "users"
+      ]
+    },
+    {
+      "stage": "flows",
+      "dropped": [
+        {
+          "flow": "upgrade",
+          "step": "checkout"
+        },
+        {
+          "flow": "scale-up",
+          "step": "checkout"
+        },
+        {
+          "flow": "return",
+          "step": "main"
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "warnings": []
+  }
+}

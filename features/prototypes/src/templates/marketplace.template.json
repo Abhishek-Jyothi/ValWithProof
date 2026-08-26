@@ -1,0 +1,189 @@
+{
+  "id": "marketplace",
+  "label": "Marketplace",
+  "extends": "base",
+  "match": {
+    "industries": [
+      "marketplace",
+      "realestate",
+      "agriculture"
+    ],
+    "businessModels": [
+      "commission",
+      "lead"
+    ],
+    "keywords": [
+      "marketplace",
+      "buyers and sellers",
+      "two sided",
+      "listing",
+      "connect buyers",
+      "rent out",
+      "hire",
+      "classified"
+    ],
+    "features": [
+      "listings",
+      "payouts",
+      "reviews-ratings",
+      "quotes-bidding"
+    ],
+    "archetypes": [
+      "marketplace",
+      "storefront",
+      "booking"
+    ]
+  },
+  "theme": "startup",
+  "mainScreen": "browse",
+  "vocabulary": {
+    "entity": "Listing",
+    "entityPlural": "Listings",
+    "provider": "Seller",
+    "providerPlural": "Sellers",
+    "consumer": "Buyer",
+    "consumerPlural": "Buyers",
+    "catalogue": "Listings",
+    "mainAction": "Browse listings",
+    "primaryCta": "Browse listings",
+    "secondaryCta": "Start selling"
+  },
+  "entities": [
+    "Listing",
+    "Order",
+    "Review",
+    "Payout"
+  ],
+  "defaultFeatures": [
+    "listings",
+    "search",
+    "reviews-ratings",
+    "chat",
+    "payments"
+  ],
+  "screens": [
+    {
+      "id": "browse",
+      "title": "Browse {{vocab.entityPlural}}",
+      "shape": "grid",
+      "nav": "primary",
+      "route": "/browse",
+      "order": 11,
+      "public": true
+    },
+    {
+      "id": "listing-detail",
+      "title": "{{vocab.entity}} detail",
+      "shape": "detail",
+      "nav": "none",
+      "route": "/listing/:id",
+      "order": 12,
+      "public": true
+    },
+    {
+      "id": "manage-listings",
+      "title": "My {{vocab.entityPlural}}",
+      "shape": "table",
+      "nav": "sidebar",
+      "route": "/app/listings",
+      "order": 30,
+      "persona": "provider"
+    },
+    {
+      "id": "listing-editor",
+      "title": "Add a {{vocab.entity}}",
+      "shape": "form",
+      "nav": "none",
+      "route": "/app/listings/new",
+      "order": 31,
+      "persona": "provider"
+    },
+    {
+      "id": "orders",
+      "title": "Orders",
+      "shape": "table",
+      "nav": "primary",
+      "route": "/app/orders",
+      "order": 32
+    },
+    {
+      "id": "provider-dashboard",
+      "title": "{{vocab.provider}} dashboard",
+      "shape": "dashboard",
+      "nav": "sidebar",
+      "route": "/app/seller",
+      "order": 20,
+      "persona": "provider"
+    }
+  ],
+  "screenOverrides": {
+    "landing": {
+      "sections": [
+        "Hero",
+        "CategoryRail",
+        "FeaturedListings",
+        "HowItWorks",
+        "SupplyCta",
+        "SocialProof",
+        "FAQ",
+        "CtaBanner"
+      ]
+    },
+    "dashboard": {
+      "widgets": [
+        "ActiveOrders",
+        "SavedItems",
+        "RecommendationRail",
+        "MessagePreview"
+      ]
+    }
+  },
+  "navigation": {
+    "primary": [
+      "browse",
+      "orders",
+      "messages"
+    ],
+    "sidebar": [
+      "provider-dashboard",
+      "manage-listings",
+      "payouts",
+      "analytics"
+    ],
+    "public": [
+      "landing",
+      "browse",
+      "pricing",
+      "help"
+    ]
+  },
+  "flows": [
+    {
+      "id": "discover-to-order",
+      "label": "Discover to order",
+      "steps": [
+        "landing",
+        "browse",
+        "listing-detail",
+        "checkout",
+        "payment",
+        "confirmation",
+        "orders"
+      ],
+      "persona": "consumer"
+    },
+    {
+      "id": "supply-onboarding",
+      "label": "Seller onboarding",
+      "steps": [
+        "landing",
+        "signup",
+        "verification",
+        "listing-editor",
+        "provider-dashboard",
+        "payouts"
+      ],
+      "persona": "provider"
+    }
+  ]
+}

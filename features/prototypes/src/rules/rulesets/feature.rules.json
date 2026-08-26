@@ -1,0 +1,192 @@
+[
+  {
+    "id": "feature.booking.healthcare",
+    "description": "Booking inside healthcare becomes an appointment flow with intake and consultation notes.",
+    "priority": 85,
+    "when": { "all": [{ "fact": "features", "op": "includes", "value": "booking" }, { "fact": "industry.key", "op": "eq", "value": "healthcare" }] },
+    "then": [
+      { "action": "addScreen", "screen": { "id": "intake-form", "title": "Visit details", "shape": "form", "nav": "none" }, "order": 26 },
+      { "action": "addFlow", "id": "appointment", "label": "Book an appointment", "steps": ["landing", "search", "listing-detail", "booking", "intake-form", "payment", "confirmation", "my-bookings"] }
+    ]
+  },
+  {
+    "id": "feature.booking.generic",
+    "description": "Booking without a clinical context still needs a confirmation and a bookings list.",
+    "priority": 80,
+    "when": { "all": [{ "fact": "features", "op": "includes", "value": "booking" }, { "fact": "industry.key", "op": "neq", "value": "healthcare" }] },
+    "then": [
+      { "action": "addScreen", "screen": { "id": "confirmation", "title": "You're booked", "shape": "detail", "nav": "none" }, "order": 28 },
+      { "action": "addFlow", "id": "booking", "label": "Make a booking", "steps": ["landing", "search", "listing-detail", "booking", "payment", "confirmation"] }
+    ]
+  },
+  {
+    "id": "feature.payments.confirmation",
+    "description": "Every payment flow ends on an explicit receipt screen.",
+    "priority": 80,
+    "when": { "fact": "features", "op": "includes", "value": "payments" },
+    "then": [{ "action": "addScreen", "screen": { "id": "confirmation", "title": "Payment successful", "shape": "detail", "nav": "none" }, "order": 29 }]
+  },
+  {
+    "id": "feature.delivery.tracking",
+    "description": "Delivery plus orders produces a live tracking screen and a delivery flow.",
+    "priority": 85,
+    "when": { "all": [{ "fact": "features", "op": "includesAny", "value": ["delivery-tracking", "dispatch", "shipping-labels"] }, { "fact": "features", "op": "includes", "value": "order-management" }] },
+    "then": [
+      { "action": "addScreens", "screens": ["tracking"], "order": 30 },
+      { "action": "addFlow", "id": "fulfilment", "label": "Order to doorstep", "steps": ["browse", "cart", "checkout", "payment", "confirmation", "tracking", "reviews"] }
+    ]
+  },
+  {
+    "id": "feature.chat.multiparty",
+    "description": "Chat between two personas needs an inbox plus per-thread view, not a single window.",
+    "priority": 80,
+    "when": { "all": [{ "fact": "features", "op": "includes", "value": "chat" }, { "fact": "personas", "op": "countGte", "value": 2 }] },
+    "then": [
+      { "action": "inject", "screen": "messages", "region": "aside", "component": "ConversationList", "order": 10 },
+      { "action": "inject", "screen": "listing-detail", "region": "aside", "component": "ContactCard", "order": 20 }
+    ]
+  },
+  {
+    "id": "feature.subscription.pricing",
+    "description": "Subscriptions need a public pricing page and an in-app upgrade path.",
+    "priority": 80,
+    "when": { "fact": "features", "op": "includes", "value": "subscription-billing" },
+    "then": [
+      { "action": "addScreens", "screens": ["pricing"], "order": 15 },
+      { "action": "inject", "screen": "billing", "region": "main", "component": "PlanComparison", "order": 10 },
+      { "action": "addFlow", "id": "upgrade", "label": "Free to paid", "steps": ["dashboard", "pricing", "checkout", "payment", "confirmation", "billing"] }
+    ]
+  },
+  {
+    "id": "feature.reviews.trust",
+    "description": "Reviews on a two-sided product need a moderation queue to stay credible.",
+    "priority": 78,
+    "when": { "all": [{ "fact": "features", "op": "includes", "value": "reviews-ratings" }, { "fact": "roles", "op": "includes", "value": "provider" }] },
+    "then": [
+      { "action": "addScreen", "screen": { "id": "moderation", "title": "Moderation queue", "shape": "table", "nav": "admin", "persona": "internal" }, "order": 88 },
+      { "action": "inject", "screen": "provider-dashboard", "region": "aside", "component": "RatingSummary", "order": 30 }
+    ]
+  },
+  {
+    "id": "feature.ai.workspace",
+    "description": "Generative features get a split workspace: input on the left, output on the right.",
+    "priority": 82,
+    "when": { "fact": "features", "op": "includesAny", "value": ["ai-generation", "ai-assistant", "document-extraction"] },
+    "then": [
+      { "action": "addScreen", "screen": { "id": "workspace", "title": "Workspace", "shape": "split", "nav": "primary" }, "order": 20 },
+      { "action": "inject", "screen": "workspace", "region": "aside", "component": "HistoryList", "order": 20 },
+      { "action": "addFlow", "id": "generate", "label": "Idea to output", "steps": ["dashboard", "workspace", "editor", "documents"] }
+    ]
+  },
+  {
+    "id": "feature.ai.credits",
+    "description": "AI usage is metered, so usage and limits belong on the billing surface.",
+    "priority": 76,
+    "when": { "all": [{ "fact": "featureCategories", "op": "includes", "value": "intelligence" }, { "fact": "businessModel.key", "op": "in", "value": ["subscription", "freemium", "transaction"] }] },
+    "then": [{ "action": "inject", "screen": "billing", "region": "main", "component": "UsageMeter", "order": 20 }]
+  },
+  {
+    "id": "feature.maps.mobile",
+    "description": "Maps on mobile move to a full-bleed screen with a bottom sheet instead of a sidebar.",
+    "priority": 75,
+    "when": { "all": [{ "fact": "features", "op": "includes", "value": "maps" }, { "fact": "platform.mobile", "op": "truthy" }] },
+    "then": [
+      { "action": "inject", "screen": "map", "region": "sheet", "component": "ResultSheet", "order": 10 },
+      { "action": "note", "message": "Map screen renders full-bleed with a draggable result sheet on mobile." }
+    ]
+  },
+  {
+    "id": "feature.documents.signature",
+    "description": "Documents plus contracts imply a signing and audit path.",
+    "priority": 75,
+    "when": { "all": [{ "fact": "features", "op": "includes", "value": "document-management" }, { "fact": "text", "op": "matchesAny", "value": ["contract", "agreement", "policy", "legal", "lease"] }] },
+    "then": [
+      { "action": "addScreens", "screens": ["sign", "audit-log"], "order": 55 },
+      { "action": "addFlow", "id": "signing", "label": "Draft to signature", "steps": ["documents", "editor", "sign", "confirmation"] }
+    ]
+  },
+  {
+    "id": "feature.course.commerce",
+    "description": "Paid courses need enrollment checkout, not just a course page.",
+    "priority": 78,
+    "when": { "all": [{ "fact": "features", "op": "includes", "value": "course-management" }, { "fact": "features", "op": "includesAny", "value": ["payments", "subscription-billing"] }] },
+    "then": [
+      { "action": "addFlow", "id": "enroll", "label": "Discover to enrolled", "steps": ["landing", "courses", "course-detail", "checkout", "payment", "my-learning", "lesson"] },
+      { "action": "inject", "screen": "course-detail", "region": "aside", "component": "EnrollCard", "order": 10 }
+    ]
+  },
+  {
+    "id": "feature.social.creation",
+    "description": "A feed without a composer is a dead product; always pair them.",
+    "priority": 78,
+    "when": { "all": [{ "fact": "features", "op": "includes", "value": "social-feed" }, { "fact": "features", "op": "includesNone", "value": ["user-generated-content"] }] },
+    "then": [
+      { "action": "addScreen", "screen": { "id": "composer", "title": "Create", "shape": "editor", "nav": "primary" }, "order": 22 },
+      { "action": "note", "message": "A composer screen was added: the extracted features described consumption but not creation." }
+    ]
+  },
+  {
+    "id": "feature.search.empty",
+    "description": "Any catalogue product gets search even when the extractor missed it.",
+    "priority": 70,
+    "when": { "all": [{ "fact": "features", "op": "includesAny", "value": ["listings", "course-management", "menu-management", "property-listings", "events"] }, { "fact": "features", "op": "includesNone", "value": ["search"] }] },
+    "then": [
+      { "action": "addScreens", "screens": ["search"], "order": 18 },
+      { "action": "inject", "screen": "@main", "region": "toolbar", "component": "SearchBar", "order": 5 }
+    ]
+  },
+  {
+    "id": "feature.analytics.provider",
+    "description": "Supply-side users need performance numbers, not just platform admins.",
+    "priority": 72,
+    "when": { "all": [{ "fact": "features", "op": "includes", "value": "analytics-dashboard" }, { "fact": "roles", "op": "includes", "value": "provider" }] },
+    "then": [{ "action": "inject", "screen": "provider-dashboard", "region": "main", "component": "AnalyticsCards", "order": 15 }]
+  },
+  {
+    "id": "feature.support.regulated",
+    "description": "Regulated domains need consent, privacy and a documented support path.",
+    "priority": 70,
+    "when": { "fact": "tags", "op": "includes", "value": "regulated" },
+    "then": [
+      { "action": "addScreens", "screens": ["privacy", "support"], "order": 85 },
+      { "action": "note", "message": "Consent and privacy screens added because the domain is regulated." }
+    ]
+  },
+  {
+    "id": "feature.wallet.payouts",
+    "description": "Wallet plus provider personas implies withdrawal and settlement views.",
+    "priority": 72,
+    "when": { "all": [{ "fact": "features", "op": "includes", "value": "wallet" }, { "fact": "roles", "op": "includes", "value": "provider" }] },
+    "then": [{ "action": "addScreens", "screens": ["payouts"], "order": 60 }]
+  },
+  {
+    "id": "feature.notifications.default",
+    "description": "Any product with async activity gets a notification centre.",
+    "priority": 68,
+    "when": { "all": [{ "fact": "features", "op": "includesAny", "value": ["chat", "booking", "order-management", "approvals", "delivery-tracking"] }, { "fact": "features", "op": "includesNone", "value": ["notifications"] }] },
+    "then": [
+      { "action": "addScreens", "screens": ["notifications"], "order": 75 },
+      { "action": "inject", "screen": "@all", "region": "header", "component": "NotificationBell", "order": 90 }
+    ]
+  },
+  {
+    "id": "feature.onboarding.multipersona",
+    "description": "Multi-persona products need a role choice during sign-up.",
+    "priority": 74,
+    "when": { "fact": "personas", "op": "countGte", "value": 3 },
+    "then": [
+      { "action": "inject", "screen": "signup", "region": "main", "component": "RoleSelector", "order": 5 },
+      { "action": "addScreen", "screen": { "id": "onboarding", "title": "Set up your account", "shape": "wizard", "nav": "none" }, "order": 12 }
+    ]
+  },
+  {
+    "id": "feature.empty",
+    "description": "No usable features extracted: generate the template baseline and flag it.",
+    "priority": 20,
+    "when": { "fact": "declaredFeatureCount", "op": "lt", "value": 2 },
+    "then": [
+      { "action": "note", "message": "Fewer than two features were extracted, so the prototype is close to the raw template. Re-run extraction with a longer idea description for a sharper result." },
+      { "action": "tag", "tag": "thin-input" }
+    ]
+  }
+]

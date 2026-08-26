@@ -1,0 +1,197 @@
+{
+  "id": "on-demand",
+  "label": "On-demand services",
+  "extends": "base",
+  "match": {
+    "industries": [
+      "ondemand",
+      "logistics"
+    ],
+    "businessModels": [
+      "commission",
+      "transaction",
+      "lead"
+    ],
+    "keywords": [
+      "on demand",
+      "home service",
+      "plumber",
+      "cleaning",
+      "repair",
+      "pickup",
+      "driver",
+      "field",
+      "technician",
+      "nearby professional"
+    ],
+    "features": [
+      "service-requests",
+      "dispatch",
+      "maps",
+      "delivery-tracking",
+      "job-status"
+    ],
+    "archetypes": [
+      "ondemand",
+      "booking"
+    ]
+  },
+  "theme": "startup",
+  "mainScreen": "request-service",
+  "vocabulary": {
+    "entity": "Service request",
+    "entityPlural": "Service requests",
+    "provider": "Professional",
+    "providerPlural": "Professionals",
+    "consumer": "Customer",
+    "consumerPlural": "Customers",
+    "catalogue": "Services",
+    "mainAction": "Request a service",
+    "primaryCta": "Request a service",
+    "secondaryCta": "Work with us"
+  },
+  "entities": [
+    "ServiceRequest",
+    "Professional",
+    "Job",
+    "Rating"
+  ],
+  "defaultFeatures": [
+    "service-requests",
+    "maps",
+    "payments",
+    "notifications",
+    "reviews-ratings",
+    "job-status"
+  ],
+  "screens": [
+    {
+      "id": "services",
+      "title": "Services",
+      "shape": "grid",
+      "nav": "primary",
+      "route": "/services",
+      "order": 11,
+      "public": true
+    },
+    {
+      "id": "request-service",
+      "title": "Request a service",
+      "shape": "wizard",
+      "nav": "primary",
+      "route": "/request",
+      "order": 12
+    },
+    {
+      "id": "tracking",
+      "title": "Track your {{vocab.provider}}",
+      "shape": "tracker",
+      "nav": "primary",
+      "route": "/app/track/:id",
+      "order": 14
+    },
+    {
+      "id": "my-requests",
+      "title": "My requests",
+      "shape": "list",
+      "nav": "primary",
+      "route": "/app/requests",
+      "order": 20
+    },
+    {
+      "id": "jobs",
+      "title": "My jobs",
+      "shape": "list",
+      "nav": "sidebar",
+      "route": "/app/jobs",
+      "order": 30,
+      "persona": "provider",
+      "device": "mobile"
+    },
+    {
+      "id": "job-checklist",
+      "title": "Job checklist",
+      "shape": "form",
+      "nav": "none",
+      "route": "/app/jobs/:id",
+      "order": 31,
+      "persona": "provider",
+      "device": "mobile"
+    },
+    {
+      "id": "dispatch",
+      "title": "Dispatch",
+      "shape": "board",
+      "nav": "admin",
+      "route": "/admin/dispatch",
+      "order": 91,
+      "persona": "internal"
+    }
+  ],
+  "screenOverrides": {
+    "landing": {
+      "sections": [
+        "Hero",
+        "ServiceRail",
+        "LocationBlock",
+        "HowItWorks",
+        "TrustStrip",
+        "SocialProof",
+        "CtaBanner"
+      ]
+    },
+    "dashboard": {
+      "widgets": [
+        "ActiveJobCard",
+        "RebookRail",
+        "AddressCard",
+        "SupportCard"
+      ]
+    }
+  },
+  "navigation": {
+    "primary": [
+      "services",
+      "request-service",
+      "my-requests",
+      "tracking"
+    ],
+    "sidebar": [
+      "jobs",
+      "provider-dashboard",
+      "analytics"
+    ],
+    "public": [
+      "landing",
+      "services",
+      "help"
+    ]
+  },
+  "flows": [
+    {
+      "id": "request-to-done",
+      "label": "Request to completed",
+      "steps": [
+        "landing",
+        "services",
+        "request-service",
+        "payment",
+        "tracking",
+        "job-checklist",
+        "reviews"
+      ],
+      "persona": "consumer"
+    },
+    {
+      "id": "field-day",
+      "label": "Professional day",
+      "steps": [
+        "login",
+        "jobs",
+        "job-checklist",
+        "payouts"
+      ],
+      "persona": "provider"
+    }
+  ]
+}

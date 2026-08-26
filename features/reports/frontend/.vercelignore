@@ -1,0 +1,9 @@
+# The CLI uploads this directory before building, so keep the 52 MB of
+# node_modules and the local dist/ off the wire. Vercel installs and builds
+# from package.json / package-lock.json on its own.
+node_modules/
+dist/
+.vite/
+.env
+.env.*
+!.env.example

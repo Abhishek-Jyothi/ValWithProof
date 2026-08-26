@@ -1,0 +1,142 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://valwithproof.com/schemas/prototype.schema.json",
+  "title": "PrototypeSpec",
+  "type": "object",
+  "required": ["meta", "theme", "navigation", "screens", "flows", "sitemap"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["buildId", "productName", "templateId", "generatedFrom"],
+      "properties": {
+        "buildId": { "type": "string", "description": "Stable hash of the extracted signals. Same idea, same id." },
+        "specVersion": { "type": "string" },
+        "productName": { "type": "string" },
+        "templateId": { "type": "string" },
+        "templateReasons": { "type": "array", "items": { "type": "string" } },
+        "industry": { "type": "string" },
+        "businessModel": { "type": "string" },
+        "personas": { "type": "array", "items": { "$ref": "#/definitions/persona" } },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "vocabulary": { "type": "object", "additionalProperties": { "type": "string" } },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "generatedFrom": {
+          "type": "object",
+          "description": "The raw NLP signals this build was derived from.",
+          "properties": {
+            "idea": { "type": "string" },
+            "problem": { "type": "string" },
+            "industry": { "type": "string" },
+            "users": { "type": "array", "items": { "type": "string" } },
+            "platform": { "type": "array", "items": { "type": "string" } },
+            "businessModel": { "type": "string" },
+            "coreFeatures": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "required": ["id", "tokens", "cssVariables"],
+      "properties": {
+        "id": { "type": "string" },
+        "mode": { "enum": ["light", "dark"] },
+        "tokens": { "type": "object" },
+        "cssVariables": { "type": "object", "additionalProperties": { "type": "string" } },
+        "devices": { "type": "object" }
+      }
+    },
+    "navigation": {
+      "type": "object",
+      "properties": {
+        "header": { "type": "object" },
+        "primary": { "type": "array", "items": { "$ref": "#/definitions/navItem" } },
+        "secondary": { "type": "array", "items": { "$ref": "#/definitions/navItem" } },
+        "sidebar": { "type": "array", "items": { "type": "object" } },
+        "admin": { "type": "array", "items": { "$ref": "#/definitions/navItem" } },
+        "footer": { "type": "array", "items": { "$ref": "#/definitions/navItem" } },
+        "mobile": { "type": "object" },
+        "personaSwitcher": { "type": ["object", "null"] }
+      }
+    },
+    "screens": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/screen" } },
+    "flows": { "type": "array", "items": { "$ref": "#/definitions/flow" } },
+    "sitemap": { "type": "object" },
+    "entities": { "type": "array", "items": { "type": "string" } },
+    "trace": { "type": "array", "description": "Ordered decision log: which rule produced which part of the prototype." }
+  },
+  "definitions": {
+    "persona": {
+      "type": "object",
+      "required": ["id", "label", "role"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "role": { "enum": ["consumer", "provider", "organisation", "internal"] },
+        "primary": { "type": "boolean" }
+      }
+    },
+    "navItem": {
+      "type": "object",
+      "required": ["id", "label", "route"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "route": { "type": "string" },
+        "icon": { "type": "string" },
+        "persona": { "type": "string" }
+      }
+    },
+    "screen": {
+      "type": "object",
+      "required": ["id", "title", "route", "shape", "regions"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string" },
+        "route": { "type": "string", "pattern": "^/" },
+        "shape": { "type": "string", "description": "Layout archetype id." },
+        "chrome": { "enum": ["public", "app", "focus", "bare"] },
+        "persona": { "type": "string" },
+        "nav": { "enum": ["public", "primary", "secondary", "sidebar", "admin", "none"] },
+        "public": { "type": "boolean" },
+        "device": { "enum": ["all", "mobile", "desktop"] },
+        "regionOrder": { "type": "array", "items": { "type": "string" } },
+        "mobileOrder": { "type": "array", "items": { "type": "string" } },
+        "regions": {
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "$ref": "#/definitions/node" } }
+        },
+        "meta": { "type": "object" }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "description": "Component name resolved by the renderer registry." },
+        "key": { "type": "string" },
+        "props": { "type": "object" },
+        "children": { "type": "array", "items": { "$ref": "#/definitions/node" } },
+        "injectedBy": { "type": "string" }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "required": ["id", "steps"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "persona": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["screen", "route"],
+            "properties": { "screen": { "type": "string" }, "label": { "type": "string" }, "route": { "type": "string" } }
+          }
+        }
+      }
+    }
+  }
+}

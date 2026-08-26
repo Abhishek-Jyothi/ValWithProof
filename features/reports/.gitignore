@@ -1,0 +1,33 @@
+# secrets
+.env
+.env.local
+.env.*.local
+*.pem
+
+# python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# node
+node_modules/
+dist/
+.vite/
+
+# generated reports
+reports/*.pdf
+reports/*.json
+
+# ---- the index -------------------------------------------------------------
+# ~243 MB of prebuilt index plus the 252 MB of intermediate parts. None of it
+# goes in git; Render fetches the index from Supabase Storage at build time.
+# See DEPLOYMENT.md §3 and scripts/upload_index.py.
+data/
+!data/pricing_benchmarks.csv
+!data/kb_quality_report.json
+
+.vercel
+.env*

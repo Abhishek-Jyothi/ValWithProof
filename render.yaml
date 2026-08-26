@@ -1,0 +1,161 @@
+# ──────────────────────────────────────────────────────────────────────────
+# ValWithProof — the backend, on Render.
+#
+# One web service, built from the Dockerfile beside this file: the gateway,
+# the shell it serves, and the Experts engine. That is sign-in, the mentor
+# portal, the admin console, the investor portal, the meeting room, messages,
+# notifications, payments and the mentor marketplace.
+#
+#   Render Blueprint → point it at this repository → Apply
+#
+# Everything below is either explained here or in docs/DEPLOY-PRODUCTION.md.
+# The three that will bite are marked ⚠.
+# ──────────────────────────────────────────────────────────────────────────
+
+services:
+  - type: web
+    name: valwithproof
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter          # ⚠ see the disk note below — free has no disk
+    region: singapore      # nearest to the users this product is built for
+    healthCheckPath: /healthz
+    autoDeploy: true
+
+    # ── the disk, and why this is not optional ────────────────────────────
+    #
+    # `gateway/auth.js` holds credentials and sessions in DATA_DIR and reads
+    # them synchronously at import time — before any await in the process can
+    # have happened, which is why they cannot go through the async store the
+    # way everything else does.
+    #
+    # Stated plainly: WITHOUT THIS DISK, EVERY ACCOUNT IS LOST ON EVERY
+    # DEPLOY AND EVERY RESTART. Mentors re-apply, founders re-register, and
+    # the administrator passwords fall back to the ones in the source.
+    #
+    # Render's free plan has no disks. If you are on free, expect exactly
+    # that behaviour and treat the install as a demo. If you are running this
+    # for real, this is the line that makes it real.
+    #
+    # A disk also pins the service to ONE instance — Render will not scale a
+    # service with a disk attached. That is correct for this product as it
+    # stands: the JSON store's critical section is a per-process promise
+    # chain and is worthless across two. Setting VWP_STORE=supabase moves
+    # every collection except credentials into Postgres and lifts that half
+    # of the restriction; see docs/DEPLOY-PRODUCTION.md.
+    disk:
+      name: vwp-data
+      mountPath: /data
+      sizeGB: 1
+
+    envVars:
+      # ── the one that must not be skipped ────────────────────────────────
+      #
+      # Two administrator accounts ship in the source of this product, and
+      # they are public because the source is. An administrator can verify
+      # any mentor, change the platform fee and release any payout.
+      #
+      # The gateway REFUSES TO START on a non-loopback address while those
+      # passwords are in use — so a deploy that skips this does not quietly
+      # go live with a public admin console, it fails, loudly, with the fix
+      # printed. That refusal is the reason this is safe to ship at all.
+      #
+      # generateValue makes Render invent a long random one and keep it. You
+      # read it once from the Render dashboard.
+      - key: VWP_ADMIN_ACCOUNTS
+        sync: false        # ⚠ set this in the dashboard: 000001:<long random>
+
+      # ── where the product thinks it lives ───────────────────────────────
+      #
+      # Used for absolute links in password-reset emails and calendar
+      # invitations, and to decide whether the session cookie is marked
+      # Secure. Set it to the address your users actually type — which is
+      # your Vercel domain if the frontend is there, NOT the onrender.com
+      # one, or every reset link a mentor receives points at the wrong host.
+      - key: PUBLIC_URL
+        sync: false        # ⚠ https://your-domain.com
+
+      - key: HOST
+        value: 0.0.0.0
+      # Render provides PORT; the gateway reads GATEWAY_PORT first and falls
+      # back to PORT, so nothing needs to be set here.
+
+      - key: NODE_ENV
+        value: production
+
+      # The Experts engine is in the image (see .dockerignore). Reports,
+      # Prototypes and APIs are not, and report themselves as off.
+      - key: VWP_SERVICES
+        value: experts
+
+      - key: VWP_DATA_DIR
+        value: /data
+
+      # ── storage ─────────────────────────────────────────────────────────
+      #
+      # `json` writes to the disk above and is correct for one instance.
+      # `supabase` puts every collection except credentials in Postgres,
+      # which is what you want if you ever run two. Switching needs
+      # SUPABASE_SERVICE_ROLE_KEY below and the migration in
+      # supabase/migrations/ to have been run.
+      - key: VWP_STORE
+        value: json
+
+      # ── Supabase ────────────────────────────────────────────────────────
+      #
+      # Authentication: email, Google and phone sign-in. The gateway verifies
+      # the access token by asking Supabase, then issues its own session
+      # cookie — see gateway/supabase.js.
+      #
+      # None of this is load-bearing. Leave the keys empty and password
+      # sign-in works exactly as it always has; the extra buttons simply do
+      # not render.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      # ⚠ Only needed for VWP_STORE=supabase. This key bypasses row-level
+      # security entirely. It must never reach a browser, which is why the
+      # gateway serves the ANON key to the sign-in pages and keeps this one.
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+
+      # Which sign-in buttons to render. Supabase does not tell an anonymous
+      # caller which providers are configured, so this is your declaration —
+      # and a Google button that opens a provider-not-enabled page is worse
+      # than no Google button.
+      - key: SUPABASE_AUTH_GOOGLE
+        value: "on"
+      - key: SUPABASE_AUTH_PHONE
+        value: "off"
+
+      # ── Razorpay ────────────────────────────────────────────────────────
+      #
+      # The only priced thing in this product is a session with a mentor who
+      # charges. Empty keys mean the paywall reports itself as unconfigured
+      # and paid mentors cannot be booked; free mentors are unaffected.
+      #
+      # The webhook secret is what makes a webhook trustworthy: the body is
+      # signed, and an unsigned "payment succeeded" is a stranger telling you
+      # they paid. Set it, and point Razorpay at
+      #   https://<your-domain>/api/payments/razorpay/webhook
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+
+      # ── email ───────────────────────────────────────────────────────────
+      #
+      # Optional. Without it, in-app notifications still work and password
+      # reset links go to the server log — which is fine on a laptop and is
+      # not fine for mentors you have never met.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false

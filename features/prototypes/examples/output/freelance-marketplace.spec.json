@@ -1,0 +1,3624 @@
+{
+  "meta": {
+    "specVersion": "1.0.0",
+    "buildId": "1w6q4iq",
+    "productName": "MarketplaceLoop",
+    "templateId": "marketplace",
+    "templateLabel": "Marketplace",
+    "templateReasons": [
+      "industry:marketplace",
+      "model:commission",
+      "feature:listings",
+      "feature:payouts",
+      "feature:reviews-ratings",
+      "feature:quotes-bidding",
+      "keyword:marketplace",
+      "rule-boost:+120"
+    ],
+    "industry": "marketplace",
+    "industryConfidence": 1,
+    "businessModel": "commission",
+    "platform": [
+      "web"
+    ],
+    "device": "desktop",
+    "personas": [
+      {
+        "id": "freelancer",
+        "label": "Freelancer",
+        "role": "provider",
+        "primary": true
+      },
+      {
+        "id": "business-owner",
+        "label": "Business Owner",
+        "role": "organisation",
+        "primary": false
+      },
+      {
+        "id": "moderator",
+        "label": "Moderator",
+        "role": "internal",
+        "primary": false
+      }
+    ],
+    "features": [
+      "listings",
+      "quotes-bidding",
+      "escrow",
+      "chat",
+      "reviews-ratings",
+      "media-gallery",
+      "portfolio-tracking",
+      "payments",
+      "e-signature",
+      "payouts",
+      "order-management",
+      "authentication",
+      "document-management",
+      "search"
+    ],
+    "featureSources": [
+      {
+        "id": "listings",
+        "source": "declared"
+      },
+      {
+        "id": "quotes-bidding",
+        "source": "declared"
+      },
+      {
+        "id": "escrow",
+        "source": "declared"
+      },
+      {
+        "id": "chat",
+        "source": "declared"
+      },
+      {
+        "id": "reviews-ratings",
+        "source": "declared"
+      },
+      {
+        "id": "media-gallery",
+        "source": "declared"
+      },
+      {
+        "id": "portfolio-tracking",
+        "source": "inferred"
+      },
+      {
+        "id": "payments",
+        "source": "inferred"
+      },
+      {
+        "id": "e-signature",
+        "source": "inferred"
+      },
+      {
+        "id": "payouts",
+        "source": "business-model"
+      },
+      {
+        "id": "order-management",
+        "source": "business-model"
+      },
+      {
+        "id": "authentication",
+        "source": "implied"
+      },
+      {
+        "id": "document-management",
+        "source": "required-by:e-signature"
+      },
+      {
+        "id": "search",
+        "source": "template-default:marketplace"
+      }
+    ],
+    "vocabulary": {
+      "entity": "Listing",
+      "entityPlural": "Listings",
+      "provider": "Seller",
+      "providerPlural": "Sellers",
+      "consumer": "Buyer",
+      "consumerPlural": "Buyers",
+      "catalogue": "Listings",
+      "mainAction": "Browse listings",
+      "primaryCta": "Browse listings",
+      "secondaryCta": "Become a Seller",
+      "mediaDensity": "normal"
+    },
+    "copy": {
+      "heroTitle": "The fastest way for Buyers to reach Sellers",
+      "heroSubtitle": "Search, compare and confirm in minutes instead of days.",
+      "ctaTitle": "Start with your first Listing",
+      "supplyCtaTitle": "Are you a Seller?",
+      "dashboardSubtitle": "Everything moving right now.",
+      "confirmationBody": "Confirmed. You can track this from your dashboard.",
+      "emptyState": "Nothing here yet. Your first Listing will show up on this screen.",
+      "problemLine": "Today: Small businesses cannot tell good designers from bad ones and payments are risky on both sides."
+    },
+    "tags": [
+      "multi-persona",
+      "two-sided"
+    ],
+    "notes": [],
+    "warnings": [],
+    "generatedFrom": {
+      "idea": "A marketplace connecting small businesses with vetted freelance designers.",
+      "problem": "Small businesses cannot tell good designers from bad ones and payments are risky on both sides.",
+      "industry": "marketplace",
+      "users": [
+        "Business owner",
+        "Freelancer",
+        "Moderator"
+      ],
+      "platform": [
+        "web"
+      ],
+      "businessModel": "commission",
+      "coreFeatures": [
+        "listings",
+        "proposals",
+        "escrow",
+        "chat",
+        "reviews",
+        "portfolio images"
+      ]
+    }
+  },
+  "theme": {
+    "id": "startup",
+    "label": "Startup",
+    "mode": "light",
+    "tokens": {
+      "color": {
+        "bg": "#fbfbfd",
+        "surface": "#ffffff",
+        "surfaceAlt": "#f1f0fb",
+        "border": "#e3e1f2",
+        "text": "#160f2e",
+        "muted": "#635b81",
+        "accent": "#6b3df5",
+        "accentText": "#ffffff",
+        "success": "#12a37a",
+        "warning": "#d98a00",
+        "danger": "#e0435a"
+      },
+      "type": {
+        "display": "'Plus Jakarta Sans', 'Inter Tight', system-ui, sans-serif",
+        "body": "'Inter', system-ui, sans-serif",
+        "mono": "ui-monospace, monospace",
+        "scale": 1.05
+      },
+      "shape": {
+        "radius": "14px",
+        "radiusLarge": "26px",
+        "border": "1px",
+        "shadow": "0 2px 4px rgba(22,15,46,.05), 0 18px 40px rgba(107,61,245,.10)"
+      },
+      "space": {
+        "unit": "8px",
+        "gutter": "28px",
+        "section": "88px"
+      }
+    },
+    "devices": {
+      "desktop": {
+        "width": 1280,
+        "contentMax": 1160,
+        "columns": 12,
+        "navStyle": "sidebar",
+        "typeScale": 1
+      },
+      "tablet": {
+        "width": 834,
+        "contentMax": 780,
+        "columns": 8,
+        "navStyle": "sidebar",
+        "typeScale": 0.98
+      },
+      "mobile": {
+        "width": 390,
+        "contentMax": 358,
+        "columns": 4,
+        "navStyle": "bottom-tabs",
+        "typeScale": 0.94
+      }
+    },
+    "cssVariables": {
+      "--pg-color-bg": "#fbfbfd",
+      "--pg-color-surface": "#ffffff",
+      "--pg-color-surface-alt": "#f1f0fb",
+      "--pg-color-border": "#e3e1f2",
+      "--pg-color-text": "#160f2e",
+      "--pg-color-muted": "#635b81",
+      "--pg-color-accent": "#6b3df5",
+      "--pg-color-accent-text": "#ffffff",
+      "--pg-color-success": "#12a37a",
+      "--pg-color-warning": "#d98a00",
+      "--pg-color-danger": "#e0435a",
+      "--pg-shape-radius": "14px",
+      "--pg-shape-radius-large": "26px",
+      "--pg-shape-border": "1px",
+      "--pg-shape-shadow": "0 2px 4px rgba(22,15,46,.05), 0 18px 40px rgba(107,61,245,.10)",
+      "--pg-space-unit": "8px",
+      "--pg-space-gutter": "28px",
+      "--pg-space-section": "88px",
+      "--pg-font-display": "'Plus Jakarta Sans', 'Inter Tight', system-ui, sans-serif",
+      "--pg-font-body": "'Inter', system-ui, sans-serif",
+      "--pg-font-mono": "ui-monospace, monospace",
+      "--pg-type-scale": "1.05"
+    }
+  },
+  "navigation": {
+    "header": {
+      "brand": "MarketplaceLoop",
+      "items": [
+        {
+          "id": "landing",
+          "label": "MarketplaceLoop",
+          "route": "/",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "browse",
+          "label": "Browse",
+          "route": "/browse",
+          "icon": "grid",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "help",
+          "label": "Help centre",
+          "route": "/help",
+          "icon": "life-buoy",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        }
+      ],
+      "actions": [
+        {
+          "label": "Sign in",
+          "route": "/login",
+          "variant": "ghost"
+        },
+        {
+          "label": "Browse listings",
+          "route": "/signup",
+          "variant": "primary"
+        }
+      ]
+    },
+    "primary": [
+      {
+        "id": "browse",
+        "label": "Browse",
+        "route": "/browse",
+        "icon": "grid",
+        "persona": "all",
+        "group": "primary",
+        "public": true
+      },
+      {
+        "id": "orders",
+        "label": "Orders",
+        "route": "/app/orders",
+        "icon": "receipt",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "messages",
+        "label": "Messages",
+        "route": "/app/messages",
+        "icon": "message",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "dashboard",
+        "label": "Dashboard",
+        "route": "/app",
+        "icon": "gauge",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "gallery",
+        "label": "Gallery",
+        "route": "/app/gallery",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "portfolio",
+        "label": "Portfolio",
+        "route": "/app/portfolio",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "quotes",
+        "label": "Quotes",
+        "route": "/app/quotes",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      }
+    ],
+    "secondary": [
+      {
+        "id": "notifications",
+        "label": "Notifications",
+        "route": "/app/notifications",
+        "icon": "bell",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "profile",
+        "label": "Profile",
+        "route": "/app/profile",
+        "icon": "user",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "route": "/app/settings",
+        "icon": "settings",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "reviews",
+        "label": "Reviews",
+        "route": "/app/reviews",
+        "icon": "circle",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      }
+    ],
+    "sidebar": [
+      {
+        "persona": "all",
+        "label": "Workspace",
+        "items": [
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "icon": "chart",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "escrow",
+            "label": "Escrow",
+            "route": "/app/escrow",
+            "icon": "circle",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      },
+      {
+        "persona": "provider",
+        "label": "Freelancer tools",
+        "items": [
+          {
+            "id": "provider-dashboard",
+            "label": "Seller dashboard",
+            "route": "/app/seller",
+            "icon": "gauge",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "payouts",
+            "label": "Payouts",
+            "route": "/app/payouts",
+            "icon": "circle",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      }
+    ],
+    "admin": [
+      {
+        "id": "admin",
+        "label": "Admin",
+        "route": "/admin",
+        "icon": "shield",
+        "persona": "internal",
+        "group": "admin",
+        "public": false
+      }
+    ],
+    "footer": [
+      {
+        "id": "landing",
+        "label": "MarketplaceLoop",
+        "route": "/",
+        "icon": "circle",
+        "persona": "all",
+        "group": null,
+        "public": true
+      },
+      {
+        "id": "help",
+        "label": "Help centre",
+        "route": "/help",
+        "icon": "life-buoy",
+        "persona": "all",
+        "group": null,
+        "public": true
+      }
+    ],
+    "mobile": {
+      "style": "drawer",
+      "items": [
+        {
+          "id": "browse",
+          "label": "Browse",
+          "route": "/browse",
+          "icon": "grid",
+          "persona": "all",
+          "group": "primary",
+          "public": true
+        },
+        {
+          "id": "orders",
+          "label": "Orders",
+          "route": "/app/orders",
+          "icon": "receipt",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "messages",
+          "label": "Messages",
+          "route": "/app/messages",
+          "icon": "message",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "dashboard",
+          "label": "Dashboard",
+          "route": "/app",
+          "icon": "gauge",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "more",
+          "label": "More",
+          "icon": "menu",
+          "route": "/app/more",
+          "overflow": [
+            "gallery",
+            "portfolio",
+            "quotes",
+            "notifications",
+            "profile",
+            "settings",
+            "reviews"
+          ]
+        }
+      ],
+      "overflow": [
+        {
+          "id": "gallery",
+          "label": "Gallery",
+          "route": "/app/gallery",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "portfolio",
+          "label": "Portfolio",
+          "route": "/app/portfolio",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "quotes",
+          "label": "Quotes",
+          "route": "/app/quotes",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "notifications",
+          "label": "Notifications",
+          "route": "/app/notifications",
+          "icon": "bell",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "profile",
+          "label": "Profile",
+          "route": "/app/profile",
+          "icon": "user",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "settings",
+          "label": "Settings",
+          "route": "/app/settings",
+          "icon": "settings",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "reviews",
+          "label": "Reviews",
+          "route": "/app/reviews",
+          "icon": "circle",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        }
+      ]
+    },
+    "personaSwitcher": {
+      "label": "Viewing as",
+      "options": [
+        {
+          "id": "freelancer",
+          "label": "Freelancer",
+          "role": "provider",
+          "home": "/app/seller"
+        },
+        {
+          "id": "business-owner",
+          "label": "Business Owner",
+          "role": "organisation",
+          "home": "/browse"
+        },
+        {
+          "id": "moderator",
+          "label": "Moderator",
+          "role": "internal",
+          "home": "/admin"
+        }
+      ]
+    }
+  },
+  "screens": [
+    {
+      "id": "landing",
+      "title": "MarketplaceLoop",
+      "route": "/",
+      "shape": "marketing",
+      "chrome": "public",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "Navbar",
+            "props": {
+              "variant": "public",
+              "brand": "MarketplaceLoop",
+              "cta": "Browse listings"
+            },
+            "key": "landing.header.0.0wxmjbd"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "landing.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Hero",
+            "props": {
+              "title": "The fastest way for Buyers to reach Sellers",
+              "subtitle": "Search, compare and confirm in minutes instead of days.",
+              "primaryCta": "Browse listings",
+              "secondaryCta": "Become a Seller"
+            },
+            "key": "landing.main.0.1tt49nv"
+          },
+          {
+            "type": "CategoryRail",
+            "props": {
+              "title": "Browse by category",
+              "items": 6
+            },
+            "key": "landing.main.1.1cmen1w"
+          },
+          {
+            "type": "CardGrid",
+            "props": {
+              "title": "Featured Listings",
+              "cards": 6,
+              "columns": 3,
+              "itemLabel": "Listing"
+            },
+            "key": "landing.main.2.0gbwzwz"
+          },
+          {
+            "type": "HowItWorks",
+            "props": {
+              "title": "How it works",
+              "steps": 3
+            },
+            "key": "landing.main.3.1acl6pf"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Are you a Seller?",
+              "cta": "Become a Seller",
+              "variant": "secondary"
+            },
+            "key": "landing.main.4.055svl9"
+          },
+          {
+            "type": "SocialProof",
+            "props": {
+              "title": "What early users say",
+              "items": 3
+            },
+            "key": "landing.main.5.1khdcsr"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Questions people ask",
+              "items": 4
+            },
+            "key": "landing.main.6.1va87zr"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Start with your first Listing",
+              "cta": "Browse listings"
+            },
+            "key": "landing.main.7.04bu2ic"
+          }
+        ],
+        "footer": [
+          {
+            "type": "Footer",
+            "props": {
+              "brand": "MarketplaceLoop"
+            },
+            "key": "landing.footer.0.0t8tscm"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Explain the problem and get the visitor to the first action.",
+        "sources": [
+          "template:marketplace"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "login",
+      "title": "Sign in",
+      "route": "/login",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Sign in to MarketplaceLoop",
+              "submitLabel": "Sign in",
+              "footerLink": "Create an account",
+              "brand": "MarketplaceLoop"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Sign in"
+                },
+                "key": "login.main.0.0.0szpzat"
+              }
+            ],
+            "key": "login.main.0.0sco44b"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "login.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Return a known user to their work in one step.",
+        "sources": [
+          "template:marketplace",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "signup",
+      "title": "Create your account",
+      "route": "/signup",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Create your account",
+              "submitLabel": "Create account",
+              "footerLink": "I already have an account",
+              "brand": "MarketplaceLoop"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "name",
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Create account"
+                },
+                "key": "signup.main.0.0.0szpzat"
+              }
+            ],
+            "key": "signup.main.0.0sco44b"
+          },
+          {
+            "type": "RoleSelector",
+            "props": {},
+            "injectedBy": "feature.onboarding.multipersona",
+            "key": "signup.main.1.15exdx7"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "signup.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Collect the minimum needed to start, defer everything else to onboarding.",
+        "sources": [
+          "template:marketplace",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "RoleSelector->main (feature.onboarding.multipersona)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "route": "/app",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Dashboard",
+              "subtitle": "Everything moving right now."
+            },
+            "key": "dashboard.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "dashboard.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ActiveOrders",
+            "props": {},
+            "key": "dashboard.main.0.0dish02"
+          },
+          {
+            "type": "SavedItems",
+            "props": {},
+            "key": "dashboard.main.1.0609dpn"
+          },
+          {
+            "type": "RecommendationRail",
+            "props": {},
+            "key": "dashboard.main.2.0nptj2w"
+          },
+          {
+            "type": "MessagePreview",
+            "props": {},
+            "key": "dashboard.main.3.1rzpjbd"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Browse listings"
+            },
+            "key": "dashboard.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Dashboard.",
+        "sources": [
+          "template:marketplace"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "browse",
+      "title": "Browse",
+      "route": "/browse",
+      "shape": "grid",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Browse"
+            },
+            "key": "browse.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "browse.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "browse.toolbar.0.02gk2hk"
+          },
+          {
+            "type": "SearchBar",
+            "props": {},
+            "injectedBy": "feature:search",
+            "key": "browse.toolbar.1.0cxuudx"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 9,
+              "columns": 3,
+              "itemLabel": "Listing"
+            },
+            "key": "browse.main.0.0gvw7ax"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Browse.",
+        "sources": [
+          "template:marketplace",
+          "feature:listings"
+        ],
+        "feature": "listings",
+        "injections": [
+          "SearchBar->toolbar (feature:search)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "listing-detail",
+      "title": "Listing detail",
+      "route": "/listing/:id",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Listing detail",
+              "showBack": true
+            },
+            "key": "listing-detail.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "listing-detail.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "MediaBlock",
+            "props": {
+              "ratio": "16:9"
+            },
+            "key": "listing-detail.main.0.0115pb8"
+          },
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 2
+            },
+            "key": "listing-detail.main.1.03iyyf1"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "listing-detail.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Browse listings",
+              "secondary": "Save"
+            },
+            "key": "listing-detail.aside.0.1sovje3"
+          },
+          {
+            "type": "ContactCard",
+            "props": {},
+            "injectedBy": "feature.chat.multiparty",
+            "key": "listing-detail.aside.1.14awgfg"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Listing detail.",
+        "sources": [
+          "template:marketplace",
+          "feature:listings"
+        ],
+        "feature": "listings",
+        "injections": [
+          "ContactCard->aside (feature.chat.multiparty)",
+          "RatingSummary->main (feature:reviews-ratings)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "onboarding",
+      "title": "Set up your account",
+      "route": "/app/onboarding",
+      "shape": "wizard",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Your role",
+                "Your goal",
+                "Ready"
+              ]
+            },
+            "key": "onboarding.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "onboarding.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ChoiceGrid",
+            "props": {
+              "title": "What brings you here?",
+              "options": 3
+            },
+            "key": "onboarding.main.0.0x738t6"
+          }
+        ],
+        "aside": [
+          {
+            "type": "HelpCard",
+            "props": {
+              "title": "Why we ask",
+              "body": "This decides what you see first. You can change it later in settings."
+            },
+            "key": "onboarding.aside.0.0llj5mo"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Route each persona to the right home screen.",
+        "sources": [
+          "feature.onboarding.multipersona"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "provider-dashboard",
+      "title": "Seller dashboard",
+      "route": "/app/seller",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Seller dashboard",
+              "subtitle": "Everything moving right now."
+            },
+            "key": "provider-dashboard.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "provider-dashboard.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "EarningsCard",
+            "props": {},
+            "key": "provider-dashboard.main.0.0bdwrkc"
+          },
+          {
+            "type": "RequestQueue",
+            "props": {},
+            "key": "provider-dashboard.main.1.0rdulyk"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "key": "provider-dashboard.main.2.1wdly1a"
+          },
+          {
+            "type": "AvailabilityCard",
+            "props": {},
+            "key": "provider-dashboard.main.3.119z3ud"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Browse listings"
+            },
+            "key": "provider-dashboard.aside.0.1xl1v5h"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature.reviews.trust",
+            "key": "provider-dashboard.aside.1.1w3mccb"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Seller dashboard.",
+        "sources": [
+          "template:marketplace",
+          "persona.provider.dashboard"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->aside (feature.reviews.trust)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "confirmation",
+      "title": "Payment successful",
+      "route": "/app/confirmation",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "SuccessHeader",
+            "props": {
+              "title": "Payment successful",
+              "body": "Confirmed. You can track this from your dashboard."
+            },
+            "key": "confirmation.header.0.1s1965r"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "confirmation.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "SummaryCard",
+            "props": {
+              "title": "Details"
+            },
+            "key": "confirmation.main.0.0ivn28f"
+          },
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "In progress",
+                "Completed"
+              ],
+              "current": 0
+            },
+            "key": "confirmation.main.1.1b8r491"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "confirmation.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Back to dashboard",
+              "secondary": "View details"
+            },
+            "key": "confirmation.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment successful.",
+        "sources": [
+          "feature.payments.confirmation"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "listing-editor",
+      "title": "Add a Listing",
+      "route": "/app/listings/new",
+      "shape": "form",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Add a Listing"
+            },
+            "key": "listing-editor.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "listing-editor.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Form",
+            "props": {
+              "fields": [
+                "title",
+                "category",
+                "description",
+                "attachment"
+              ],
+              "submitLabel": "Save"
+            },
+            "key": "listing-editor.main.0.0szpzat"
+          }
+        ],
+        "aside": [
+          {
+            "type": "HelpCard",
+            "props": {
+              "title": "What happens next"
+            },
+            "key": "listing-editor.aside.0.0llj5mo"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Add a Listing.",
+        "sources": [
+          "template:marketplace"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "orders",
+      "title": "Orders",
+      "route": "/app/orders",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Orders"
+            },
+            "key": "orders.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "orders.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "orders.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Listing",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "orders.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Orders.",
+        "sources": [
+          "template:marketplace",
+          "feature:order-management"
+        ],
+        "feature": "order-management",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "escrow",
+      "title": "Escrow",
+      "route": "/app/escrow",
+      "shape": "tracker",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Escrow",
+              "showBack": true
+            },
+            "key": "escrow.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "escrow.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Map",
+            "props": {
+              "pins": 2,
+              "route": true,
+              "fullBleed": true
+            },
+            "key": "escrow.main.0.0wkeier"
+          }
+        ],
+        "aside": [
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "Assigned",
+                "On the way",
+                "Completed"
+              ],
+              "current": 2
+            },
+            "key": "escrow.aside.0.1ayrik2"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Escrow.",
+        "sources": [
+          "feature:escrow"
+        ],
+        "feature": "escrow",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "gallery",
+      "title": "Gallery",
+      "route": "/app/gallery",
+      "shape": "gallery",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Gallery"
+            },
+            "key": "gallery.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "gallery.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Upload",
+                "Filter"
+              ]
+            },
+            "key": "gallery.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "MediaGrid",
+            "props": {
+              "items": 12,
+              "columns": 4
+            },
+            "key": "gallery.main.0.0dzq77p"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Gallery.",
+        "sources": [
+          "feature:media-gallery"
+        ],
+        "feature": "media-gallery",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "messages",
+      "title": "Messages",
+      "route": "/app/messages",
+      "shape": "chat",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "aside",
+        "header",
+        "main",
+        "toolbar"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "toolbar"
+      ],
+      "regions": {
+        "aside": [
+          {
+            "type": "ConversationList",
+            "props": {
+              "items": 6
+            },
+            "key": "messages.aside.0.06bo2va"
+          }
+        ],
+        "header": [
+          {
+            "type": "ChatHeader",
+            "props": {
+              "title": "Seller"
+            },
+            "key": "messages.header.0.1di15m6"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "messages.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ChatWindow",
+            "props": {
+              "messages": 6
+            },
+            "key": "messages.main.0.1nujn7d"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "MessageInput",
+            "props": {
+              "placeholder": "Write a message"
+            },
+            "key": "messages.toolbar.0.0pvpsnc"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Messages.",
+        "sources": [
+          "feature:chat"
+        ],
+        "feature": "chat",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "payment",
+      "title": "Payment",
+      "route": "/app/payment",
+      "shape": "checkout",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Details",
+                "Payment",
+                "Done"
+              ]
+            },
+            "key": "payment.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "payment.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PaymentWidget",
+            "props": {
+              "methods": [
+                "Card",
+                "UPI",
+                "Net banking"
+              ]
+            },
+            "key": "payment.main.0.0rdtbyj"
+          }
+        ],
+        "aside": [
+          {
+            "type": "OrderSummary",
+            "props": {
+              "lines": 3
+            },
+            "key": "payment.aside.0.1tz0fpv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment.",
+        "sources": [
+          "feature:payments"
+        ],
+        "feature": "payments",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "portfolio",
+      "title": "Portfolio",
+      "route": "/app/portfolio",
+      "shape": "report",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Portfolio"
+            },
+            "key": "portfolio.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "portfolio.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Last 30 days",
+                "Export"
+              ]
+            },
+            "key": "portfolio.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "AnalyticsCards",
+            "props": {
+              "count": 4
+            },
+            "key": "portfolio.main.0.11pk18u"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "line",
+              "title": "Trend"
+            },
+            "key": "portfolio.main.1.0fxctv2"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "bar",
+              "title": "Breakdown"
+            },
+            "key": "portfolio.main.2.0fnd863"
+          }
+        ],
+        "aside": [
+          {
+            "type": "InsightCard",
+            "props": {
+              "title": "What changed"
+            },
+            "key": "portfolio.aside.0.1s8nsyf"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Portfolio.",
+        "sources": [
+          "feature:portfolio-tracking"
+        ],
+        "feature": "portfolio-tracking",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "quotes",
+      "title": "Quotes",
+      "route": "/app/quotes",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Quotes"
+            },
+            "key": "quotes.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "quotes.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "quotes.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Listing",
+              "showMeta": true
+            },
+            "key": "quotes.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Quotes.",
+        "sources": [
+          "feature:quotes-bidding"
+        ],
+        "feature": "quotes-bidding",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "reviews",
+      "title": "Reviews",
+      "route": "/app/reviews",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Reviews"
+            },
+            "key": "reviews.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "reviews.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "reviews.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Listing",
+              "showMeta": true
+            },
+            "key": "reviews.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Reviews.",
+        "sources": [
+          "feature:reviews-ratings"
+        ],
+        "feature": "reviews-ratings",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "sign",
+      "title": "Sign document",
+      "route": "/app/sign",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Sign document",
+              "showBack": true
+            },
+            "key": "sign.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "sign.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "MediaBlock",
+            "props": {
+              "ratio": "16:9"
+            },
+            "key": "sign.main.0.0115pb8"
+          },
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 2
+            },
+            "key": "sign.main.1.03iyyf1"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "sign.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Browse listings",
+              "secondary": "Save"
+            },
+            "key": "sign.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Sign document.",
+        "sources": [
+          "feature:e-signature"
+        ],
+        "feature": "e-signature",
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "payouts",
+      "title": "Payouts",
+      "route": "/app/payouts",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Payouts"
+            },
+            "key": "payouts.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "payouts.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "payouts.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Listing",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "payouts.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payouts.",
+        "sources": [
+          "feature:payouts",
+          "model.commission"
+        ],
+        "feature": "payouts",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "profile",
+      "title": "Profile",
+      "route": "/app/profile",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "ProfileHeader",
+            "props": {
+              "name": "Buyer name",
+              "showAvatar": true
+            },
+            "key": "profile.header.0.194x02l"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "profile.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 1,
+              "title": "About"
+            },
+            "key": "profile.main.0.038zcq2"
+          },
+          {
+            "type": "List",
+            "props": {
+              "rows": 4,
+              "itemLabel": "Recent Listing"
+            },
+            "key": "profile.main.1.1jglb5c"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "profile.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Edit profile",
+              "secondary": "Share"
+            },
+            "key": "profile.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Profile.",
+        "sources": [
+          "template:marketplace"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "route": "/app/settings",
+      "shape": "settings",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Settings"
+            },
+            "key": "settings.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "settings.header.1.141stn2"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SectionNav",
+            "props": {
+              "items": [
+                "Account",
+                "Notifications",
+                "Privacy",
+                "Billing"
+              ]
+            },
+            "key": "settings.aside.0.1hju5wb"
+          }
+        ],
+        "main": [
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Account",
+              "fields": [
+                "Name",
+                "Email",
+                "Phone"
+              ]
+            },
+            "key": "settings.main.0.12j3fcx"
+          },
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Notifications",
+              "fields": [
+                "Email updates",
+                "Push alerts"
+              ]
+            },
+            "key": "settings.main.1.1293tny"
+          },
+          {
+            "type": "PaymentWidget",
+            "props": {},
+            "injectedBy": "feature:payments",
+            "key": "settings.main.2.0rxsjch"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Settings.",
+        "sources": [
+          "template:marketplace"
+        ],
+        "feature": null,
+        "injections": [
+          "PaymentWidget->main (feature:payments)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "route": "/app/notifications",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Notifications"
+            },
+            "key": "notifications.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "notifications.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "All",
+                "Unread",
+                "Mark all read"
+              ]
+            },
+            "key": "notifications.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "NotificationPanel",
+            "props": {
+              "items": 7,
+              "grouped": true
+            },
+            "key": "notifications.main.0.084o8wc"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Notifications.",
+        "sources": [
+          "template:marketplace",
+          "feature.notifications.default"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "route": "/app/analytics",
+      "shape": "report",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Analytics"
+            },
+            "key": "analytics.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "analytics.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Last 30 days",
+                "Export"
+              ]
+            },
+            "key": "analytics.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "AnalyticsCards",
+            "props": {
+              "count": 4,
+              "title": "Key numbers"
+            },
+            "key": "analytics.main.0.11pk18u"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "line",
+              "title": "Listings over time"
+            },
+            "key": "analytics.main.1.0fxctv2"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "bar",
+              "title": "By Seller"
+            },
+            "key": "analytics.main.2.0fnd863"
+          },
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Seller",
+                "Volume",
+                "Rating",
+                "Revenue"
+              ],
+              "rows": 5
+            },
+            "key": "analytics.main.3.1n6yw10"
+          }
+        ],
+        "aside": [
+          {
+            "type": "InsightCard",
+            "props": {
+              "title": "What changed"
+            },
+            "key": "analytics.aside.0.1s8nsyf"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Analytics.",
+        "sources": [
+          "template:marketplace"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "help",
+      "title": "Help centre",
+      "route": "/help",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Help centre"
+            },
+            "key": "help.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "help.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search help articles"
+            },
+            "key": "help.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 6,
+              "columns": 3,
+              "itemLabel": "Topic"
+            },
+            "key": "help.main.0.0gvw7ax"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Common questions"
+            },
+            "key": "help.main.1.1ug9ewu"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Help centre.",
+        "sources": [
+          "template:marketplace"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "admin",
+      "title": "Admin",
+      "route": "/admin",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "internal",
+      "nav": "admin",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Operations console",
+              "subtitle": "Everything the team needs to keep the platform healthy."
+            },
+            "key": "admin.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "admin.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PlatformMetrics",
+            "props": {},
+            "key": "admin.main.0.1f1djul"
+          },
+          {
+            "type": "ModerationQueue",
+            "props": {},
+            "key": "admin.main.1.0x2hwb7"
+          },
+          {
+            "type": "IncidentList",
+            "props": {},
+            "key": "admin.main.2.1epiq7b"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Operator actions",
+              "primary": "Review queue"
+            },
+            "key": "admin.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Admin.",
+        "sources": [
+          "template:marketplace",
+          "persona.internal.console",
+          "persona.internal.console"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    }
+  ],
+  "flows": {
+    "flows": [
+      {
+        "id": "discover-to-order",
+        "label": "Discover to order",
+        "persona": "consumer",
+        "source": "template:marketplace",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "MarketplaceLoop",
+            "route": "/"
+          },
+          {
+            "screen": "browse",
+            "label": "Browse",
+            "route": "/browse"
+          },
+          {
+            "screen": "listing-detail",
+            "label": "Listing detail",
+            "route": "/listing/:id"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation"
+          },
+          {
+            "screen": "orders",
+            "label": "Orders",
+            "route": "/app/orders"
+          }
+        ],
+        "entry": "landing",
+        "exit": "orders"
+      },
+      {
+        "id": "supply-onboarding",
+        "label": "Seller onboarding",
+        "persona": "provider",
+        "source": "template:marketplace",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "MarketplaceLoop",
+            "route": "/"
+          },
+          {
+            "screen": "signup",
+            "label": "Create your account",
+            "route": "/signup"
+          },
+          {
+            "screen": "listing-editor",
+            "label": "Add a Listing",
+            "route": "/app/listings/new"
+          },
+          {
+            "screen": "provider-dashboard",
+            "label": "Seller dashboard",
+            "route": "/app/seller"
+          },
+          {
+            "screen": "payouts",
+            "label": "Payouts",
+            "route": "/app/payouts"
+          }
+        ],
+        "entry": "landing",
+        "exit": "payouts"
+      },
+      {
+        "id": "activation",
+        "label": "First run",
+        "persona": "all",
+        "source": "template:marketplace",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "MarketplaceLoop",
+            "route": "/"
+          },
+          {
+            "screen": "signup",
+            "label": "Create your account",
+            "route": "/signup"
+          },
+          {
+            "screen": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "landing",
+        "exit": "dashboard"
+      },
+      {
+        "id": "return",
+        "label": "Returning user",
+        "persona": "all",
+        "source": "template:marketplace",
+        "steps": [
+          {
+            "screen": "login",
+            "label": "Sign in",
+            "route": "/login"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "login",
+        "exit": "dashboard"
+      }
+    ],
+    "dropped": [
+      {
+        "flow": "discover-to-order",
+        "step": "checkout"
+      },
+      {
+        "flow": "supply-onboarding",
+        "step": "verification"
+      },
+      {
+        "flow": "return",
+        "step": "main"
+      }
+    ],
+    "primary": "discover-to-order"
+  },
+  "sitemap": {
+    "tree": [
+      {
+        "id": "public",
+        "label": "Public site",
+        "children": [
+          {
+            "id": "landing",
+            "label": "MarketplaceLoop",
+            "route": "/",
+            "shape": "marketing",
+            "persona": "all"
+          },
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "browse",
+            "label": "Browse",
+            "route": "/browse",
+            "shape": "grid",
+            "persona": "all"
+          },
+          {
+            "id": "listing-detail",
+            "label": "Listing detail",
+            "route": "/listing/:id",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "help",
+            "label": "Help centre",
+            "route": "/help",
+            "shape": "list",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "auth",
+        "label": "Access",
+        "children": [
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "app",
+        "label": "Application",
+        "children": [
+          {
+            "id": "dashboard",
+            "label": "Dashboard",
+            "route": "/app",
+            "shape": "dashboard",
+            "persona": "all"
+          },
+          {
+            "id": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding",
+            "shape": "wizard",
+            "persona": "all"
+          },
+          {
+            "id": "provider-dashboard",
+            "label": "Seller dashboard",
+            "route": "/app/seller",
+            "shape": "dashboard",
+            "persona": "provider"
+          },
+          {
+            "id": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "listing-editor",
+            "label": "Add a Listing",
+            "route": "/app/listings/new",
+            "shape": "form",
+            "persona": "provider"
+          },
+          {
+            "id": "orders",
+            "label": "Orders",
+            "route": "/app/orders",
+            "shape": "table",
+            "persona": "all"
+          },
+          {
+            "id": "escrow",
+            "label": "Escrow",
+            "route": "/app/escrow",
+            "shape": "tracker",
+            "persona": "all"
+          },
+          {
+            "id": "gallery",
+            "label": "Gallery",
+            "route": "/app/gallery",
+            "shape": "gallery",
+            "persona": "all"
+          },
+          {
+            "id": "messages",
+            "label": "Messages",
+            "route": "/app/messages",
+            "shape": "chat",
+            "persona": "all"
+          },
+          {
+            "id": "payment",
+            "label": "Payment",
+            "route": "/app/payment",
+            "shape": "checkout",
+            "persona": "all"
+          },
+          {
+            "id": "portfolio",
+            "label": "Portfolio",
+            "route": "/app/portfolio",
+            "shape": "report",
+            "persona": "all"
+          },
+          {
+            "id": "quotes",
+            "label": "Quotes",
+            "route": "/app/quotes",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "reviews",
+            "label": "Reviews",
+            "route": "/app/reviews",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "sign",
+            "label": "Sign document",
+            "route": "/app/sign",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "payouts",
+            "label": "Payouts",
+            "route": "/app/payouts",
+            "shape": "table",
+            "persona": "provider"
+          },
+          {
+            "id": "profile",
+            "label": "Profile",
+            "route": "/app/profile",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "route": "/app/settings",
+            "shape": "settings",
+            "persona": "all"
+          },
+          {
+            "id": "notifications",
+            "label": "Notifications",
+            "route": "/app/notifications",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "shape": "report",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "operations",
+        "label": "Operations",
+        "children": [
+          {
+            "id": "admin",
+            "label": "Admin",
+            "route": "/admin",
+            "shape": "dashboard",
+            "persona": "internal"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "route": "/",
+        "screen": "landing",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/login",
+        "screen": "login",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/signup",
+        "screen": "signup",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app",
+        "screen": "dashboard",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/browse",
+        "screen": "browse",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/listing/:id",
+        "screen": "listing-detail",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app/onboarding",
+        "screen": "onboarding",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/seller",
+        "screen": "provider-dashboard",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/confirmation",
+        "screen": "confirmation",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/listings/new",
+        "screen": "listing-editor",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/orders",
+        "screen": "orders",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/escrow",
+        "screen": "escrow",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/gallery",
+        "screen": "gallery",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/messages",
+        "screen": "messages",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/payment",
+        "screen": "payment",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/portfolio",
+        "screen": "portfolio",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/quotes",
+        "screen": "quotes",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/reviews",
+        "screen": "reviews",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/sign",
+        "screen": "sign",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/payouts",
+        "screen": "payouts",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/profile",
+        "screen": "profile",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/settings",
+        "screen": "settings",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/notifications",
+        "screen": "notifications",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/analytics",
+        "screen": "analytics",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/help",
+        "screen": "help",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/admin",
+        "screen": "admin",
+        "public": false,
+        "persona": "internal"
+      }
+    ],
+    "counts": {
+      "total": 26,
+      "public": 6,
+      "operator": 1
+    },
+    "edges": [
+      {
+        "from": "dashboard",
+        "to": "browse",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "orders",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "messages",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "gallery",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "portfolio",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "quotes",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "analytics",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "escrow",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "provider-dashboard",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "payouts",
+        "kind": "sidebar"
+      },
+      {
+        "from": "landing",
+        "to": "browse",
+        "kind": "header"
+      },
+      {
+        "from": "landing",
+        "to": "help",
+        "kind": "header"
+      }
+    ]
+  },
+  "entities": [
+    "Bid",
+    "Conversation",
+    "Document",
+    "EscrowAccount",
+    "Folder",
+    "Holding",
+    "Listing",
+    "MediaAsset",
+    "Message",
+    "Milestone",
+    "Order",
+    "OrderItem",
+    "Payment",
+    "PaymentMethod",
+    "Payout",
+    "Quote",
+    "Review",
+    "Seller",
+    "Session",
+    "SignatureRequest",
+    "User"
+  ],
+  "trace": [
+    {
+      "stage": "normalize",
+      "features": [
+        "listings",
+        "quotes-bidding",
+        "escrow",
+        "chat",
+        "reviews-ratings",
+        "media-gallery",
+        "portfolio-tracking",
+        "payments",
+        "e-signature",
+        "payouts",
+        "order-management",
+        "authentication",
+        "document-management"
+      ],
+      "industry": "marketplace"
+    },
+    {
+      "stage": "template",
+      "chosen": "marketplace",
+      "reasons": [
+        "industry:marketplace",
+        "model:commission",
+        "feature:listings",
+        "feature:payouts",
+        "feature:reviews-ratings",
+        "feature:quotes-bidding",
+        "keyword:marketplace",
+        "rule-boost:+120"
+      ],
+      "ranking": [
+        {
+          "id": "marketplace",
+          "score": 108,
+          "reasons": [
+            "industry:marketplace",
+            "model:commission",
+            "feature:listings",
+            "feature:payouts",
+            "feature:reviews-ratings",
+            "feature:quotes-bidding",
+            "keyword:marketplace",
+            "rule-boost:+120"
+          ],
+          "ruleBoost": 120,
+          "total": 228
+        },
+        {
+          "id": "finance",
+          "score": 24,
+          "reasons": [
+            "model:commission",
+            "feature:portfolio-tracking",
+            "keyword:payment"
+          ],
+          "ruleBoost": 0,
+          "total": 24
+        },
+        {
+          "id": "food-delivery",
+          "score": 20,
+          "reasons": [
+            "model:commission",
+            "feature:order-management"
+          ],
+          "ruleBoost": 0,
+          "total": 20
+        },
+        {
+          "id": "healthcare",
+          "score": 16,
+          "reasons": [
+            "model:commission",
+            "keyword:vet"
+          ],
+          "ruleBoost": 0,
+          "total": 16
+        },
+        {
+          "id": "booking",
+          "score": 12,
+          "reasons": [
+            "model:commission"
+          ],
+          "ruleBoost": 0,
+          "total": 12
+        }
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "theme.default",
+      "description": "Fallback theme when no industry rule set one.",
+      "priority": 5,
+      "matched": true,
+      "effects": [
+        "theme set to \"startup\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.single",
+      "description": "Single-persona product: skip role switching, keep navigation flat.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"multi-persona\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "model.commission",
+      "description": "Take-rate businesses need transparent fees and settlement views.",
+      "priority": 65,
+      "matched": true,
+      "effects": [
+        "screens added: payouts",
+        "FeeBreakdown injected into checkout:main",
+        "vocabulary: primaryCta, secondaryCta"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.notifications.default",
+      "description": "Any product with async activity gets a notification centre.",
+      "priority": 68,
+      "matched": true,
+      "effects": [
+        "screens added: notifications",
+        "NotificationBell injected into @all:header"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.onboarding.multipersona",
+      "description": "Multi-persona products need a role choice during sign-up.",
+      "priority": 74,
+      "matched": true,
+      "effects": [
+        "RoleSelector injected into signup:main",
+        "screen \"onboarding\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.reviews.trust",
+      "description": "Reviews on a two-sided product need a moderation queue to stay credible.",
+      "priority": 78,
+      "matched": true,
+      "effects": [
+        "screen \"moderation\" added",
+        "RatingSummary injected into provider-dashboard:aside"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.chat.multiparty",
+      "description": "Chat between two personas needs an inbox plus per-thread view, not a single window.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "ConversationList injected into messages:aside",
+        "ContactCard injected into listing-detail:aside"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.payments.confirmation",
+      "description": "Every payment flow ends on an explicit receipt screen.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "screen \"confirmation\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.organisation.workspace",
+      "description": "Business customers need team, seats and billing surfaces.",
+      "priority": 88,
+      "matched": true,
+      "effects": [
+        "screens added: team, billing",
+        "dashboard for persona \"organisation\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.internal.console",
+      "description": "Operators always get an admin console, user management and audit trail.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"internal\"",
+        "screens added: admin, users"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.provider.dashboard",
+      "description": "Any supply-side persona gets its own dashboard, listing manager and earnings view.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"provider\"",
+        "nav item for \"provider-dashboard\" in sidebar",
+        "tagged \"two-sided\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "industry.marketplace",
+      "description": "Two-sided listing businesses use the marketplace template.",
+      "priority": 100,
+      "matched": true,
+      "effects": [
+        "template candidate \"marketplace\" (+120)",
+        "theme set to \"startup\"",
+        "vocabulary: entity, entityPlural, provider, providerPlural, consumer, consumerPlural, mainAction, catalogue",
+        "entities: Listing, Order, Seller"
+      ]
+    },
+    {
+      "stage": "budget",
+      "dropped": [
+        "team-dashboard",
+        "manage-listings",
+        "documents",
+        "forgot-password",
+        "order-detail",
+        "search",
+        "billing",
+        "team",
+        "moderation",
+        "users"
+      ]
+    },
+    {
+      "stage": "flows",
+      "dropped": [
+        {
+          "flow": "discover-to-order",
+          "step": "checkout"
+        },
+        {
+          "flow": "supply-onboarding",
+          "step": "verification"
+        },
+        {
+          "flow": "return",
+          "step": "main"
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "warnings": []
+  }
+}

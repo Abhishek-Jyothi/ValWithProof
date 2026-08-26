@@ -1,0 +1,194 @@
+{
+  "id": "ecommerce",
+  "label": "E-commerce",
+  "extends": "base",
+  "match": {
+    "industries": [
+      "ecommerce"
+    ],
+    "businessModels": [
+      "transaction",
+      "subscription"
+    ],
+    "keywords": [
+      "shop",
+      "store",
+      "product",
+      "buy",
+      "sell online",
+      "d2c",
+      "retail",
+      "cart",
+      "brand"
+    ],
+    "features": [
+      "cart",
+      "checkout",
+      "inventory-management",
+      "order-management",
+      "coupons-discounts"
+    ],
+    "archetypes": [
+      "storefront",
+      "marketplace",
+      "content"
+    ]
+  },
+  "theme": "startup",
+  "mainScreen": "shop",
+  "vocabulary": {
+    "entity": "Product",
+    "entityPlural": "Products",
+    "provider": "Store",
+    "providerPlural": "Stores",
+    "consumer": "Shopper",
+    "consumerPlural": "Shoppers",
+    "catalogue": "Products",
+    "mainAction": "Shop now",
+    "primaryCta": "Shop now",
+    "secondaryCta": "See new arrivals"
+  },
+  "entities": [
+    "Product",
+    "Cart",
+    "Order",
+    "Customer"
+  ],
+  "defaultFeatures": [
+    "listings",
+    "cart",
+    "checkout",
+    "payments",
+    "order-management",
+    "search"
+  ],
+  "screens": [
+    {
+      "id": "shop",
+      "title": "Shop",
+      "shape": "grid",
+      "nav": "primary",
+      "route": "/shop",
+      "order": 11,
+      "public": true
+    },
+    {
+      "id": "listing-detail",
+      "title": "Product",
+      "shape": "detail",
+      "nav": "none",
+      "route": "/product/:id",
+      "order": 12,
+      "public": true
+    },
+    {
+      "id": "cart",
+      "title": "Cart",
+      "shape": "list",
+      "nav": "primary",
+      "route": "/cart",
+      "order": 13
+    },
+    {
+      "id": "checkout",
+      "title": "Checkout",
+      "shape": "checkout",
+      "nav": "none",
+      "route": "/checkout",
+      "order": 14
+    },
+    {
+      "id": "orders",
+      "title": "Orders",
+      "shape": "table",
+      "nav": "primary",
+      "route": "/app/orders",
+      "order": 20
+    },
+    {
+      "id": "inventory",
+      "title": "Inventory",
+      "shape": "table",
+      "nav": "sidebar",
+      "route": "/app/inventory",
+      "order": 30,
+      "persona": "provider"
+    },
+    {
+      "id": "provider-dashboard",
+      "title": "Store dashboard",
+      "shape": "dashboard",
+      "nav": "sidebar",
+      "route": "/app/store",
+      "order": 29,
+      "persona": "provider"
+    }
+  ],
+  "screenOverrides": {
+    "landing": {
+      "sections": [
+        "Hero",
+        "CategoryRail",
+        "FeaturedListings",
+        "OfferStrip",
+        "SocialProof",
+        "FAQ",
+        "CtaBanner"
+      ]
+    },
+    "dashboard": {
+      "widgets": [
+        "ActiveOrders",
+        "SavedItems",
+        "RecommendationRail",
+        "OfferCard"
+      ]
+    }
+  },
+  "navigation": {
+    "primary": [
+      "shop",
+      "cart",
+      "orders"
+    ],
+    "sidebar": [
+      "provider-dashboard",
+      "inventory",
+      "manage-listings",
+      "analytics"
+    ],
+    "public": [
+      "landing",
+      "shop",
+      "help"
+    ]
+  },
+  "flows": [
+    {
+      "id": "purchase",
+      "label": "Browse to delivered",
+      "steps": [
+        "landing",
+        "shop",
+        "listing-detail",
+        "cart",
+        "checkout",
+        "payment",
+        "confirmation",
+        "tracking",
+        "reviews"
+      ],
+      "persona": "consumer"
+    },
+    {
+      "id": "restock",
+      "label": "Restock",
+      "steps": [
+        "provider-dashboard",
+        "inventory",
+        "manage-listings"
+      ],
+      "persona": "provider"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+# Secrets — never commit a real one.
+.env
+features/**/.env
+features/**/.env.local
+
+# The live data directory. NOT optional, and not merely untidy:
+#   credentials.json     password hashes, emails, Supabase account links
+#   sessions.json        LIVE session tokens — anyone holding one is signed in
+#   mentor_payouts.json  bank account numbers, IFSC, PAN
+#   threads.json         private messages between founders and mentors
+#   meetings.json        founder emails and meeting links
+# Committing this publishes all of it, and a private repo is not a control —
+# it is one collaborator, one fork or one visibility toggle away from public.
+# Nothing here is needed to run the product: the gateway creates the directory
+# on first boot, and in production VWP_DATA_DIR points at a mounted volume
+# instead (see render.yaml).
+data/
+
+# Local scratch — snapshots and things on their way out. Never part of a deploy.
+_backup-*/
+_to_delete/
+
+# Installed per machine, never shared. The API engine in particular uses npm
+# workspace symlinks that do not survive a Windows -> Linux copy.
+node_modules/
+**/node_modules/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Build output
+dist/
+build/
+.vercel/
+
+# The Reports search index — roughly 500 MB, rebuilt or fetched, not committed.
+features/reports/data/cache/
+features/reports/data/parts/
+features/reports/reports/*.pdf
+
+# Generated prototypes and exports
+features/prototypes/out/
+features/experts/export/
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini

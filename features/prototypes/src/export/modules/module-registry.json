@@ -1,0 +1,590 @@
+[
+  {
+    "id": "auth",
+    "label": "Authentication",
+    "summary": "Sign up, sign in, sessions, password reset and role-based access.",
+    "always": true,
+    "features": ["authentication", "social-login", "two-factor-auth", "role-based-access", "kyc-verification", "onboarding", "profile-management", "team-accounts"],
+    "screens": ["login", "signup", "forgot-password", "verify-otp", "onboarding", "profile", "verification", "roles-permissions", "team"],
+    "entities": ["User", "Session", "Profile", "Role"],
+    "service": {
+      "name": "AuthService",
+      "summary": "Everything the UI needs to establish and drop an identity.",
+      "methods": [
+        { "name": "signUp", "args": [["input", "SignUpInput"]], "returns": "AuthSession", "http": ["POST", "/auth/signup"], "summary": "Create an account and return a session." },
+        { "name": "signIn", "args": [["input", "SignInInput"]], "returns": "AuthSession", "http": ["POST", "/auth/session"], "summary": "Exchange credentials for an access token." },
+        { "name": "signOut", "args": [], "returns": "void", "http": ["DELETE", "/auth/session"], "summary": "Revoke the current session." },
+        { "name": "me", "args": [], "returns": "User", "http": ["GET", "/auth/me"], "summary": "Load the signed-in user." },
+        { "name": "requestPasswordReset", "args": [["email", "string"]], "returns": "void", "http": ["POST", "/auth/password/reset"], "summary": "Send a reset link." }
+      ]
+    },
+    "integration": {
+      "name": "IdentityProviderService",
+      "vendor": "OAuth / JWT",
+      "package": null,
+      "summary": "Token signing and third-party sign-in. Swap for Auth0, Clerk or Supabase without touching callers.",
+      "env": [
+        { "key": "JWT_SECRET", "value": "change-me-in-production", "comment": "Signing secret for access tokens" },
+        { "key": "JWT_EXPIRES_IN", "value": "7d", "comment": "Access token lifetime" },
+        { "key": "OAUTH_GOOGLE_CLIENT_ID", "value": "", "comment": "Optional: Google sign-in" },
+        { "key": "OAUTH_GOOGLE_CLIENT_SECRET", "value": "", "comment": "Optional: Google sign-in" }
+      ]
+    },
+    "api": [
+      { "method": "POST", "path": "/auth/signup", "action": "signUp", "auth": "public", "summary": "Register a new account" },
+      { "method": "POST", "path": "/auth/session", "action": "signIn", "auth": "public", "summary": "Create a session" },
+      { "method": "DELETE", "path": "/auth/session", "action": "signOut", "auth": "user", "summary": "End the current session" },
+      { "method": "GET", "path": "/auth/me", "action": "me", "auth": "user", "summary": "Current user" },
+      { "method": "POST", "path": "/auth/password/reset", "action": "requestPasswordReset", "auth": "public", "summary": "Start a password reset" }
+    ],
+    "components": ["AuthForm", "PasswordField", "RoleBadge"],
+    "hooks": ["useAuth", "useSession"],
+    "dependencies": { "frontend": {}, "backend": { "bcryptjs": "^2.4.3", "jsonwebtoken": "^9.0.2" } }
+  },
+
+  {
+    "id": "payments",
+    "label": "Payments",
+    "summary": "Checkout, payment intents, webhooks, refunds and payouts.",
+    "features": ["payments", "checkout", "subscription-billing", "pricing-plans", "invoicing", "wallet", "payouts", "refunds", "coupons-discounts", "escrow", "split-payments", "lending-credit", "donations"],
+    "screens": ["payment", "checkout", "billing", "pricing", "invoices", "wallet", "payouts", "refunds", "offers", "escrow", "credit", "donate", "confirmation"],
+    "entities": ["Payment", "PaymentMethod", "Invoice", "Subscription", "Plan", "Refund", "Payout", "Coupon"],
+    "service": {
+      "name": "PaymentService",
+      "summary": "Money movement, kept behind one interface so the gateway stays swappable.",
+      "methods": [
+        { "name": "createIntent", "args": [["input", "CreatePaymentInput"]], "returns": "PaymentIntent", "http": ["POST", "/payments/intent"], "summary": "Reserve an amount and get a client secret." },
+        { "name": "confirm", "args": [["intentId", "string"]], "returns": "Payment", "http": ["POST", "/payments/:id/confirm"], "summary": "Confirm a payment after the client step." },
+        { "name": "list", "args": [["query", "PaymentQuery"]], "returns": "Paginated<Payment>", "http": ["GET", "/payments"], "summary": "Payment history for the current actor." },
+        { "name": "refund", "args": [["paymentId", "string"], ["amount", "number"]], "returns": "Refund", "http": ["POST", "/payments/:id/refund"], "summary": "Refund all or part of a payment." },
+        { "name": "listMethods", "args": [], "returns": "PaymentMethod[]", "http": ["GET", "/payments/methods"], "summary": "Saved cards and wallets." }
+      ]
+    },
+    "integration": {
+      "name": "PaymentGatewayService",
+      "vendor": "Stripe",
+      "package": "stripe",
+      "packageVersion": "^17.5.0",
+      "summary": "The only file that knows which gateway you use. Razorpay or PayPal replaces this file alone.",
+      "env": [
+        { "key": "PAYMENT_PROVIDER", "value": "stripe", "comment": "stripe | razorpay | paypal" },
+        { "key": "STRIPE_SECRET_KEY", "value": "sk_test_xxx", "comment": "Server-side gateway key" },
+        { "key": "STRIPE_WEBHOOK_SECRET", "value": "whsec_xxx", "comment": "Verifies webhook signatures" },
+        { "key": "CURRENCY", "value": "INR", "comment": "ISO 4217 currency for all amounts" }
+      ]
+    },
+    "api": [
+      { "method": "POST", "path": "/payments/intent", "action": "createIntent", "auth": "user", "summary": "Create a payment intent" },
+      { "method": "POST", "path": "/payments/:id/confirm", "action": "confirm", "auth": "user", "summary": "Confirm a payment" },
+      { "method": "GET", "path": "/payments", "action": "list", "auth": "user", "summary": "List payments" },
+      { "method": "POST", "path": "/payments/:id/refund", "action": "refund", "auth": "admin", "summary": "Refund a payment" },
+      { "method": "POST", "path": "/webhooks/payments", "action": "handleWebhook", "auth": "public", "summary": "Gateway webhook receiver" }
+    ],
+    "components": ["CheckoutSummary", "PaymentMethodPicker", "PriceTag"],
+    "hooks": ["usePayment"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "booking",
+    "label": "Booking and scheduling",
+    "summary": "Availability, slots, reservations, rescheduling and calendars.",
+    "features": ["booking", "calendar-scheduling", "availability-management", "waitlist", "rescheduling", "resource-allocation"],
+    "screens": ["booking", "my-bookings", "calendar", "availability", "waitlist", "resources", "intake-form", "confirmation"],
+    "entities": ["Booking", "Slot", "AvailabilityRule", "CalendarEvent", "Resource"],
+    "service": {
+      "name": "BookingService",
+      "summary": "Slot search and reservation. All times are UTC ISO strings at the boundary.",
+      "methods": [
+        { "name": "searchAvailability", "args": [["query", "AvailabilityQuery"]], "returns": "Slot[]", "http": ["GET", "/bookings/availability"], "summary": "Open slots for a provider and date range." },
+        { "name": "create", "args": [["input", "CreateBookingInput"]], "returns": "Booking", "http": ["POST", "/bookings"], "summary": "Reserve a slot." },
+        { "name": "list", "args": [["query", "BookingQuery"]], "returns": "Paginated<Booking>", "http": ["GET", "/bookings"], "summary": "Bookings for the current actor." },
+        { "name": "reschedule", "args": [["id", "string"], ["slotId", "string"]], "returns": "Booking", "http": ["PATCH", "/bookings/:id"], "summary": "Move a booking to another slot." },
+        { "name": "cancel", "args": [["id", "string"], ["reason", "string"]], "returns": "Booking", "http": ["DELETE", "/bookings/:id"], "summary": "Cancel and release the slot." }
+      ]
+    },
+    "integration": {
+      "name": "CalendarSyncService",
+      "vendor": "Google Calendar",
+      "package": null,
+      "summary": "Two-way sync with an external calendar. Optional — bookings work without it.",
+      "env": [
+        { "key": "GOOGLE_CALENDAR_CLIENT_ID", "value": "", "comment": "Optional: two-way calendar sync" },
+        { "key": "GOOGLE_CALENDAR_CLIENT_SECRET", "value": "", "comment": "Optional: two-way calendar sync" },
+        { "key": "BOOKING_TIMEZONE", "value": "Asia/Kolkata", "comment": "Default timezone for slot generation" },
+        { "key": "BOOKING_SLOT_MINUTES", "value": "30", "comment": "Default slot length" }
+      ]
+    },
+    "api": [
+      { "method": "GET", "path": "/bookings/availability", "action": "searchAvailability", "auth": "public", "summary": "Search open slots" },
+      { "method": "POST", "path": "/bookings", "action": "create", "auth": "user", "summary": "Create a booking" },
+      { "method": "GET", "path": "/bookings", "action": "list", "auth": "user", "summary": "List bookings" },
+      { "method": "PATCH", "path": "/bookings/:id", "action": "reschedule", "auth": "user", "summary": "Reschedule a booking" },
+      { "method": "DELETE", "path": "/bookings/:id", "action": "cancel", "auth": "user", "summary": "Cancel a booking" }
+    ],
+    "components": ["SlotPicker", "BookingCard", "AvailabilityGrid"],
+    "hooks": ["useAvailability", "useBookings"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "chat",
+    "label": "Messaging",
+    "summary": "Conversations, messages, presence and calls.",
+    "features": ["chat", "video-calls", "voice-calls", "comments"],
+    "screens": ["messages", "call", "consultation", "assistant", "discussions", "thread"],
+    "entities": ["Conversation", "Message", "CallSession"],
+    "service": {
+      "name": "ChatService",
+      "summary": "Conversation transport. `subscribe` is the only stateful call — everything else is REST.",
+      "methods": [
+        { "name": "listConversations", "args": [], "returns": "Conversation[]", "http": ["GET", "/conversations"], "summary": "Threads the current user is in." },
+        { "name": "listMessages", "args": [["conversationId", "string"], ["cursor", "string | undefined"]], "returns": "Paginated<Message>", "http": ["GET", "/conversations/:id/messages"], "summary": "Page back through a thread." },
+        { "name": "send", "args": [["conversationId", "string"], ["body", "string"]], "returns": "Message", "http": ["POST", "/conversations/:id/messages"], "summary": "Post a message." },
+        { "name": "subscribe", "args": [["conversationId", "string"], ["onMessage", "(message: Message) => void"]], "returns": "Unsubscribe", "http": null, "summary": "Live updates over WebSocket." },
+        { "name": "startCall", "args": [["conversationId", "string"], ["kind", "'audio' | 'video'"]], "returns": "CallSession", "http": ["POST", "/calls"], "summary": "Open a call room and return join credentials." }
+      ]
+    },
+    "integration": {
+      "name": "RealtimeService",
+      "vendor": "WebSocket / Pusher",
+      "package": null,
+      "summary": "Transport for live messages and presence. Socket.IO, Pusher and Ably all fit this shape.",
+      "env": [
+        { "key": "REALTIME_URL", "value": "ws://localhost:4001", "comment": "WebSocket endpoint for live messages" },
+        { "key": "REALTIME_PROVIDER", "value": "socket.io", "comment": "socket.io | pusher | ably" },
+        { "key": "VIDEO_API_KEY", "value": "", "comment": "Video calls: Twilio, Daily or Agora key" },
+        { "key": "VIDEO_API_SECRET", "value": "", "comment": "Video calls: room token signing secret" }
+      ]
+    },
+    "api": [
+      { "method": "GET", "path": "/conversations", "action": "listConversations", "auth": "user", "summary": "List conversations" },
+      { "method": "GET", "path": "/conversations/:id/messages", "action": "listMessages", "auth": "user", "summary": "List messages" },
+      { "method": "POST", "path": "/conversations/:id/messages", "action": "send", "auth": "user", "summary": "Send a message" },
+      { "method": "POST", "path": "/calls", "action": "startCall", "auth": "user", "summary": "Start a call" }
+    ],
+    "components": ["MessageBubble", "MessageComposer", "ConversationRow"],
+    "hooks": ["useConversation"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "notifications",
+    "label": "Notifications",
+    "summary": "Notification centre, channel preferences and outbound delivery.",
+    "features": ["notifications", "sms-alerts", "email-campaigns", "announcements", "reminders"],
+    "screens": ["notifications", "announcements", "campaigns"],
+    "entities": ["Notification", "NotificationPreference"],
+    "service": {
+      "name": "NotificationService",
+      "summary": "Read side of the notification centre. Sending happens server-side.",
+      "methods": [
+        { "name": "list", "args": [["query", "NotificationQuery"]], "returns": "Paginated<Notification>", "http": ["GET", "/notifications"], "summary": "The notification centre feed." },
+        { "name": "unreadCount", "args": [], "returns": "number", "http": ["GET", "/notifications/unread-count"], "summary": "Badge count." },
+        { "name": "markRead", "args": [["id", "string"]], "returns": "Notification", "http": ["PATCH", "/notifications/:id"], "summary": "Mark one as read." },
+        { "name": "markAllRead", "args": [], "returns": "void", "http": ["POST", "/notifications/read-all"], "summary": "Clear the badge." },
+        { "name": "updatePreferences", "args": [["input", "NotificationPreferenceInput"]], "returns": "NotificationPreference", "http": ["PUT", "/notifications/preferences"], "summary": "Choose channels per event type." }
+      ]
+    },
+    "integration": {
+      "name": "MessagingProviderService",
+      "vendor": "Email / SMS / Push",
+      "package": null,
+      "summary": "Fan-out to email, SMS and push. One send() per channel so a provider swap is local.",
+      "env": [
+        { "key": "SMTP_URL", "value": "smtp://user:pass@localhost:1025", "comment": "Transactional email" },
+        { "key": "EMAIL_FROM", "value": "no-reply@example.com", "comment": "Default sender" },
+        { "key": "SMS_PROVIDER_KEY", "value": "", "comment": "Twilio/MSG91 key for SMS and WhatsApp" },
+        { "key": "PUSH_VAPID_PUBLIC_KEY", "value": "", "comment": "Web push public key" },
+        { "key": "PUSH_VAPID_PRIVATE_KEY", "value": "", "comment": "Web push private key" }
+      ]
+    },
+    "api": [
+      { "method": "GET", "path": "/notifications", "action": "list", "auth": "user", "summary": "List notifications" },
+      { "method": "GET", "path": "/notifications/unread-count", "action": "unreadCount", "auth": "user", "summary": "Unread badge count" },
+      { "method": "PATCH", "path": "/notifications/:id", "action": "markRead", "auth": "user", "summary": "Mark read" },
+      { "method": "PUT", "path": "/notifications/preferences", "action": "updatePreferences", "auth": "user", "summary": "Update channel preferences" }
+    ],
+    "components": ["NotificationBell", "NotificationRow", "ChannelToggle"],
+    "hooks": ["useNotifications"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "maps",
+    "label": "Maps and location",
+    "summary": "Geocoding, nearby search, live tracking and routing.",
+    "features": ["maps", "geolocation", "delivery-tracking", "route-optimization", "dispatch", "fleet-management", "shipping-labels"],
+    "screens": ["map", "tracking", "routes", "dispatch", "fleet", "shipments"],
+    "entities": ["Address", "Shipment", "TrackingEvent", "Vehicle"],
+    "service": {
+      "name": "LocationService",
+      "summary": "Everything geographic. Coordinates are always [lng, lat] to match GeoJSON.",
+      "methods": [
+        { "name": "geocode", "args": [["query", "string"]], "returns": "Address[]", "http": ["GET", "/locations/geocode"], "summary": "Text to coordinates." },
+        { "name": "reverseGeocode", "args": [["lng", "number"], ["lat", "number"]], "returns": "Address", "http": ["GET", "/locations/reverse"], "summary": "Coordinates to a postal address." },
+        { "name": "nearby", "args": [["query", "NearbyQuery"]], "returns": "Paginated<NearbyResult>", "http": ["GET", "/locations/nearby"], "summary": "Results ordered by distance." },
+        { "name": "route", "args": [["from", "LatLng"], ["to", "LatLng"]], "returns": "RoutePlan", "http": ["POST", "/locations/route"], "summary": "Driving route and ETA." },
+        { "name": "track", "args": [["shipmentId", "string"], ["onUpdate", "(event: TrackingEvent) => void"]], "returns": "Unsubscribe", "http": null, "summary": "Live position updates." }
+      ]
+    },
+    "integration": {
+      "name": "GoogleMapsService",
+      "vendor": "Google Maps Platform",
+      "package": null,
+      "summary": "Geocoding, Places and Directions. Mapbox implements the same three calls.",
+      "env": [
+        { "key": "MAPS_PROVIDER", "value": "google", "comment": "google | mapbox | osm" },
+        { "key": "GOOGLE_MAPS_API_KEY", "value": "", "comment": "Server-side geocoding and directions" },
+        { "key": "VITE_MAPS_PUBLIC_KEY", "value": "", "comment": "Browser key for the map tiles" }
+      ]
+    },
+    "api": [
+      { "method": "GET", "path": "/locations/geocode", "action": "geocode", "auth": "user", "summary": "Geocode an address" },
+      { "method": "GET", "path": "/locations/nearby", "action": "nearby", "auth": "public", "summary": "Nearby search" },
+      { "method": "POST", "path": "/locations/route", "action": "route", "auth": "user", "summary": "Plan a route" }
+    ],
+    "components": ["MapCanvas", "AddressAutocomplete", "TrackingTimeline"],
+    "hooks": ["useGeolocation"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "ai",
+    "label": "AI",
+    "summary": "Assistants, generation, retrieval and predictions.",
+    "features": ["ai-assistant", "ai-generation", "ai-recommendations", "prompt-library", "model-playground", "dataset-management", "document-extraction", "voice-interface", "predictive-analytics", "symptom-checker"],
+    "screens": ["assistant", "workspace", "prompts", "playground", "datasets", "extraction", "predictions", "triage"],
+    "entities": ["Generation", "Prompt", "Dataset"],
+    "service": {
+      "name": "AIService",
+      "summary": "Model calls. Streaming is the default shape because the UI needs first-token latency.",
+      "methods": [
+        { "name": "complete", "args": [["input", "CompletionInput"]], "returns": "Generation", "http": ["POST", "/ai/complete"], "summary": "One-shot completion." },
+        { "name": "stream", "args": [["input", "CompletionInput"], ["onToken", "(token: string) => void"]], "returns": "Generation", "http": ["POST", "/ai/stream"], "summary": "Token-by-token completion." },
+        { "name": "embed", "args": [["texts", "string[]"]], "returns": "number[][]", "http": ["POST", "/ai/embed"], "summary": "Vectors for retrieval." },
+        { "name": "listGenerations", "args": [["query", "GenerationQuery"]], "returns": "Paginated<Generation>", "http": ["GET", "/ai/generations"], "summary": "History." }
+      ]
+    },
+    "integration": {
+      "name": "AIProviderService",
+      "vendor": "OpenAI / Anthropic",
+      "package": null,
+      "summary": "Provider adapter. Keep the API key server-side — never ship it to the browser.",
+      "env": [
+        { "key": "AI_PROVIDER", "value": "openai", "comment": "openai | anthropic | local" },
+        { "key": "AI_API_KEY", "value": "", "comment": "Never expose this to the browser" },
+        { "key": "AI_MODEL", "value": "gpt-4o-mini", "comment": "Default completion model" },
+        { "key": "AI_MAX_TOKENS", "value": "1024", "comment": "Per-request output cap" }
+      ]
+    },
+    "api": [
+      { "method": "POST", "path": "/ai/complete", "action": "complete", "auth": "user", "summary": "Run a completion" },
+      { "method": "POST", "path": "/ai/stream", "action": "stream", "auth": "user", "summary": "Stream a completion" },
+      { "method": "GET", "path": "/ai/generations", "action": "listGenerations", "auth": "user", "summary": "Generation history" }
+    ],
+    "components": ["PromptBox", "StreamingOutput", "TokenMeter"],
+    "hooks": ["useCompletion"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "search",
+    "label": "Search and discovery",
+    "summary": "Query, facets, sorting and recommendations.",
+    "features": ["search", "filters-facets", "recommendations", "comparison"],
+    "screens": ["search", "browse", "compare", "matches"],
+    "entities": [],
+    "service": {
+      "name": "SearchService",
+      "summary": "One query shape for every searchable resource, so the filter UI is reusable.",
+      "methods": [
+        { "name": "search", "args": [["query", "SearchInput"]], "returns": "SearchResults", "http": ["GET", "/search"], "summary": "Query with facets and paging." },
+        { "name": "suggest", "args": [["term", "string"]], "returns": "string[]", "http": ["GET", "/search/suggest"], "summary": "Typeahead suggestions." },
+        { "name": "facets", "args": [["resource", "string"]], "returns": "Facet[]", "http": ["GET", "/search/facets"], "summary": "Available filters for a resource." }
+      ]
+    },
+    "integration": {
+      "name": "SearchIndexService",
+      "vendor": "Postgres full-text",
+      "package": null,
+      "summary": "Starts on Postgres full-text search. Meilisearch or Typesense drops in behind the same interface.",
+      "env": [
+        { "key": "SEARCH_PROVIDER", "value": "postgres", "comment": "postgres | meilisearch | typesense" },
+        { "key": "SEARCH_URL", "value": "", "comment": "Only needed for an external search engine" },
+        { "key": "SEARCH_API_KEY", "value": "", "comment": "Only needed for an external search engine" }
+      ]
+    },
+    "api": [
+      { "method": "GET", "path": "/search", "action": "search", "auth": "public", "summary": "Search" },
+      { "method": "GET", "path": "/search/suggest", "action": "suggest", "auth": "public", "summary": "Typeahead" }
+    ],
+    "components": ["SearchInput", "FacetGroup", "ResultCard"],
+    "hooks": ["useSearch"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "commerce",
+    "label": "Catalogue and orders",
+    "summary": "Listings, cart, orders, inventory and fulfilment.",
+    "features": ["listings", "cart", "order-management", "inventory-management", "catalog-management", "quotes-bidding", "auctions", "wishlist"],
+    "screens": ["browse", "listing-detail", "cart", "orders", "order-detail", "inventory", "manage-listings", "listing-editor", "quotes", "auction", "saved"],
+    "entities": ["Listing", "Order", "OrderItem", "Cart", "CartItem", "StockItem"],
+    "service": {
+      "name": "CatalogService",
+      "summary": "Listings and orders. Cart state lives client-side until checkout.",
+      "methods": [
+        { "name": "listListings", "args": [["query", "ListingQuery"]], "returns": "Paginated<Listing>", "http": ["GET", "/listings"], "summary": "Browse the catalogue." },
+        { "name": "getListing", "args": [["id", "string"]], "returns": "Listing", "http": ["GET", "/listings/:id"], "summary": "One listing with its detail." },
+        { "name": "createOrder", "args": [["input", "CreateOrderInput"]], "returns": "Order", "http": ["POST", "/orders"], "summary": "Turn a cart into an order." },
+        { "name": "listOrders", "args": [["query", "OrderQuery"]], "returns": "Paginated<Order>", "http": ["GET", "/orders"], "summary": "Order history." },
+        { "name": "updateOrderStatus", "args": [["id", "string"], ["status", "OrderStatus"]], "returns": "Order", "http": ["PATCH", "/orders/:id"], "summary": "Advance an order through fulfilment." }
+      ]
+    },
+    "integration": null,
+    "api": [
+      { "method": "GET", "path": "/listings", "action": "listListings", "auth": "public", "summary": "Browse listings" },
+      { "method": "GET", "path": "/listings/:id", "action": "getListing", "auth": "public", "summary": "Listing detail" },
+      { "method": "POST", "path": "/orders", "action": "createOrder", "auth": "user", "summary": "Place an order" },
+      { "method": "GET", "path": "/orders", "action": "listOrders", "auth": "user", "summary": "List orders" },
+      { "method": "PATCH", "path": "/orders/:id", "action": "updateOrderStatus", "auth": "user", "summary": "Update order status" }
+    ],
+    "components": ["ListingCard", "CartLine", "OrderStatusBadge"],
+    "hooks": ["useCart", "useListings"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "media",
+    "label": "Files and content",
+    "summary": "Uploads, documents, media library and the editor.",
+    "features": ["file-uploads", "media-gallery", "document-management", "rich-text-editor", "version-history", "e-signature", "templates-library", "knowledge-base", "blog-cms", "lab-reports"],
+    "screens": ["documents", "gallery", "editor", "sign", "templates", "help", "blog", "lab-reports", "records"],
+    "entities": ["MediaAsset", "Document", "Folder"],
+    "service": {
+      "name": "StorageService",
+      "summary": "Uploads go straight to object storage over a presigned URL; the API only records metadata.",
+      "methods": [
+        { "name": "requestUpload", "args": [["input", "UploadRequest"]], "returns": "PresignedUpload", "http": ["POST", "/files/presign"], "summary": "Get a direct-to-storage upload URL." },
+        { "name": "confirmUpload", "args": [["key", "string"], ["meta", "UploadMeta"]], "returns": "MediaAsset", "http": ["POST", "/files"], "summary": "Record the asset after upload." },
+        { "name": "list", "args": [["query", "FileQuery"]], "returns": "Paginated<MediaAsset>", "http": ["GET", "/files"], "summary": "Browse the library." },
+        { "name": "remove", "args": [["id", "string"]], "returns": "void", "http": ["DELETE", "/files/:id"], "summary": "Delete an asset." }
+      ]
+    },
+    "integration": {
+      "name": "ObjectStorageService",
+      "vendor": "S3-compatible",
+      "package": null,
+      "summary": "S3, R2, Spaces and MinIO all speak this. Local disk is the dev fallback.",
+      "env": [
+        { "key": "STORAGE_PROVIDER", "value": "local", "comment": "local | s3 | r2 | gcs" },
+        { "key": "S3_BUCKET", "value": "", "comment": "Bucket name" },
+        { "key": "S3_REGION", "value": "ap-south-1", "comment": "Bucket region" },
+        { "key": "S3_ACCESS_KEY_ID", "value": "", "comment": "Storage credentials" },
+        { "key": "S3_SECRET_ACCESS_KEY", "value": "", "comment": "Storage credentials" },
+        { "key": "MAX_UPLOAD_MB", "value": "25", "comment": "Per-file upload limit" }
+      ]
+    },
+    "api": [
+      { "method": "POST", "path": "/files/presign", "action": "requestUpload", "auth": "user", "summary": "Presigned upload URL" },
+      { "method": "POST", "path": "/files", "action": "confirmUpload", "auth": "user", "summary": "Record an uploaded file" },
+      { "method": "GET", "path": "/files", "action": "list", "auth": "user", "summary": "List files" },
+      { "method": "DELETE", "path": "/files/:id", "action": "remove", "auth": "user", "summary": "Delete a file" }
+    ],
+    "components": ["UploadDropzone", "FileRow", "MediaThumb"],
+    "hooks": ["useUpload"],
+    "dependencies": { "frontend": {}, "backend": { "multer": "^1.4.5-lts.1" } }
+  },
+
+  {
+    "id": "reviews",
+    "label": "Trust and reviews",
+    "summary": "Ratings, reviews, moderation and disputes.",
+    "features": ["reviews-ratings", "verification-badges", "trust-score", "reporting-moderation", "dispute-resolution", "background-checks"],
+    "screens": ["reviews", "moderation", "disputes", "checks"],
+    "entities": ["Review", "Report", "Dispute"],
+    "service": {
+      "name": "ReviewService",
+      "summary": "Reviews and the moderation queue behind them.",
+      "methods": [
+        { "name": "list", "args": [["query", "ReviewQuery"]], "returns": "Paginated<Review>", "http": ["GET", "/reviews"], "summary": "Reviews for a subject." },
+        { "name": "summary", "args": [["subjectId", "string"]], "returns": "RatingSummary", "http": ["GET", "/reviews/summary"], "summary": "Average and histogram." },
+        { "name": "create", "args": [["input", "CreateReviewInput"]], "returns": "Review", "http": ["POST", "/reviews"], "summary": "Leave a review." },
+        { "name": "report", "args": [["id", "string"], ["reason", "string"]], "returns": "Report", "http": ["POST", "/reviews/:id/report"], "summary": "Flag for moderation." }
+      ]
+    },
+    "integration": null,
+    "api": [
+      { "method": "GET", "path": "/reviews", "action": "list", "auth": "public", "summary": "List reviews" },
+      { "method": "POST", "path": "/reviews", "action": "create", "auth": "user", "summary": "Create a review" },
+      { "method": "POST", "path": "/reviews/:id/report", "action": "report", "auth": "user", "summary": "Report a review" }
+    ],
+    "components": ["StarRating", "ReviewCard", "ModerationRow"],
+    "hooks": ["useReviews"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "analytics",
+    "label": "Analytics",
+    "summary": "Metrics, reports, exports and the audit trail.",
+    "features": ["analytics-dashboard", "custom-reports", "data-export", "audit-logs", "progress-tracking"],
+    "screens": ["analytics", "reports", "audit-log", "admin"],
+    "entities": ["MetricSnapshot", "AuditEvent"],
+    "service": {
+      "name": "AnalyticsService",
+      "summary": "Read-only aggregates. Event capture is fire-and-forget so it never blocks the UI.",
+      "methods": [
+        { "name": "overview", "args": [["range", "DateRange"]], "returns": "MetricSnapshot", "http": ["GET", "/analytics/overview"], "summary": "Headline numbers for the dashboard." },
+        { "name": "series", "args": [["metric", "string"], ["range", "DateRange"]], "returns": "SeriesPoint[]", "http": ["GET", "/analytics/series"], "summary": "One metric over time." },
+        { "name": "track", "args": [["event", "string"], ["properties", "Record<string, unknown>"]], "returns": "void", "http": ["POST", "/analytics/events"], "summary": "Record a product event." },
+        { "name": "exportCsv", "args": [["report", "string"], ["range", "DateRange"]], "returns": "Blob", "http": ["GET", "/analytics/export"], "summary": "Download a report." }
+      ]
+    },
+    "integration": {
+      "name": "AnalyticsProviderService",
+      "vendor": "PostHog / GA4",
+      "package": null,
+      "summary": "Product analytics sink. Self-hosted PostHog keeps the data yours.",
+      "env": [
+        { "key": "ANALYTICS_PROVIDER", "value": "none", "comment": "none | posthog | ga4 | segment" },
+        { "key": "ANALYTICS_WRITE_KEY", "value": "", "comment": "Provider write key" }
+      ]
+    },
+    "api": [
+      { "method": "GET", "path": "/analytics/overview", "action": "overview", "auth": "user", "summary": "Dashboard metrics" },
+      { "method": "GET", "path": "/analytics/series", "action": "series", "auth": "user", "summary": "Metric time series" },
+      { "method": "POST", "path": "/analytics/events", "action": "track", "auth": "user", "summary": "Record an event" }
+    ],
+    "components": ["MetricCard", "TrendChart", "RangePicker"],
+    "hooks": ["useMetrics"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "social",
+    "label": "Community",
+    "summary": "Feeds, follows, groups, posts and events.",
+    "features": ["social-feed", "follow-system", "groups-communities", "forum-discussions", "user-generated-content", "stories", "live-streaming", "matchmaking", "events"],
+    "screens": ["feed", "groups", "discussions", "thread", "composer", "live", "matches", "events", "event-detail"],
+    "entities": ["Post", "Group", "Follow", "Event"],
+    "service": {
+      "name": "FeedService",
+      "summary": "Cursor-paginated feed. Never offset-paginate a feed that keeps growing.",
+      "methods": [
+        { "name": "timeline", "args": [["cursor", "string | undefined"]], "returns": "Paginated<Post>", "http": ["GET", "/feed"], "summary": "The signed-in user's timeline." },
+        { "name": "createPost", "args": [["input", "CreatePostInput"]], "returns": "Post", "http": ["POST", "/posts"], "summary": "Publish a post." },
+        { "name": "react", "args": [["postId", "string"], ["kind", "ReactionKind"]], "returns": "Post", "http": ["POST", "/posts/:id/reactions"], "summary": "Like or react." },
+        { "name": "follow", "args": [["userId", "string"]], "returns": "Follow", "http": ["POST", "/follows"], "summary": "Follow someone." }
+      ]
+    },
+    "integration": null,
+    "api": [
+      { "method": "GET", "path": "/feed", "action": "timeline", "auth": "user", "summary": "Timeline" },
+      { "method": "POST", "path": "/posts", "action": "createPost", "auth": "user", "summary": "Create a post" },
+      { "method": "POST", "path": "/posts/:id/reactions", "action": "react", "auth": "user", "summary": "React to a post" },
+      { "method": "POST", "path": "/follows", "action": "follow", "auth": "user", "summary": "Follow a user" }
+    ],
+    "components": ["PostCard", "Composer", "FollowButton"],
+    "hooks": ["useFeed"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "learning",
+    "label": "Learning",
+    "summary": "Courses, lessons, assessments and progress.",
+    "features": ["course-management", "video-lessons", "quizzes-assessments", "certificates", "assignments", "live-classes"],
+    "screens": ["courses", "course-detail", "lesson", "quiz", "certificates", "assignments", "live-class"],
+    "entities": ["Course", "Lesson", "Enrollment", "Quiz", "Question", "Attempt", "Assignment", "Submission"],
+    "service": {
+      "name": "LearningService",
+      "summary": "Enrolment, playback position and attempts.",
+      "methods": [
+        { "name": "listCourses", "args": [["query", "CourseQuery"]], "returns": "Paginated<Course>", "http": ["GET", "/courses"], "summary": "Course catalogue." },
+        { "name": "enroll", "args": [["courseId", "string"]], "returns": "Enrollment", "http": ["POST", "/enrollments"], "summary": "Join a course." },
+        { "name": "saveProgress", "args": [["lessonId", "string"], ["seconds", "number"]], "returns": "void", "http": ["PUT", "/lessons/:id/progress"], "summary": "Persist playback position." },
+        { "name": "submitAttempt", "args": [["quizId", "string"], ["answers", "AnswerInput[]"]], "returns": "Attempt", "http": ["POST", "/quizzes/:id/attempts"], "summary": "Submit and score a quiz." }
+      ]
+    },
+    "integration": null,
+    "api": [
+      { "method": "GET", "path": "/courses", "action": "listCourses", "auth": "public", "summary": "List courses" },
+      { "method": "POST", "path": "/enrollments", "action": "enroll", "auth": "user", "summary": "Enrol in a course" },
+      { "method": "PUT", "path": "/lessons/:id/progress", "action": "saveProgress", "auth": "user", "summary": "Save progress" },
+      { "method": "POST", "path": "/quizzes/:id/attempts", "action": "submitAttempt", "auth": "user", "summary": "Submit a quiz" }
+    ],
+    "components": ["CourseCard", "LessonPlayer", "QuizQuestion"],
+    "hooks": ["useCourse"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "health",
+    "label": "Clinical records",
+    "summary": "Medical records, prescriptions and care plans.",
+    "features": ["medical-records", "prescriptions", "teleconsultation", "care-plans", "consent-compliance"],
+    "screens": ["records", "prescriptions", "care-plan", "consultation", "triage"],
+    "entities": ["MedicalRecord", "Prescription", "CarePlan"],
+    "resources": { "MedicalRecord": "records" },
+    "service": {
+      "name": "RecordsService",
+      "summary": "Clinical records. Every read is audited — see the audit middleware.",
+      "methods": [
+        { "name": "list", "args": [["subjectId", "string"]], "returns": "Paginated<MedicalRecord>", "http": ["GET", "/records"], "summary": "Records for one subject." },
+        { "name": "get", "args": [["id", "string"]], "returns": "MedicalRecord", "http": ["GET", "/records/:id"], "summary": "One record." },
+        { "name": "create", "args": [["input", "CreateRecordInput"]], "returns": "MedicalRecord", "http": ["POST", "/records"], "summary": "Add a record." },
+        { "name": "listPrescriptions", "args": [["subjectId", "string"]], "returns": "Prescription[]", "http": ["GET", "/prescriptions"], "summary": "Active prescriptions." }
+      ]
+    },
+    "integration": {
+      "name": "ComplianceService",
+      "vendor": "Consent and retention",
+      "package": null,
+      "summary": "Consent capture, retention windows and export-on-request. Health data has rules; this is where they live.",
+      "env": [
+        { "key": "PHI_ENCRYPTION_KEY", "value": "", "comment": "At-rest encryption key for clinical fields" },
+        { "key": "DATA_RETENTION_DAYS", "value": "2555", "comment": "Retention window before anonymisation" },
+        { "key": "AUDIT_LOG_RETENTION_DAYS", "value": "2555", "comment": "How long access logs are kept" }
+      ]
+    },
+    "api": [
+      { "method": "GET", "path": "/records", "action": "list", "auth": "user", "summary": "List records" },
+      { "method": "GET", "path": "/records/:id", "action": "get", "auth": "user", "summary": "Read a record" },
+      { "method": "POST", "path": "/records", "action": "create", "auth": "provider", "summary": "Create a record" },
+      { "method": "GET", "path": "/prescriptions", "action": "listPrescriptions", "auth": "user", "summary": "List prescriptions" }
+    ],
+    "components": ["RecordRow", "PrescriptionCard", "ConsentBanner"],
+    "hooks": ["useRecords"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  },
+
+  {
+    "id": "admin",
+    "label": "Admin",
+    "summary": "Back-office console: users, content, configuration.",
+    "always": true,
+    "features": ["role-based-access", "audit-logs", "reporting-moderation", "workflow-automation"],
+    "screens": ["admin", "admin-users", "admin-settings", "users", "moderation", "audit-log", "automations", "roles-permissions"],
+    "entities": ["AdminAction"],
+    "service": {
+      "name": "AdminService",
+      "summary": "Back-office reads and writes. Every method is behind requireRole('admin').",
+      "methods": [
+        { "name": "listUsers", "args": [["query", "UserQuery"]], "returns": "Paginated<User>", "http": ["GET", "/admin/users"], "summary": "User directory." },
+        { "name": "setUserStatus", "args": [["id", "string"], ["status", "UserStatus"]], "returns": "User", "http": ["PATCH", "/admin/users/:id"], "summary": "Suspend or reinstate." },
+        { "name": "stats", "args": [], "returns": "AdminStats", "http": ["GET", "/admin/stats"], "summary": "Platform health tiles." }
+      ]
+    },
+    "integration": null,
+    "api": [
+      { "method": "GET", "path": "/admin/users", "action": "listUsers", "auth": "admin", "summary": "List users" },
+      { "method": "PATCH", "path": "/admin/users/:id", "action": "setUserStatus", "auth": "admin", "summary": "Change user status" },
+      { "method": "GET", "path": "/admin/stats", "action": "stats", "auth": "admin", "summary": "Platform stats" }
+    ],
+    "components": ["AdminTable", "StatusPill"],
+    "hooks": ["useAdmin"],
+    "dependencies": { "frontend": {}, "backend": {} }
+  }
+]

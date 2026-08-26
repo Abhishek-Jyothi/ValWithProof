@@ -1,0 +1,190 @@
+{
+  "id": "social-network",
+  "label": "Social network",
+  "extends": "base",
+  "match": {
+    "industries": [
+      "socialnetwork",
+      "nonprofit",
+      "gaming"
+    ],
+    "businessModels": [
+      "advertising",
+      "freemium",
+      "donation"
+    ],
+    "keywords": [
+      "community",
+      "social",
+      "feed",
+      "connect people",
+      "network",
+      "creator",
+      "forum",
+      "dating",
+      "followers"
+    ],
+    "features": [
+      "social-feed",
+      "follow-system",
+      "groups-communities",
+      "user-generated-content"
+    ],
+    "archetypes": [
+      "social",
+      "content"
+    ]
+  },
+  "theme": "modern",
+  "mainScreen": "feed",
+  "vocabulary": {
+    "entity": "Post",
+    "entityPlural": "Posts",
+    "provider": "Creator",
+    "providerPlural": "Creators",
+    "consumer": "Member",
+    "consumerPlural": "Members",
+    "catalogue": "Feed",
+    "mainAction": "Join the community",
+    "primaryCta": "Join free",
+    "secondaryCta": "Explore the feed"
+  },
+  "entities": [
+    "Post",
+    "Comment",
+    "Follow",
+    "Group"
+  ],
+  "defaultFeatures": [
+    "social-feed",
+    "user-generated-content",
+    "comments",
+    "follow-system",
+    "notifications",
+    "reporting-moderation"
+  ],
+  "screens": [
+    {
+      "id": "feed",
+      "title": "Feed",
+      "shape": "feed",
+      "nav": "primary",
+      "route": "/feed",
+      "order": 11
+    },
+    {
+      "id": "composer",
+      "title": "Create",
+      "shape": "editor",
+      "nav": "primary",
+      "route": "/create",
+      "order": 12
+    },
+    {
+      "id": "post-detail",
+      "title": "Post",
+      "shape": "detail",
+      "nav": "none",
+      "route": "/post/:id",
+      "order": 13,
+      "public": true
+    },
+    {
+      "id": "groups",
+      "title": "Groups",
+      "shape": "grid",
+      "nav": "primary",
+      "route": "/groups",
+      "order": 14
+    },
+    {
+      "id": "explore",
+      "title": "Explore",
+      "shape": "grid",
+      "nav": "primary",
+      "route": "/explore",
+      "order": 15,
+      "public": true
+    },
+    {
+      "id": "moderation",
+      "title": "Moderation queue",
+      "shape": "table",
+      "nav": "admin",
+      "route": "/admin/moderation",
+      "order": 91,
+      "persona": "internal"
+    }
+  ],
+  "screenOverrides": {
+    "landing": {
+      "sections": [
+        "Hero",
+        "CommunityStats",
+        "FeedPreview",
+        "ValueProps",
+        "SocialProof",
+        "CtaBanner"
+      ]
+    },
+    "dashboard": {
+      "widgets": [
+        "ActivityFeed",
+        "SuggestedConnections",
+        "TrendingRail",
+        "AchievementPanel"
+      ]
+    },
+    "profile": {
+      "widgets": [
+        "ProfileHeader",
+        "PostGrid",
+        "ConnectionList"
+      ]
+    }
+  },
+  "navigation": {
+    "primary": [
+      "feed",
+      "explore",
+      "groups",
+      "composer",
+      "notifications"
+    ],
+    "sidebar": [
+      "analytics",
+      "settings"
+    ],
+    "public": [
+      "landing",
+      "explore",
+      "help"
+    ]
+  },
+  "flows": [
+    {
+      "id": "join",
+      "label": "Lurker to member",
+      "steps": [
+        "landing",
+        "explore",
+        "post-detail",
+        "signup",
+        "onboarding",
+        "feed"
+      ],
+      "persona": "consumer"
+    },
+    {
+      "id": "contribute",
+      "label": "Create and engage",
+      "steps": [
+        "feed",
+        "composer",
+        "post-detail",
+        "notifications"
+      ],
+      "persona": "provider"
+    }
+  ]
+}

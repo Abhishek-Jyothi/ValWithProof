@@ -1,0 +1,3683 @@
+{
+  "meta": {
+    "specVersion": "1.0.0",
+    "buildId": "0l077gy",
+    "productName": "DemandHub",
+    "templateId": "on-demand",
+    "templateLabel": "On-demand services",
+    "templateReasons": [
+      "industry:ondemand",
+      "model:commission",
+      "feature:service-requests",
+      "feature:maps",
+      "feature:delivery-tracking",
+      "keyword:plumber",
+      "keyword:technician",
+      "rule-boost:+120"
+    ],
+    "industry": "ondemand",
+    "industryConfidence": 0.6,
+    "businessModel": "commission",
+    "platform": [
+      "mobile"
+    ],
+    "device": "mobile",
+    "personas": [
+      {
+        "id": "customer",
+        "label": "Customer",
+        "role": "consumer",
+        "primary": true
+      },
+      {
+        "id": "technician",
+        "label": "Technician",
+        "role": "provider",
+        "primary": false
+      },
+      {
+        "id": "support-agent",
+        "label": "Support Agent",
+        "role": "internal",
+        "primary": false
+      }
+    ],
+    "features": [
+      "service-requests",
+      "delivery-tracking",
+      "payments",
+      "background-checks",
+      "reviews-ratings",
+      "task-management",
+      "payouts",
+      "order-management",
+      "authentication",
+      "maps",
+      "kyc-verification",
+      "notifications",
+      "job-status"
+    ],
+    "featureSources": [
+      {
+        "id": "service-requests",
+        "source": "declared"
+      },
+      {
+        "id": "delivery-tracking",
+        "source": "declared"
+      },
+      {
+        "id": "payments",
+        "source": "declared"
+      },
+      {
+        "id": "background-checks",
+        "source": "declared"
+      },
+      {
+        "id": "reviews-ratings",
+        "source": "declared"
+      },
+      {
+        "id": "task-management",
+        "source": "declared"
+      },
+      {
+        "id": "payouts",
+        "source": "business-model"
+      },
+      {
+        "id": "order-management",
+        "source": "business-model"
+      },
+      {
+        "id": "authentication",
+        "source": "implied"
+      },
+      {
+        "id": "maps",
+        "source": "required-by:delivery-tracking"
+      },
+      {
+        "id": "kyc-verification",
+        "source": "required-by:background-checks"
+      },
+      {
+        "id": "notifications",
+        "source": "template-default:on-demand"
+      },
+      {
+        "id": "job-status",
+        "source": "template-default:on-demand"
+      }
+    ],
+    "vocabulary": {
+      "entity": "Service request",
+      "entityPlural": "Service requests",
+      "provider": "Professional",
+      "providerPlural": "Professionals",
+      "consumer": "Customer",
+      "consumerPlural": "Customers",
+      "catalogue": "Services",
+      "mainAction": "Request a service",
+      "primaryCta": "Request a service",
+      "secondaryCta": "Become a Professional",
+      "mediaDensity": "normal"
+    },
+    "copy": {
+      "heroTitle": "Services, without the back and forth",
+      "heroSubtitle": "Search, compare and confirm in minutes instead of days.",
+      "ctaTitle": "Ready to Request a service?",
+      "supplyCtaTitle": "Reach more Customers without ads",
+      "dashboardSubtitle": "Your Service requests at a glance.",
+      "confirmationBody": "Done. The Professional has been notified.",
+      "emptyState": "No Service requests yet - create one to get started.",
+      "problemLine": "Today: Finding a trustworthy technician relies on word of mouth and prices are unpredictable."
+    },
+    "tags": [
+      "multi-persona",
+      "mobile-first",
+      "two-sided",
+      "field-app"
+    ],
+    "notes": [
+      "Navigation is generated as a five-item bottom tab bar; secondary destinations move into a More sheet.",
+      "Map screen renders full-bleed with a draggable result sheet on mobile.",
+      "Field persona detected: the provider app is generated mobile-first."
+    ],
+    "warnings": [],
+    "generatedFrom": {
+      "idea": "An on-demand app to book verified electricians and plumbers in Hyderabad.",
+      "problem": "Finding a trustworthy technician relies on word of mouth and prices are unpredictable.",
+      "industry": "on demand services",
+      "users": [
+        "Customer",
+        "Technician",
+        "Support agent"
+      ],
+      "platform": [
+        "mobile"
+      ],
+      "businessModel": "commission",
+      "coreFeatures": [
+        "service request",
+        "live tracking",
+        "payments",
+        "background checks",
+        "ratings",
+        "job checklist"
+      ]
+    }
+  },
+  "theme": {
+    "id": "startup",
+    "label": "Startup",
+    "mode": "light",
+    "tokens": {
+      "color": {
+        "bg": "#fbfbfd",
+        "surface": "#ffffff",
+        "surfaceAlt": "#f1f0fb",
+        "border": "#e3e1f2",
+        "text": "#160f2e",
+        "muted": "#635b81",
+        "accent": "#6b3df5",
+        "accentText": "#ffffff",
+        "success": "#12a37a",
+        "warning": "#d98a00",
+        "danger": "#e0435a"
+      },
+      "type": {
+        "display": "'Plus Jakarta Sans', 'Inter Tight', system-ui, sans-serif",
+        "body": "'Inter', system-ui, sans-serif",
+        "mono": "ui-monospace, monospace",
+        "scale": 1.05
+      },
+      "shape": {
+        "radius": "14px",
+        "radiusLarge": "26px",
+        "border": "1px",
+        "shadow": "0 2px 4px rgba(22,15,46,.05), 0 18px 40px rgba(107,61,245,.10)"
+      },
+      "space": {
+        "unit": "8px",
+        "gutter": "28px",
+        "section": "88px"
+      }
+    },
+    "devices": {
+      "desktop": {
+        "width": 1280,
+        "contentMax": 1160,
+        "columns": 12,
+        "navStyle": "sidebar",
+        "typeScale": 1
+      },
+      "tablet": {
+        "width": 834,
+        "contentMax": 780,
+        "columns": 8,
+        "navStyle": "sidebar",
+        "typeScale": 0.98
+      },
+      "mobile": {
+        "width": 390,
+        "contentMax": 358,
+        "columns": 4,
+        "navStyle": "bottom-tabs",
+        "typeScale": 0.94
+      }
+    },
+    "cssVariables": {
+      "--pg-color-bg": "#fbfbfd",
+      "--pg-color-surface": "#ffffff",
+      "--pg-color-surface-alt": "#f1f0fb",
+      "--pg-color-border": "#e3e1f2",
+      "--pg-color-text": "#160f2e",
+      "--pg-color-muted": "#635b81",
+      "--pg-color-accent": "#6b3df5",
+      "--pg-color-accent-text": "#ffffff",
+      "--pg-color-success": "#12a37a",
+      "--pg-color-warning": "#d98a00",
+      "--pg-color-danger": "#e0435a",
+      "--pg-shape-radius": "14px",
+      "--pg-shape-radius-large": "26px",
+      "--pg-shape-border": "1px",
+      "--pg-shape-shadow": "0 2px 4px rgba(22,15,46,.05), 0 18px 40px rgba(107,61,245,.10)",
+      "--pg-space-unit": "8px",
+      "--pg-space-gutter": "28px",
+      "--pg-space-section": "88px",
+      "--pg-font-display": "'Plus Jakarta Sans', 'Inter Tight', system-ui, sans-serif",
+      "--pg-font-body": "'Inter', system-ui, sans-serif",
+      "--pg-font-mono": "ui-monospace, monospace",
+      "--pg-type-scale": "1.05"
+    }
+  },
+  "navigation": {
+    "header": {
+      "brand": "DemandHub",
+      "items": [
+        {
+          "id": "landing",
+          "label": "DemandHub",
+          "route": "/",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "services",
+          "label": "Services",
+          "route": "/services",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "help",
+          "label": "Help centre",
+          "route": "/help",
+          "icon": "life-buoy",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        }
+      ],
+      "actions": [
+        {
+          "label": "Sign in",
+          "route": "/login",
+          "variant": "ghost"
+        },
+        {
+          "label": "Request a service",
+          "route": "/signup",
+          "variant": "primary"
+        }
+      ]
+    },
+    "primary": [
+      {
+        "id": "services",
+        "label": "Services",
+        "route": "/services",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": true
+      },
+      {
+        "id": "request-service",
+        "label": "Request a service",
+        "route": "/request",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "my-requests",
+        "label": "My requests",
+        "route": "/app/requests",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "tracking",
+        "label": "Track your Professional",
+        "route": "/app/track/:id",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "dashboard",
+        "label": "Dashboard",
+        "route": "/app",
+        "icon": "gauge",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "jobs",
+        "label": "My jobs",
+        "route": "/app/jobs",
+        "icon": "circle",
+        "persona": "provider",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "map",
+        "label": "Map",
+        "route": "/app/map",
+        "icon": "map",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "tasks",
+        "label": "Tasks",
+        "route": "/app/tasks",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      }
+    ],
+    "secondary": [
+      {
+        "id": "notifications",
+        "label": "Notifications",
+        "route": "/app/notifications",
+        "icon": "bell",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "profile",
+        "label": "Profile",
+        "route": "/app/profile",
+        "icon": "user",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "route": "/app/settings",
+        "icon": "settings",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "forgot-password",
+        "label": "Forgot Password",
+        "route": "/app/forgot-password",
+        "icon": "circle",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "reviews",
+        "label": "Reviews",
+        "route": "/app/reviews",
+        "icon": "circle",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      }
+    ],
+    "sidebar": [
+      {
+        "persona": "all",
+        "label": "Workspace",
+        "items": [
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "icon": "chart",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      },
+      {
+        "persona": "provider",
+        "label": "Technician tools",
+        "items": [
+          {
+            "id": "jobs",
+            "label": "My jobs",
+            "route": "/app/jobs",
+            "icon": "circle",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "provider-dashboard",
+            "label": "Professional dashboard",
+            "route": "/app/provider-dashboard",
+            "icon": "gauge",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "payouts",
+            "label": "Payouts",
+            "route": "/app/payouts",
+            "icon": "circle",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      }
+    ],
+    "admin": [
+      {
+        "id": "admin",
+        "label": "Admin",
+        "route": "/admin",
+        "icon": "shield",
+        "persona": "internal",
+        "group": "admin",
+        "public": false
+      },
+      {
+        "id": "checks",
+        "label": "Background checks",
+        "route": "/app/checks",
+        "icon": "circle",
+        "persona": "internal",
+        "group": "admin",
+        "public": false
+      }
+    ],
+    "footer": [
+      {
+        "id": "landing",
+        "label": "DemandHub",
+        "route": "/",
+        "icon": "circle",
+        "persona": "all",
+        "group": null,
+        "public": true
+      },
+      {
+        "id": "help",
+        "label": "Help centre",
+        "route": "/help",
+        "icon": "life-buoy",
+        "persona": "all",
+        "group": null,
+        "public": true
+      }
+    ],
+    "mobile": {
+      "style": "bottom-tabs",
+      "items": [
+        {
+          "id": "services",
+          "label": "Services",
+          "route": "/services",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": true
+        },
+        {
+          "id": "request-service",
+          "label": "Request a service",
+          "route": "/request",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "my-requests",
+          "label": "My requests",
+          "route": "/app/requests",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "tracking",
+          "label": "Track your Professional",
+          "route": "/app/track/:id",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "more",
+          "label": "More",
+          "icon": "menu",
+          "route": "/app/more",
+          "overflow": [
+            "dashboard",
+            "jobs",
+            "map",
+            "tasks",
+            "notifications",
+            "profile",
+            "settings",
+            "forgot-password",
+            "reviews"
+          ]
+        }
+      ],
+      "overflow": [
+        {
+          "id": "dashboard",
+          "label": "Dashboard",
+          "route": "/app",
+          "icon": "gauge",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "jobs",
+          "label": "My jobs",
+          "route": "/app/jobs",
+          "icon": "circle",
+          "persona": "provider",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "map",
+          "label": "Map",
+          "route": "/app/map",
+          "icon": "map",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "tasks",
+          "label": "Tasks",
+          "route": "/app/tasks",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "notifications",
+          "label": "Notifications",
+          "route": "/app/notifications",
+          "icon": "bell",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "profile",
+          "label": "Profile",
+          "route": "/app/profile",
+          "icon": "user",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "settings",
+          "label": "Settings",
+          "route": "/app/settings",
+          "icon": "settings",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "forgot-password",
+          "label": "Forgot Password",
+          "route": "/app/forgot-password",
+          "icon": "circle",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "reviews",
+          "label": "Reviews",
+          "route": "/app/reviews",
+          "icon": "circle",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        }
+      ]
+    },
+    "personaSwitcher": {
+      "label": "Viewing as",
+      "options": [
+        {
+          "id": "customer",
+          "label": "Customer",
+          "role": "consumer",
+          "home": "/request"
+        },
+        {
+          "id": "technician",
+          "label": "Technician",
+          "role": "provider",
+          "home": "/app/provider-dashboard"
+        },
+        {
+          "id": "support-agent",
+          "label": "Support Agent",
+          "role": "internal",
+          "home": "/admin"
+        }
+      ]
+    }
+  },
+  "screens": [
+    {
+      "id": "landing",
+      "title": "DemandHub",
+      "route": "/",
+      "shape": "marketing",
+      "chrome": "public",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "Navbar",
+            "props": {
+              "variant": "public",
+              "brand": "DemandHub",
+              "cta": "Request a service"
+            },
+            "key": "landing.header.0.0wxmjbd"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "landing.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Hero",
+            "props": {
+              "title": "Services, without the back and forth",
+              "subtitle": "Search, compare and confirm in minutes instead of days.",
+              "primaryCta": "Request a service",
+              "secondaryCta": "Become a Professional"
+            },
+            "key": "landing.main.0.1tt49nv"
+          },
+          {
+            "type": "CategoryRail",
+            "props": {
+              "title": "Popular services",
+              "items": 6
+            },
+            "key": "landing.main.1.1cmen1w"
+          },
+          {
+            "type": "SearchBlock",
+            "props": {
+              "title": "Services, without the back and forth",
+              "placeholder": "Enter your location",
+              "cta": "Find Professionals"
+            },
+            "key": "landing.main.2.1s0e6v8"
+          },
+          {
+            "type": "HowItWorks",
+            "props": {
+              "title": "How it works",
+              "steps": 3
+            },
+            "key": "landing.main.3.1acl6pf"
+          },
+          {
+            "type": "TrustStrip",
+            "props": {
+              "items": [
+                "Verified Professionals",
+                "Secure payments",
+                "Data stays private"
+              ]
+            },
+            "key": "landing.main.4.0mwtifj"
+          },
+          {
+            "type": "SocialProof",
+            "props": {
+              "title": "What early users say",
+              "items": 3
+            },
+            "key": "landing.main.5.1khdcsr"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Ready to Request a service?",
+              "cta": "Request a service"
+            },
+            "key": "landing.main.6.04lto7b"
+          }
+        ],
+        "footer": [
+          {
+            "type": "Footer",
+            "props": {
+              "brand": "DemandHub"
+            },
+            "key": "landing.footer.0.0t8tscm"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Explain the problem and get the visitor to the first action.",
+        "sources": [
+          "template:on-demand"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "login",
+      "title": "Sign in",
+      "route": "/login",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Sign in to DemandHub",
+              "submitLabel": "Sign in",
+              "footerLink": "Create an account",
+              "brand": "DemandHub"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Sign in"
+                },
+                "key": "login.main.0.0.0szpzat"
+              }
+            ],
+            "key": "login.main.0.0sco44b"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "login.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Return a known user to their work in one step.",
+        "sources": [
+          "template:on-demand",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "signup",
+      "title": "Create your account",
+      "route": "/signup",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Create your account",
+              "submitLabel": "Create account",
+              "footerLink": "I already have an account",
+              "brand": "DemandHub"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "name",
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Create account"
+                },
+                "key": "signup.main.0.0.0szpzat"
+              }
+            ],
+            "key": "signup.main.0.0sco44b"
+          },
+          {
+            "type": "RoleSelector",
+            "props": {},
+            "injectedBy": "feature.onboarding.multipersona",
+            "key": "signup.main.1.15exdx7"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "signup.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Collect the minimum needed to start, defer everything else to onboarding.",
+        "sources": [
+          "template:on-demand",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "RoleSelector->main (feature.onboarding.multipersona)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "route": "/app",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Dashboard",
+              "subtitle": "Your Service requests at a glance."
+            },
+            "key": "dashboard.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "dashboard.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ActiveJobCard",
+            "props": {},
+            "key": "dashboard.main.0.1u9wdvg"
+          },
+          {
+            "type": "RebookRail",
+            "props": {},
+            "key": "dashboard.main.1.1ph8214"
+          },
+          {
+            "type": "AddressCard",
+            "props": {},
+            "key": "dashboard.main.2.02l45x1"
+          },
+          {
+            "type": "SupportCard",
+            "props": {},
+            "key": "dashboard.main.3.1g6v3u7"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Request a service"
+            },
+            "key": "dashboard.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Dashboard.",
+        "sources": [
+          "template:on-demand",
+          "persona.consumer.dashboard"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "services",
+      "title": "Services",
+      "route": "/services",
+      "shape": "grid",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Services"
+            },
+            "key": "services.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "services.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "services.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 9,
+              "columns": 3,
+              "itemLabel": "Service request"
+            },
+            "key": "services.main.0.0gvw7ax"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Services.",
+        "sources": [
+          "template:on-demand"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "onboarding",
+      "title": "Set up your account",
+      "route": "/app/onboarding",
+      "shape": "wizard",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Your role",
+                "Your goal",
+                "Ready"
+              ]
+            },
+            "key": "onboarding.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "onboarding.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ChoiceGrid",
+            "props": {
+              "title": "What brings you here?",
+              "options": 3
+            },
+            "key": "onboarding.main.0.0x738t6"
+          }
+        ],
+        "aside": [
+          {
+            "type": "HelpCard",
+            "props": {
+              "title": "Why we ask",
+              "body": "This decides what you see first. You can change it later in settings."
+            },
+            "key": "onboarding.aside.0.0llj5mo"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Route each persona to the right home screen.",
+        "sources": [
+          "feature.onboarding.multipersona"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "request-service",
+      "title": "Request a service",
+      "route": "/request",
+      "shape": "wizard",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Choose",
+                "Details",
+                "Confirm"
+              ]
+            },
+            "key": "request-service.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "request-service.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Form",
+            "props": {
+              "fields": [
+                "option",
+                "date",
+                "notes"
+              ],
+              "submitLabel": "Continue"
+            },
+            "key": "request-service.main.0.0szpzat"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SummaryCard",
+            "props": {
+              "title": "Summary"
+            },
+            "key": "request-service.aside.0.0ivn28f"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Request a service.",
+        "sources": [
+          "template:on-demand",
+          "feature:service-requests"
+        ],
+        "feature": "service-requests",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "jobs",
+      "title": "My jobs",
+      "route": "/app/jobs",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "primary",
+      "public": false,
+      "device": "mobile",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "My jobs"
+            },
+            "key": "jobs.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "jobs.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "jobs.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Service request",
+              "showMeta": true
+            },
+            "key": "jobs.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for My jobs.",
+        "sources": [
+          "template:on-demand",
+          "feature:job-status",
+          "persona.driver"
+        ],
+        "feature": "job-status",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "my-requests",
+      "title": "My requests",
+      "route": "/app/requests",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "My requests"
+            },
+            "key": "my-requests.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "my-requests.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "my-requests.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Service request",
+              "showMeta": true
+            },
+            "key": "my-requests.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for My requests.",
+        "sources": [
+          "template:on-demand"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "provider-dashboard",
+      "title": "Professional dashboard",
+      "route": "/app/provider-dashboard",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Professional dashboard",
+              "subtitle": "Your Service requests at a glance."
+            },
+            "key": "provider-dashboard.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "provider-dashboard.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "EarningsCard",
+            "props": {},
+            "key": "provider-dashboard.main.0.0bdwrkc"
+          },
+          {
+            "type": "RequestQueue",
+            "props": {},
+            "key": "provider-dashboard.main.1.0rdulyk"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "key": "provider-dashboard.main.2.1wdly1a"
+          },
+          {
+            "type": "AvailabilityCard",
+            "props": {},
+            "key": "provider-dashboard.main.3.119z3ud"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Request a service"
+            },
+            "key": "provider-dashboard.aside.0.1xl1v5h"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature.reviews.trust",
+            "key": "provider-dashboard.aside.1.1w3mccb"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Professional dashboard.",
+        "sources": [
+          "persona.provider.dashboard"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->aside (feature.reviews.trust)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "confirmation",
+      "title": "Payment successful",
+      "route": "/app/confirmation",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "SuccessHeader",
+            "props": {
+              "title": "Payment successful",
+              "body": "Done. The Professional has been notified."
+            },
+            "key": "confirmation.header.0.1s1965r"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "confirmation.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "SummaryCard",
+            "props": {
+              "title": "Details"
+            },
+            "key": "confirmation.main.0.0ivn28f"
+          },
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "In progress",
+                "Completed"
+              ],
+              "current": 0
+            },
+            "key": "confirmation.main.1.1b8r491"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "confirmation.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Back to dashboard",
+              "secondary": "View details"
+            },
+            "key": "confirmation.aside.0.1sovje3"
+          },
+          {
+            "type": "MiniMap",
+            "props": {},
+            "injectedBy": "feature:maps",
+            "key": "confirmation.aside.1.0jvspwv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment successful.",
+        "sources": [
+          "feature.payments.confirmation"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)",
+          "MiniMap->aside (feature:maps)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "map",
+      "title": "Map",
+      "route": "/app/map",
+      "shape": "map",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside",
+        "sheet"
+      ],
+      "mobileOrder": [
+        "toolbar",
+        "main",
+        "sheet"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Map"
+            },
+            "key": "map.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "map.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search near you"
+            },
+            "key": "map.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "Map",
+            "props": {
+              "pins": 6,
+              "fullBleed": true
+            },
+            "key": "map.main.0.0wkeier"
+          }
+        ],
+        "aside": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 5,
+              "itemLabel": "Professional"
+            },
+            "key": "map.aside.0.1jqkwub"
+          }
+        ],
+        "sheet": [
+          {
+            "type": "ResultSheet",
+            "props": {},
+            "injectedBy": "feature.maps.mobile",
+            "key": "map.sheet.0.04z87np"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Map.",
+        "sources": [
+          "feature:maps",
+          "persona.driver"
+        ],
+        "feature": "maps",
+        "injections": [
+          "ResultSheet->sheet (feature.maps.mobile)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "tracking",
+      "title": "Track your Professional",
+      "route": "/app/track/:id",
+      "shape": "tracker",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Track your Professional",
+              "showBack": true
+            },
+            "key": "tracking.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "tracking.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Map",
+            "props": {
+              "pins": 2,
+              "route": true,
+              "fullBleed": true
+            },
+            "key": "tracking.main.0.0wkeier"
+          }
+        ],
+        "aside": [
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "Assigned",
+                "On the way",
+                "Completed"
+              ],
+              "current": 2
+            },
+            "key": "tracking.aside.0.1ayrik2"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Track your Professional.",
+        "sources": [
+          "template:on-demand",
+          "feature:delivery-tracking",
+          "feature.delivery.tracking"
+        ],
+        "feature": "delivery-tracking",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "job-checklist",
+      "title": "Job checklist",
+      "route": "/app/jobs/:id",
+      "shape": "form",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "none",
+      "public": false,
+      "device": "mobile",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Job checklist"
+            },
+            "key": "job-checklist.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "job-checklist.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Form",
+            "props": {
+              "fields": [
+                "title",
+                "category",
+                "description",
+                "attachment"
+              ],
+              "submitLabel": "Save"
+            },
+            "key": "job-checklist.main.0.0szpzat"
+          }
+        ],
+        "aside": [
+          {
+            "type": "HelpCard",
+            "props": {
+              "title": "What happens next"
+            },
+            "key": "job-checklist.aside.0.0llj5mo"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Job checklist.",
+        "sources": [
+          "template:on-demand",
+          "persona.driver"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "checks",
+      "title": "Background checks",
+      "route": "/app/checks",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "internal",
+      "nav": "admin",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Background checks"
+            },
+            "key": "checks.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "checks.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "checks.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Service request",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "checks.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Background checks.",
+        "sources": [
+          "feature:background-checks"
+        ],
+        "feature": "background-checks",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "forgot-password",
+      "title": "Forgot Password",
+      "route": "/app/forgot-password",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Reset your password",
+              "submitLabel": "Send reset link"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "email"
+                  ],
+                  "compact": true
+                },
+                "key": "forgot-password.main.0.0.0szpzat"
+              }
+            ],
+            "key": "forgot-password.main.0.0sco44b"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "forgot-password.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Forgot Password.",
+        "sources": [
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "payment",
+      "title": "Payment",
+      "route": "/app/payment",
+      "shape": "checkout",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Details",
+                "Payment",
+                "Done"
+              ]
+            },
+            "key": "payment.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "payment.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PaymentWidget",
+            "props": {
+              "methods": [
+                "Card",
+                "UPI",
+                "Net banking"
+              ]
+            },
+            "key": "payment.main.0.0rdtbyj"
+          }
+        ],
+        "aside": [
+          {
+            "type": "OrderSummary",
+            "props": {
+              "lines": 3
+            },
+            "key": "payment.aside.0.1tz0fpv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment.",
+        "sources": [
+          "feature:payments"
+        ],
+        "feature": "payments",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "reviews",
+      "title": "Reviews",
+      "route": "/app/reviews",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Reviews"
+            },
+            "key": "reviews.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "reviews.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "reviews.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Service request",
+              "showMeta": true
+            },
+            "key": "reviews.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Reviews.",
+        "sources": [
+          "feature:reviews-ratings"
+        ],
+        "feature": "reviews-ratings",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "tasks",
+      "title": "Tasks",
+      "route": "/app/tasks",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Tasks"
+            },
+            "key": "tasks.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "tasks.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "tasks.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Service request",
+              "showMeta": true
+            },
+            "key": "tasks.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Tasks.",
+        "sources": [
+          "feature:task-management"
+        ],
+        "feature": "task-management",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "payouts",
+      "title": "Payouts",
+      "route": "/app/payouts",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Payouts"
+            },
+            "key": "payouts.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "payouts.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "payouts.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Service request",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "payouts.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payouts.",
+        "sources": [
+          "feature:payouts",
+          "model.commission"
+        ],
+        "feature": "payouts",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "route": "/app/notifications",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Notifications"
+            },
+            "key": "notifications.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "notifications.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "All",
+                "Unread",
+                "Mark all read"
+              ]
+            },
+            "key": "notifications.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "NotificationPanel",
+            "props": {
+              "items": 7,
+              "grouped": true
+            },
+            "key": "notifications.main.0.084o8wc"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Notifications.",
+        "sources": [
+          "template:on-demand",
+          "feature:notifications"
+        ],
+        "feature": "notifications",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "profile",
+      "title": "Profile",
+      "route": "/app/profile",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "ProfileHeader",
+            "props": {
+              "name": "Customer name",
+              "showAvatar": true
+            },
+            "key": "profile.header.0.194x02l"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "profile.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 1,
+              "title": "About"
+            },
+            "key": "profile.main.0.038zcq2"
+          },
+          {
+            "type": "List",
+            "props": {
+              "rows": 4,
+              "itemLabel": "Recent Service request"
+            },
+            "key": "profile.main.1.1jglb5c"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "profile.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Edit profile",
+              "secondary": "Share"
+            },
+            "key": "profile.aside.0.1sovje3"
+          },
+          {
+            "type": "MiniMap",
+            "props": {},
+            "injectedBy": "feature:maps",
+            "key": "profile.aside.1.0jvspwv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Profile.",
+        "sources": [
+          "template:on-demand"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)",
+          "MiniMap->aside (feature:maps)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "route": "/app/settings",
+      "shape": "settings",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Settings"
+            },
+            "key": "settings.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "settings.header.1.141stn2"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SectionNav",
+            "props": {
+              "items": [
+                "Account",
+                "Notifications",
+                "Privacy",
+                "Billing"
+              ]
+            },
+            "key": "settings.aside.0.1hju5wb"
+          }
+        ],
+        "main": [
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Account",
+              "fields": [
+                "Name",
+                "Email",
+                "Phone"
+              ]
+            },
+            "key": "settings.main.0.12j3fcx"
+          },
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Notifications",
+              "fields": [
+                "Email updates",
+                "Push alerts"
+              ]
+            },
+            "key": "settings.main.1.1293tny"
+          },
+          {
+            "type": "PaymentWidget",
+            "props": {},
+            "injectedBy": "feature:payments",
+            "key": "settings.main.2.0rxsjch"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Settings.",
+        "sources": [
+          "template:on-demand"
+        ],
+        "feature": null,
+        "injections": [
+          "PaymentWidget->main (feature:payments)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "route": "/app/analytics",
+      "shape": "report",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Analytics"
+            },
+            "key": "analytics.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "analytics.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Last 30 days",
+                "Export"
+              ]
+            },
+            "key": "analytics.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "AnalyticsCards",
+            "props": {
+              "count": 4,
+              "title": "Key numbers"
+            },
+            "key": "analytics.main.0.11pk18u"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "line",
+              "title": "Service requests over time"
+            },
+            "key": "analytics.main.1.0fxctv2"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "bar",
+              "title": "By Professional"
+            },
+            "key": "analytics.main.2.0fnd863"
+          },
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Professional",
+                "Volume",
+                "Rating",
+                "Revenue"
+              ],
+              "rows": 5
+            },
+            "key": "analytics.main.3.1n6yw10"
+          }
+        ],
+        "aside": [
+          {
+            "type": "InsightCard",
+            "props": {
+              "title": "What changed"
+            },
+            "key": "analytics.aside.0.1s8nsyf"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Analytics.",
+        "sources": [
+          "template:on-demand"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "help",
+      "title": "Help centre",
+      "route": "/help",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Help centre"
+            },
+            "key": "help.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "help.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search help articles"
+            },
+            "key": "help.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 6,
+              "columns": 3,
+              "itemLabel": "Topic"
+            },
+            "key": "help.main.0.0gvw7ax"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Common questions"
+            },
+            "key": "help.main.1.1ug9ewu"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Help centre.",
+        "sources": [
+          "template:on-demand"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "admin",
+      "title": "Admin",
+      "route": "/admin",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "internal",
+      "nav": "admin",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Operations console",
+              "subtitle": "Everything the team needs to keep the platform healthy."
+            },
+            "key": "admin.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "admin.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PlatformMetrics",
+            "props": {},
+            "key": "admin.main.0.1f1djul"
+          },
+          {
+            "type": "ModerationQueue",
+            "props": {},
+            "key": "admin.main.1.0x2hwb7"
+          },
+          {
+            "type": "IncidentList",
+            "props": {},
+            "key": "admin.main.2.1epiq7b"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Operator actions",
+              "primary": "Review queue"
+            },
+            "key": "admin.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Admin.",
+        "sources": [
+          "template:on-demand",
+          "persona.internal.console",
+          "persona.internal.console"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    }
+  ],
+  "flows": {
+    "flows": [
+      {
+        "id": "fulfilment",
+        "label": "Order to doorstep",
+        "persona": "all",
+        "source": "feature.delivery.tracking",
+        "steps": [
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation"
+          },
+          {
+            "screen": "tracking",
+            "label": "Track your Professional",
+            "route": "/app/track/:id"
+          },
+          {
+            "screen": "reviews",
+            "label": "Reviews",
+            "route": "/app/reviews"
+          }
+        ],
+        "entry": "payment",
+        "exit": "reviews"
+      },
+      {
+        "id": "request-to-done",
+        "label": "Request to completed",
+        "persona": "consumer",
+        "source": "template:on-demand",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "DemandHub",
+            "route": "/"
+          },
+          {
+            "screen": "services",
+            "label": "Services",
+            "route": "/services"
+          },
+          {
+            "screen": "request-service",
+            "label": "Request a service",
+            "route": "/request"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "tracking",
+            "label": "Track your Professional",
+            "route": "/app/track/:id"
+          },
+          {
+            "screen": "job-checklist",
+            "label": "Job checklist",
+            "route": "/app/jobs/:id"
+          },
+          {
+            "screen": "reviews",
+            "label": "Reviews",
+            "route": "/app/reviews"
+          }
+        ],
+        "entry": "landing",
+        "exit": "reviews"
+      },
+      {
+        "id": "field-day",
+        "label": "Professional day",
+        "persona": "provider",
+        "source": "template:on-demand",
+        "steps": [
+          {
+            "screen": "login",
+            "label": "Sign in",
+            "route": "/login"
+          },
+          {
+            "screen": "jobs",
+            "label": "My jobs",
+            "route": "/app/jobs"
+          },
+          {
+            "screen": "job-checklist",
+            "label": "Job checklist",
+            "route": "/app/jobs/:id"
+          },
+          {
+            "screen": "payouts",
+            "label": "Payouts",
+            "route": "/app/payouts"
+          }
+        ],
+        "entry": "login",
+        "exit": "payouts"
+      },
+      {
+        "id": "activation",
+        "label": "First run",
+        "persona": "all",
+        "source": "template:on-demand",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "DemandHub",
+            "route": "/"
+          },
+          {
+            "screen": "signup",
+            "label": "Create your account",
+            "route": "/signup"
+          },
+          {
+            "screen": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "landing",
+        "exit": "dashboard"
+      },
+      {
+        "id": "return",
+        "label": "Returning user",
+        "persona": "all",
+        "source": "template:on-demand",
+        "steps": [
+          {
+            "screen": "login",
+            "label": "Sign in",
+            "route": "/login"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "login",
+        "exit": "dashboard"
+      }
+    ],
+    "dropped": [
+      {
+        "flow": "fulfilment",
+        "step": "browse"
+      },
+      {
+        "flow": "fulfilment",
+        "step": "cart"
+      },
+      {
+        "flow": "fulfilment",
+        "step": "checkout"
+      },
+      {
+        "flow": "return",
+        "step": "main"
+      }
+    ],
+    "primary": "fulfilment"
+  },
+  "sitemap": {
+    "tree": [
+      {
+        "id": "public",
+        "label": "Public site",
+        "children": [
+          {
+            "id": "landing",
+            "label": "DemandHub",
+            "route": "/",
+            "shape": "marketing",
+            "persona": "all"
+          },
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "services",
+            "label": "Services",
+            "route": "/services",
+            "shape": "grid",
+            "persona": "all"
+          },
+          {
+            "id": "help",
+            "label": "Help centre",
+            "route": "/help",
+            "shape": "list",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "auth",
+        "label": "Access",
+        "children": [
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "forgot-password",
+            "label": "Forgot Password",
+            "route": "/app/forgot-password",
+            "shape": "auth",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "app",
+        "label": "Application",
+        "children": [
+          {
+            "id": "dashboard",
+            "label": "Dashboard",
+            "route": "/app",
+            "shape": "dashboard",
+            "persona": "all"
+          },
+          {
+            "id": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding",
+            "shape": "wizard",
+            "persona": "all"
+          },
+          {
+            "id": "request-service",
+            "label": "Request a service",
+            "route": "/request",
+            "shape": "wizard",
+            "persona": "all"
+          },
+          {
+            "id": "jobs",
+            "label": "My jobs",
+            "route": "/app/jobs",
+            "shape": "list",
+            "persona": "provider"
+          },
+          {
+            "id": "my-requests",
+            "label": "My requests",
+            "route": "/app/requests",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "provider-dashboard",
+            "label": "Professional dashboard",
+            "route": "/app/provider-dashboard",
+            "shape": "dashboard",
+            "persona": "provider"
+          },
+          {
+            "id": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "map",
+            "label": "Map",
+            "route": "/app/map",
+            "shape": "map",
+            "persona": "all"
+          },
+          {
+            "id": "tracking",
+            "label": "Track your Professional",
+            "route": "/app/track/:id",
+            "shape": "tracker",
+            "persona": "all"
+          },
+          {
+            "id": "job-checklist",
+            "label": "Job checklist",
+            "route": "/app/jobs/:id",
+            "shape": "form",
+            "persona": "provider"
+          },
+          {
+            "id": "payment",
+            "label": "Payment",
+            "route": "/app/payment",
+            "shape": "checkout",
+            "persona": "all"
+          },
+          {
+            "id": "reviews",
+            "label": "Reviews",
+            "route": "/app/reviews",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "tasks",
+            "label": "Tasks",
+            "route": "/app/tasks",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "payouts",
+            "label": "Payouts",
+            "route": "/app/payouts",
+            "shape": "table",
+            "persona": "provider"
+          },
+          {
+            "id": "notifications",
+            "label": "Notifications",
+            "route": "/app/notifications",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "profile",
+            "label": "Profile",
+            "route": "/app/profile",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "route": "/app/settings",
+            "shape": "settings",
+            "persona": "all"
+          },
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "shape": "report",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "operations",
+        "label": "Operations",
+        "children": [
+          {
+            "id": "checks",
+            "label": "Background checks",
+            "route": "/app/checks",
+            "shape": "table",
+            "persona": "internal"
+          },
+          {
+            "id": "admin",
+            "label": "Admin",
+            "route": "/admin",
+            "shape": "dashboard",
+            "persona": "internal"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "route": "/",
+        "screen": "landing",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/login",
+        "screen": "login",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/signup",
+        "screen": "signup",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app",
+        "screen": "dashboard",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/services",
+        "screen": "services",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app/onboarding",
+        "screen": "onboarding",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/request",
+        "screen": "request-service",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/jobs",
+        "screen": "jobs",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/requests",
+        "screen": "my-requests",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/provider-dashboard",
+        "screen": "provider-dashboard",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/confirmation",
+        "screen": "confirmation",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/map",
+        "screen": "map",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/track/:id",
+        "screen": "tracking",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/jobs/:id",
+        "screen": "job-checklist",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/checks",
+        "screen": "checks",
+        "public": false,
+        "persona": "internal"
+      },
+      {
+        "route": "/app/forgot-password",
+        "screen": "forgot-password",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/payment",
+        "screen": "payment",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/reviews",
+        "screen": "reviews",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/tasks",
+        "screen": "tasks",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/payouts",
+        "screen": "payouts",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/notifications",
+        "screen": "notifications",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/profile",
+        "screen": "profile",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/settings",
+        "screen": "settings",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/analytics",
+        "screen": "analytics",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/help",
+        "screen": "help",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/admin",
+        "screen": "admin",
+        "public": false,
+        "persona": "internal"
+      }
+    ],
+    "counts": {
+      "total": 26,
+      "public": 5,
+      "operator": 2
+    },
+    "edges": [
+      {
+        "from": "dashboard",
+        "to": "services",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "request-service",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "my-requests",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "tracking",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "jobs",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "map",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "tasks",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "analytics",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "jobs",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "provider-dashboard",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "payouts",
+        "kind": "sidebar"
+      },
+      {
+        "from": "landing",
+        "to": "services",
+        "kind": "header"
+      },
+      {
+        "from": "landing",
+        "to": "help",
+        "kind": "header"
+      }
+    ]
+  },
+  "entities": [
+    "Job",
+    "Notification",
+    "Order",
+    "OrderItem",
+    "Payment",
+    "PaymentMethod",
+    "Payout",
+    "Professional",
+    "Rating",
+    "Review",
+    "ServiceRequest",
+    "Session",
+    "Shipment",
+    "Task",
+    "TrackingEvent",
+    "User",
+    "VerificationRequest"
+  ],
+  "trace": [
+    {
+      "stage": "normalize",
+      "features": [
+        "service-requests",
+        "delivery-tracking",
+        "payments",
+        "background-checks",
+        "reviews-ratings",
+        "task-management",
+        "payouts",
+        "order-management",
+        "authentication",
+        "maps",
+        "kyc-verification"
+      ],
+      "industry": "ondemand"
+    },
+    {
+      "stage": "template",
+      "chosen": "on-demand",
+      "reasons": [
+        "industry:ondemand",
+        "model:commission",
+        "feature:service-requests",
+        "feature:maps",
+        "feature:delivery-tracking",
+        "keyword:plumber",
+        "keyword:technician",
+        "rule-boost:+120"
+      ],
+      "ranking": [
+        {
+          "id": "on-demand",
+          "score": 104,
+          "reasons": [
+            "industry:ondemand",
+            "model:commission",
+            "feature:service-requests",
+            "feature:maps",
+            "feature:delivery-tracking",
+            "keyword:plumber",
+            "keyword:technician",
+            "rule-boost:+120"
+          ],
+          "ruleBoost": 120,
+          "total": 224
+        },
+        {
+          "id": "food-delivery",
+          "score": 28,
+          "reasons": [
+            "model:commission",
+            "feature:delivery-tracking",
+            "feature:order-management"
+          ],
+          "ruleBoost": 0,
+          "total": 28
+        },
+        {
+          "id": "marketplace",
+          "score": 28,
+          "reasons": [
+            "model:commission",
+            "feature:payouts",
+            "feature:reviews-ratings"
+          ],
+          "ruleBoost": 0,
+          "total": 28
+        },
+        {
+          "id": "finance",
+          "score": 20,
+          "reasons": [
+            "model:commission",
+            "feature:kyc-verification"
+          ],
+          "ruleBoost": 0,
+          "total": 20
+        },
+        {
+          "id": "booking",
+          "score": 16,
+          "reasons": [
+            "model:commission",
+            "keyword:book"
+          ],
+          "ruleBoost": 0,
+          "total": 16
+        }
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "theme.default",
+      "description": "Fallback theme when no industry rule set one.",
+      "priority": 5,
+      "matched": true,
+      "effects": [
+        "theme set to \"startup\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.single",
+      "description": "Single-persona product: skip role switching, keep navigation flat.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"multi-persona\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "platform.mobile.first",
+      "description": "Mobile-only products use bottom-tab navigation and drop the desktop sidebar.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"mobile-first\"",
+        "note: Navigation is generated as a five-item bottom tab bar; secondary destinations move into a More sheet."
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "model.commission",
+      "description": "Take-rate businesses need transparent fees and settlement views.",
+      "priority": 65,
+      "matched": true,
+      "effects": [
+        "screens added: payouts",
+        "FeeBreakdown injected into checkout:main",
+        "vocabulary: primaryCta, secondaryCta"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.onboarding.multipersona",
+      "description": "Multi-persona products need a role choice during sign-up.",
+      "priority": 74,
+      "matched": true,
+      "effects": [
+        "RoleSelector injected into signup:main",
+        "screen \"onboarding\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.maps.mobile",
+      "description": "Maps on mobile move to a full-bleed screen with a bottom sheet instead of a sidebar.",
+      "priority": 75,
+      "matched": true,
+      "effects": [
+        "ResultSheet injected into map:sheet",
+        "note: Map screen renders full-bleed with a draggable result sheet on mobile."
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.reviews.trust",
+      "description": "Reviews on a two-sided product need a moderation queue to stay credible.",
+      "priority": 78,
+      "matched": true,
+      "effects": [
+        "screen \"moderation\" added",
+        "RatingSummary injected into provider-dashboard:aside"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.payments.confirmation",
+      "description": "Every payment flow ends on an explicit receipt screen.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "screen \"confirmation\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.delivery.tracking",
+      "description": "Delivery plus orders produces a live tracking screen and a delivery flow.",
+      "priority": 85,
+      "matched": true,
+      "effects": [
+        "screens added: tracking",
+        "flow \"fulfilment\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.consumer.dashboard",
+      "description": "Demand-side persona gets a home dashboard with its own activity.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"consumer\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.internal.console",
+      "description": "Operators always get an admin console, user management and audit trail.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"internal\"",
+        "screens added: admin, users"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.provider.dashboard",
+      "description": "Any supply-side persona gets its own dashboard, listing manager and earnings view.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"provider\"",
+        "nav item for \"provider-dashboard\" in sidebar",
+        "tagged \"two-sided\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.driver",
+      "description": "Field persona works on a phone: job queue, navigation, proof of completion.",
+      "priority": 95,
+      "matched": true,
+      "effects": [
+        "screen \"jobs\" added",
+        "screen \"job-checklist\" added",
+        "screens added: map",
+        "tagged \"field-app\"",
+        "note: Field persona detected: the provider app is generated mobile-first."
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "industry.ondemand",
+      "description": "Home and field service ideas use the on-demand services template.",
+      "priority": 100,
+      "matched": true,
+      "effects": [
+        "template candidate \"on-demand\" (+120)",
+        "vocabulary: entity, entityPlural, provider, providerPlural, consumer, consumerPlural, mainAction, catalogue"
+      ]
+    },
+    {
+      "stage": "budget",
+      "dropped": [
+        "order-detail",
+        "orders",
+        "verification",
+        "moderation",
+        "users",
+        "dispatch"
+      ]
+    },
+    {
+      "stage": "flows",
+      "dropped": [
+        {
+          "flow": "fulfilment",
+          "step": "browse"
+        },
+        {
+          "flow": "fulfilment",
+          "step": "cart"
+        },
+        {
+          "flow": "fulfilment",
+          "step": "checkout"
+        },
+        {
+          "flow": "return",
+          "step": "main"
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "warnings": []
+  }
+}

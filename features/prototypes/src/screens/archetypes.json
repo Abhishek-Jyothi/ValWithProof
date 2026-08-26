@@ -1,0 +1,292 @@
+{
+  "marketing": {
+    "label": "Marketing page",
+    "chrome": "public",
+    "regions": ["header", "main", "footer", "float"],
+    "mobileOrder": ["header", "main", "footer"],
+    "nodes": {
+      "header": [{ "type": "Navbar", "props": { "variant": "public", "brand": "{{product.name}}", "cta": "{{vocab.primaryCta}}" } }],
+      "main": [
+        { "type": "Hero", "props": { "title": "{{copy.heroTitle}}", "subtitle": "{{copy.heroSubtitle}}", "primaryCta": "{{vocab.primaryCta}}", "secondaryCta": "{{vocab.secondaryCta}}" } },
+        { "type": "ValueProps", "props": { "items": 3, "title": "Why {{product.name}}" } },
+        { "type": "HowItWorks", "props": { "title": "How it works" } },
+        { "type": "SocialProof", "props": { "title": "Early signal" } },
+        { "type": "FAQ", "props": { "title": "Questions founders get asked" } },
+        { "type": "CtaBanner", "props": { "title": "{{copy.ctaTitle}}", "cta": "{{vocab.primaryCta}}" } }
+      ],
+      "footer": [{ "type": "Footer", "props": { "brand": "{{product.name}}" } }]
+    }
+  },
+  "auth": {
+    "label": "Authentication",
+    "chrome": "bare",
+    "regions": ["main"],
+    "mobileOrder": ["main"],
+    "nodes": {
+      "main": [
+        { "type": "AuthCard", "props": { "title": "{{screen.title}}", "submitLabel": "{{screen.title}}", "brand": "{{product.name}}" }, "children": [{ "type": "Form", "props": { "fields": ["email", "password"], "compact": true } }] }
+      ]
+    }
+  },
+  "dashboard": {
+    "label": "Dashboard",
+    "chrome": "app",
+    "regions": ["header", "aside", "main", "float"],
+    "mobileOrder": ["header", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}", "subtitle": "{{copy.dashboardSubtitle}}" } }],
+      "main": [
+        { "type": "AnalyticsCards", "props": { "count": 4, "title": "This week" } },
+        { "type": "ActivityFeed", "props": { "title": "Recent activity", "rows": 6 } }
+      ],
+      "aside": [{ "type": "QuickActions", "props": { "title": "Quick actions", "primary": "{{vocab.mainAction}}" } }]
+    }
+  },
+  "list": {
+    "label": "List",
+    "chrome": "app",
+    "regions": ["header", "toolbar", "aside", "main", "float"],
+    "mobileOrder": ["header", "toolbar", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "toolbar": [{ "type": "Toolbar", "props": { "actions": ["Sort", "Filter"] } }],
+      "main": [{ "type": "List", "props": { "rows": 8, "itemLabel": "{{vocab.entity}}", "showMeta": true } }]
+    }
+  },
+  "grid": {
+    "label": "Card grid",
+    "chrome": "app",
+    "regions": ["header", "toolbar", "aside", "main", "float"],
+    "mobileOrder": ["header", "toolbar", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "toolbar": [{ "type": "Toolbar", "props": { "actions": ["Sort", "Filter"] } }],
+      "main": [{ "type": "CardGrid", "props": { "cards": 9, "columns": 3, "itemLabel": "{{vocab.entity}}" } }]
+    }
+  },
+  "table": {
+    "label": "Data table",
+    "chrome": "app",
+    "regions": ["header", "toolbar", "main", "float"],
+    "mobileOrder": ["header", "toolbar", "main"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "toolbar": [{ "type": "Toolbar", "props": { "actions": ["Filter", "Export"] } }],
+      "main": [{ "type": "Table", "props": { "columns": ["Reference", "{{vocab.entity}}", "Status", "Updated"], "rows": 8 } }]
+    }
+  },
+  "detail": {
+    "label": "Detail",
+    "chrome": "app",
+    "regions": ["header", "main", "aside", "float"],
+    "mobileOrder": ["header", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "DetailHeader", "props": { "title": "{{screen.title}}", "showBack": true } }],
+      "main": [
+        { "type": "MediaBlock", "props": { "ratio": "16:9" } },
+        { "type": "DescriptionBlock", "props": { "paragraphs": 2 } }
+      ],
+      "aside": [{ "type": "ActionCard", "props": { "primary": "{{vocab.mainAction}}", "secondary": "Save" } }]
+    }
+  },
+  "form": {
+    "label": "Form",
+    "chrome": "app",
+    "regions": ["header", "main", "aside"],
+    "mobileOrder": ["header", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "main": [{ "type": "Form", "props": { "fields": ["title", "category", "description", "attachment"], "submitLabel": "Save" } }],
+      "aside": [{ "type": "HelpCard", "props": { "title": "What happens next" } }]
+    }
+  },
+  "wizard": {
+    "label": "Step wizard",
+    "chrome": "focus",
+    "regions": ["header", "main", "aside"],
+    "mobileOrder": ["header", "main"],
+    "nodes": {
+      "header": [{ "type": "StepIndicator", "props": { "steps": ["Choose", "Details", "Confirm"] } }],
+      "main": [{ "type": "Form", "props": { "fields": ["option", "date", "notes"], "submitLabel": "Continue" } }],
+      "aside": [{ "type": "SummaryCard", "props": { "title": "Summary" } }]
+    }
+  },
+  "feed": {
+    "label": "Feed",
+    "chrome": "app",
+    "regions": ["header", "main", "aside", "float"],
+    "mobileOrder": ["header", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "main": [{ "type": "Composer", "props": { "placeholder": "Share an update" } }, { "type": "PostList", "props": { "posts": 5 } }],
+      "aside": [{ "type": "TrendingRail", "props": { "title": "Trending" } }]
+    }
+  },
+  "chat": {
+    "label": "Conversation",
+    "chrome": "app",
+    "regions": ["aside", "header", "main", "toolbar"],
+    "mobileOrder": ["header", "main", "toolbar"],
+    "nodes": {
+      "aside": [{ "type": "ConversationList", "props": { "items": 6 } }],
+      "header": [{ "type": "ChatHeader", "props": { "title": "{{vocab.provider}}" } }],
+      "main": [{ "type": "ChatWindow", "props": { "messages": 6 } }],
+      "toolbar": [{ "type": "MessageInput", "props": { "placeholder": "Write a message" } }]
+    }
+  },
+  "calendar": {
+    "label": "Calendar",
+    "chrome": "app",
+    "regions": ["header", "toolbar", "main", "aside"],
+    "mobileOrder": ["header", "toolbar", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "toolbar": [{ "type": "Toolbar", "props": { "actions": ["Day", "Week", "Month"] } }],
+      "main": [{ "type": "Calendar", "props": { "view": "week", "events": 7 } }],
+      "aside": [{ "type": "AgendaList", "props": { "title": "Today", "items": 4 } }]
+    }
+  },
+  "map": {
+    "label": "Map",
+    "chrome": "app",
+    "regions": ["header", "toolbar", "main", "aside", "sheet"],
+    "mobileOrder": ["toolbar", "main", "sheet"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "toolbar": [{ "type": "SearchBar", "props": { "placeholder": "Search near you" } }],
+      "main": [{ "type": "Map", "props": { "pins": 6, "fullBleed": true } }],
+      "aside": [{ "type": "List", "props": { "rows": 5, "itemLabel": "{{vocab.provider}}" } }]
+    }
+  },
+  "board": {
+    "label": "Board",
+    "chrome": "app",
+    "regions": ["header", "toolbar", "main"],
+    "mobileOrder": ["header", "toolbar", "main"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "toolbar": [{ "type": "Toolbar", "props": { "actions": ["New", "Filter"] } }],
+      "main": [{ "type": "KanbanBoard", "props": { "columns": ["New", "In progress", "Done"], "cardsPerColumn": 3 } }]
+    }
+  },
+  "editor": {
+    "label": "Editor",
+    "chrome": "app",
+    "regions": ["header", "toolbar", "main", "aside"],
+    "mobileOrder": ["header", "toolbar", "main"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}", "actions": ["Save draft", "Publish"] } }],
+      "toolbar": [{ "type": "EditorToolbar", "props": {} }],
+      "main": [{ "type": "RichTextArea", "props": { "placeholder": "Start writing" } }],
+      "aside": [{ "type": "PropertiesPanel", "props": { "title": "Settings" } }]
+    }
+  },
+  "gallery": {
+    "label": "Gallery",
+    "chrome": "app",
+    "regions": ["header", "toolbar", "main"],
+    "mobileOrder": ["header", "toolbar", "main"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "toolbar": [{ "type": "Toolbar", "props": { "actions": ["Upload", "Filter"] } }],
+      "main": [{ "type": "MediaGrid", "props": { "items": 12, "columns": 4 } }]
+    }
+  },
+  "settings": {
+    "label": "Settings",
+    "chrome": "app",
+    "regions": ["header", "aside", "main"],
+    "mobileOrder": ["header", "aside", "main"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "aside": [{ "type": "SectionNav", "props": { "items": ["Account", "Preferences", "Security"] } }],
+      "main": [{ "type": "SettingsGroup", "props": { "title": "Account", "fields": ["Name", "Email", "Password"] } }]
+    }
+  },
+  "checkout": {
+    "label": "Checkout",
+    "chrome": "focus",
+    "regions": ["header", "main", "aside"],
+    "mobileOrder": ["header", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "StepIndicator", "props": { "steps": ["Details", "Payment", "Done"] } }],
+      "main": [{ "type": "PaymentWidget", "props": { "methods": ["Card", "UPI", "Net banking"] } }],
+      "aside": [{ "type": "OrderSummary", "props": { "lines": 3 } }]
+    }
+  },
+  "report": {
+    "label": "Report",
+    "chrome": "app",
+    "regions": ["header", "toolbar", "main", "aside"],
+    "mobileOrder": ["header", "toolbar", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "toolbar": [{ "type": "Toolbar", "props": { "actions": ["Last 30 days", "Export"] } }],
+      "main": [
+        { "type": "AnalyticsCards", "props": { "count": 4 } },
+        { "type": "Chart", "props": { "kind": "line", "title": "Trend" } },
+        { "type": "Chart", "props": { "kind": "bar", "title": "Breakdown" } }
+      ],
+      "aside": [{ "type": "InsightCard", "props": { "title": "What changed" } }]
+    }
+  },
+  "tracker": {
+    "label": "Live tracker",
+    "chrome": "app",
+    "regions": ["header", "main", "aside", "sheet"],
+    "mobileOrder": ["header", "main", "sheet"],
+    "nodes": {
+      "header": [{ "type": "DetailHeader", "props": { "title": "{{screen.title}}", "showBack": true } }],
+      "main": [{ "type": "Map", "props": { "pins": 2, "route": true, "fullBleed": true } }],
+      "aside": [{ "type": "Timeline", "props": { "steps": ["Confirmed", "Assigned", "On the way", "Completed"], "current": 2 } }]
+    }
+  },
+  "timeline": {
+    "label": "Timeline",
+    "chrome": "app",
+    "regions": ["header", "main", "aside"],
+    "mobileOrder": ["header", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "main": [{ "type": "Timeline", "props": { "steps": ["Created", "Updated", "Reviewed"], "current": 1, "expanded": true } }],
+      "aside": [{ "type": "SummaryCard", "props": { "title": "At a glance" } }]
+    }
+  },
+  "split": {
+    "label": "Split workspace",
+    "chrome": "app",
+    "regions": ["header", "aside", "main", "toolbar"],
+    "mobileOrder": ["header", "toolbar", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}", "actions": ["Run", "Save"] } }],
+      "aside": [{ "type": "InputPanel", "props": { "title": "Input", "fields": ["source", "instructions"] } }],
+      "main": [{ "type": "OutputPanel", "props": { "title": "Output", "blocks": 3 } }],
+      "toolbar": [{ "type": "Toolbar", "props": { "actions": ["Regenerate", "Copy", "Export"] } }]
+    }
+  },
+  "player": {
+    "label": "Player",
+    "chrome": "focus",
+    "regions": ["header", "main", "aside"],
+    "mobileOrder": ["header", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "DetailHeader", "props": { "title": "{{screen.title}}", "showBack": true } }],
+      "main": [{ "type": "VideoPlayer", "props": { "ratio": "16:9" } }],
+      "aside": [{ "type": "PlaylistPanel", "props": { "items": 6, "title": "Up next" } }]
+    }
+  },
+  "wallet": {
+    "label": "Wallet",
+    "chrome": "app",
+    "regions": ["header", "main", "aside"],
+    "mobileOrder": ["header", "main", "aside"],
+    "nodes": {
+      "header": [{ "type": "PageHeader", "props": { "title": "{{screen.title}}" } }],
+      "main": [
+        { "type": "BalanceCard", "props": { "actions": ["Add money", "Withdraw"] } },
+        { "type": "Table", "props": { "columns": ["Date", "Description", "Amount"], "rows": 6 } }
+      ],
+      "aside": [{ "type": "QuickActions", "props": { "title": "Quick actions", "primary": "Add money" } }]
+    }
+  }
+}

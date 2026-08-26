@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ValwithProof — Sign in</title>
+<style>
+:root{
+  --bg:#F6F9F9; --panel:#fff; --ink:#0F2137; --ink2:#3D4F5C; --muted:#5F727C;
+  --line:#DDE9E7; --line2:#EBF3F2;
+  --g900:#08312D; --g700:#0B6A61; --g600:#0E7C70; --g500:#119488; --g100:#CCF5EF; --g50:#F0FBF9;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
+  display:grid;place-items:center;padding:24px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+
+.card{width:100%;max-width:430px}
+.head{text-align:center;margin-bottom:24px}
+.head .mk{width:52px;height:52px;border-radius:15px;margin:0 auto 14px;
+  background:linear-gradient(140deg,var(--g600),var(--g900));color:#fff;display:grid;place-items:center;
+  font-size:22px;font-weight:800;box-shadow:0 8px 22px rgba(15, 33, 55,.22)}
+.head h1{font-size:21px;margin:0 0 5px;letter-spacing:-.45px}
+.head p{margin:0;font-size:13px;color:var(--muted)}
+
+.box{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;
+  box-shadow:0 10px 34px rgba(15, 33, 55,.07)}
+.boxlabel{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.6px;margin:0 0 13px}
+
+.role{display:flex;align-items:center;gap:13px;width:100%;text-align:left;text-decoration:none;
+  border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:14px 15px;
+  margin-bottom:10px;transition:border-color .14s,box-shadow .14s,transform .14s}
+.role:hover{border-color:var(--g500);box-shadow:0 5px 18px rgba(14, 124, 112,.13);transform:translateY(-1px)}
+.role:focus-visible{outline:2px solid var(--g500);outline-offset:2px}
+.role .ic{width:38px;height:38px;border-radius:11px;background:var(--g100);color:var(--g700);
+  display:grid;place-items:center;flex:none}
+.role .tx{flex:1;min-width:0}
+.role .tx b{display:block;font-size:14px;letter-spacing:-.2px}
+.role .tx span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.role .ar{color:#C3D5D3;flex:none}
+.role:hover .ar{color:var(--g600)}
+
+.foot{display:flex;align-items:center;margin-top:16px}
+.foot .note{flex:1;font-size:11.5px;color:var(--muted);line-height:1.5}
+.admin{border:1px solid transparent;background:transparent;color:#B7C9C7;border-radius:9px;
+  padding:7px 9px;line-height:0;transition:color .14s,background .14s,border-color .14s}
+.admin:hover{color:var(--g700);background:var(--g50);border-color:var(--line)}
+.admin:focus-visible{outline:2px solid var(--g500);outline-offset:2px;color:var(--g700)}
+/* The brand badge is the real mark now, not a letter in a box. Keeping the
+   size and radius from the rules above and letting the artwork fill it. */
+.mk,.mark,.rbrand .mk,.logo .mark{object-fit:contain;background:none!important;color:transparent}
+</style>
+<!-- Loaded last, deliberately: the cross-product rules that should be the
+     same in all five documents — keyboard focus, disabled and pressed
+     states, reduced motion, print. See the head of the file. -->
+<link rel="stylesheet" href="/assets/polish.css">
+</head>
+<body>
+
+<div class="card">
+  <div class="head">
+    <img class="mk" src="/assets/logo.svg" alt="" aria-hidden="true">
+    <h1>Sign in to ValwithProof</h1>
+    <p>Choose how you are joining.</p>
+  </div>
+
+  <div class="box">
+    <p class="boxlabel">CONTINUE AS</p>
+
+    <a class="role" href="/founder" data-role="founder">
+      <span class="ic">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5v5h5"/><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M8.5 13h7M8.5 17h4.5"/></svg>
+      </span>
+      <span class="tx"><b>Founder</b><span>Validate an idea and book mentors</span></span>
+      <span class="ar">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
+      </span>
+    </a>
+
+    <a class="role" href="/mentor" data-role="mentor">
+      <span class="ic">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg>
+      </span>
+      <span class="tx"><b>Mentor</b><span>Manage your profile, slots and sessions</span></span>
+      <span class="ar">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
+      </span>
+    </a>
+
+    <!-- The third door. An investor is an account on the mentor's terms —
+         they apply, they wait, an administrator decides — so it belongs
+         here beside the mentor rather than tucked inside the founder app. -->
+    <a class="role" href="/investor" data-role="investor">
+      <span class="ic">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5V13"/><path d="M9 20.5V8.5"/><path d="M14.5 20.5v-6"/><path d="M20 20.5V4"/></svg>
+      </span>
+      <span class="tx"><b>Investor</b><span>Find founders and request introductions</span></span>
+      <span class="ar">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
+      </span>
+    </a>
+
+    <div class="foot">
+      <span class="note">Every role signs in with an account. Mentors and investors are verified before they appear.</span>
+      <button class="admin" id="adminBtn" type="button"
+        aria-label="Administrator access" title="Administrator access">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="5.4" r="1.85"/><circle cx="12" cy="12" r="1.85"/><circle cx="12" cy="18.6" r="1.85"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── the session ───────────────────────────────────────────────────────────
+   One record, one key, for the tab. It says which of the three applications
+   you chose, and every page behind this one reads it before painting.
+
+   sessionStorage rather than localStorage on purpose: closing the tab ends
+   it. And this is a role marker, not proof of anything — Founder and Mentor
+   are choices, not credentials, and the admin portal does its own password
+   check on top of this. Anyone who can open devtools can write this key by
+   hand, which is why nothing behind it is secret.
+   ────────────────────────────────────────────────────────────────────────── */
+
+var SESSION_KEY = 'vwp.session';
+
+function signIn(role, label) {
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      role: role, label: label, since: Date.now()
+    }));
+  } catch (e) { /* private mode — the destination handles the absence */ }
+}
+
+/* Arriving here means the last session is over, whatever it was. Clearing on
+   the way in rather than on the way out means a half-finished sign-out, a
+   back button or a crashed tab all end in the same place. */
+try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+
+Array.prototype.forEach.call(document.querySelectorAll('.role[data-role]'), function (a) {
+  a.addEventListener('click', function () {
+    /* Founders no longer get a marker written here. They have real accounts
+       now — bookings and meetings have to belong to somebody — so the door
+       at /founder writes the marker once the password has actually checked
+       out, exactly the way the admin portal already did. Writing it here
+       would be claiming a sign-in that has not happened yet. */
+    if (a.dataset.role === 'founder') return;
+    /* Investors are accounts too, and for the same reason: an introduction
+       they asked for belongs to a person, not to a browser tab. The portal
+       at /investor writes the marker once the password has checked out. */
+    if (a.dataset.role === 'investor') return;
+    signIn(a.dataset.role, a.querySelector('.tx b').textContent);
+  });
+});
+
+/* Discreet by design — no label, no link preview on hover. The admin portal
+   asks for a username and password of its own, so this only saves a step for
+   someone who already has credentials. No session is written here: the admin
+   portal writes one when the password actually checks out. */
+document.getElementById('adminBtn').addEventListener('click', function () {
+  window.location.href = '/admin';
+});
+</script>
+</body>
+</html>

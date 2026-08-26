@@ -1,0 +1,35 @@
+# ============================================================================
+# BUILD dependencies - everything needed to rebuild the index from the raw
+# CSVs. NOT installed on Vercel or Render.
+#
+#     pip install -r requirements-build.txt
+#
+# Install these if you are going to run any of:
+#     python run_pipeline.py --rebuild
+#     python vwp/index.py --stage tfidf|svd
+#     python scripts/export_serving_index.py
+#     python scripts/parity_check.py
+#
+# Serving needs none of them. vwp/index.py imports scikit-learn and scipy only
+# inside the build functions, so importing it without these installed is fine.
+# ============================================================================
+
+-r requirements.txt
+
+# The index builders. 158 MB installed between them, which is the entire
+# reason they are not in requirements.txt.
+scikit-learn>=1.3
+scipy>=1.11
+
+# ---------------------------------------------------------------------------
+# Deliberately NOT listed, even here.
+#
+# sentence-transformers pulls in torch (~2 GB installed) and downloads a model
+# at first use. The shipped index was built with the TF-IDF+SVD backend, so
+# installing it would change nothing at serve time. Install by hand ONLY if
+# you intend to rebuild the index with real semantic embeddings - and note
+# that vwp/serving.py does not cover that backend, so such an index cannot be
+# exported to the slim format or deployed to Vercel as things stand:
+#
+#     pip install "sentence-transformers>=2.2" "faiss-cpu>=1.7"
+# ---------------------------------------------------------------------------

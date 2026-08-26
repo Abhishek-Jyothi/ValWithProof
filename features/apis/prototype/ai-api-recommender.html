@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI API Recommender — ValWithProof</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ==================================================================
+   Design tokens
+   One source of truth for the palette, radii and shadows so the
+   whole prototype stays consistent and is trivial to re-theme.
+   ================================================================== */
+:root {
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8;
+  --blue-500: #3b82f6;
+  --blue-100: #dbeafe;
+  --blue-50:  #eff6ff;
+
+  --ink-900: #0f172a;
+  --ink-700: #334155;
+  --ink-600: #475569;
+  --ink-500: #64748b;
+  --ink-400: #94a3b8;
+
+  --line:    #e2e8f0;
+  --line-soft: #eef2f7;
+  --surface: #ffffff;
+  --canvas:  #f8fafc;
+
+  --amber:   #f59e0b;
+  --green-600: #059669;
+  --green-50:  #ecfdf5;
+
+  --radius-card: 16px;
+  --radius-md: 10px;
+  --radius-sm: 8px;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .04), 0 1px 3px rgba(15, 23, 42, .06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, .06), 0 2px 4px rgba(15, 23, 42, .04);
+  --shadow-lg: 0 12px 28px rgba(15, 23, 42, .10), 0 4px 10px rgba(15, 23, 42, .05);
+  --shadow-blue: 0 1px 2px rgba(37, 99, 235, .3), 0 6px 16px rgba(37, 99, 235, .18);
+
+  --ease: cubic-bezier(.4, 0, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink-700);
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Respect users who have asked the OS for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    transition-duration: .001ms !important;
+  }
+}
+
+.shell { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+/* ==================================================================
+   Top bar
+   ================================================================== */
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  background: rgba(255, 255, 255, .82);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner { display: flex; align-items: center; gap: 12px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink-900); }
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 9px;
+  background: linear-gradient(140deg, var(--blue-500), var(--blue-700));
+  display: grid; place-items: center; color: #fff; flex: none;
+  box-shadow: var(--shadow-blue);
+}
+.brand-name { font-size: 15px; letter-spacing: -.01em; }
+.topbar-spacer { flex: 1; }
+.topbar-link {
+  color: var(--ink-600); text-decoration: none; font-size: 14px; font-weight: 500;
+  padding: 7px 12px; border-radius: var(--radius-sm); transition: background .18s var(--ease), color .18s var(--ease);
+}
+.topbar-link:hover { background: var(--canvas); color: var(--ink-900); }
+@media (max-width: 640px) { .topbar-link.optional { display: none; } }
+
+/* ==================================================================
+   Hero
+   ================================================================== */
+.hero { padding: 56px 0 8px; text-align: center; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--blue-50); color: var(--blue-700);
+  border: 1px solid var(--blue-100);
+  font-size: 12.5px; font-weight: 600; letter-spacing: .01em;
+  padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+}
+h1 {
+  margin: 0; color: var(--ink-900);
+  font-size: clamp(30px, 5.2vw, 44px); font-weight: 700;
+  letter-spacing: -.028em; line-height: 1.12;
+}
+.subtitle {
+  margin: 14px auto 0; max-width: 620px;
+  font-size: 17px; color: var(--ink-500); line-height: 1.55;
+}
+@media (max-width: 640px) { .hero { padding-top: 36px; } .subtitle { font-size: 15.5px; } }
+
+/* ==================================================================
+   Input section — the subtle grey section the brief asks for
+   ================================================================== */
+.composer-wrap { padding: 36px 0 44px; }
+.composer {
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 22px;
+}
+.field-label {
+  display: block; font-size: 14px; font-weight: 600;
+  color: var(--ink-900); margin-bottom: 9px;
+}
+.field-hint { font-weight: 400; color: var(--ink-400); margin-left: 6px; }
+textarea {
+  width: 100%; min-height: 132px; resize: vertical;
+  padding: 14px 16px;
+  font: inherit; font-size: 15px; line-height: 1.6; color: var(--ink-900);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+textarea::placeholder { color: var(--ink-400); }
+textarea:focus {
+  outline: none;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, .12);
+}
+
+.composer-foot {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-top: 14px;
+}
+.composer-meta { font-size: 13px; color: var(--ink-500); flex: 1; min-width: 180px; }
+kbd {
+  font: inherit; font-size: 11.5px; font-weight: 600;
+  background: var(--surface); border: 1px solid var(--line);
+  border-bottom-width: 2px; border-radius: 6px; padding: 1px 5px; color: var(--ink-600);
+}
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: inherit; font-size: 14.5px; font-weight: 600;
+  padding: 11px 20px; border-radius: var(--radius-md);
+  border: 1px solid transparent; cursor: pointer;
+  transition: background .18s var(--ease), box-shadow .18s var(--ease),
+              transform .12s var(--ease), border-color .18s var(--ease), color .18s var(--ease);
+}
+.btn:focus-visible { outline: 2px solid var(--blue-600); outline-offset: 2px; }
+.btn-primary { background: var(--blue-600); color: #fff; box-shadow: var(--shadow-blue); }
+.btn-primary:hover { background: var(--blue-700); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary[disabled] { opacity: .62; cursor: not-allowed; transform: none; }
+
+.btn-ghost {
+  background: var(--surface); color: var(--ink-700);
+  border-color: var(--line); box-shadow: var(--shadow-sm);
+  font-size: 13.5px; padding: 9px 15px;
+}
+.btn-ghost:hover { background: var(--canvas); border-color: #cbd5e1; color: var(--ink-900); transform: translateY(-1px); }
+.btn-ghost:active { transform: translateY(0); }
+.btn-ghost.is-copied { color: var(--green-600); border-color: #a7f3d0; background: var(--green-50); }
+
+.examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; align-items: center; }
+.examples-label { font-size: 13px; color: var(--ink-400); margin-right: 2px; }
+.chip {
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-600);
+  background: var(--surface); border: 1px solid var(--line);
+  padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  transition: all .18s var(--ease);
+}
+.chip:hover { border-color: var(--blue-500); color: var(--blue-700); background: var(--blue-50); }
+
+/* ==================================================================
+   Results
+   ================================================================== */
+.results { padding-bottom: 72px; }
+.results[hidden] { display: none; }
+
+.results-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 20px;
+}
+h2 {
+  margin: 0; font-size: 22px; font-weight: 700;
+  color: var(--ink-900); letter-spacing: -.02em;
+}
+.results-sub { margin: 5px 0 0; font-size: 14px; color: var(--ink-500); }
+.results-count {
+  font-size: 13px; font-weight: 600; color: var(--blue-700);
+  background: var(--blue-50); border: 1px solid var(--blue-100);
+  padding: 5px 12px; border-radius: 999px; white-space: nowrap;
+}
+
+.grid { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+/* ---------- Card ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column;
+  transition: transform .22s var(--ease), box-shadow .22s var(--ease), border-color .22s var(--ease);
+  animation: rise .42s var(--ease) both;
+}
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: #d7dfea;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.card-head { display: flex; align-items: flex-start; gap: 13px; }
+.logo {
+  width: 42px; height: 42px; flex: none; border-radius: 11px;
+  display: grid; place-items: center;
+  font-size: 14px; font-weight: 700; color: #fff; letter-spacing: -.02em;
+}
+.card-title-block { min-width: 0; flex: 1; }
+.api-name {
+  margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.015em;
+  color: var(--ink-900); line-height: 1.3;
+}
+.rating { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.stars { color: var(--amber); font-size: 13px; letter-spacing: 1px; line-height: 1; }
+.stars .off { color: #e2e8f0; }
+.rating-value { font-size: 12.5px; color: var(--ink-400); font-weight: 500; }
+
+.meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.pill {
+  font-size: 12px; font-weight: 600; letter-spacing: .01em;
+  padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--canvas); color: var(--ink-600);
+}
+.pill-cat { background: var(--blue-50); border-color: var(--blue-100); color: var(--blue-700); }
+.pill-free { background: var(--green-50); border-color: #a7f3d0; color: var(--green-600); }
+
+.meta-label {
+  font-size: 11px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--ink-400);
+  margin: 16px 0 6px;
+}
+
+/* ---------- Purpose: the primary visual element ---------- */
+.purpose {
+  margin-top: 16px;
+  background: var(--blue-50);
+  border: 1px solid var(--blue-100);
+  border-left: 4px solid var(--blue-600);
+  border-radius: 12px;
+  padding: 15px 17px;
+  /* Stays highlighted on hover: the card lifts, this does not change. */
+  transition: none;
+}
+.purpose-head {
+  display: flex; align-items: center; gap: 9px;
+  margin-bottom: 8px;
+}
+.purpose-icon { color: var(--blue-600); flex: none; display: grid; place-items: center; }
+.purpose-title {
+  margin: 0; font-size: 18px; font-weight: 700;
+  color: #1e3a8a; letter-spacing: -.015em; line-height: 1.3;
+}
+.purpose-body {
+  margin: 0; font-size: 15px; line-height: 1.68; color: #1e3a5f;
+}
+
+/* ---------- Actions ---------- */
+.actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+
+/* ---------- Footer tags ---------- */
+.card-foot {
+  margin-top: 18px; padding-top: 15px;
+  border-top: 1px solid var(--line-soft);
+  display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+}
+.tag {
+  font-size: 12px; font-weight: 500; color: var(--ink-600);
+  background: var(--canvas); border: 1px solid var(--line);
+  padding: 4px 10px; border-radius: 6px;
+  transition: all .18s var(--ease);
+}
+.card:hover .tag { border-color: #dbe2ec; }
+
+/* ---------- Skeleton loading ---------- */
+.skeleton { pointer-events: none; }
+.sk {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e8edf3 37%, #f1f5f9 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.3s ease infinite;
+  border-radius: 6px;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: 28px; z-index: 60;
+  transform: translate(-50%, 16px);
+  background: var(--ink-900); color: #fff;
+  font-size: 13.5px; font-weight: 500;
+  padding: 10px 18px; border-radius: 999px;
+  box-shadow: var(--shadow-lg);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s var(--ease), transform .2s var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Footer ---------- */
+.page-foot {
+  border-top: 1px solid var(--line); background: var(--canvas);
+  padding: 24px 0; font-size: 13px; color: var(--ink-400);
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 560px) {
+  .shell { padding: 0 16px; }
+  .composer { padding: 16px; }
+  .card { padding: 18px; }
+  .purpose { padding: 14px; }
+  .actions .btn { flex: 1 1 auto; }
+  .card:hover { transform: none; }   /* no hover lift on touch */
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>
+          <circle cx="12" cy="12" r="3.2"/>
+        </svg>
+      </span>
+      <span class="brand-name">ValWithProof</span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <a class="topbar-link optional" href="#" onclick="return false">Catalogue</a>
+    <a class="topbar-link optional" href="#" onclick="return false">Docs</a>
+    <a class="topbar-link" href="#" onclick="return false">Sign in</a>
+  </div>
+</header>
+
+<main>
+  <section class="shell hero">
+    <span class="eyebrow">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l1.9 5.6L19.5 9l-4.4 3.3L16.4 18 12 14.9 7.6 18l1.3-5.7L4.5 9l5.6-1.4z"/>
+      </svg>
+      AI-powered recommendations
+    </span>
+    <h1>AI API Recommender</h1>
+    <p class="subtitle">
+      Describe your project idea and receive the most relevant APIs with
+      personalized recommendations.
+    </p>
+  </section>
+
+  <section class="shell composer-wrap">
+    <form class="composer" id="form" autocomplete="off">
+      <label class="field-label" for="idea">
+        What are you building?
+        <span class="field-hint">The more detail, the sharper the match.</span>
+      </label>
+      <textarea id="idea" name="idea" placeholder="e.g. A marketplace for home cooks with delivery tracking and card payments">Food Delivery App</textarea>
+
+      <div class="composer-foot">
+        <span class="composer-meta">
+          Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run · <span id="charcount">17 characters</span>
+        </span>
+        <button class="btn btn-primary" id="submit" type="submit">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+          Recommend APIs
+        </button>
+      </div>
+
+      <div class="examples">
+        <span class="examples-label">Try:</span>
+        <button class="chip" type="button" data-example="Food Delivery App">Food Delivery App</button>
+        <button class="chip" type="button" data-example="A video interview platform for hiring teams with AI transcripts and scoring">Hiring platform</button>
+        <button class="chip" type="button" data-example="A subscription fitness app with workout videos, progress charts and in-app payments">Fitness subscription app</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="shell results" id="results" hidden>
+    <div class="results-head">
+      <div>
+        <h2>Recommended APIs</h2>
+        <p class="results-sub" id="results-sub">Matched to your idea and ranked by fit, ease of integration and cost.</p>
+      </div>
+      <span class="results-count" id="results-count"></span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<footer class="page-foot shell">
+  <span>ValWithProof — AI API Recommender · prototype</span>
+  <span>Recommendations are drawn from a vetted catalogue, never invented.</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ==================================================================
+   Catalogue
+   A prototype stands in for the ranked engine, so the data lives here.
+   Each entry carries the same shape the real API returns: name, rating,
+   category and — the piece this screen is built around — a purpose
+   written against the user's actual idea rather than a generic blurb.
+   ================================================================== */
+const CATALOGUE = {
+  'food-delivery': {
+    label: 'food delivery app',
+    apis: [
+      {
+        name: 'Google Maps API',
+        initials: 'GM',
+        colour: 'linear-gradient(140deg,#4285f4,#1a73e8)',
+        rating: 5,
+        category: 'Maps & Location',
+        freeTier: '$200 monthly credit',
+        purpose: 'This API is recommended because your food delivery application needs accurate location services for customers and delivery partners. It enables address search, live maps, distance calculation, route optimization, nearby restaurant discovery, and real-time delivery tracking, making the ordering and delivery experience faster and more reliable.',
+        docs: 'https://developers.google.com/maps/documentation',
+        tags: ['Maps', 'Location', 'Routing', 'Delivery', 'Tracking']
+      },
+      {
+        name: 'Stripe',
+        initials: 'S',
+        colour: 'linear-gradient(140deg,#7a73ff,#5433ff)',
+        rating: 5,
+        category: 'Payments',
+        freeTier: 'No monthly fee',
+        purpose: 'Your app takes money from customers and pays restaurants and riders, so payments are not a feature you can defer. Stripe handles card capture, 3-D Secure, refunds for cancelled orders, and split payouts to multiple restaurants through Connect — which is the part most delivery marketplaces underestimate until launch week.',
+        docs: 'https://stripe.com/docs',
+        tags: ['Payments', 'Checkout', 'Payouts', 'Refunds', 'PCI']
+      },
+      {
+        name: 'Twilio',
+        initials: 'TW',
+        colour: 'linear-gradient(140deg,#f22f46,#c9203a)',
+        rating: 4,
+        category: 'Messaging & Voice',
+        freeTier: 'Trial credit',
+        purpose: 'Delivery runs on notifications that must arrive even when the app is closed. Twilio sends order confirmations and dispatch updates over SMS and WhatsApp, and its masked-calling feature lets a customer and a rider speak without either seeing the other\'s real number — a privacy requirement in most delivery markets.',
+        docs: 'https://www.twilio.com/docs',
+        tags: ['SMS', 'WhatsApp', 'OTP', 'Masked calls', 'Alerts']
+      },
+      {
+        name: 'Firebase Cloud Messaging',
+        initials: 'FB',
+        colour: 'linear-gradient(140deg,#ffa000,#f57c00)',
+        rating: 5,
+        category: 'Push Notifications',
+        freeTier: 'Free, unlimited',
+        purpose: 'Every state change in an order — accepted, being cooked, picked up, arriving — is worth a push, and SMS is too slow and too costly for that volume. FCM delivers to iOS, Android and web from one call, at no cost, and pairs with the same topic model you will want for restaurant-side alerts.',
+        docs: 'https://firebase.google.com/docs/cloud-messaging',
+        tags: ['Push', 'Mobile', 'Realtime', 'Free', 'Cross-platform']
+      },
+      {
+        name: 'Supabase',
+        initials: 'SB',
+        colour: 'linear-gradient(140deg,#3ecf8e,#249b63)',
+        rating: 5,
+        category: 'Database & Auth',
+        freeTier: 'Free tier with 500 MB DB',
+        purpose: 'Orders, menus, addresses and rider positions all need a database with real-time subscriptions, and your customers need accounts before they can order. Supabase gives you Postgres, row-level security, phone and social sign-in, and live subscriptions on the order table — so the tracking screen updates without you writing a socket server.',
+        docs: 'https://supabase.com/docs',
+        tags: ['Postgres', 'Auth', 'Realtime', 'Storage', 'RLS']
+      },
+      {
+        name: 'Cloudinary',
+        initials: 'CL',
+        colour: 'linear-gradient(140deg,#3448c5,#2333a3)',
+        rating: 4,
+        category: 'Media & Images',
+        freeTier: '25 credits/month free',
+        purpose: 'Food sells on photographs, and restaurant partners will upload them at inconsistent sizes straight from a phone. Cloudinary resizes, crops and compresses on the fly at the CDN edge, so a 6 MB kitchen photo becomes a fast-loading menu thumbnail without you running an image pipeline.',
+        docs: 'https://cloudinary.com/documentation',
+        tags: ['Images', 'CDN', 'Uploads', 'Optimisation', 'Thumbnails']
+      }
+    ]
+  },
+
+  'hiring': {
+    label: 'hiring and interview platform',
+    apis: [
+      {
+        name: 'Daily.co',
+        initials: 'DC',
+        colour: 'linear-gradient(140deg,#1f2d5c,#0b1533)',
+        rating: 5,
+        category: 'Video & Real-time',
+        freeTier: '10,000 free minutes/month',
+        purpose: 'Your platform is built on live interviews, so video is the product rather than a feature bolted on. Daily gives you a WebRTC room in a few lines, records the session server-side for later review, and hands you the recording file that your transcription and scoring steps need downstream.',
+        docs: 'https://docs.daily.co',
+        tags: ['Video', 'WebRTC', 'Recording', 'Interviews', 'Rooms']
+      },
+      {
+        name: 'Deepgram',
+        initials: 'DG',
+        colour: 'linear-gradient(140deg,#13ef93,#0aa563)',
+        rating: 5,
+        category: 'Speech to Text',
+        freeTier: '$200 free credit',
+        purpose: 'AI transcripts are what turn a recorded interview into something searchable and scoreable. Deepgram transcribes the recording with speaker separation, so you can attribute answers to the candidate rather than the interviewer, and it is fast and cheap enough to run on every interview rather than a sample.',
+        docs: 'https://developers.deepgram.com',
+        tags: ['Transcription', 'Diarisation', 'Streaming', 'Accuracy', 'AI']
+      },
+      {
+        name: 'OpenAI API',
+        initials: 'AI',
+        colour: 'linear-gradient(140deg,#10a37f,#0b7a5f)',
+        rating: 5,
+        category: 'AI & LLM',
+        freeTier: 'Pay as you go',
+        purpose: 'Scoring a candidate means reading a transcript against a rubric and justifying the result — exactly the shape of work a language model does well. Structured outputs let you force a fixed score schema per competency, which keeps the reviewer interface stable and makes the scores comparable across candidates.',
+        docs: 'https://platform.openai.com/docs',
+        tags: ['LLM', 'Scoring', 'Summaries', 'Structured output', 'AI']
+      },
+      {
+        name: 'Supabase',
+        initials: 'SB',
+        colour: 'linear-gradient(140deg,#3ecf8e,#249b63)',
+        rating: 5,
+        category: 'Database & Auth',
+        freeTier: 'Free tier with 500 MB DB',
+        purpose: 'Candidates, recruiters and hiring managers each see a different slice of the same interview data, so authentication and row-level authorisation matter more here than raw scale. Supabase provides Postgres with row-level security policies and hosted auth, plus storage for the recordings themselves.',
+        docs: 'https://supabase.com/docs',
+        tags: ['Postgres', 'Auth', 'RLS', 'Storage', 'Roles']
+      }
+    ]
+  },
+
+  'fitness': {
+    label: 'subscription fitness app',
+    apis: [
+      {
+        name: 'Stripe Billing',
+        initials: 'S',
+        colour: 'linear-gradient(140deg,#7a73ff,#5433ff)',
+        rating: 5,
+        category: 'Subscriptions',
+        freeTier: 'Usage-based pricing',
+        purpose: 'A subscription business lives or dies on recurring billing detail — trials, plan upgrades, failed-card retries and proration — and all of it is tedious to build correctly. Stripe Billing handles the full lifecycle and the customer portal, so cancellations and plan changes do not become support tickets.',
+        docs: 'https://stripe.com/docs/billing',
+        tags: ['Subscriptions', 'Trials', 'Dunning', 'Invoices', 'Portal']
+      },
+      {
+        name: 'Mux',
+        initials: 'MX',
+        colour: 'linear-gradient(140deg,#fb2491,#c11069)',
+        rating: 5,
+        category: 'Video Streaming',
+        freeTier: 'Free trial credit',
+        purpose: 'Workout videos are your core content and users will watch them on patchy gym wifi, so adaptive streaming is not optional. Mux takes an uploaded file, encodes it to every bitrate and serves it over a CDN, and reports per-viewer engagement — which tells you which workouts actually get finished.',
+        docs: 'https://docs.mux.com',
+        tags: ['Video', 'HLS', 'Encoding', 'CDN', 'Analytics']
+      },
+      {
+        name: 'Supabase',
+        initials: 'SB',
+        colour: 'linear-gradient(140deg,#3ecf8e,#249b63)',
+        rating: 5,
+        category: 'Database & Auth',
+        freeTier: 'Free tier with 500 MB DB',
+        purpose: 'Progress charts are just time-series rows queried per user, and your paywall depends on knowing who someone is before showing a video. Supabase gives you Postgres for the workout history, hosted auth for the accounts, and row-level security so one member cannot read another member\'s progress.',
+        docs: 'https://supabase.com/docs',
+        tags: ['Postgres', 'Auth', 'Charts data', 'RLS', 'Realtime']
+      },
+      {
+        name: 'Resend',
+        initials: 'RS',
+        colour: 'linear-gradient(140deg,#1f2937,#0b1120)',
+        rating: 4,
+        category: 'Transactional Email',
+        freeTier: '3,000 emails/month free',
+        purpose: 'Subscriptions generate mandatory email — receipts, renewal notices, trial-ending warnings — and these must reach the inbox rather than spam or you will lose members to surprise charges. Resend handles the deliverability setup and lets you write the templates as React components alongside your app.',
+        docs: 'https://resend.com/docs',
+        tags: ['Email', 'Receipts', 'Templates', 'Deliverability', 'Webhooks']
+      }
+    ]
+  }
+};
+
+/* Pick a catalogue set from the idea. A prototype's routing, standing in
+   for the real capability extractor. */
+function routeIdea(text) {
+  const t = text.toLowerCase();
+  if (/interview|hiring|recruit|candidate|resume|cv\b/.test(t)) return 'hiring';
+  if (/subscription|fitness|workout|gym|membership|course/.test(t)) return 'fitness';
+  return 'food-delivery';
+}
+
+/* ==================================================================
+   Rendering
+   ================================================================== */
+const $ = (id) => document.getElementById(id);
+const grid = $('grid');
+const results = $('results');
+
+function stars(n) {
+  let out = '';
+  for (let i = 1; i <= 5; i += 1) {
+    out += i <= n ? '★' : '<span class="off">★</span>';
+  }
+  return out;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+function cardHtml(api, index) {
+  return `
+  <article class="card" style="animation-delay:${index * 70}ms">
+    <div class="card-head">
+      <span class="logo" style="background:${api.colour}" aria-hidden="true">${escapeHtml(api.initials)}</span>
+      <div class="card-title-block">
+        <h3 class="api-name">${escapeHtml(api.name)}</h3>
+        <div class="rating">
+          <span class="stars" role="img" aria-label="${api.rating} out of 5">${stars(api.rating)}</span>
+          <span class="rating-value">${api.rating}.0</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="meta-label">Category</p>
+    <div class="meta-row">
+      <span class="pill pill-cat">${escapeHtml(api.category)}</span>
+      <span class="pill pill-free">${escapeHtml(api.freeTier)}</span>
+    </div>
+
+    <!-- Purpose: the primary visual element after the API name -->
+    <div class="purpose">
+      <div class="purpose-head">
+        <span class="purpose-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6M10 22h4"/>
+            <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/>
+          </svg>
+        </span>
+        <h4 class="purpose-title">Why this API?</h4>
+      </div>
+      <p class="purpose-body">${escapeHtml(api.purpose)}</p>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn-ghost" href="${escapeHtml(api.docs)}" target="_blank" rel="noopener noreferrer">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>
+        </svg>
+        View Documentation
+      </a>
+      <button class="btn btn-ghost js-copy" type="button" data-name="${escapeHtml(api.name)}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="12" height="12" rx="2"/>
+          <path d="M5 15V5a2 2 0 0 1 2-2h10"/>
+        </svg>
+        <span class="js-copy-label">Copy API Name</span>
+      </button>
+    </div>
+
+    <div class="card-foot">
+      ${api.tags.map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join('')}
+    </div>
+  </article>`;
+}
+
+function skeletonHtml() {
+  return `
+  <article class="card skeleton">
+    <div class="card-head">
+      <span class="sk" style="width:42px;height:42px;border-radius:11px;flex:none"></span>
+      <div style="flex:1">
+        <span class="sk" style="display:block;height:16px;width:44%"></span>
+        <span class="sk" style="display:block;height:11px;width:26%;margin-top:9px"></span>
+      </div>
+    </div>
+    <span class="sk" style="display:block;height:11px;width:20%;margin-top:20px"></span>
+    <span class="sk" style="display:block;height:24px;width:52%;margin-top:10px;border-radius:999px"></span>
+    <div class="purpose" style="background:#f8fafc;border-color:var(--line);border-left-color:#cbd5e1">
+      <span class="sk" style="display:block;height:15px;width:36%"></span>
+      <span class="sk" style="display:block;height:11px;width:100%;margin-top:12px"></span>
+      <span class="sk" style="display:block;height:11px;width:96%;margin-top:8px"></span>
+      <span class="sk" style="display:block;height:11px;width:70%;margin-top:8px"></span>
+    </div>
+    <div class="actions">
+      <span class="sk" style="height:36px;width:160px;border-radius:10px"></span>
+      <span class="sk" style="height:36px;width:140px;border-radius:10px"></span>
+    </div>
+  </article>`;
+}
+
+let toastTimer;
+function toast(message) {
+  const el = $('toast');
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+/* ==================================================================
+   Interaction
+   ================================================================== */
+function run() {
+  const idea = $('idea').value.trim();
+  if (!idea) {
+    $('idea').focus();
+    toast('Describe what you are building first');
+    return;
+  }
+
+  const key = routeIdea(idea);
+  const set = CATALOGUE[key];
+  const btn = $('submit');
+
+  btn.disabled = true;
+  results.hidden = false;
+  $('results-count').textContent = 'Analysing…';
+  $('results-sub').textContent = 'Reading your idea and matching capabilities to the catalogue.';
+  grid.innerHTML = skeletonHtml() + skeletonHtml();
+  results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Stands in for the network round trip.
+  setTimeout(() => {
+    grid.innerHTML = set.apis.map(cardHtml).join('');
+    $('results-count').textContent = `${set.apis.length} APIs matched`;
+    $('results-sub').textContent =
+      `Matched to your ${set.label} and ranked by fit, ease of integration and cost.`;
+    btn.disabled = false;
+  }, 850);
+}
+
+$('form').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+
+$('idea').addEventListener('input', (e) => {
+  $('charcount').textContent = `${e.target.value.length} characters`;
+});
+
+$('idea').addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+});
+
+document.querySelectorAll('[data-example]').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    $('idea').value = chip.dataset.example;
+    $('charcount').textContent = `${chip.dataset.example.length} characters`;
+    run();
+  });
+});
+
+/* Copy API Name — delegated, because cards are re-rendered on each run. */
+grid.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.js-copy');
+  if (!btn) return;
+
+  const name = btn.dataset.name;
+  const label = btn.querySelector('.js-copy-label');
+
+  try {
+    await navigator.clipboard.writeText(name);
+  } catch {
+    // Clipboard can be blocked by permissions; fall back to a selection.
+    const ta = document.createElement('textarea');
+    ta.value = name;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch { /* nothing more to try */ }
+    ta.remove();
+  }
+
+  btn.classList.add('is-copied');
+  label.textContent = 'Copied';
+  toast(`Copied "${name}"`);
+  setTimeout(() => {
+    btn.classList.remove('is-copied');
+    label.textContent = 'Copy API Name';
+  }, 1600);
+});
+
+// Prefilled idea, results on screen from the first paint.
+run();
+</script>
+</body>
+</html>

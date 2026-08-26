@@ -1,0 +1,134 @@
+[
+  {
+    "id": "vet-booking",
+    "idea": "A platform where pet owners can book veterinarians online.",
+    "template": "healthcare",
+    "theme": "calm",
+    "screens": 26,
+    "features": 10,
+    "flows": 5,
+    "valid": true,
+    "warnings": 0
+  },
+  {
+    "id": "freelance-marketplace",
+    "idea": "A marketplace connecting small businesses with vetted freelance designers.",
+    "template": "marketplace",
+    "theme": "startup",
+    "screens": 26,
+    "features": 14,
+    "flows": 4,
+    "valid": true,
+    "warnings": 0
+  },
+  {
+    "id": "compliance-saas",
+    "idea": "A workflow tool that helps operations teams track vendor compliance documents.",
+    "template": "saas-dashboard",
+    "theme": "corporate",
+    "screens": 26,
+    "features": 16,
+    "flows": 5,
+    "valid": true,
+    "warnings": 0
+  },
+  {
+    "id": "exam-prep",
+    "idea": "An exam preparation platform for engineering entrance aspirants with live classes.",
+    "template": "education",
+    "theme": "modern",
+    "screens": 26,
+    "features": 16,
+    "flows": 6,
+    "valid": true,
+    "warnings": 0
+  },
+  {
+    "id": "tiffin-delivery",
+    "idea": "A daily tiffin delivery app connecting home chefs with office workers.",
+    "template": "food-delivery",
+    "theme": "startup",
+    "screens": 26,
+    "features": 14,
+    "flows": 6,
+    "valid": true,
+    "warnings": 0
+  },
+  {
+    "id": "handmade-store",
+    "idea": "An online store for handmade home decor from local artisans.",
+    "template": "ecommerce",
+    "theme": "startup",
+    "screens": 26,
+    "features": 10,
+    "flows": 5,
+    "valid": true,
+    "warnings": 0
+  },
+  {
+    "id": "expense-fintech",
+    "idea": "An expense tracking app for freelancers that prepares quarterly tax summaries.",
+    "template": "finance",
+    "theme": "corporate",
+    "screens": 26,
+    "features": 18,
+    "flows": 5,
+    "valid": true,
+    "warnings": 0
+  },
+  {
+    "id": "ai-research-copilot",
+    "idea": "An AI copilot that summarises research papers and builds literature review drafts.",
+    "template": "ai-tool",
+    "theme": "dark",
+    "screens": 26,
+    "features": 14,
+    "flows": 6,
+    "valid": true,
+    "warnings": 0
+  },
+  {
+    "id": "salon-booking",
+    "idea": "A booking platform for neighbourhood salons with slot management.",
+    "template": "booking",
+    "theme": "startup",
+    "screens": 26,
+    "features": 11,
+    "flows": 5,
+    "valid": true,
+    "warnings": 0
+  },
+  {
+    "id": "home-services",
+    "idea": "An on-demand app to book verified electricians and plumbers in Hyderabad.",
+    "template": "on-demand",
+    "theme": "startup",
+    "screens": 26,
+    "features": 13,
+    "flows": 5,
+    "valid": true,
+    "warnings": 0
+  },
+  {
+    "id": "campus-community",
+    "idea": "A community platform where college students share projects and find teammates.",
+    "template": "social-network",
+    "theme": "modern",
+    "screens": 26,
+    "features": 13,
+    "flows": 4,
+    "valid": true,
+    "warnings": 0
+  },
+  {
+    "id": "thin-input",
+    "idea": "An app for farmers.",
+    "template": "marketplace",
+    "theme": "startup",
+    "screens": 19,
+    "features": 8,
+    "flows": 4,
+    "valid": true,
+    "warnings": 0
+  }
+]

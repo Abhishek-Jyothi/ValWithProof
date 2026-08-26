@@ -1,0 +1,194 @@
+{
+  "id": "education",
+  "label": "Education",
+  "extends": "base",
+  "match": {
+    "industries": [
+      "education"
+    ],
+    "businessModels": [
+      "subscription",
+      "transaction",
+      "freemium"
+    ],
+    "keywords": [
+      "course",
+      "student",
+      "teacher",
+      "learning",
+      "exam",
+      "tutor",
+      "class",
+      "training",
+      "skill"
+    ],
+    "features": [
+      "course-management",
+      "quizzes-assessments",
+      "progress-tracking",
+      "live-classes"
+    ],
+    "archetypes": [
+      "content",
+      "booking",
+      "social"
+    ]
+  },
+  "theme": "modern",
+  "mainScreen": "courses",
+  "vocabulary": {
+    "entity": "Course",
+    "entityPlural": "Courses",
+    "provider": "Instructor",
+    "providerPlural": "Instructors",
+    "consumer": "Learner",
+    "consumerPlural": "Learners",
+    "catalogue": "Courses",
+    "mainAction": "Start learning",
+    "primaryCta": "Start learning",
+    "secondaryCta": "Teach on {{product.name}}"
+  },
+  "entities": [
+    "Course",
+    "Lesson",
+    "Enrollment",
+    "Assignment"
+  ],
+  "defaultFeatures": [
+    "course-management",
+    "video-lessons",
+    "progress-tracking",
+    "quizzes-assessments",
+    "certificates"
+  ],
+  "screens": [
+    {
+      "id": "courses",
+      "title": "Courses",
+      "shape": "grid",
+      "nav": "primary",
+      "route": "/courses",
+      "order": 11,
+      "public": true
+    },
+    {
+      "id": "course-detail",
+      "title": "Course",
+      "shape": "detail",
+      "nav": "none",
+      "route": "/course/:id",
+      "order": 12,
+      "public": true
+    },
+    {
+      "id": "my-learning",
+      "title": "My learning",
+      "shape": "list",
+      "nav": "primary",
+      "route": "/app/learning",
+      "order": 20
+    },
+    {
+      "id": "lesson",
+      "title": "Lesson",
+      "shape": "player",
+      "nav": "none",
+      "route": "/app/lesson/:id",
+      "order": 21
+    },
+    {
+      "id": "assignments",
+      "title": "Assignments",
+      "shape": "table",
+      "nav": "primary",
+      "route": "/app/assignments",
+      "order": 24
+    },
+    {
+      "id": "course-builder",
+      "title": "Course builder",
+      "shape": "editor",
+      "nav": "sidebar",
+      "route": "/app/build",
+      "order": 30,
+      "persona": "provider"
+    },
+    {
+      "id": "provider-dashboard",
+      "title": "Teaching dashboard",
+      "shape": "dashboard",
+      "nav": "sidebar",
+      "route": "/app/teach",
+      "order": 29,
+      "persona": "provider"
+    }
+  ],
+  "screenOverrides": {
+    "landing": {
+      "sections": [
+        "Hero",
+        "CategoryRail",
+        "FeaturedCourses",
+        "InstructorStrip",
+        "HowItWorks",
+        "SocialProof",
+        "FAQ",
+        "CtaBanner"
+      ]
+    },
+    "dashboard": {
+      "widgets": [
+        "ContinueLearning",
+        "ProgressPanel",
+        "UpcomingClasses",
+        "AchievementPanel"
+      ]
+    }
+  },
+  "navigation": {
+    "primary": [
+      "courses",
+      "my-learning",
+      "assignments"
+    ],
+    "sidebar": [
+      "provider-dashboard",
+      "course-builder",
+      "analytics"
+    ],
+    "public": [
+      "landing",
+      "courses",
+      "pricing",
+      "help"
+    ]
+  },
+  "flows": [
+    {
+      "id": "enrol",
+      "label": "Discover to enrolled",
+      "steps": [
+        "landing",
+        "courses",
+        "course-detail",
+        "checkout",
+        "payment",
+        "my-learning",
+        "lesson",
+        "certificates"
+      ],
+      "persona": "consumer"
+    },
+    {
+      "id": "publish",
+      "label": "Publish a course",
+      "steps": [
+        "provider-dashboard",
+        "course-builder",
+        "courses",
+        "analytics"
+      ],
+      "persona": "provider"
+    }
+  ]
+}

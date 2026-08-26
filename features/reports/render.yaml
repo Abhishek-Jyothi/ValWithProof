@@ -1,0 +1,79 @@
+# ============================================================================
+# Render blueprint — ValWithProof API
+# ============================================================================
+# Render → New → Blueprint → point at this repo. Everything below is created
+# automatically except the secrets, which are marked sync:false and must be
+# pasted into the dashboard once.
+#
+# PLAN CHOICE, measured not guessed: the service holds ~526 MB resident once
+# the index is loaded (278k dataframe + float16 vectors + sparse lexical
+# matrix). The 512 MB Starter instance WILL be OOM-killed on boot. Standard
+# (2 GB) is the smallest that fits, with headroom for request handling.
+# ============================================================================
+services:
+  - type: web
+    name: valwithproof-api
+    runtime: python
+    plan: standard              # 2 GB / 1 CPU — see note above. Do NOT downgrade.
+    region: singapore           # closest to your users
+    branch: main
+    rootDir: valwithproof
+    healthCheckPath: /api/health
+
+    # The index is fetched from Supabase Storage, not carried in git — see the
+    # note at the foot of this file. Dependencies install first so that a
+    # broken requirements.txt fails before spending bandwidth on 243 MB.
+    # fetch_index.py, not fetch_index.sh: the shell version fetches the legacy
+    # sklearn/scipy artifacts (backend.pkl, lexical.npz), which nothing can
+    # read any more now that requirements.txt has neither package. Both
+    # scripts hit the same bucket and the same manifest; only the file list
+    # differs. See scripts/upload_index.py.
+    buildCommand: |
+      pip install --upgrade pip
+      pip install -r requirements.txt
+      python scripts/fetch_index.py --dest .
+
+    # One worker on purpose. Each worker loads its own copy of the index, so
+    # two workers means ~1 GB. Scale by adding instances, not workers.
+    # --timeout 120 because the first request after a cold start waits on the
+    # ~5s index load plus any lazy imports.
+    startCommand: >
+      gunicorn api.main:app
+      --worker-class uvicorn.workers.UvicornWorker
+      --workers 1
+      --bind 0.0.0.0:$PORT
+      --timeout 120
+      --access-logfile -
+
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.3"
+
+      # Where the frontend lives. Comma-separated; no trailing slash.
+      - key: CORS_ORIGINS
+        sync: false             # e.g. https://valwithproof.vercel.app
+      - key: CORS_ORIGIN_REGEX
+        value: 'https://.*\.vercel\.app'
+
+      # ---- Supabase Storage -----------------------------------------------
+      # Used ONLY to fetch the index at build time. There is no auth, no
+      # database and no user data — see the note below.
+      - key: SUPABASE_URL
+        sync: false             # https://<project-ref>.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false             # SECRET — server only
+
+    # ---- How the index gets here ------------------------------------------
+    # The 243 MB index (knowledge_base.csv.gz, vectors.npy, lexical.npz,
+    # backend.pkl, record_ids.pkl) is too large for git — GitHub rejects files
+    # over 100 MB. It lives in a private Supabase Storage bucket instead, and
+    # buildCommand pulls it with scripts/fetch_index.sh. Push it there once
+    # with `python scripts/upload_index.py`; see DEPLOYMENT.md §3.
+    #
+    # A persistent disk is NOT needed. The files are read-only at runtime and
+    # are re-fetched on every deploy.
+    #
+    # SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must therefore be present at
+    # BUILD time, not just at runtime. They are, since Render exposes the
+    # service's env vars to the build — but it does mean a deploy fails at the
+    # fetch step if either is missing, rather than at first request.

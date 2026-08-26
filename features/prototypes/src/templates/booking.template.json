@@ -1,0 +1,196 @@
+{
+  "id": "booking",
+  "label": "Booking platform",
+  "extends": "base",
+  "match": {
+    "industries": [
+      "booking",
+      "hospitality"
+    ],
+    "businessModels": [
+      "commission",
+      "transaction",
+      "subscription"
+    ],
+    "keywords": [
+      "book",
+      "reservation",
+      "appointment",
+      "slot",
+      "salon",
+      "hotel",
+      "event",
+      "ticket",
+      "venue",
+      "schedule"
+    ],
+    "features": [
+      "booking",
+      "calendar-scheduling",
+      "availability-management",
+      "reminders"
+    ],
+    "archetypes": [
+      "booking",
+      "ondemand"
+    ]
+  },
+  "theme": "minimal",
+  "mainScreen": "search",
+  "vocabulary": {
+    "entity": "Booking",
+    "entityPlural": "Bookings",
+    "provider": "Provider",
+    "providerPlural": "Providers",
+    "consumer": "Guest",
+    "consumerPlural": "Guests",
+    "catalogue": "Providers",
+    "mainAction": "Check availability",
+    "primaryCta": "Check availability",
+    "secondaryCta": "List your business"
+  },
+  "entities": [
+    "Provider",
+    "Slot",
+    "Booking",
+    "Review"
+  ],
+  "defaultFeatures": [
+    "booking",
+    "calendar-scheduling",
+    "availability-management",
+    "payments",
+    "reminders",
+    "reviews-ratings"
+  ],
+  "screens": [
+    {
+      "id": "search",
+      "title": "Find {{vocab.providerPlural}}",
+      "shape": "list",
+      "nav": "primary",
+      "route": "/search",
+      "order": 11,
+      "public": true
+    },
+    {
+      "id": "listing-detail",
+      "title": "{{vocab.provider}}",
+      "shape": "detail",
+      "nav": "none",
+      "route": "/provider/:id",
+      "order": 12,
+      "public": true
+    },
+    {
+      "id": "booking",
+      "title": "Choose a slot",
+      "shape": "wizard",
+      "nav": "none",
+      "route": "/book/:id",
+      "order": 13
+    },
+    {
+      "id": "my-bookings",
+      "title": "My {{vocab.entityPlural}}",
+      "shape": "list",
+      "nav": "primary",
+      "route": "/app/bookings",
+      "order": 20
+    },
+    {
+      "id": "calendar",
+      "title": "Calendar",
+      "shape": "calendar",
+      "nav": "sidebar",
+      "route": "/app/calendar",
+      "order": 30,
+      "persona": "provider"
+    },
+    {
+      "id": "availability",
+      "title": "Availability",
+      "shape": "calendar",
+      "nav": "sidebar",
+      "route": "/app/availability",
+      "order": 31,
+      "persona": "provider"
+    },
+    {
+      "id": "provider-dashboard",
+      "title": "{{vocab.provider}} dashboard",
+      "shape": "dashboard",
+      "nav": "sidebar",
+      "route": "/app/business",
+      "order": 29,
+      "persona": "provider"
+    }
+  ],
+  "screenOverrides": {
+    "landing": {
+      "sections": [
+        "Hero",
+        "SearchBlock",
+        "CategoryRail",
+        "HowItWorks",
+        "SocialProof",
+        "SupplyCta",
+        "FAQ",
+        "CtaBanner"
+      ]
+    },
+    "dashboard": {
+      "widgets": [
+        "NextBookingCard",
+        "CalendarPreview",
+        "ReminderList",
+        "SavedProviders"
+      ]
+    }
+  },
+  "navigation": {
+    "primary": [
+      "search",
+      "my-bookings",
+      "messages"
+    ],
+    "sidebar": [
+      "provider-dashboard",
+      "calendar",
+      "availability",
+      "analytics"
+    ],
+    "public": [
+      "landing",
+      "search",
+      "help"
+    ]
+  },
+  "flows": [
+    {
+      "id": "reserve",
+      "label": "Search to confirmed",
+      "steps": [
+        "landing",
+        "search",
+        "listing-detail",
+        "booking",
+        "payment",
+        "confirmation",
+        "my-bookings"
+      ],
+      "persona": "consumer"
+    },
+    {
+      "id": "manage-calendar",
+      "label": "Fill the calendar",
+      "steps": [
+        "provider-dashboard",
+        "availability",
+        "calendar",
+        "analytics"
+      ],
+      "persona": "provider"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+# Vercel reads three things from this file: the Python version, which module
+# holds the ASGI app, and the dependency set.
+#
+# The entrypoint has to be declared explicitly. Vercel autodetects any file
+# under api/ that defines a top-level `app`, and BOTH api/index.py and
+# api/main.py do - main.py because it always has, index.py because it is the
+# serverless wrapper. Left to autodetection that is two functions built from
+# one application, and the one that gets the traffic is whichever Vercel
+# picks. Naming it here removes the ambiguity.
+#
+# ---------------------------------------------------------------------------
+# On the duplication with requirements.txt, which an earlier version of this
+# file argued against:
+#
+# Vercel resolves dependencies from pyproject.toml, requirements.txt OR a
+# Pipfile, and it prefers pyproject.toml when one exists. With a [project]
+# table and no `dependencies` key it installed nothing, and every request died
+# with `could not import "api/index.py"` before FastAPI was ever reached.
+#
+# So the list below is not a second source of truth by choice - it is the one
+# Vercel actually reads. Keep it identical to the runtime half of
+# requirements.txt, which Render and local development still use. uvicorn and
+# gunicorn are deliberately absent: Vercel supplies its own ASGI server.
+# ---------------------------------------------------------------------------
+[project]
+name = "valwithproof-api"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "reportlab>=4.0",
+    "fastapi>=0.110",
+    "httpx>=0.27",
+    "python-dotenv>=1.0",
+]
+
+[tool.vercel]
+entrypoint = "api.index:app"

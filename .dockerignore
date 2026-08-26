@@ -1,0 +1,53 @@
+# Three of the four feature engines are not in this image. See Dockerfile.
+#
+#   reports     wants Python, pip and a 209 MB search index that is gitignored
+#               and cannot be rebuilt at deploy time
+#   prototypes  runs, but is a large tree nothing in the deployed product
+#               links to yet
+#   apis        two Vite servers, and Vite dev servers are dev servers
+#
+# EXPERTS IS THE EXCEPTION, and it is in. It is the half of the marketplace a
+# founder actually uses — browse mentors, send a brief, book a slot — and it
+# is zero-dependency node:http with a JSON store, so it costs a few hundred
+# kilobytes and starts in a millisecond. A deployment without it is a product
+# where a founder can hold a meeting but cannot arrange one.
+features/*
+!features/experts/
+features/experts/node_modules/
+features/experts/**/__pycache__/
+
+# Never bake state into an image. data/ holds the mentor registry, the
+# meetings, the admin credential hash and live sessions — it belongs on a
+# mounted volume, and a copy compiled into the image would be silently stale
+# from the first write and would ship your admin hash to anyone with the image.
+data/
+
+# Secrets. The deploy gets its configuration from the platform's environment.
+.env
+**/.env
+**/.env.local
+
+node_modules/
+**/node_modules/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+dist/
+build/
+
+.git/
+.gitignore
+.impeccable/
+docs/
+README.md
+*.md
+start.cmd
+start.sh
+Caddyfile
+Dockerfile
+.dockerignore
+
+.DS_Store
+Thumbs.db
+desktop.ini

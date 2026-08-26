@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ValWithProof — validate your startup idea with proof, not opinions</title>
+<meta name="description" content="ValWithProof turns your idea into an evidence-backed report, a working prototype, the right APIs, and answers from industry experts — before you write a single line of code.">
+<!-- ── the mark ──────────────────────────────────────────────────────────────
+     The ValWithProof monogram, one drawing, five files. The SVG is the master
+     and every raster below is rendered from it, so the tab icon and the app
+     icon can never drift apart.
+
+     Four declarations rather than one, because the things that read a favicon
+     do not all read the same one:
+
+       image/svg+xml   Chrome, Edge, Firefox and Safari prefer this and take it
+                       at any density. It is the only one that stays sharp on a
+                       4K tab strip.
+       /favicon.png    48×48, at the site root. Google Search wants a raster at
+                       a multiple of 48 and indexes it by URL, so it sits where
+                       the crawler already looks rather than under /assets,
+                       where it would have to be told.
+       /favicon.ico    16/32/48/64/128/256 in one file, also at the root. This
+                       is what every crawler and every old browser asks for
+                       whether or not a page declares an icon.
+       apple-touch     180×180, corners already filled with the tile's own navy
+                       — iOS applies its own mask and a transparent corner
+                       comes out black.
+
+     Declared above the stylesheets on purpose: the icon request should be in
+     flight while the CSS is still downloading.
+     ───────────────────────────────────────────────────────────────────── -->
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.png" type="image/png" sizes="48x48">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" sizes="180x180">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/shell.css">
+<!-- The payment sheet. One for the whole product: three doors reach the same
+     paywall and two of them are inside a framed document on another port, so
+     the sheet is drawn over the window rather than inside the rectangle. -->
+<link rel="stylesheet" href="/assets/pay.css">
+<!-- The founder's profile. A mentor answers three screens before they may be
+     listed; this is the other side of that introduction. -->
+<link rel="stylesheet" href="/assets/profile.css">
+
+<script>
+/* ── the gate ──────────────────────────────────────────────────────────────
+   A role is chosen at / and kept for the tab. Arriving here without one means
+   the front door was walked past, so this goes back to it.
+
+   Inline and in the head on purpose: it runs before the stylesheet paints and
+   before shell.js loads, so nobody sees a flash of an application they have
+   not signed in to. location.replace rather than href, so the back button
+   does not bounce between the two.
+   ────────────────────────────────────────────────────────────────────────── */
+(function () {
+  var ROLES = { founder: 1, mentor: 1, admin: 1 };
+  try {
+    var raw = sessionStorage.getItem('vwp.session');
+    var s = raw && JSON.parse(raw);
+    if (s && ROLES[s.role]) return;
+  } catch (e) { /* unreadable is the same as absent */ }
+  location.replace('/');
+})();
+</script>
+<!-- Loaded last, deliberately: the cross-product rules that should be the
+     same in all five documents — keyboard focus, disabled and pressed
+     states, reduced motion, print. See the head of the file. -->
+<link rel="stylesheet" href="/assets/polish.css">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ══ sidebar ═══════════════════════════════════════════════════════ -->
+  <aside class="rail" id="rail">
+    <!-- Collapse. The rail is the widest fixed thing on screen and most of the
+         time you are reading a feature rather than choosing one, so it folds to
+         a strip of icons. Ctrl+B, because that is the shortcut every editor and
+         every chat client already trained people on. -->
+    <button class="rail-collapse" id="railCollapse" type="button"
+            title="Collapse sidebar (Ctrl+B)" aria-label="Collapse sidebar" aria-expanded="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>
+    </button>
+    <a class="brand" href="/app">
+      <img class="brand-mark" src="/assets/logo.svg" width="30" height="30" alt="" aria-hidden="true">
+      ValWithProof
+    </a>
+
+    <nav class="nav" id="nav" aria-label="Product">
+      <a class="nav-item" href="/app" data-route="home">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/><path d="M9.5 21v-6h5v6"/></svg>
+        <span class="nav-name">Home</span>
+      </a>
+      <a class="nav-item" href="/app/reports" data-route="reports">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2.5v5h5"/><path d="M8.5 13h7M8.5 17h4.5"/></svg>
+        <span class="nav-name">Reports</span><span class="dot" data-feature="reports" title="starting"></span>
+      </a>
+      <a class="nav-item" href="/app/prototypes" data-route="prototypes">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14.6 5.4 4 4"/><path d="M17.9 2.1a2.9 2.9 0 0 1 4.1 4.1L8.4 19.8l-5.4 1.6 1.6-5.4Z"/></svg>
+        <span class="nav-name">Prototypes</span><span class="dot" data-feature="prototypes" title="starting"></span>
+      </a>
+      <a class="nav-item" href="/app/apis" data-route="apis">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 14.2a4.4 4.4 0 0 0 6.6.5l2.7-2.7a4.4 4.4 0 0 0-6.2-6.2l-1.6 1.5"/><path d="M14.2 9.8a4.4 4.4 0 0 0-6.6-.5l-2.7 2.7a4.4 4.4 0 0 0 6.2 6.2l1.5-1.5"/></svg>
+        <span class="nav-name">APIs</span><span class="dot" data-feature="apis" title="starting"></span>
+      </a>
+      <a class="nav-item" href="/app/experts" data-route="experts">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg>
+        <span class="nav-name">Experts</span><span class="nav-tag nav-tag-inr" title="Mentors set their own price">₹</span><span class="dot" data-feature="experts" title="starting"></span>
+      </a>
+      <a class="nav-item" href="/app/pitch" data-route="pitch">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5V13M3.5 13V4.2c3.4-1.9 6.8 1.9 10.2 0s6.8 1.9 6.8 1.9v8.4s-3.4-1.9-6.8 0-6.8-1.9-10.2 0Z"/></svg>
+        <span class="nav-name">Investor Pitch</span><span class="dot" data-feature="pitch" title="starting"></span>
+      </a>
+    </nav>
+
+    <div class="rail-foot" id="railFoot">
+      <b>One idea, four engines</b>
+      Write it once on the home page. Every feature reads the same one.
+    </div>
+  </aside>
+
+  <!-- ══ main ══════════════════════════════════════════════════════════ -->
+  <div class="main">
+
+    <header class="topbar">
+      <button class="rail-toggle" id="railToggle" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <!-- ONE header for the whole product, and its contents change with the
+           route rather than a second bar appearing under it.
+
+           On the home page it carries the page anchors. On a feature it
+           carries that feature's name, whether its processes are up, and the
+           two controls that used to live on a strip of their own between this
+           bar and the feature. Same bar, different contents — never two. -->
+      <nav class="topnav" id="topnav" aria-label="Site">
+        <a href="/app#features">Features</a>
+        <a href="/app#how">How it works</a>
+        <a href="/app#faq">FAQ</a>
+        <a href="/app#team">Team</a>
+      </nav>
+
+      <div class="topfeature" id="topFeature" hidden>
+        <span class="tf-title" id="frameTitle"></span>
+        <span class="chip" id="frameState"></span>
+        <button class="chip" id="frameReload" type="button" title="Reload this feature">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg>
+          Reload
+        </button>
+        <a class="chip" id="frameOpen" target="_blank" rel="noopener" title="Open this feature on its own, outside the product">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3.5H20v6.5"/><path d="M20 3.5 11 12.5"/><path d="M18 14.5v4a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+          New tab
+        </a>
+      </div>
+
+      <!-- Who is signed in, and the way back out. Filled by shell.js.
+           There is no "Open App" button beside it any more: this document IS
+           the app, the sidebar is already the way into every feature, and a
+           second front door only raised the question of which one was real. -->
+      <!-- One account menu, not three controls.
+
+           This corner held a role label, a "Profile 60%" chip inserted by
+           profile.js, and a Sign out button, side by side and unrelated to one
+           another. Everything belonging to the person is inside one control
+           now — the same shape the founder app and the mentor portal use, so
+           the product has one answer to "where are my settings" rather than
+           three.
+
+           A `<details>`: the browser already toggles it, closes it on Escape
+           and puts it in the tab order. Filled by paintSession() in shell.js. -->
+      <details class="acct-menu" id="whoami" hidden>
+        <summary class="acct-btn" title="Account and settings">
+          <span class="acct-ini" id="whoIni" aria-hidden="true"></span>
+          <span class="acct-who">
+            <b id="whoName">Your account</b>
+            <span class="who-role" id="whoRole"></span>
+          </span>
+          <span class="acct-caret" aria-hidden="true">▾</span>
+        </summary>
+        <div class="acct-pop">
+          <div class="acct-head">
+            <b id="whoNameFull">Your account</b>
+            <span id="whoEmail"></span>
+          </div>
+          <button class="acct-item" id="acctProfile" type="button" hidden>
+            <span class="acct-item-l">Profile</span>
+            <span class="acct-item-h" id="acctProfileHint">What a mentor reads before you meet</span>
+          </button>
+          <button class="acct-item" id="acctEdit" type="button" hidden>
+            <span class="acct-item-l">Edit profile</span>
+            <span class="acct-item-h">Idea, stage, market, what you are stuck on</span>
+          </button>
+          <!-- Directly under Edit profile, and filled in by assets/pay.js —
+               everything payment-shaped in this shell is that module's, and a
+               second place that knows how to draw a receipt is a second place
+               that can disagree about one. Hidden until it confirms there is a
+               founder signed in: a mentor or an administrator looking at this
+               shell has no payments of their own. -->
+          <button class="acct-item" id="acctPayments" type="button" hidden>
+            <span class="acct-item-l">Payment setup</span>
+            <span class="acct-item-h" id="acctPaymentsHint">Your sessions, receipts and refunds</span>
+          </button>
+          <div class="acct-sep"></div>
+          <button class="acct-item danger" id="signOut" type="button">
+            <span class="acct-item-l">Sign out</span>
+            <span class="acct-item-h">Return to the front door</span>
+          </button>
+        </div>
+      </details>
+    </header>
+
+    <main class="view" id="view">
+
+      <!-- ── landing ────────────────────────────────────────────────── -->
+      <div id="home">
+
+        <div class="hero">
+          <h1>Validate your startup idea <span class="grad">with proof</span>, not opinions.</h1>
+          <p class="lede">
+            ValWithProof turns your idea into an evidence-backed report, a working prototype,
+            the right APIs, and answers from industry experts — before you write a single line of code.
+          </p>
+
+          <!-- The one input in the whole product. -->
+          <form class="idea-box" id="ideaBox" autocomplete="off">
+            <label class="idea-label" for="ideaInput">Describe your idea once</label>
+            <textarea
+              id="ideaInput"
+              rows="3"
+              maxlength="4000"
+              placeholder="e.g. A platform where pet owners book veterinarians online, with video consultations, payments and pet medical history."
+              aria-describedby="ideaHelp"></textarea>
+            <div class="idea-foot">
+              <span class="idea-help" id="ideaHelp">
+                Include the customer, the problem and how it is delivered. Ctrl+Enter to run.
+              </span>
+              <button class="btn btn-primary" type="submit" id="ideaGo">
+                Validate my idea
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="m12.5 5.5 6.5 6.5-6.5 6.5"/></svg>
+              </button>
+            </div>
+          </form>
+
+          <p class="idea-note" id="ideaNote" hidden></p>
+        </div>
+
+        <!-- features -->
+        <section class="band" id="features">
+          <div class="wrap">
+            <span class="eyebrow">Four features, one idea</span>
+            <h2>Everything between “I have an idea” and “I know it works.”</h2>
+            <p class="sub">
+              Each one is a complete engine in its own right. You write your idea once and it runs
+              through all four — no feature asks you to type it again.
+            </p>
+            <div class="grid" id="featureCards"><!-- filled from /api/modules --></div>
+          </div>
+        </section>
+
+        <!-- how it works -->
+        <section class="band alt" id="how">
+          <div class="wrap">
+            <span class="eyebrow">How it works</span>
+            <h2>One paragraph in. Four kinds of proof out.</h2>
+            <p class="sub">No account setup, no configuration, no waiting on a model to think about it.</p>
+            <div class="steps">
+              <div class="step">
+                <h3>Describe the idea</h3>
+                <p>A paragraph of plain English, entered once. Nothing structured, no forms, no taxonomy to learn.</p>
+              </div>
+              <div class="step">
+                <h3>Get scored against reality</h3>
+                <p>Your idea is matched against 278,288 real records — hybrid lexical and semantic retrieval, no language model inventing numbers.</p>
+              </div>
+              <div class="step">
+                <h3>See it as a product</h3>
+                <p>The prototype generator reads the same idea and builds a themed, navigable set of screens, then exports a runnable React project.</p>
+              </div>
+              <div class="step">
+                <h3>Line up what you need</h3>
+                <p>The APIs those screens imply, ranked. Then the operators who have shipped something like it — free to meet.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- faq -->
+        <section class="band" id="faq">
+          <div class="wrap">
+            <span class="eyebrow">FAQ</span>
+            <h2>The questions worth asking first.</h2>
+            <div class="faq">
+              <details class="qa" open>
+                <summary>Where do the numbers come from?</summary>
+                <p>From retrieval over 278,288 real records, using TF-IDF with a 160-dimension SVD and a hybrid lexical/semantic blend. No number in a report is generated by a language model. That constraint is the entire point of the product, and it is why the Reports engine loads a real index at startup rather than calling an API.</p>
+              </details>
+              <details class="qa">
+                <summary>Do I have to describe my idea four times?</summary>
+                <p>No — once. It is the only input in the product. The report scores it, the generator builds screens from it, the API engine reads it for the capabilities it implies, and the expert brief is matched on the same text. Change it on the home page and every feature picks up the new one.</p>
+              </details>
+              <details class="qa">
+                <summary>Is the prototype generated by AI?</summary>
+                <p>No. It is deterministic — rules, templates and an industry classifier trained offline on 75,658 startup descriptions. The same idea produces the same prototype every time, in about 58 milliseconds, with no network call. What you get is a themed set of screens with navigation and flows, exportable as a runnable React + Vite project.</p>
+              </details>
+              <details class="qa">
+                <summary>What does it cost?</summary>
+                <p>Reports, prototypes and API recommendations are free — generate as many as you like, download them, export the code. The only thing that costs anything is time with a mentor, and the mentor sets that price themselves; many list sessions as free. You see the exact amount before you book, in rupees, with the platform fee shown as a separate line.</p>
+              </details>
+              <details class="qa">
+                <summary>Do I need any API keys to run this?</summary>
+                <p>No. Every feature runs on its bundled data with no keys set — the API engine falls back to a catalogue of 76 APIs and deterministic extraction, and the other three never call out at all. Adding a language-model key improves the prose in API explanations; it does not change any score.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- the team ────────────────────────────────────────────────────
+             Moved here from inside the Reports feature. Who built the company
+             is context about the company, and it belongs on the page the
+             product opens on rather than at the foot of one report. Rendered
+             by shell.js from one list, so adding a person is one object. -->
+        <section class="band alt" id="team">
+          <div class="wrap">
+            <span class="eyebrow">The people behind ValWithProof</span>
+            <h2>A founding team building evidence-first validation.</h2>
+            <p class="sub">
+              Seven of us, working on the same problem: that founders are asked to bet a year of
+              their life on an opinion. Every number this product shows is arithmetic on records
+              that exist.
+            </p>
+            <div class="team-grid" id="teamGrid"><!-- filled by shell.js --></div>
+          </div>
+        </section>
+
+        <footer class="foot">
+          <span>ValWithProof — evidence-backed idea validation.</span>
+          <span id="footStatus">Checking features…</span>
+        </footer>
+      </div>
+
+      <!-- ── framed feature ───────────────────────────────────────────
+           No bar of its own. The feature's name, its status and its two
+           controls are in the product header above; what is left here is the
+           feature and nothing else, which is the whole point. -->
+      <div class="frame-wrap" id="frameWrap" hidden>
+        <div class="state" id="frameState_"><div class="state-inner" id="frameStateInner"></div></div>
+        <iframe class="feature" id="frame" hidden title="Feature"></iframe>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="/assets/pay.js" type="module"></script>
+<script src="/assets/shell.js" type="module"></script>
+</body>
+</html>

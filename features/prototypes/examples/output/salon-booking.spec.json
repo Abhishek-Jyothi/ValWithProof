@@ -1,0 +1,3639 @@
+{
+  "meta": {
+    "specVersion": "1.0.0",
+    "buildId": "0x83lem",
+    "productName": "BookingDesk",
+    "templateId": "booking",
+    "templateLabel": "Booking platform",
+    "templateReasons": [
+      "industry:booking",
+      "model:commission",
+      "feature:booking",
+      "feature:calendar-scheduling",
+      "feature:availability-management",
+      "feature:reminders",
+      "keyword:book",
+      "keyword:slot",
+      "keyword:salon",
+      "rule-boost:+120"
+    ],
+    "industry": "booking",
+    "industryConfidence": 1,
+    "businessModel": "commission",
+    "platform": [
+      "mobile",
+      "web"
+    ],
+    "device": "desktop",
+    "personas": [
+      {
+        "id": "guest",
+        "label": "Guest",
+        "role": "consumer",
+        "primary": true
+      },
+      {
+        "id": "salon-owner",
+        "label": "Salon Owner",
+        "role": "consumer",
+        "primary": false
+      },
+      {
+        "id": "stylist",
+        "label": "Stylist",
+        "role": "consumer",
+        "primary": false
+      },
+      {
+        "id": "admin",
+        "label": "Admin",
+        "role": "internal",
+        "primary": false
+      }
+    ],
+    "features": [
+      "booking",
+      "availability-management",
+      "reminders",
+      "payments",
+      "reviews-ratings",
+      "coupons-discounts",
+      "payouts",
+      "order-management",
+      "authentication",
+      "calendar-scheduling",
+      "notifications"
+    ],
+    "featureSources": [
+      {
+        "id": "booking",
+        "source": "declared"
+      },
+      {
+        "id": "availability-management",
+        "source": "declared"
+      },
+      {
+        "id": "reminders",
+        "source": "declared"
+      },
+      {
+        "id": "payments",
+        "source": "declared"
+      },
+      {
+        "id": "reviews-ratings",
+        "source": "declared"
+      },
+      {
+        "id": "coupons-discounts",
+        "source": "declared"
+      },
+      {
+        "id": "payouts",
+        "source": "business-model"
+      },
+      {
+        "id": "order-management",
+        "source": "business-model"
+      },
+      {
+        "id": "authentication",
+        "source": "implied"
+      },
+      {
+        "id": "calendar-scheduling",
+        "source": "required-by:availability-management"
+      },
+      {
+        "id": "notifications",
+        "source": "required-by:reminders"
+      }
+    ],
+    "vocabulary": {
+      "entity": "Booking",
+      "entityPlural": "Bookings",
+      "provider": "Provider",
+      "providerPlural": "Providers",
+      "consumer": "Guest",
+      "consumerPlural": "Guests",
+      "catalogue": "Providers",
+      "mainAction": "Check availability",
+      "primaryCta": "Check availability",
+      "secondaryCta": "Become a Provider",
+      "mediaDensity": "normal"
+    },
+    "copy": {
+      "heroTitle": "Check availability in a few taps",
+      "heroSubtitle": "BookingDesk connects Guests with verified Providers and handles the rest.",
+      "ctaTitle": "Ready to Check availability?",
+      "supplyCtaTitle": "Reach more Guests without ads",
+      "dashboardSubtitle": "Your Bookings at a glance.",
+      "confirmationBody": "You're all set. We've sent the details to your email.",
+      "emptyState": "Nothing here yet. Your first Booking will show up on this screen.",
+      "problemLine": "Today: Salons lose walk-ins to waiting time and cannot fill empty afternoon slots."
+    },
+    "tags": [
+      "multi-persona",
+      "responsive"
+    ],
+    "notes": [
+      "Every screen is emitted with both a desktop region map and a mobile stack order."
+    ],
+    "warnings": [],
+    "generatedFrom": {
+      "idea": "A booking platform for neighbourhood salons with slot management.",
+      "problem": "Salons lose walk-ins to waiting time and cannot fill empty afternoon slots.",
+      "industry": "booking",
+      "users": [
+        "Guest",
+        "Salon owner",
+        "Stylist"
+      ],
+      "platform": [
+        "mobile",
+        "web"
+      ],
+      "businessModel": "commission",
+      "coreFeatures": [
+        "booking",
+        "availability",
+        "reminders",
+        "payments",
+        "reviews",
+        "offers"
+      ]
+    }
+  },
+  "theme": {
+    "id": "startup",
+    "label": "Startup",
+    "mode": "light",
+    "tokens": {
+      "color": {
+        "bg": "#fbfbfd",
+        "surface": "#ffffff",
+        "surfaceAlt": "#f1f0fb",
+        "border": "#e3e1f2",
+        "text": "#160f2e",
+        "muted": "#635b81",
+        "accent": "#6b3df5",
+        "accentText": "#ffffff",
+        "success": "#12a37a",
+        "warning": "#d98a00",
+        "danger": "#e0435a"
+      },
+      "type": {
+        "display": "'Plus Jakarta Sans', 'Inter Tight', system-ui, sans-serif",
+        "body": "'Inter', system-ui, sans-serif",
+        "mono": "ui-monospace, monospace",
+        "scale": 1.05
+      },
+      "shape": {
+        "radius": "14px",
+        "radiusLarge": "26px",
+        "border": "1px",
+        "shadow": "0 2px 4px rgba(22,15,46,.05), 0 18px 40px rgba(107,61,245,.10)"
+      },
+      "space": {
+        "unit": "8px",
+        "gutter": "28px",
+        "section": "88px"
+      }
+    },
+    "devices": {
+      "desktop": {
+        "width": 1280,
+        "contentMax": 1160,
+        "columns": 12,
+        "navStyle": "sidebar",
+        "typeScale": 1
+      },
+      "tablet": {
+        "width": 834,
+        "contentMax": 780,
+        "columns": 8,
+        "navStyle": "sidebar",
+        "typeScale": 0.98
+      },
+      "mobile": {
+        "width": 390,
+        "contentMax": 358,
+        "columns": 4,
+        "navStyle": "bottom-tabs",
+        "typeScale": 0.94
+      }
+    },
+    "cssVariables": {
+      "--pg-color-bg": "#fbfbfd",
+      "--pg-color-surface": "#ffffff",
+      "--pg-color-surface-alt": "#f1f0fb",
+      "--pg-color-border": "#e3e1f2",
+      "--pg-color-text": "#160f2e",
+      "--pg-color-muted": "#635b81",
+      "--pg-color-accent": "#6b3df5",
+      "--pg-color-accent-text": "#ffffff",
+      "--pg-color-success": "#12a37a",
+      "--pg-color-warning": "#d98a00",
+      "--pg-color-danger": "#e0435a",
+      "--pg-shape-radius": "14px",
+      "--pg-shape-radius-large": "26px",
+      "--pg-shape-border": "1px",
+      "--pg-shape-shadow": "0 2px 4px rgba(22,15,46,.05), 0 18px 40px rgba(107,61,245,.10)",
+      "--pg-space-unit": "8px",
+      "--pg-space-gutter": "28px",
+      "--pg-space-section": "88px",
+      "--pg-font-display": "'Plus Jakarta Sans', 'Inter Tight', system-ui, sans-serif",
+      "--pg-font-body": "'Inter', system-ui, sans-serif",
+      "--pg-font-mono": "ui-monospace, monospace",
+      "--pg-type-scale": "1.05"
+    }
+  },
+  "navigation": {
+    "header": {
+      "brand": "BookingDesk",
+      "items": [
+        {
+          "id": "landing",
+          "label": "BookingDesk",
+          "route": "/",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "search",
+          "label": "Find Providers",
+          "route": "/search",
+          "icon": "search",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "help",
+          "label": "Help centre",
+          "route": "/help",
+          "icon": "life-buoy",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        }
+      ],
+      "actions": [
+        {
+          "label": "Sign in",
+          "route": "/login",
+          "variant": "ghost"
+        },
+        {
+          "label": "Check availability",
+          "route": "/signup",
+          "variant": "primary"
+        }
+      ]
+    },
+    "primary": [
+      {
+        "id": "search",
+        "label": "Find Providers",
+        "route": "/search",
+        "icon": "search",
+        "persona": "all",
+        "group": "primary",
+        "public": true
+      },
+      {
+        "id": "my-bookings",
+        "label": "My Bookings",
+        "route": "/app/bookings",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "booking",
+        "label": "Book",
+        "route": "/book/:id",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "calendar",
+        "label": "Calendar",
+        "route": "/app/calendar",
+        "icon": "calendar",
+        "persona": "provider",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "dashboard",
+        "label": "Dashboard",
+        "route": "/app",
+        "icon": "gauge",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "orders",
+        "label": "Orders",
+        "route": "/app/orders",
+        "icon": "receipt",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      }
+    ],
+    "secondary": [
+      {
+        "id": "notifications",
+        "label": "Notifications",
+        "route": "/app/notifications",
+        "icon": "bell",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "profile",
+        "label": "Profile",
+        "route": "/app/profile",
+        "icon": "user",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "route": "/app/settings",
+        "icon": "settings",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "forgot-password",
+        "label": "Forgot Password",
+        "route": "/app/forgot-password",
+        "icon": "circle",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "offers",
+        "label": "Offers",
+        "route": "/app/offers",
+        "icon": "circle",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "order-detail",
+        "label": "Order Detail",
+        "route": "/app/order-detail",
+        "icon": "circle",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "reviews",
+        "label": "Reviews",
+        "route": "/app/reviews",
+        "icon": "circle",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      }
+    ],
+    "sidebar": [
+      {
+        "persona": "all",
+        "label": "Workspace",
+        "items": [
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "icon": "chart",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      },
+      {
+        "persona": "provider",
+        "label": "Provider tools",
+        "items": [
+          {
+            "id": "provider-dashboard",
+            "label": "Provider dashboard",
+            "route": "/app/business",
+            "icon": "gauge",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "calendar",
+            "label": "Calendar",
+            "route": "/app/calendar",
+            "icon": "calendar",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "availability",
+            "label": "Availability",
+            "route": "/app/availability",
+            "icon": "calendar",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "payouts",
+            "label": "Payouts",
+            "route": "/app/payouts",
+            "icon": "circle",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      }
+    ],
+    "admin": [
+      {
+        "id": "admin",
+        "label": "Admin",
+        "route": "/admin",
+        "icon": "shield",
+        "persona": "internal",
+        "group": "admin",
+        "public": false
+      }
+    ],
+    "footer": [
+      {
+        "id": "landing",
+        "label": "BookingDesk",
+        "route": "/",
+        "icon": "circle",
+        "persona": "all",
+        "group": null,
+        "public": true
+      },
+      {
+        "id": "help",
+        "label": "Help centre",
+        "route": "/help",
+        "icon": "life-buoy",
+        "persona": "all",
+        "group": null,
+        "public": true
+      }
+    ],
+    "mobile": {
+      "style": "bottom-tabs",
+      "items": [
+        {
+          "id": "search",
+          "label": "Find Providers",
+          "route": "/search",
+          "icon": "search",
+          "persona": "all",
+          "group": "primary",
+          "public": true
+        },
+        {
+          "id": "my-bookings",
+          "label": "My Bookings",
+          "route": "/app/bookings",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "booking",
+          "label": "Book",
+          "route": "/book/:id",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "calendar",
+          "label": "Calendar",
+          "route": "/app/calendar",
+          "icon": "calendar",
+          "persona": "provider",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "more",
+          "label": "More",
+          "icon": "menu",
+          "route": "/app/more",
+          "overflow": [
+            "dashboard",
+            "orders",
+            "notifications",
+            "profile",
+            "settings",
+            "forgot-password",
+            "offers",
+            "order-detail",
+            "reviews"
+          ]
+        }
+      ],
+      "overflow": [
+        {
+          "id": "dashboard",
+          "label": "Dashboard",
+          "route": "/app",
+          "icon": "gauge",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "orders",
+          "label": "Orders",
+          "route": "/app/orders",
+          "icon": "receipt",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "notifications",
+          "label": "Notifications",
+          "route": "/app/notifications",
+          "icon": "bell",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "profile",
+          "label": "Profile",
+          "route": "/app/profile",
+          "icon": "user",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "settings",
+          "label": "Settings",
+          "route": "/app/settings",
+          "icon": "settings",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "forgot-password",
+          "label": "Forgot Password",
+          "route": "/app/forgot-password",
+          "icon": "circle",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "offers",
+          "label": "Offers",
+          "route": "/app/offers",
+          "icon": "circle",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "order-detail",
+          "label": "Order Detail",
+          "route": "/app/order-detail",
+          "icon": "circle",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "reviews",
+          "label": "Reviews",
+          "route": "/app/reviews",
+          "icon": "circle",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        }
+      ]
+    },
+    "personaSwitcher": {
+      "label": "Viewing as",
+      "options": [
+        {
+          "id": "guest",
+          "label": "Guest",
+          "role": "consumer",
+          "home": "/search"
+        },
+        {
+          "id": "salon-owner",
+          "label": "Salon Owner",
+          "role": "consumer",
+          "home": "/search"
+        },
+        {
+          "id": "stylist",
+          "label": "Stylist",
+          "role": "consumer",
+          "home": "/search"
+        },
+        {
+          "id": "admin",
+          "label": "Admin",
+          "role": "internal",
+          "home": "/admin"
+        }
+      ]
+    }
+  },
+  "screens": [
+    {
+      "id": "landing",
+      "title": "BookingDesk",
+      "route": "/",
+      "shape": "marketing",
+      "chrome": "public",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "Navbar",
+            "props": {
+              "variant": "public",
+              "brand": "BookingDesk",
+              "cta": "Check availability"
+            },
+            "key": "landing.header.0.0wxmjbd"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "landing.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Hero",
+            "props": {
+              "title": "Check availability in a few taps",
+              "subtitle": "BookingDesk connects Guests with verified Providers and handles the rest.",
+              "primaryCta": "Check availability",
+              "secondaryCta": "Become a Provider"
+            },
+            "key": "landing.main.0.1tt49nv"
+          },
+          {
+            "type": "SearchBlock",
+            "props": {
+              "title": "Check availability in a few taps",
+              "placeholder": "Search Providers",
+              "cta": "Check availability"
+            },
+            "key": "landing.main.1.1suczy5"
+          },
+          {
+            "type": "CategoryRail",
+            "props": {
+              "title": "Browse by category",
+              "items": 6
+            },
+            "key": "landing.main.2.1dgdg4t"
+          },
+          {
+            "type": "HowItWorks",
+            "props": {
+              "title": "How it works",
+              "steps": 3
+            },
+            "key": "landing.main.3.1acl6pf"
+          },
+          {
+            "type": "SocialProof",
+            "props": {
+              "title": "What early users say",
+              "items": 3
+            },
+            "key": "landing.main.4.1k7dr3s"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Reach more Guests without ads",
+              "cta": "Become a Provider",
+              "variant": "secondary"
+            },
+            "key": "landing.main.5.04vt9wa"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Questions people ask",
+              "items": 4
+            },
+            "key": "landing.main.6.1va87zr"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Ready to Check availability?",
+              "cta": "Check availability"
+            },
+            "key": "landing.main.7.04bu2ic"
+          }
+        ],
+        "footer": [
+          {
+            "type": "Footer",
+            "props": {
+              "brand": "BookingDesk"
+            },
+            "key": "landing.footer.0.0t8tscm"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Explain the problem and get the visitor to the first action.",
+        "sources": [
+          "template:booking"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "login",
+      "title": "Sign in",
+      "route": "/login",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Sign in to BookingDesk",
+              "submitLabel": "Sign in",
+              "footerLink": "Create an account",
+              "brand": "BookingDesk"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Sign in"
+                },
+                "key": "login.main.0.0.0szpzat"
+              }
+            ],
+            "key": "login.main.0.0sco44b"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "login.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Return a known user to their work in one step.",
+        "sources": [
+          "template:booking",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "signup",
+      "title": "Create your account",
+      "route": "/signup",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Create your account",
+              "submitLabel": "Create account",
+              "footerLink": "I already have an account",
+              "brand": "BookingDesk"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "name",
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Create account"
+                },
+                "key": "signup.main.0.0.0szpzat"
+              }
+            ],
+            "key": "signup.main.0.0sco44b"
+          },
+          {
+            "type": "RoleSelector",
+            "props": {},
+            "injectedBy": "feature.onboarding.multipersona",
+            "key": "signup.main.1.15exdx7"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "signup.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Collect the minimum needed to start, defer everything else to onboarding.",
+        "sources": [
+          "template:booking",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "RoleSelector->main (feature.onboarding.multipersona)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "route": "/app",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Dashboard",
+              "subtitle": "Your Bookings at a glance."
+            },
+            "key": "dashboard.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "dashboard.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "NextBookingCard",
+            "props": {},
+            "key": "dashboard.main.0.15k8h9b"
+          },
+          {
+            "type": "CalendarPreview",
+            "props": {},
+            "key": "dashboard.main.1.1ajzle0"
+          },
+          {
+            "type": "ReminderList",
+            "props": {},
+            "key": "dashboard.main.2.143ob5r"
+          },
+          {
+            "type": "SavedProviders",
+            "props": {},
+            "key": "dashboard.main.3.19yvqof"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Check availability"
+            },
+            "key": "dashboard.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Dashboard.",
+        "sources": [
+          "template:booking",
+          "persona.consumer.dashboard"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "search",
+      "title": "Find Providers",
+      "route": "/search",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Find Providers"
+            },
+            "key": "search.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "search.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search Providers"
+            },
+            "key": "search.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 6,
+              "itemLabel": "Provider",
+              "showMeta": true,
+              "showRating": true
+            },
+            "key": "search.main.0.1jqkwub"
+          }
+        ],
+        "aside": [
+          {
+            "type": "FilterPanel",
+            "props": {
+              "groups": [
+                "Category",
+                "Price",
+                "Rating",
+                "Distance"
+              ]
+            },
+            "key": "search.aside.0.0wlhazx"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Find Providers.",
+        "sources": [
+          "template:booking"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "listing-detail",
+      "title": "Provider",
+      "route": "/provider/:id",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Provider",
+              "showBack": true
+            },
+            "key": "listing-detail.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "listing-detail.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "MediaBlock",
+            "props": {
+              "ratio": "16:9"
+            },
+            "key": "listing-detail.main.0.0115pb8"
+          },
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 2
+            },
+            "key": "listing-detail.main.1.03iyyf1"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "listing-detail.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Check availability",
+              "secondary": "Save"
+            },
+            "key": "listing-detail.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Provider.",
+        "sources": [
+          "template:booking"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "onboarding",
+      "title": "Set up your account",
+      "route": "/app/onboarding",
+      "shape": "wizard",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Your role",
+                "Your goal",
+                "Ready"
+              ]
+            },
+            "key": "onboarding.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "onboarding.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ChoiceGrid",
+            "props": {
+              "title": "What brings you here?",
+              "options": 3
+            },
+            "key": "onboarding.main.0.0x738t6"
+          }
+        ],
+        "aside": [
+          {
+            "type": "HelpCard",
+            "props": {
+              "title": "Why we ask",
+              "body": "This decides what you see first. You can change it later in settings."
+            },
+            "key": "onboarding.aside.0.0llj5mo"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Route each persona to the right home screen.",
+        "sources": [
+          "feature.onboarding.multipersona"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "booking",
+      "title": "Book",
+      "route": "/book/:id",
+      "shape": "wizard",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Choose",
+                "Details",
+                "Confirm"
+              ]
+            },
+            "key": "booking.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "booking.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Form",
+            "props": {
+              "fields": [
+                "option",
+                "date",
+                "notes"
+              ],
+              "submitLabel": "Continue"
+            },
+            "key": "booking.main.0.0szpzat"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SummaryCard",
+            "props": {
+              "title": "Summary"
+            },
+            "key": "booking.aside.0.0ivn28f"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Book.",
+        "sources": [
+          "template:booking",
+          "feature:booking"
+        ],
+        "feature": "booking",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "my-bookings",
+      "title": "My Bookings",
+      "route": "/app/bookings",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "My Bookings"
+            },
+            "key": "my-bookings.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "my-bookings.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "my-bookings.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Booking",
+              "showMeta": true
+            },
+            "key": "my-bookings.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for My Bookings.",
+        "sources": [
+          "template:booking",
+          "feature:booking"
+        ],
+        "feature": "booking",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "confirmation",
+      "title": "Payment successful",
+      "route": "/app/confirmation",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "SuccessHeader",
+            "props": {
+              "title": "Payment successful",
+              "body": "You're all set. We've sent the details to your email."
+            },
+            "key": "confirmation.header.0.1s1965r"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "confirmation.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "SummaryCard",
+            "props": {
+              "title": "Details"
+            },
+            "key": "confirmation.main.0.0ivn28f"
+          },
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "In progress",
+                "Completed"
+              ],
+              "current": 0
+            },
+            "key": "confirmation.main.1.1b8r491"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "confirmation.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Back to dashboard",
+              "secondary": "View details"
+            },
+            "key": "confirmation.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment successful.",
+        "sources": [
+          "feature.booking.generic",
+          "feature.payments.confirmation"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "provider-dashboard",
+      "title": "Provider dashboard",
+      "route": "/app/business",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Provider dashboard",
+              "subtitle": "Your Bookings at a glance."
+            },
+            "key": "provider-dashboard.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "provider-dashboard.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "AnalyticsCards",
+            "props": {
+              "count": 4,
+              "title": "This week"
+            },
+            "key": "provider-dashboard.main.0.11pk18u"
+          },
+          {
+            "type": "ActivityFeed",
+            "props": {
+              "title": "Recent activity",
+              "rows": 6
+            },
+            "key": "provider-dashboard.main.1.1mamumj"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Check availability"
+            },
+            "key": "provider-dashboard.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Provider dashboard.",
+        "sources": [
+          "template:booking"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "calendar",
+      "title": "Calendar",
+      "route": "/app/calendar",
+      "shape": "calendar",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Calendar"
+            },
+            "key": "calendar.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "calendar.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Day",
+                "Week",
+                "Month"
+              ]
+            },
+            "key": "calendar.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Calendar",
+            "props": {
+              "view": "week",
+              "events": 7
+            },
+            "key": "calendar.main.0.0kq8bkt"
+          }
+        ],
+        "aside": [
+          {
+            "type": "AgendaList",
+            "props": {
+              "title": "Today",
+              "items": 4
+            },
+            "key": "calendar.aside.0.063m9kj"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Calendar.",
+        "sources": [
+          "template:booking",
+          "feature:calendar-scheduling"
+        ],
+        "feature": "calendar-scheduling",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "availability",
+      "title": "Availability",
+      "route": "/app/availability",
+      "shape": "calendar",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Availability"
+            },
+            "key": "availability.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "availability.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Day",
+                "Week",
+                "Month"
+              ]
+            },
+            "key": "availability.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Calendar",
+            "props": {
+              "view": "week",
+              "events": 7
+            },
+            "key": "availability.main.0.0kq8bkt"
+          }
+        ],
+        "aside": [
+          {
+            "type": "AgendaList",
+            "props": {
+              "title": "Today",
+              "items": 4
+            },
+            "key": "availability.aside.0.063m9kj"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Availability.",
+        "sources": [
+          "template:booking",
+          "feature:availability-management"
+        ],
+        "feature": "availability-management",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "forgot-password",
+      "title": "Forgot Password",
+      "route": "/app/forgot-password",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Reset your password",
+              "submitLabel": "Send reset link"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "email"
+                  ],
+                  "compact": true
+                },
+                "key": "forgot-password.main.0.0.0szpzat"
+              }
+            ],
+            "key": "forgot-password.main.0.0sco44b"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "forgot-password.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Forgot Password.",
+        "sources": [
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "offers",
+      "title": "Offers",
+      "route": "/app/offers",
+      "shape": "grid",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Offers"
+            },
+            "key": "offers.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "offers.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "offers.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 9,
+              "columns": 3,
+              "itemLabel": "Booking"
+            },
+            "key": "offers.main.0.0gvw7ax"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Offers.",
+        "sources": [
+          "feature:coupons-discounts"
+        ],
+        "feature": "coupons-discounts",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "order-detail",
+      "title": "Order Detail",
+      "route": "/app/order-detail",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Order Detail",
+              "showBack": true
+            },
+            "key": "order-detail.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "order-detail.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "MediaBlock",
+            "props": {
+              "ratio": "16:9"
+            },
+            "key": "order-detail.main.0.0115pb8"
+          },
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 2
+            },
+            "key": "order-detail.main.1.03iyyf1"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "order-detail.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Check availability",
+              "secondary": "Save"
+            },
+            "key": "order-detail.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Order Detail.",
+        "sources": [
+          "feature:order-management"
+        ],
+        "feature": "order-management",
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "orders",
+      "title": "Orders",
+      "route": "/app/orders",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Orders"
+            },
+            "key": "orders.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "orders.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "orders.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Booking",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "orders.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Orders.",
+        "sources": [
+          "feature:order-management"
+        ],
+        "feature": "order-management",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "payment",
+      "title": "Payment",
+      "route": "/app/payment",
+      "shape": "checkout",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Details",
+                "Payment",
+                "Done"
+              ]
+            },
+            "key": "payment.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "payment.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PaymentWidget",
+            "props": {
+              "methods": [
+                "Card",
+                "UPI",
+                "Net banking"
+              ]
+            },
+            "key": "payment.main.0.0rdtbyj"
+          }
+        ],
+        "aside": [
+          {
+            "type": "OrderSummary",
+            "props": {
+              "lines": 3
+            },
+            "key": "payment.aside.0.1tz0fpv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment.",
+        "sources": [
+          "feature:payments"
+        ],
+        "feature": "payments",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "reviews",
+      "title": "Reviews",
+      "route": "/app/reviews",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Reviews"
+            },
+            "key": "reviews.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "reviews.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "reviews.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Booking",
+              "showMeta": true
+            },
+            "key": "reviews.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Reviews.",
+        "sources": [
+          "feature:reviews-ratings"
+        ],
+        "feature": "reviews-ratings",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "payouts",
+      "title": "Payouts",
+      "route": "/app/payouts",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Payouts"
+            },
+            "key": "payouts.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "payouts.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "payouts.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Booking",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "payouts.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payouts.",
+        "sources": [
+          "feature:payouts",
+          "model.commission"
+        ],
+        "feature": "payouts",
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "route": "/app/notifications",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Notifications"
+            },
+            "key": "notifications.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "notifications.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "All",
+                "Unread",
+                "Mark all read"
+              ]
+            },
+            "key": "notifications.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "NotificationPanel",
+            "props": {
+              "items": 7,
+              "grouped": true
+            },
+            "key": "notifications.main.0.084o8wc"
+          },
+          {
+            "type": "ReminderList",
+            "props": {},
+            "injectedBy": "feature:reminders",
+            "key": "notifications.main.1.14dnwuq"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Notifications.",
+        "sources": [
+          "template:booking",
+          "feature:notifications"
+        ],
+        "feature": "notifications",
+        "injections": [
+          "ReminderList->main (feature:reminders)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "profile",
+      "title": "Profile",
+      "route": "/app/profile",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "ProfileHeader",
+            "props": {
+              "name": "Guest name",
+              "showAvatar": true
+            },
+            "key": "profile.header.0.194x02l"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "profile.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 1,
+              "title": "About"
+            },
+            "key": "profile.main.0.038zcq2"
+          },
+          {
+            "type": "List",
+            "props": {
+              "rows": 4,
+              "itemLabel": "Recent Booking"
+            },
+            "key": "profile.main.1.1jglb5c"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "injectedBy": "feature:reviews-ratings",
+            "key": "profile.main.2.1wdly1a"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Edit profile",
+              "secondary": "Share"
+            },
+            "key": "profile.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Profile.",
+        "sources": [
+          "template:booking"
+        ],
+        "feature": null,
+        "injections": [
+          "RatingSummary->main (feature:reviews-ratings)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "route": "/app/settings",
+      "shape": "settings",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Settings"
+            },
+            "key": "settings.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "settings.header.1.141stn2"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SectionNav",
+            "props": {
+              "items": [
+                "Account",
+                "Notifications",
+                "Privacy",
+                "Billing"
+              ]
+            },
+            "key": "settings.aside.0.1hju5wb"
+          }
+        ],
+        "main": [
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Account",
+              "fields": [
+                "Name",
+                "Email",
+                "Phone"
+              ]
+            },
+            "key": "settings.main.0.12j3fcx"
+          },
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Notifications",
+              "fields": [
+                "Email updates",
+                "Push alerts"
+              ]
+            },
+            "key": "settings.main.1.1293tny"
+          },
+          {
+            "type": "PaymentWidget",
+            "props": {},
+            "injectedBy": "feature:payments",
+            "key": "settings.main.2.0rxsjch"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Settings.",
+        "sources": [
+          "template:booking"
+        ],
+        "feature": null,
+        "injections": [
+          "PaymentWidget->main (feature:payments)",
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "route": "/app/analytics",
+      "shape": "report",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Analytics"
+            },
+            "key": "analytics.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "analytics.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Last 30 days",
+                "Export"
+              ]
+            },
+            "key": "analytics.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "AnalyticsCards",
+            "props": {
+              "count": 4,
+              "title": "Key numbers"
+            },
+            "key": "analytics.main.0.11pk18u"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "line",
+              "title": "Bookings over time"
+            },
+            "key": "analytics.main.1.0fxctv2"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "bar",
+              "title": "By Provider"
+            },
+            "key": "analytics.main.2.0fnd863"
+          },
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Provider",
+                "Volume",
+                "Rating",
+                "Revenue"
+              ],
+              "rows": 5
+            },
+            "key": "analytics.main.3.1n6yw10"
+          }
+        ],
+        "aside": [
+          {
+            "type": "InsightCard",
+            "props": {
+              "title": "What changed"
+            },
+            "key": "analytics.aside.0.1s8nsyf"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Analytics.",
+        "sources": [
+          "template:booking"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "help",
+      "title": "Help centre",
+      "route": "/help",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Help centre"
+            },
+            "key": "help.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "help.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search help articles"
+            },
+            "key": "help.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 6,
+              "columns": 3,
+              "itemLabel": "Topic"
+            },
+            "key": "help.main.0.0gvw7ax"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Common questions"
+            },
+            "key": "help.main.1.1ug9ewu"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Help centre.",
+        "sources": [
+          "template:booking"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    },
+    {
+      "id": "admin",
+      "title": "Admin",
+      "route": "/admin",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "internal",
+      "nav": "admin",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Operations console",
+              "subtitle": "Everything the team needs to keep the platform healthy."
+            },
+            "key": "admin.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature:notifications",
+            "key": "admin.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PlatformMetrics",
+            "props": {},
+            "key": "admin.main.0.1f1djul"
+          },
+          {
+            "type": "ModerationQueue",
+            "props": {},
+            "key": "admin.main.1.0x2hwb7"
+          },
+          {
+            "type": "IncidentList",
+            "props": {},
+            "key": "admin.main.2.1epiq7b"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Operator actions",
+              "primary": "Review queue"
+            },
+            "key": "admin.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Admin.",
+        "sources": [
+          "template:booking",
+          "persona.internal.console",
+          "persona.internal.console"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature:notifications)"
+        ]
+      }
+    }
+  ],
+  "flows": {
+    "flows": [
+      {
+        "id": "booking",
+        "label": "Make a booking",
+        "persona": "all",
+        "source": "feature.booking.generic",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "BookingDesk",
+            "route": "/"
+          },
+          {
+            "screen": "search",
+            "label": "Find Providers",
+            "route": "/search"
+          },
+          {
+            "screen": "listing-detail",
+            "label": "Provider",
+            "route": "/provider/:id"
+          },
+          {
+            "screen": "booking",
+            "label": "Book",
+            "route": "/book/:id"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation"
+          }
+        ],
+        "entry": "landing",
+        "exit": "confirmation"
+      },
+      {
+        "id": "reserve",
+        "label": "Search to confirmed",
+        "persona": "consumer",
+        "source": "template:booking",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "BookingDesk",
+            "route": "/"
+          },
+          {
+            "screen": "search",
+            "label": "Find Providers",
+            "route": "/search"
+          },
+          {
+            "screen": "listing-detail",
+            "label": "Provider",
+            "route": "/provider/:id"
+          },
+          {
+            "screen": "booking",
+            "label": "Book",
+            "route": "/book/:id"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation"
+          },
+          {
+            "screen": "my-bookings",
+            "label": "My Bookings",
+            "route": "/app/bookings"
+          }
+        ],
+        "entry": "landing",
+        "exit": "my-bookings"
+      },
+      {
+        "id": "manage-calendar",
+        "label": "Fill the calendar",
+        "persona": "provider",
+        "source": "template:booking",
+        "steps": [
+          {
+            "screen": "provider-dashboard",
+            "label": "Provider dashboard",
+            "route": "/app/business"
+          },
+          {
+            "screen": "availability",
+            "label": "Availability",
+            "route": "/app/availability"
+          },
+          {
+            "screen": "calendar",
+            "label": "Calendar",
+            "route": "/app/calendar"
+          },
+          {
+            "screen": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics"
+          }
+        ],
+        "entry": "provider-dashboard",
+        "exit": "analytics"
+      },
+      {
+        "id": "activation",
+        "label": "First run",
+        "persona": "all",
+        "source": "template:booking",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "BookingDesk",
+            "route": "/"
+          },
+          {
+            "screen": "signup",
+            "label": "Create your account",
+            "route": "/signup"
+          },
+          {
+            "screen": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "landing",
+        "exit": "dashboard"
+      },
+      {
+        "id": "return",
+        "label": "Returning user",
+        "persona": "all",
+        "source": "template:booking",
+        "steps": [
+          {
+            "screen": "login",
+            "label": "Sign in",
+            "route": "/login"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "login",
+        "exit": "dashboard"
+      }
+    ],
+    "dropped": [
+      {
+        "flow": "return",
+        "step": "main"
+      }
+    ],
+    "primary": "booking"
+  },
+  "sitemap": {
+    "tree": [
+      {
+        "id": "public",
+        "label": "Public site",
+        "children": [
+          {
+            "id": "landing",
+            "label": "BookingDesk",
+            "route": "/",
+            "shape": "marketing",
+            "persona": "all"
+          },
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "search",
+            "label": "Find Providers",
+            "route": "/search",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "listing-detail",
+            "label": "Provider",
+            "route": "/provider/:id",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "help",
+            "label": "Help centre",
+            "route": "/help",
+            "shape": "list",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "auth",
+        "label": "Access",
+        "children": [
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "forgot-password",
+            "label": "Forgot Password",
+            "route": "/app/forgot-password",
+            "shape": "auth",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "app",
+        "label": "Application",
+        "children": [
+          {
+            "id": "dashboard",
+            "label": "Dashboard",
+            "route": "/app",
+            "shape": "dashboard",
+            "persona": "all"
+          },
+          {
+            "id": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding",
+            "shape": "wizard",
+            "persona": "all"
+          },
+          {
+            "id": "booking",
+            "label": "Book",
+            "route": "/book/:id",
+            "shape": "wizard",
+            "persona": "all"
+          },
+          {
+            "id": "my-bookings",
+            "label": "My Bookings",
+            "route": "/app/bookings",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "provider-dashboard",
+            "label": "Provider dashboard",
+            "route": "/app/business",
+            "shape": "dashboard",
+            "persona": "provider"
+          },
+          {
+            "id": "calendar",
+            "label": "Calendar",
+            "route": "/app/calendar",
+            "shape": "calendar",
+            "persona": "provider"
+          },
+          {
+            "id": "availability",
+            "label": "Availability",
+            "route": "/app/availability",
+            "shape": "calendar",
+            "persona": "provider"
+          },
+          {
+            "id": "offers",
+            "label": "Offers",
+            "route": "/app/offers",
+            "shape": "grid",
+            "persona": "all"
+          },
+          {
+            "id": "order-detail",
+            "label": "Order Detail",
+            "route": "/app/order-detail",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "orders",
+            "label": "Orders",
+            "route": "/app/orders",
+            "shape": "table",
+            "persona": "all"
+          },
+          {
+            "id": "payment",
+            "label": "Payment",
+            "route": "/app/payment",
+            "shape": "checkout",
+            "persona": "all"
+          },
+          {
+            "id": "reviews",
+            "label": "Reviews",
+            "route": "/app/reviews",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "payouts",
+            "label": "Payouts",
+            "route": "/app/payouts",
+            "shape": "table",
+            "persona": "provider"
+          },
+          {
+            "id": "notifications",
+            "label": "Notifications",
+            "route": "/app/notifications",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "profile",
+            "label": "Profile",
+            "route": "/app/profile",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "route": "/app/settings",
+            "shape": "settings",
+            "persona": "all"
+          },
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "shape": "report",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "operations",
+        "label": "Operations",
+        "children": [
+          {
+            "id": "admin",
+            "label": "Admin",
+            "route": "/admin",
+            "shape": "dashboard",
+            "persona": "internal"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "route": "/",
+        "screen": "landing",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/login",
+        "screen": "login",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/signup",
+        "screen": "signup",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app",
+        "screen": "dashboard",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/search",
+        "screen": "search",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/provider/:id",
+        "screen": "listing-detail",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app/onboarding",
+        "screen": "onboarding",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/book/:id",
+        "screen": "booking",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/bookings",
+        "screen": "my-bookings",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/confirmation",
+        "screen": "confirmation",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/business",
+        "screen": "provider-dashboard",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/calendar",
+        "screen": "calendar",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/availability",
+        "screen": "availability",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/forgot-password",
+        "screen": "forgot-password",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/offers",
+        "screen": "offers",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/order-detail",
+        "screen": "order-detail",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/orders",
+        "screen": "orders",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/payment",
+        "screen": "payment",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/reviews",
+        "screen": "reviews",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/payouts",
+        "screen": "payouts",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/notifications",
+        "screen": "notifications",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/profile",
+        "screen": "profile",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/settings",
+        "screen": "settings",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/analytics",
+        "screen": "analytics",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/help",
+        "screen": "help",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/admin",
+        "screen": "admin",
+        "public": false,
+        "persona": "internal"
+      }
+    ],
+    "counts": {
+      "total": 26,
+      "public": 6,
+      "operator": 1
+    },
+    "edges": [
+      {
+        "from": "dashboard",
+        "to": "search",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "my-bookings",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "booking",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "calendar",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "orders",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "analytics",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "provider-dashboard",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "calendar",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "availability",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "payouts",
+        "kind": "sidebar"
+      },
+      {
+        "from": "landing",
+        "to": "search",
+        "kind": "header"
+      },
+      {
+        "from": "landing",
+        "to": "help",
+        "kind": "header"
+      }
+    ]
+  },
+  "entities": [
+    "AvailabilityRule",
+    "Booking",
+    "CalendarEvent",
+    "Coupon",
+    "Notification",
+    "Order",
+    "OrderItem",
+    "Payment",
+    "PaymentMethod",
+    "Payout",
+    "Provider",
+    "Review",
+    "Session",
+    "Slot",
+    "User"
+  ],
+  "trace": [
+    {
+      "stage": "normalize",
+      "features": [
+        "booking",
+        "availability-management",
+        "reminders",
+        "payments",
+        "reviews-ratings",
+        "coupons-discounts",
+        "payouts",
+        "order-management",
+        "authentication",
+        "calendar-scheduling",
+        "notifications"
+      ],
+      "industry": "booking"
+    },
+    {
+      "stage": "template",
+      "chosen": "booking",
+      "reasons": [
+        "industry:booking",
+        "model:commission",
+        "feature:booking",
+        "feature:calendar-scheduling",
+        "feature:availability-management",
+        "feature:reminders",
+        "keyword:book",
+        "keyword:slot",
+        "keyword:salon",
+        "rule-boost:+120"
+      ],
+      "ranking": [
+        {
+          "id": "booking",
+          "score": 116,
+          "reasons": [
+            "industry:booking",
+            "model:commission",
+            "feature:booking",
+            "feature:calendar-scheduling",
+            "feature:availability-management",
+            "feature:reminders",
+            "keyword:book",
+            "keyword:slot",
+            "keyword:salon",
+            "rule-boost:+120"
+          ],
+          "ruleBoost": 120,
+          "total": 236
+        },
+        {
+          "id": "marketplace",
+          "score": 28,
+          "reasons": [
+            "model:commission",
+            "feature:payouts",
+            "feature:reviews-ratings"
+          ],
+          "ruleBoost": 0,
+          "total": 28
+        },
+        {
+          "id": "food-delivery",
+          "score": 20,
+          "reasons": [
+            "model:commission",
+            "feature:order-management"
+          ],
+          "ruleBoost": 0,
+          "total": 20
+        },
+        {
+          "id": "healthcare",
+          "score": 20,
+          "reasons": [
+            "model:commission",
+            "feature:booking"
+          ],
+          "ruleBoost": 0,
+          "total": 20
+        },
+        {
+          "id": "ecommerce",
+          "score": 16,
+          "reasons": [
+            "feature:order-management",
+            "feature:coupons-discounts"
+          ],
+          "ruleBoost": 0,
+          "total": 16
+        }
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "theme.default",
+      "description": "Fallback theme when no industry rule set one.",
+      "priority": 5,
+      "matched": true,
+      "effects": [
+        "theme set to \"startup\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.single",
+      "description": "Single-persona product: skip role switching, keep navigation flat.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"multi-persona\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "platform.responsive",
+      "description": "Web plus mobile means one screen set rendered at two breakpoints.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"responsive\"",
+        "note: Every screen is emitted with both a desktop region map and a mobile stack order."
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "model.commission",
+      "description": "Take-rate businesses need transparent fees and settlement views.",
+      "priority": 65,
+      "matched": true,
+      "effects": [
+        "screens added: payouts",
+        "FeeBreakdown injected into checkout:main",
+        "vocabulary: primaryCta, secondaryCta"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.onboarding.multipersona",
+      "description": "Multi-persona products need a role choice during sign-up.",
+      "priority": 74,
+      "matched": true,
+      "effects": [
+        "RoleSelector injected into signup:main",
+        "screen \"onboarding\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.booking.generic",
+      "description": "Booking without a clinical context still needs a confirmation and a bookings list.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "screen \"confirmation\" added",
+        "flow \"booking\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.payments.confirmation",
+      "description": "Every payment flow ends on an explicit receipt screen.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "screen \"confirmation\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.consumer.dashboard",
+      "description": "Demand-side persona gets a home dashboard with its own activity.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"consumer\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.internal.console",
+      "description": "Operators always get an admin console, user management and audit trail.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"internal\"",
+        "screens added: admin, users"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "industry.booking",
+      "description": "Reservation-led businesses use the booking template.",
+      "priority": 100,
+      "matched": true,
+      "effects": [
+        "template candidate \"booking\" (+120)",
+        "vocabulary: entity, entityPlural, provider, providerPlural, consumer, consumerPlural, mainAction, catalogue"
+      ]
+    },
+    {
+      "stage": "budget",
+      "dropped": [
+        "users"
+      ]
+    },
+    {
+      "stage": "flows",
+      "dropped": [
+        {
+          "flow": "return",
+          "step": "main"
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "warnings": []
+  }
+}

@@ -1,0 +1,3854 @@
+{
+  "meta": {
+    "specVersion": "1.0.0",
+    "buildId": "08sr4s0",
+    "productName": "ExamKit",
+    "templateId": "education",
+    "templateLabel": "Education",
+    "templateReasons": [
+      "industry:education",
+      "model:subscription",
+      "feature:course-management",
+      "feature:quizzes-assessments",
+      "feature:progress-tracking",
+      "feature:live-classes",
+      "keyword:student",
+      "keyword:teacher",
+      "keyword:exam",
+      "keyword:class",
+      "rule-boost:+120"
+    ],
+    "industry": "education",
+    "industryConfidence": 1,
+    "businessModel": "subscription",
+    "platform": [
+      "mobile",
+      "web"
+    ],
+    "device": "desktop",
+    "personas": [
+      {
+        "id": "parent",
+        "label": "Parent",
+        "role": "consumer",
+        "primary": true
+      },
+      {
+        "id": "student",
+        "label": "Student",
+        "role": "consumer",
+        "primary": false
+      },
+      {
+        "id": "teacher",
+        "label": "Teacher",
+        "role": "provider",
+        "primary": false
+      },
+      {
+        "id": "admin",
+        "label": "Admin",
+        "role": "internal",
+        "primary": false
+      }
+    ],
+    "features": [
+      "course-management",
+      "live-classes",
+      "quizzes-assessments",
+      "progress-tracking",
+      "chat",
+      "certificates",
+      "delivery-tracking",
+      "subscription-billing",
+      "pricing-plans",
+      "invoicing",
+      "authentication",
+      "video-calls",
+      "calendar-scheduling",
+      "maps",
+      "payments",
+      "video-lessons"
+    ],
+    "featureSources": [
+      {
+        "id": "course-management",
+        "source": "declared"
+      },
+      {
+        "id": "live-classes",
+        "source": "declared"
+      },
+      {
+        "id": "quizzes-assessments",
+        "source": "declared"
+      },
+      {
+        "id": "progress-tracking",
+        "source": "declared"
+      },
+      {
+        "id": "chat",
+        "source": "declared"
+      },
+      {
+        "id": "certificates",
+        "source": "declared"
+      },
+      {
+        "id": "delivery-tracking",
+        "source": "inferred"
+      },
+      {
+        "id": "subscription-billing",
+        "source": "business-model"
+      },
+      {
+        "id": "pricing-plans",
+        "source": "business-model"
+      },
+      {
+        "id": "invoicing",
+        "source": "business-model"
+      },
+      {
+        "id": "authentication",
+        "source": "implied"
+      },
+      {
+        "id": "video-calls",
+        "source": "required-by:live-classes"
+      },
+      {
+        "id": "calendar-scheduling",
+        "source": "required-by:live-classes"
+      },
+      {
+        "id": "maps",
+        "source": "required-by:delivery-tracking"
+      },
+      {
+        "id": "payments",
+        "source": "required-by:subscription-billing"
+      },
+      {
+        "id": "video-lessons",
+        "source": "template-default:education"
+      }
+    ],
+    "vocabulary": {
+      "entity": "Course",
+      "entityPlural": "Courses",
+      "provider": "Instructor",
+      "providerPlural": "Instructors",
+      "consumer": "Learner",
+      "consumerPlural": "Learners",
+      "catalogue": "Courses",
+      "mainAction": "Start learning",
+      "primaryCta": "Start free",
+      "secondaryCta": "See pricing",
+      "mediaDensity": "normal"
+    },
+    "copy": {
+      "heroTitle": "The fastest way for Learners to reach Instructors",
+      "heroSubtitle": "Search, compare and confirm in minutes instead of days.",
+      "ctaTitle": "Join the Learners already using ExamKit",
+      "supplyCtaTitle": "Reach more Learners without ads",
+      "dashboardSubtitle": "Here's what needs you today.",
+      "confirmationBody": "Done. The Instructor has been notified.",
+      "emptyState": "No Courses yet - create one to get started.",
+      "problemLine": "Today: Students in tier-2 cities cannot access good teachers and have no way to measure readiness."
+    },
+    "tags": [
+      "multi-persona",
+      "responsive",
+      "two-sided"
+    ],
+    "notes": [
+      "Every screen is emitted with both a desktop region map and a mobile stack order.",
+      "Map screen renders full-bleed with a draggable result sheet on mobile."
+    ],
+    "warnings": [],
+    "generatedFrom": {
+      "idea": "An exam preparation platform for engineering entrance aspirants with live classes.",
+      "problem": "Students in tier-2 cities cannot access good teachers and have no way to measure readiness.",
+      "industry": "education",
+      "users": [
+        "Student",
+        "Teacher",
+        "Parent"
+      ],
+      "platform": [
+        "mobile",
+        "web"
+      ],
+      "businessModel": "subscription",
+      "coreFeatures": [
+        "courses",
+        "live classes",
+        "quizzes",
+        "progress tracking",
+        "doubt chat",
+        "certificates"
+      ]
+    }
+  },
+  "theme": {
+    "id": "modern",
+    "label": "Modern",
+    "mode": "light",
+    "tokens": {
+      "color": {
+        "bg": "#fcfcf9",
+        "surface": "#ffffff",
+        "surfaceAlt": "#f0f2ec",
+        "border": "#e0e3d8",
+        "text": "#1a1d1a",
+        "muted": "#5f665c",
+        "accent": "#1f6f5c",
+        "accentText": "#ffffff",
+        "success": "#2e8b57",
+        "warning": "#b8860b",
+        "danger": "#c2452d"
+      },
+      "type": {
+        "display": "'Fraunces', 'Playfair Display', serif",
+        "body": "'Inter', system-ui, sans-serif",
+        "mono": "ui-monospace, monospace",
+        "scale": 1.05
+      },
+      "shape": {
+        "radius": "18px",
+        "radiusLarge": "32px",
+        "border": "1px",
+        "shadow": "0 2px 6px rgba(26,29,26,.06)"
+      },
+      "space": {
+        "unit": "8px",
+        "gutter": "28px",
+        "section": "96px"
+      }
+    },
+    "devices": {
+      "desktop": {
+        "width": 1280,
+        "contentMax": 1160,
+        "columns": 12,
+        "navStyle": "sidebar",
+        "typeScale": 1
+      },
+      "tablet": {
+        "width": 834,
+        "contentMax": 780,
+        "columns": 8,
+        "navStyle": "sidebar",
+        "typeScale": 0.98
+      },
+      "mobile": {
+        "width": 390,
+        "contentMax": 358,
+        "columns": 4,
+        "navStyle": "bottom-tabs",
+        "typeScale": 0.94
+      }
+    },
+    "cssVariables": {
+      "--pg-color-bg": "#fcfcf9",
+      "--pg-color-surface": "#ffffff",
+      "--pg-color-surface-alt": "#f0f2ec",
+      "--pg-color-border": "#e0e3d8",
+      "--pg-color-text": "#1a1d1a",
+      "--pg-color-muted": "#5f665c",
+      "--pg-color-accent": "#1f6f5c",
+      "--pg-color-accent-text": "#ffffff",
+      "--pg-color-success": "#2e8b57",
+      "--pg-color-warning": "#b8860b",
+      "--pg-color-danger": "#c2452d",
+      "--pg-shape-radius": "18px",
+      "--pg-shape-radius-large": "32px",
+      "--pg-shape-border": "1px",
+      "--pg-shape-shadow": "0 2px 6px rgba(26,29,26,.06)",
+      "--pg-space-unit": "8px",
+      "--pg-space-gutter": "28px",
+      "--pg-space-section": "96px",
+      "--pg-font-display": "'Fraunces', 'Playfair Display', serif",
+      "--pg-font-body": "'Inter', system-ui, sans-serif",
+      "--pg-font-mono": "ui-monospace, monospace",
+      "--pg-type-scale": "1.05"
+    }
+  },
+  "navigation": {
+    "header": {
+      "brand": "ExamKit",
+      "items": [
+        {
+          "id": "landing",
+          "label": "ExamKit",
+          "route": "/",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "courses",
+          "label": "Courses",
+          "route": "/courses",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "pricing",
+          "label": "Pricing",
+          "route": "/pricing",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "help",
+          "label": "Help centre",
+          "route": "/help",
+          "icon": "life-buoy",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        }
+      ],
+      "actions": [
+        {
+          "label": "Sign in",
+          "route": "/login",
+          "variant": "ghost"
+        },
+        {
+          "label": "Start free",
+          "route": "/signup",
+          "variant": "primary"
+        }
+      ]
+    },
+    "primary": [
+      {
+        "id": "courses",
+        "label": "Courses",
+        "route": "/courses",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": true
+      },
+      {
+        "id": "my-learning",
+        "label": "My learning",
+        "route": "/app/learning",
+        "icon": "circle",
+        "persona": "consumer",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "dashboard",
+        "label": "Dashboard",
+        "route": "/app",
+        "icon": "gauge",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "live-class",
+        "label": "Live class",
+        "route": "/app/live-class",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "messages",
+        "label": "Messages",
+        "route": "/app/messages",
+        "icon": "message",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "quiz",
+        "label": "Quiz",
+        "route": "/app/quiz",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "tracking",
+        "label": "Track",
+        "route": "/app/tracking",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      }
+    ],
+    "secondary": [
+      {
+        "id": "notifications",
+        "label": "Notifications",
+        "route": "/app/notifications",
+        "icon": "bell",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "profile",
+        "label": "Profile",
+        "route": "/app/profile",
+        "icon": "user",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "route": "/app/settings",
+        "icon": "settings",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "certificates",
+        "label": "Certificates",
+        "route": "/app/certificates",
+        "icon": "circle",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      }
+    ],
+    "sidebar": [
+      {
+        "persona": "all",
+        "label": "Workspace",
+        "items": [
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "icon": "chart",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "billing",
+            "label": "Billing",
+            "route": "/app/billing",
+            "icon": "settings",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      },
+      {
+        "persona": "provider",
+        "label": "Teacher tools",
+        "items": [
+          {
+            "id": "provider-dashboard",
+            "label": "Teaching dashboard",
+            "route": "/app/teach",
+            "icon": "gauge",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "course-builder",
+            "label": "Course builder",
+            "route": "/app/build",
+            "icon": "circle",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      }
+    ],
+    "admin": [
+      {
+        "id": "admin",
+        "label": "Admin",
+        "route": "/admin",
+        "icon": "shield",
+        "persona": "internal",
+        "group": "admin",
+        "public": false
+      }
+    ],
+    "footer": [
+      {
+        "id": "landing",
+        "label": "ExamKit",
+        "route": "/",
+        "icon": "circle",
+        "persona": "all",
+        "group": null,
+        "public": true
+      },
+      {
+        "id": "help",
+        "label": "Help centre",
+        "route": "/help",
+        "icon": "life-buoy",
+        "persona": "all",
+        "group": null,
+        "public": true
+      }
+    ],
+    "mobile": {
+      "style": "bottom-tabs",
+      "items": [
+        {
+          "id": "courses",
+          "label": "Courses",
+          "route": "/courses",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": true
+        },
+        {
+          "id": "my-learning",
+          "label": "My learning",
+          "route": "/app/learning",
+          "icon": "circle",
+          "persona": "consumer",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "dashboard",
+          "label": "Dashboard",
+          "route": "/app",
+          "icon": "gauge",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "live-class",
+          "label": "Live class",
+          "route": "/app/live-class",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "more",
+          "label": "More",
+          "icon": "menu",
+          "route": "/app/more",
+          "overflow": [
+            "messages",
+            "quiz",
+            "tracking",
+            "notifications",
+            "profile",
+            "settings",
+            "certificates"
+          ]
+        }
+      ],
+      "overflow": [
+        {
+          "id": "messages",
+          "label": "Messages",
+          "route": "/app/messages",
+          "icon": "message",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "quiz",
+          "label": "Quiz",
+          "route": "/app/quiz",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "tracking",
+          "label": "Track",
+          "route": "/app/tracking",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "notifications",
+          "label": "Notifications",
+          "route": "/app/notifications",
+          "icon": "bell",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "profile",
+          "label": "Profile",
+          "route": "/app/profile",
+          "icon": "user",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "settings",
+          "label": "Settings",
+          "route": "/app/settings",
+          "icon": "settings",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "certificates",
+          "label": "Certificates",
+          "route": "/app/certificates",
+          "icon": "circle",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        }
+      ]
+    },
+    "personaSwitcher": {
+      "label": "Viewing as",
+      "options": [
+        {
+          "id": "parent",
+          "label": "Parent",
+          "role": "consumer",
+          "home": "/courses"
+        },
+        {
+          "id": "student",
+          "label": "Student",
+          "role": "consumer",
+          "home": "/courses"
+        },
+        {
+          "id": "teacher",
+          "label": "Teacher",
+          "role": "provider",
+          "home": "/app/teach"
+        },
+        {
+          "id": "admin",
+          "label": "Admin",
+          "role": "internal",
+          "home": "/admin"
+        }
+      ]
+    }
+  },
+  "screens": [
+    {
+      "id": "landing",
+      "title": "ExamKit",
+      "route": "/",
+      "shape": "marketing",
+      "chrome": "public",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "Navbar",
+            "props": {
+              "variant": "public",
+              "brand": "ExamKit",
+              "cta": "Start free"
+            },
+            "key": "landing.header.0.0wxmjbd"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "landing.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Hero",
+            "props": {
+              "title": "The fastest way for Learners to reach Instructors",
+              "subtitle": "Search, compare and confirm in minutes instead of days.",
+              "primaryCta": "Start free",
+              "secondaryCta": "See pricing"
+            },
+            "key": "landing.main.0.1tt49nv"
+          },
+          {
+            "type": "CategoryRail",
+            "props": {
+              "title": "Browse by category",
+              "items": 6
+            },
+            "key": "landing.main.1.1cmen1w"
+          },
+          {
+            "type": "CardGrid",
+            "props": {
+              "title": "Popular Courses",
+              "cards": 6,
+              "columns": 3,
+              "itemLabel": "Course"
+            },
+            "key": "landing.main.2.0gbwzwz"
+          },
+          {
+            "type": "AvatarStrip",
+            "props": {
+              "title": "Learn from working Instructors",
+              "items": 5
+            },
+            "key": "landing.main.3.1dby557"
+          },
+          {
+            "type": "HowItWorks",
+            "props": {
+              "title": "How it works",
+              "steps": 3
+            },
+            "key": "landing.main.4.1bqj76a"
+          },
+          {
+            "type": "SocialProof",
+            "props": {
+              "title": "What early users say",
+              "items": 3
+            },
+            "key": "landing.main.5.1khdcsr"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Questions people ask",
+              "items": 4
+            },
+            "key": "landing.main.6.1va87zr"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Join the Learners already using ExamKit",
+              "cta": "Start free"
+            },
+            "key": "landing.main.7.04bu2ic"
+          },
+          {
+            "type": "PricingTable",
+            "props": {},
+            "injectedBy": "model.subscription",
+            "key": "landing.main.8.1p2o4dp"
+          }
+        ],
+        "footer": [
+          {
+            "type": "Footer",
+            "props": {
+              "brand": "ExamKit"
+            },
+            "key": "landing.footer.0.0t8tscm"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Explain the problem and get the visitor to the first action.",
+        "sources": [
+          "template:education"
+        ],
+        "feature": null,
+        "injections": [
+          "PricingTable->main (model.subscription)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "login",
+      "title": "Sign in",
+      "route": "/login",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Sign in to ExamKit",
+              "submitLabel": "Sign in",
+              "footerLink": "Create an account",
+              "brand": "ExamKit"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Sign in"
+                },
+                "key": "login.main.0.0.0szpzat"
+              }
+            ],
+            "key": "login.main.0.0sco44b"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "login.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Return a known user to their work in one step.",
+        "sources": [
+          "template:education",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "signup",
+      "title": "Create your account",
+      "route": "/signup",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Create your account",
+              "submitLabel": "Create account",
+              "footerLink": "I already have an account",
+              "brand": "ExamKit"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "name",
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Create account"
+                },
+                "key": "signup.main.0.0.0szpzat"
+              }
+            ],
+            "key": "signup.main.0.0sco44b"
+          },
+          {
+            "type": "RoleSelector",
+            "props": {},
+            "injectedBy": "feature.onboarding.multipersona",
+            "key": "signup.main.1.15exdx7"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "signup.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Collect the minimum needed to start, defer everything else to onboarding.",
+        "sources": [
+          "template:education",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "RoleSelector->main (feature.onboarding.multipersona)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "route": "/app",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Dashboard",
+              "subtitle": "Here's what needs you today."
+            },
+            "key": "dashboard.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "dashboard.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ContinueLearning",
+            "props": {},
+            "key": "dashboard.main.0.0kb5hjm"
+          },
+          {
+            "type": "ProgressPanel",
+            "props": {},
+            "key": "dashboard.main.1.0finezj"
+          },
+          {
+            "type": "UpcomingClasses",
+            "props": {},
+            "key": "dashboard.main.2.023uf75"
+          },
+          {
+            "type": "AchievementPanel",
+            "props": {},
+            "key": "dashboard.main.3.0zf0a0v"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Start learning"
+            },
+            "key": "dashboard.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Dashboard.",
+        "sources": [
+          "template:education",
+          "persona.consumer.dashboard"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "courses",
+      "title": "Courses",
+      "route": "/courses",
+      "shape": "grid",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Courses"
+            },
+            "key": "courses.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "courses.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "courses.toolbar.0.02gk2hk"
+          },
+          {
+            "type": "SearchBar",
+            "props": {},
+            "injectedBy": "feature.search.empty",
+            "key": "courses.toolbar.1.0cxuudx"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 9,
+              "columns": 3,
+              "itemLabel": "Course"
+            },
+            "key": "courses.main.0.0gvw7ax"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Courses.",
+        "sources": [
+          "template:education",
+          "feature:course-management"
+        ],
+        "feature": "course-management",
+        "injections": [
+          "SearchBar->toolbar (feature.search.empty)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "course-detail",
+      "title": "Course",
+      "route": "/course/:id",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Course",
+              "showBack": true
+            },
+            "key": "course-detail.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "course-detail.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "MediaBlock",
+            "props": {
+              "ratio": "16:9"
+            },
+            "key": "course-detail.main.0.0115pb8"
+          },
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 2
+            },
+            "key": "course-detail.main.1.03iyyf1"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Start learning",
+              "secondary": "Save"
+            },
+            "key": "course-detail.aside.0.1sovje3"
+          },
+          {
+            "type": "EnrollCard",
+            "props": {},
+            "injectedBy": "feature.course.commerce",
+            "key": "course-detail.aside.1.09snytm"
+          },
+          {
+            "type": "MiniMap",
+            "props": {},
+            "injectedBy": "feature:maps",
+            "key": "course-detail.aside.2.0k5sblu"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Course.",
+        "sources": [
+          "template:education",
+          "feature:course-management"
+        ],
+        "feature": "course-management",
+        "injections": [
+          "EnrollCard->aside (feature.course.commerce)",
+          "MiniMap->aside (feature:maps)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "onboarding",
+      "title": "Set up your account",
+      "route": "/app/onboarding",
+      "shape": "wizard",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Your role",
+                "Your goal",
+                "Ready"
+              ]
+            },
+            "key": "onboarding.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "onboarding.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ChoiceGrid",
+            "props": {
+              "title": "What brings you here?",
+              "options": 3
+            },
+            "key": "onboarding.main.0.0x738t6"
+          }
+        ],
+        "aside": [
+          {
+            "type": "HelpCard",
+            "props": {
+              "title": "Why we ask",
+              "body": "This decides what you see first. You can change it later in settings."
+            },
+            "key": "onboarding.aside.0.0llj5mo"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Route each persona to the right home screen.",
+        "sources": [
+          "feature.onboarding.multipersona"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "billing",
+      "title": "Billing",
+      "route": "/app/billing",
+      "shape": "settings",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Billing"
+            },
+            "key": "billing.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "billing.header.1.141stn2"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SectionNav",
+            "props": {
+              "items": [
+                "Account",
+                "Preferences",
+                "Security"
+              ]
+            },
+            "key": "billing.aside.0.1hju5wb"
+          }
+        ],
+        "main": [
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Account",
+              "fields": [
+                "Name",
+                "Email",
+                "Password"
+              ]
+            },
+            "key": "billing.main.0.12j3fcx"
+          },
+          {
+            "type": "PlanComparison",
+            "props": {},
+            "injectedBy": "feature.subscription.pricing",
+            "key": "billing.main.1.0rubb52"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Billing.",
+        "sources": [
+          "feature:subscription-billing",
+          "model.subscription"
+        ],
+        "feature": "subscription-billing",
+        "injections": [
+          "PlanComparison->main (feature.subscription.pricing)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "pricing",
+      "title": "Pricing",
+      "route": "/pricing",
+      "shape": "marketing",
+      "chrome": "public",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "Navbar",
+            "props": {
+              "variant": "public",
+              "brand": "ExamKit",
+              "cta": "Start free"
+            },
+            "key": "pricing.header.0.0wxmjbd"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "pricing.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Hero",
+            "props": {
+              "title": "Pricing that grows with you",
+              "subtitle": "Start free. Upgrade when Courses start paying for themselves.",
+              "primaryCta": "Start free"
+            },
+            "key": "pricing.main.0.1tt49nv"
+          },
+          {
+            "type": "PricingTable",
+            "props": {
+              "title": "Simple pricing",
+              "plans": [
+                "Free",
+                "Pro",
+                "Team"
+              ]
+            },
+            "key": "pricing.main.1.1mkrp4y"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Questions people ask",
+              "items": 4
+            },
+            "key": "pricing.main.2.1u69t7v"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Join the Learners already using ExamKit",
+              "cta": "Start free"
+            },
+            "key": "pricing.main.3.037vnqg"
+          }
+        ],
+        "footer": [
+          {
+            "type": "Footer",
+            "props": {
+              "brand": "ExamKit"
+            },
+            "key": "pricing.footer.0.0t8tscm"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Pricing.",
+        "sources": [
+          "feature:subscription-billing",
+          "feature:pricing-plans",
+          "model.subscription",
+          "feature.subscription.pricing"
+        ],
+        "feature": "pricing-plans",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "my-learning",
+      "title": "My learning",
+      "route": "/app/learning",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "consumer",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "My learning"
+            },
+            "key": "my-learning.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "my-learning.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "my-learning.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Course",
+              "showMeta": true
+            },
+            "key": "my-learning.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for My learning.",
+        "sources": [
+          "template:education",
+          "persona.student"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "lesson",
+      "title": "Lesson",
+      "route": "/app/lesson/:id",
+      "shape": "player",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Lesson",
+              "showBack": true
+            },
+            "key": "lesson.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "lesson.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "VideoPlayer",
+            "props": {
+              "ratio": "16:9"
+            },
+            "key": "lesson.main.0.01s07wj"
+          }
+        ],
+        "aside": [
+          {
+            "type": "PlaylistPanel",
+            "props": {
+              "items": 6,
+              "title": "Up next"
+            },
+            "key": "lesson.aside.0.03s2nyh"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Lesson.",
+        "sources": [
+          "template:education",
+          "feature:video-lessons"
+        ],
+        "feature": "video-lessons",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "confirmation",
+      "title": "Payment successful",
+      "route": "/app/confirmation",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "SuccessHeader",
+            "props": {
+              "title": "Payment successful",
+              "body": "Done. The Instructor has been notified."
+            },
+            "key": "confirmation.header.0.1s1965r"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "confirmation.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "SummaryCard",
+            "props": {
+              "title": "Details"
+            },
+            "key": "confirmation.main.0.0ivn28f"
+          },
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "In progress",
+                "Completed"
+              ],
+              "current": 0
+            },
+            "key": "confirmation.main.1.1b8r491"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Back to dashboard",
+              "secondary": "View details"
+            },
+            "key": "confirmation.aside.0.1sovje3"
+          },
+          {
+            "type": "MiniMap",
+            "props": {},
+            "injectedBy": "feature:maps",
+            "key": "confirmation.aside.1.0jvspwv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment successful.",
+        "sources": [
+          "feature.payments.confirmation"
+        ],
+        "feature": null,
+        "injections": [
+          "MiniMap->aside (feature:maps)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "provider-dashboard",
+      "title": "Teaching dashboard",
+      "route": "/app/teach",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Teaching dashboard",
+              "subtitle": "Here's what needs you today."
+            },
+            "key": "provider-dashboard.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "provider-dashboard.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "EarningsCard",
+            "props": {},
+            "key": "provider-dashboard.main.0.0bdwrkc"
+          },
+          {
+            "type": "RequestQueue",
+            "props": {},
+            "key": "provider-dashboard.main.1.0rdulyk"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "key": "provider-dashboard.main.2.1wdly1a"
+          },
+          {
+            "type": "AvailabilityCard",
+            "props": {},
+            "key": "provider-dashboard.main.3.119z3ud"
+          },
+          {
+            "type": "CohortCard",
+            "props": {},
+            "key": "provider-dashboard.main.4.0gdtxna"
+          },
+          {
+            "type": "SubmissionsQueue",
+            "props": {},
+            "key": "provider-dashboard.main.5.00kmwbo"
+          },
+          {
+            "type": "UpcomingClasses",
+            "props": {},
+            "key": "provider-dashboard.main.6.037stz1"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Start learning"
+            },
+            "key": "provider-dashboard.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Teaching dashboard.",
+        "sources": [
+          "template:education",
+          "persona.provider.dashboard",
+          "persona.teacher"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "course-builder",
+      "title": "Course builder",
+      "route": "/app/build",
+      "shape": "editor",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Course builder",
+              "actions": [
+                "Save draft",
+                "Publish"
+              ]
+            },
+            "key": "course-builder.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "course-builder.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "EditorToolbar",
+            "props": {},
+            "key": "course-builder.toolbar.0.11m29dl"
+          }
+        ],
+        "main": [
+          {
+            "type": "RichTextArea",
+            "props": {
+              "placeholder": "Start writing"
+            },
+            "key": "course-builder.main.0.0dald1n"
+          }
+        ],
+        "aside": [
+          {
+            "type": "PropertiesPanel",
+            "props": {
+              "title": "Settings"
+            },
+            "key": "course-builder.aside.0.0iwhlcu"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Course builder.",
+        "sources": [
+          "template:education",
+          "persona.teacher"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "certificates",
+      "title": "Certificates",
+      "route": "/app/certificates",
+      "shape": "grid",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Certificates"
+            },
+            "key": "certificates.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "certificates.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "certificates.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 9,
+              "columns": 3,
+              "itemLabel": "Course"
+            },
+            "key": "certificates.main.0.0gvw7ax"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Certificates.",
+        "sources": [
+          "feature:certificates"
+        ],
+        "feature": "certificates",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "live-class",
+      "title": "Live class",
+      "route": "/app/live-class",
+      "shape": "player",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Live class",
+              "showBack": true
+            },
+            "key": "live-class.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "live-class.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "VideoPlayer",
+            "props": {
+              "ratio": "16:9"
+            },
+            "key": "live-class.main.0.01s07wj"
+          }
+        ],
+        "aside": [
+          {
+            "type": "PlaylistPanel",
+            "props": {
+              "items": 6,
+              "title": "Up next"
+            },
+            "key": "live-class.aside.0.03s2nyh"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Live class.",
+        "sources": [
+          "feature:live-classes"
+        ],
+        "feature": "live-classes",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "messages",
+      "title": "Messages",
+      "route": "/app/messages",
+      "shape": "chat",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "aside",
+        "header",
+        "main",
+        "toolbar"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "toolbar"
+      ],
+      "regions": {
+        "aside": [
+          {
+            "type": "ConversationList",
+            "props": {
+              "items": 6
+            },
+            "key": "messages.aside.0.06bo2va"
+          }
+        ],
+        "header": [
+          {
+            "type": "ChatHeader",
+            "props": {
+              "title": "Instructor"
+            },
+            "key": "messages.header.0.1di15m6"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "messages.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ChatWindow",
+            "props": {
+              "messages": 6
+            },
+            "key": "messages.main.0.1nujn7d"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "MessageInput",
+            "props": {
+              "placeholder": "Write a message"
+            },
+            "key": "messages.toolbar.0.0pvpsnc"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Messages.",
+        "sources": [
+          "feature:chat"
+        ],
+        "feature": "chat",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "payment",
+      "title": "Payment",
+      "route": "/app/payment",
+      "shape": "checkout",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Details",
+                "Payment",
+                "Done"
+              ]
+            },
+            "key": "payment.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "payment.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PaymentWidget",
+            "props": {
+              "methods": [
+                "Card",
+                "UPI",
+                "Net banking"
+              ]
+            },
+            "key": "payment.main.0.0rdtbyj"
+          }
+        ],
+        "aside": [
+          {
+            "type": "OrderSummary",
+            "props": {
+              "lines": 3
+            },
+            "key": "payment.aside.0.1tz0fpv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment.",
+        "sources": [
+          "feature:payments"
+        ],
+        "feature": "payments",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "quiz",
+      "title": "Quiz",
+      "route": "/app/quiz",
+      "shape": "wizard",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Choose",
+                "Details",
+                "Confirm"
+              ]
+            },
+            "key": "quiz.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "quiz.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Form",
+            "props": {
+              "fields": [
+                "option",
+                "date",
+                "notes"
+              ],
+              "submitLabel": "Continue"
+            },
+            "key": "quiz.main.0.0szpzat"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SummaryCard",
+            "props": {
+              "title": "Summary"
+            },
+            "key": "quiz.aside.0.0ivn28f"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Quiz.",
+        "sources": [
+          "feature:quizzes-assessments"
+        ],
+        "feature": "quizzes-assessments",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "tracking",
+      "title": "Track",
+      "route": "/app/tracking",
+      "shape": "tracker",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Track",
+              "showBack": true
+            },
+            "key": "tracking.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "tracking.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Map",
+            "props": {
+              "pins": 2,
+              "route": true,
+              "fullBleed": true
+            },
+            "key": "tracking.main.0.0wkeier"
+          }
+        ],
+        "aside": [
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "Assigned",
+                "On the way",
+                "Completed"
+              ],
+              "current": 2
+            },
+            "key": "tracking.aside.0.1ayrik2"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Track.",
+        "sources": [
+          "feature:delivery-tracking"
+        ],
+        "feature": "delivery-tracking",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "profile",
+      "title": "Profile",
+      "route": "/app/profile",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "ProfileHeader",
+            "props": {
+              "name": "Learner name",
+              "showAvatar": true
+            },
+            "key": "profile.header.0.194x02l"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "profile.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 1,
+              "title": "About"
+            },
+            "key": "profile.main.0.038zcq2"
+          },
+          {
+            "type": "List",
+            "props": {
+              "rows": 4,
+              "itemLabel": "Recent Course"
+            },
+            "key": "profile.main.1.1jglb5c"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Edit profile",
+              "secondary": "Share"
+            },
+            "key": "profile.aside.0.1sovje3"
+          },
+          {
+            "type": "MiniMap",
+            "props": {},
+            "injectedBy": "feature:maps",
+            "key": "profile.aside.1.0jvspwv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Profile.",
+        "sources": [
+          "template:education"
+        ],
+        "feature": null,
+        "injections": [
+          "MiniMap->aside (feature:maps)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "route": "/app/settings",
+      "shape": "settings",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Settings"
+            },
+            "key": "settings.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "settings.header.1.141stn2"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SectionNav",
+            "props": {
+              "items": [
+                "Account",
+                "Notifications",
+                "Privacy",
+                "Billing"
+              ]
+            },
+            "key": "settings.aside.0.1hju5wb"
+          }
+        ],
+        "main": [
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Account",
+              "fields": [
+                "Name",
+                "Email",
+                "Phone"
+              ]
+            },
+            "key": "settings.main.0.12j3fcx"
+          },
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Notifications",
+              "fields": [
+                "Email updates",
+                "Push alerts"
+              ]
+            },
+            "key": "settings.main.1.1293tny"
+          },
+          {
+            "type": "PaymentWidget",
+            "props": {},
+            "injectedBy": "feature:payments",
+            "key": "settings.main.2.0rxsjch"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Settings.",
+        "sources": [
+          "template:education"
+        ],
+        "feature": null,
+        "injections": [
+          "PaymentWidget->main (feature:payments)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "route": "/app/notifications",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Notifications"
+            },
+            "key": "notifications.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "notifications.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "All",
+                "Unread",
+                "Mark all read"
+              ]
+            },
+            "key": "notifications.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "NotificationPanel",
+            "props": {
+              "items": 7,
+              "grouped": true
+            },
+            "key": "notifications.main.0.084o8wc"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Notifications.",
+        "sources": [
+          "template:education",
+          "feature.notifications.default"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "route": "/app/analytics",
+      "shape": "report",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Analytics"
+            },
+            "key": "analytics.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "analytics.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Last 30 days",
+                "Export"
+              ]
+            },
+            "key": "analytics.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "AnalyticsCards",
+            "props": {
+              "count": 4,
+              "title": "Key numbers"
+            },
+            "key": "analytics.main.0.11pk18u"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "line",
+              "title": "Courses over time"
+            },
+            "key": "analytics.main.1.0fxctv2"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "bar",
+              "title": "By Instructor"
+            },
+            "key": "analytics.main.2.0fnd863"
+          },
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Instructor",
+                "Volume",
+                "Rating",
+                "Revenue"
+              ],
+              "rows": 5
+            },
+            "key": "analytics.main.3.1n6yw10"
+          }
+        ],
+        "aside": [
+          {
+            "type": "InsightCard",
+            "props": {
+              "title": "What changed"
+            },
+            "key": "analytics.aside.0.1s8nsyf"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Analytics.",
+        "sources": [
+          "template:education"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "help",
+      "title": "Help centre",
+      "route": "/help",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Help centre"
+            },
+            "key": "help.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "help.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search help articles"
+            },
+            "key": "help.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 6,
+              "columns": 3,
+              "itemLabel": "Topic"
+            },
+            "key": "help.main.0.0gvw7ax"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Common questions"
+            },
+            "key": "help.main.1.1ug9ewu"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Help centre.",
+        "sources": [
+          "template:education"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "admin",
+      "title": "Admin",
+      "route": "/admin",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "internal",
+      "nav": "admin",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Operations console",
+              "subtitle": "Everything the team needs to keep the platform healthy."
+            },
+            "key": "admin.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "admin.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PlatformMetrics",
+            "props": {},
+            "key": "admin.main.0.1f1djul"
+          },
+          {
+            "type": "ModerationQueue",
+            "props": {},
+            "key": "admin.main.1.0x2hwb7"
+          },
+          {
+            "type": "IncidentList",
+            "props": {},
+            "key": "admin.main.2.1epiq7b"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Operator actions",
+              "primary": "Review queue"
+            },
+            "key": "admin.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Admin.",
+        "sources": [
+          "template:education",
+          "persona.internal.console",
+          "persona.internal.console"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    }
+  ],
+  "flows": {
+    "flows": [
+      {
+        "id": "enroll",
+        "label": "Discover to enrolled",
+        "persona": "all",
+        "source": "feature.course.commerce",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "ExamKit",
+            "route": "/"
+          },
+          {
+            "screen": "courses",
+            "label": "Courses",
+            "route": "/courses"
+          },
+          {
+            "screen": "course-detail",
+            "label": "Course",
+            "route": "/course/:id"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "my-learning",
+            "label": "My learning",
+            "route": "/app/learning"
+          },
+          {
+            "screen": "lesson",
+            "label": "Lesson",
+            "route": "/app/lesson/:id"
+          }
+        ],
+        "entry": "landing",
+        "exit": "lesson"
+      },
+      {
+        "id": "upgrade",
+        "label": "Free to paid",
+        "persona": "all",
+        "source": "feature.subscription.pricing",
+        "steps": [
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          },
+          {
+            "screen": "pricing",
+            "label": "Pricing",
+            "route": "/pricing"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation"
+          },
+          {
+            "screen": "billing",
+            "label": "Billing",
+            "route": "/app/billing"
+          }
+        ],
+        "entry": "dashboard",
+        "exit": "billing"
+      },
+      {
+        "id": "enrol",
+        "label": "Discover to enrolled",
+        "persona": "consumer",
+        "source": "template:education",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "ExamKit",
+            "route": "/"
+          },
+          {
+            "screen": "courses",
+            "label": "Courses",
+            "route": "/courses"
+          },
+          {
+            "screen": "course-detail",
+            "label": "Course",
+            "route": "/course/:id"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "my-learning",
+            "label": "My learning",
+            "route": "/app/learning"
+          },
+          {
+            "screen": "lesson",
+            "label": "Lesson",
+            "route": "/app/lesson/:id"
+          },
+          {
+            "screen": "certificates",
+            "label": "Certificates",
+            "route": "/app/certificates"
+          }
+        ],
+        "entry": "landing",
+        "exit": "certificates"
+      },
+      {
+        "id": "publish",
+        "label": "Publish a course",
+        "persona": "provider",
+        "source": "template:education",
+        "steps": [
+          {
+            "screen": "provider-dashboard",
+            "label": "Teaching dashboard",
+            "route": "/app/teach"
+          },
+          {
+            "screen": "course-builder",
+            "label": "Course builder",
+            "route": "/app/build"
+          },
+          {
+            "screen": "courses",
+            "label": "Courses",
+            "route": "/courses"
+          },
+          {
+            "screen": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics"
+          }
+        ],
+        "entry": "provider-dashboard",
+        "exit": "analytics"
+      },
+      {
+        "id": "activation",
+        "label": "First run",
+        "persona": "all",
+        "source": "template:education",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "ExamKit",
+            "route": "/"
+          },
+          {
+            "screen": "signup",
+            "label": "Create your account",
+            "route": "/signup"
+          },
+          {
+            "screen": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "landing",
+        "exit": "dashboard"
+      },
+      {
+        "id": "return",
+        "label": "Returning user",
+        "persona": "all",
+        "source": "template:education",
+        "steps": [
+          {
+            "screen": "login",
+            "label": "Sign in",
+            "route": "/login"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "login",
+        "exit": "dashboard"
+      }
+    ],
+    "dropped": [
+      {
+        "flow": "enroll",
+        "step": "checkout"
+      },
+      {
+        "flow": "upgrade",
+        "step": "checkout"
+      },
+      {
+        "flow": "enrol",
+        "step": "checkout"
+      },
+      {
+        "flow": "return",
+        "step": "main"
+      }
+    ],
+    "primary": "enroll"
+  },
+  "sitemap": {
+    "tree": [
+      {
+        "id": "public",
+        "label": "Public site",
+        "children": [
+          {
+            "id": "landing",
+            "label": "ExamKit",
+            "route": "/",
+            "shape": "marketing",
+            "persona": "all"
+          },
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "courses",
+            "label": "Courses",
+            "route": "/courses",
+            "shape": "grid",
+            "persona": "all"
+          },
+          {
+            "id": "course-detail",
+            "label": "Course",
+            "route": "/course/:id",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "pricing",
+            "label": "Pricing",
+            "route": "/pricing",
+            "shape": "marketing",
+            "persona": "all"
+          },
+          {
+            "id": "help",
+            "label": "Help centre",
+            "route": "/help",
+            "shape": "list",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "auth",
+        "label": "Access",
+        "children": [
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "app",
+        "label": "Application",
+        "children": [
+          {
+            "id": "dashboard",
+            "label": "Dashboard",
+            "route": "/app",
+            "shape": "dashboard",
+            "persona": "all"
+          },
+          {
+            "id": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding",
+            "shape": "wizard",
+            "persona": "all"
+          },
+          {
+            "id": "billing",
+            "label": "Billing",
+            "route": "/app/billing",
+            "shape": "settings",
+            "persona": "all"
+          },
+          {
+            "id": "my-learning",
+            "label": "My learning",
+            "route": "/app/learning",
+            "shape": "list",
+            "persona": "consumer"
+          },
+          {
+            "id": "lesson",
+            "label": "Lesson",
+            "route": "/app/lesson/:id",
+            "shape": "player",
+            "persona": "all"
+          },
+          {
+            "id": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "provider-dashboard",
+            "label": "Teaching dashboard",
+            "route": "/app/teach",
+            "shape": "dashboard",
+            "persona": "provider"
+          },
+          {
+            "id": "course-builder",
+            "label": "Course builder",
+            "route": "/app/build",
+            "shape": "editor",
+            "persona": "provider"
+          },
+          {
+            "id": "certificates",
+            "label": "Certificates",
+            "route": "/app/certificates",
+            "shape": "grid",
+            "persona": "all"
+          },
+          {
+            "id": "live-class",
+            "label": "Live class",
+            "route": "/app/live-class",
+            "shape": "player",
+            "persona": "all"
+          },
+          {
+            "id": "messages",
+            "label": "Messages",
+            "route": "/app/messages",
+            "shape": "chat",
+            "persona": "all"
+          },
+          {
+            "id": "payment",
+            "label": "Payment",
+            "route": "/app/payment",
+            "shape": "checkout",
+            "persona": "all"
+          },
+          {
+            "id": "quiz",
+            "label": "Quiz",
+            "route": "/app/quiz",
+            "shape": "wizard",
+            "persona": "all"
+          },
+          {
+            "id": "tracking",
+            "label": "Track",
+            "route": "/app/tracking",
+            "shape": "tracker",
+            "persona": "all"
+          },
+          {
+            "id": "profile",
+            "label": "Profile",
+            "route": "/app/profile",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "route": "/app/settings",
+            "shape": "settings",
+            "persona": "all"
+          },
+          {
+            "id": "notifications",
+            "label": "Notifications",
+            "route": "/app/notifications",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "shape": "report",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "operations",
+        "label": "Operations",
+        "children": [
+          {
+            "id": "admin",
+            "label": "Admin",
+            "route": "/admin",
+            "shape": "dashboard",
+            "persona": "internal"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "route": "/",
+        "screen": "landing",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/login",
+        "screen": "login",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/signup",
+        "screen": "signup",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app",
+        "screen": "dashboard",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/courses",
+        "screen": "courses",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/course/:id",
+        "screen": "course-detail",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app/onboarding",
+        "screen": "onboarding",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/billing",
+        "screen": "billing",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/pricing",
+        "screen": "pricing",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app/learning",
+        "screen": "my-learning",
+        "public": false,
+        "persona": "consumer"
+      },
+      {
+        "route": "/app/lesson/:id",
+        "screen": "lesson",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/confirmation",
+        "screen": "confirmation",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/teach",
+        "screen": "provider-dashboard",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/build",
+        "screen": "course-builder",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/certificates",
+        "screen": "certificates",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/live-class",
+        "screen": "live-class",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/messages",
+        "screen": "messages",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/payment",
+        "screen": "payment",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/quiz",
+        "screen": "quiz",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/tracking",
+        "screen": "tracking",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/profile",
+        "screen": "profile",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/settings",
+        "screen": "settings",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/notifications",
+        "screen": "notifications",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/analytics",
+        "screen": "analytics",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/help",
+        "screen": "help",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/admin",
+        "screen": "admin",
+        "public": false,
+        "persona": "internal"
+      }
+    ],
+    "counts": {
+      "total": 26,
+      "public": 7,
+      "operator": 1
+    },
+    "edges": [
+      {
+        "from": "dashboard",
+        "to": "courses",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "my-learning",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "live-class",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "messages",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "quiz",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "tracking",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "analytics",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "billing",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "provider-dashboard",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "course-builder",
+        "kind": "sidebar"
+      },
+      {
+        "from": "landing",
+        "to": "courses",
+        "kind": "header"
+      },
+      {
+        "from": "landing",
+        "to": "pricing",
+        "kind": "header"
+      },
+      {
+        "from": "landing",
+        "to": "help",
+        "kind": "header"
+      }
+    ]
+  },
+  "entities": [
+    "Assignment",
+    "Attempt",
+    "CalendarEvent",
+    "CallSession",
+    "Conversation",
+    "Course",
+    "Enrollment",
+    "Invoice",
+    "Lesson",
+    "Message",
+    "Payment",
+    "PaymentMethod",
+    "Plan",
+    "Question",
+    "Quiz",
+    "Session",
+    "Shipment",
+    "Subscription",
+    "TrackingEvent",
+    "User"
+  ],
+  "trace": [
+    {
+      "stage": "normalize",
+      "features": [
+        "course-management",
+        "live-classes",
+        "quizzes-assessments",
+        "progress-tracking",
+        "chat",
+        "certificates",
+        "delivery-tracking",
+        "subscription-billing",
+        "pricing-plans",
+        "invoicing",
+        "authentication",
+        "video-calls",
+        "calendar-scheduling",
+        "maps",
+        "payments"
+      ],
+      "industry": "education"
+    },
+    {
+      "stage": "template",
+      "chosen": "education",
+      "reasons": [
+        "industry:education",
+        "model:subscription",
+        "feature:course-management",
+        "feature:quizzes-assessments",
+        "feature:progress-tracking",
+        "feature:live-classes",
+        "keyword:student",
+        "keyword:teacher",
+        "keyword:exam",
+        "keyword:class",
+        "rule-boost:+120"
+      ],
+      "ranking": [
+        {
+          "id": "education",
+          "score": 120,
+          "reasons": [
+            "industry:education",
+            "model:subscription",
+            "feature:course-management",
+            "feature:quizzes-assessments",
+            "feature:progress-tracking",
+            "feature:live-classes",
+            "keyword:student",
+            "keyword:teacher",
+            "keyword:exam",
+            "keyword:class",
+            "rule-boost:+120"
+          ],
+          "ruleBoost": 120,
+          "total": 240
+        },
+        {
+          "id": "booking",
+          "score": 20,
+          "reasons": [
+            "model:subscription",
+            "feature:calendar-scheduling"
+          ],
+          "ruleBoost": 0,
+          "total": 20
+        },
+        {
+          "id": "on-demand",
+          "score": 16,
+          "reasons": [
+            "feature:maps",
+            "feature:delivery-tracking"
+          ],
+          "ruleBoost": 0,
+          "total": 16
+        },
+        {
+          "id": "ai-tool",
+          "score": 12,
+          "reasons": [
+            "model:subscription"
+          ],
+          "ruleBoost": 0,
+          "total": 12
+        },
+        {
+          "id": "ecommerce",
+          "score": 12,
+          "reasons": [
+            "model:subscription"
+          ],
+          "ruleBoost": 0,
+          "total": 12
+        }
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "theme.default",
+      "description": "Fallback theme when no industry rule set one.",
+      "priority": 5,
+      "matched": true,
+      "effects": [
+        "theme set to \"startup\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.single",
+      "description": "Single-persona product: skip role switching, keep navigation flat.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"multi-persona\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "platform.responsive",
+      "description": "Web plus mobile means one screen set rendered at two breakpoints.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"responsive\"",
+        "note: Every screen is emitted with both a desktop region map and a mobile stack order."
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "model.subscription",
+      "description": "Subscription businesses lead with plans and show value before the paywall.",
+      "priority": 65,
+      "matched": true,
+      "effects": [
+        "screens added: pricing, billing",
+        "PricingTable injected into landing:main",
+        "vocabulary: primaryCta, secondaryCta"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.notifications.default",
+      "description": "Any product with async activity gets a notification centre.",
+      "priority": 68,
+      "matched": true,
+      "effects": [
+        "screens added: notifications",
+        "NotificationBell injected into @all:header"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.search.empty",
+      "description": "Any catalogue product gets search even when the extractor missed it.",
+      "priority": 70,
+      "matched": true,
+      "effects": [
+        "screens added: search",
+        "SearchBar injected into @main:toolbar"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.onboarding.multipersona",
+      "description": "Multi-persona products need a role choice during sign-up.",
+      "priority": 74,
+      "matched": true,
+      "effects": [
+        "RoleSelector injected into signup:main",
+        "screen \"onboarding\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.maps.mobile",
+      "description": "Maps on mobile move to a full-bleed screen with a bottom sheet instead of a sidebar.",
+      "priority": 75,
+      "matched": true,
+      "effects": [
+        "ResultSheet injected into map:sheet",
+        "note: Map screen renders full-bleed with a draggable result sheet on mobile."
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.course.commerce",
+      "description": "Paid courses need enrollment checkout, not just a course page.",
+      "priority": 78,
+      "matched": true,
+      "effects": [
+        "flow \"enroll\" added",
+        "EnrollCard injected into course-detail:aside"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.chat.multiparty",
+      "description": "Chat between two personas needs an inbox plus per-thread view, not a single window.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "ConversationList injected into messages:aside",
+        "ContactCard injected into listing-detail:aside"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.payments.confirmation",
+      "description": "Every payment flow ends on an explicit receipt screen.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "screen \"confirmation\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.subscription.pricing",
+      "description": "Subscriptions need a public pricing page and an in-app upgrade path.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "screens added: pricing",
+        "PlanComparison injected into billing:main",
+        "flow \"upgrade\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.consumer.dashboard",
+      "description": "Demand-side persona gets a home dashboard with its own activity.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"consumer\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.internal.console",
+      "description": "Operators always get an admin console, user management and audit trail.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"internal\"",
+        "screens added: admin, users"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.provider.dashboard",
+      "description": "Any supply-side persona gets its own dashboard, listing manager and earnings view.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"provider\"",
+        "nav item for \"provider-dashboard\" in sidebar",
+        "tagged \"two-sided\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.patient",
+      "description": "Patient or pet-owner persona: their own history and upcoming visits.",
+      "priority": 95,
+      "matched": true,
+      "effects": [
+        "screen \"my-bookings\" added",
+        "screen \"records\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.student",
+      "description": "Learner persona: enrolled courses and progress.",
+      "priority": 95,
+      "matched": true,
+      "effects": [
+        "screen \"my-learning\" added",
+        "ProgressPanel injected into dashboard:main"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.teacher",
+      "description": "Instructor persona: course builder, learners, grading.",
+      "priority": 95,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"provider\"",
+        "screens added: assignments",
+        "screen \"course-builder\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "industry.education",
+      "description": "Education ideas use the education template with learner/instructor vocabulary.",
+      "priority": 100,
+      "matched": true,
+      "effects": [
+        "template candidate \"education\" (+120)",
+        "theme set to \"modern\"",
+        "vocabulary: entity, entityPlural, provider, providerPlural, consumer, consumerPlural, mainAction, catalogue",
+        "entities: Course, Lesson, Enrollment"
+      ]
+    },
+    {
+      "stage": "budget",
+      "dropped": [
+        "search",
+        "my-bookings",
+        "assignments",
+        "records",
+        "calendar",
+        "call",
+        "forgot-password",
+        "invoices",
+        "map",
+        "users"
+      ]
+    },
+    {
+      "stage": "flows",
+      "dropped": [
+        {
+          "flow": "enroll",
+          "step": "checkout"
+        },
+        {
+          "flow": "upgrade",
+          "step": "checkout"
+        },
+        {
+          "flow": "enrol",
+          "step": "checkout"
+        },
+        {
+          "flow": "return",
+          "step": "main"
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "warnings": []
+  }
+}

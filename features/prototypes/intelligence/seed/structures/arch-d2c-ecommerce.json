@@ -1,0 +1,1028 @@
+{
+  "id": "arch-d2c-ecommerce",
+  "product": "Direct-to-consumer store",
+  "provenance": "archetype",
+  "curator": "valwithproof",
+  "confidence": 0.7,
+  "notCheckedNote": "Generalised pattern, not a record of any real product. Archetypes never count as evidence in coverage reporting.",
+  "signals": {
+    "industry": "ecommerce",
+    "businessModel": "transaction",
+    "monetization": [
+      "per-transaction",
+      "tiered-plans"
+    ],
+    "platform": [
+      "web",
+      "mobile"
+    ],
+    "targetUsers": [
+      {
+        "label": "Shopper",
+        "role": "consumer",
+        "primary": true
+      },
+      {
+        "label": "Merchandiser",
+        "role": "internal",
+        "primary": false
+      },
+      {
+        "label": "Fulfilment",
+        "role": "internal",
+        "primary": false
+      }
+    ],
+    "features": [
+      "authentication",
+      "cart",
+      "catalog-management",
+      "checkout",
+      "coupons-discounts",
+      "delivery-tracking",
+      "inventory-management",
+      "notifications",
+      "order-management",
+      "payments",
+      "recommendations",
+      "refunds",
+      "reviews-ratings",
+      "search",
+      "wishlist"
+    ]
+  },
+  "structure": {
+    "pages": [
+      {
+        "key": "storefront",
+        "label": "Storefront",
+        "route": "/",
+        "shape": "landing",
+        "persona": "Shopper",
+        "public": true,
+        "featureKeys": [
+          "catalog-management",
+          "recommendations"
+        ]
+      },
+      {
+        "key": "category",
+        "label": "Category",
+        "route": "/c/:slug",
+        "shape": "list",
+        "persona": "Shopper",
+        "public": true,
+        "featureKeys": [
+          "catalog-management",
+          "search"
+        ]
+      },
+      {
+        "key": "product-detail",
+        "label": "Product",
+        "route": "/p/:slug",
+        "shape": "detail",
+        "persona": "Shopper",
+        "public": true,
+        "featureKeys": [
+          "catalog-management",
+          "reviews-ratings",
+          "wishlist"
+        ]
+      },
+      {
+        "key": "cart",
+        "label": "Cart",
+        "route": "/cart",
+        "shape": "list",
+        "persona": "Shopper",
+        "public": true,
+        "featureKeys": [
+          "cart",
+          "coupons-discounts"
+        ]
+      },
+      {
+        "key": "checkout",
+        "label": "Checkout",
+        "route": "/checkout",
+        "shape": "checkout",
+        "persona": "Shopper",
+        "public": false,
+        "featureKeys": [
+          "checkout",
+          "payments"
+        ]
+      },
+      {
+        "key": "order-confirmation",
+        "label": "Order placed",
+        "route": "/orders/:id",
+        "shape": "detail",
+        "persona": "Shopper",
+        "public": false,
+        "featureKeys": [
+          "order-management"
+        ]
+      },
+      {
+        "key": "order-tracking",
+        "label": "Track order",
+        "route": "/orders/:id/track",
+        "shape": "detail",
+        "persona": "Shopper",
+        "public": false,
+        "featureKeys": [
+          "delivery-tracking"
+        ]
+      },
+      {
+        "key": "my-orders",
+        "label": "My orders",
+        "route": "/account/orders",
+        "shape": "list",
+        "persona": "Shopper",
+        "public": false,
+        "featureKeys": [
+          "order-management",
+          "refunds"
+        ]
+      },
+      {
+        "key": "wishlist",
+        "label": "Wishlist",
+        "route": "/account/wishlist",
+        "shape": "list",
+        "persona": "Shopper",
+        "public": false,
+        "featureKeys": [
+          "wishlist"
+        ]
+      },
+      {
+        "key": "catalog-admin",
+        "label": "Products",
+        "route": "/admin/products",
+        "shape": "list",
+        "persona": "Merchandiser",
+        "public": false,
+        "featureKeys": [
+          "catalog-management",
+          "inventory-management"
+        ]
+      },
+      {
+        "key": "order-admin",
+        "label": "Orders",
+        "route": "/admin/orders",
+        "shape": "list",
+        "persona": "Fulfilment",
+        "public": false,
+        "featureKeys": [
+          "order-management"
+        ]
+      }
+    ],
+    "dashboards": [
+      {
+        "key": "shopper-account",
+        "label": "Your account",
+        "persona": "Shopper",
+        "primaryMetric": "open-orders",
+        "widgetKeys": [
+          "open-orders",
+          "recommended-for-you",
+          "recent-viewed"
+        ]
+      },
+      {
+        "key": "merch-dashboard",
+        "label": "Store performance",
+        "persona": "Merchandiser",
+        "primaryMetric": "revenue-today",
+        "widgetKeys": [
+          "revenue-today",
+          "orders-trend",
+          "conversion-funnel",
+          "top-products",
+          "low-stock",
+          "cart-abandonment"
+        ]
+      }
+    ],
+    "widgets": [
+      {
+        "key": "open-orders",
+        "label": "Open orders",
+        "kind": "list",
+        "metric": "orders.open",
+        "featureKeys": [
+          "order-management"
+        ]
+      },
+      {
+        "key": "recommended-for-you",
+        "label": "Recommended",
+        "kind": "list",
+        "featureKeys": [
+          "recommendations"
+        ]
+      },
+      {
+        "key": "recent-viewed",
+        "label": "Recently viewed",
+        "kind": "list",
+        "featureKeys": [
+          "catalog-management"
+        ]
+      },
+      {
+        "key": "revenue-today",
+        "label": "Revenue today",
+        "kind": "kpi",
+        "metric": "orders.revenue.1d",
+        "featureKeys": [
+          "payments"
+        ]
+      },
+      {
+        "key": "orders-trend",
+        "label": "Orders",
+        "kind": "line-chart",
+        "metric": "orders.count",
+        "featureKeys": [
+          "order-management"
+        ]
+      },
+      {
+        "key": "conversion-funnel",
+        "label": "Conversion",
+        "kind": "funnel",
+        "metric": "checkout.funnel",
+        "featureKeys": [
+          "checkout"
+        ]
+      },
+      {
+        "key": "top-products",
+        "label": "Top products",
+        "kind": "table",
+        "metric": "products.revenue",
+        "featureKeys": [
+          "catalog-management"
+        ]
+      },
+      {
+        "key": "low-stock",
+        "label": "Low stock",
+        "kind": "alert",
+        "metric": "inventory.below_threshold",
+        "featureKeys": [
+          "inventory-management"
+        ]
+      },
+      {
+        "key": "cart-abandonment",
+        "label": "Cart abandonment",
+        "kind": "kpi",
+        "metric": "cart.abandon_rate",
+        "featureKeys": [
+          "cart"
+        ]
+      }
+    ],
+    "navigation": {
+      "pattern": "top-bar",
+      "primary": [
+        "category",
+        "wishlist",
+        "cart"
+      ],
+      "secondary": [
+        "catalog-admin",
+        "order-admin"
+      ],
+      "footer": [
+        "storefront",
+        "my-orders"
+      ],
+      "mobileTabs": [
+        "storefront",
+        "category",
+        "cart",
+        "my-orders"
+      ],
+      "personaSwitcher": false
+    },
+    "flows": [
+      {
+        "key": "browse-to-purchase",
+        "label": "Browse and buy",
+        "persona": "Shopper",
+        "trigger": "Shopper wants a product",
+        "steps": [
+          "storefront",
+          "category",
+          "product-detail",
+          "cart",
+          "checkout",
+          "order-confirmation"
+        ],
+        "successState": "Order paid and confirmation sent",
+        "featureKeys": [
+          "catalog-management",
+          "cart",
+          "checkout",
+          "payments"
+        ]
+      },
+      {
+        "key": "track-delivery",
+        "label": "Track a delivery",
+        "persona": "Shopper",
+        "trigger": "Order dispatched",
+        "steps": [
+          "my-orders",
+          "order-tracking"
+        ],
+        "successState": "Shopper sees live status without contacting support",
+        "featureKeys": [
+          "delivery-tracking"
+        ]
+      },
+      {
+        "key": "return-item",
+        "label": "Return an item",
+        "persona": "Shopper",
+        "trigger": "Item unsuitable",
+        "steps": [
+          "my-orders",
+          "order-confirmation",
+          "order-tracking"
+        ],
+        "successState": "Return authorised and refund queued",
+        "featureKeys": [
+          "refunds",
+          "payments"
+        ]
+      }
+    ],
+    "adminPanels": [
+      {
+        "key": "catalog-management",
+        "label": "Catalog",
+        "capabilities": [
+          "crud",
+          "bulk-import",
+          "export"
+        ],
+        "entityKeys": [
+          "Product",
+          "Inventory"
+        ]
+      },
+      {
+        "key": "order-operations",
+        "label": "Order operations",
+        "capabilities": [
+          "crud",
+          "refunds",
+          "export",
+          "support-inbox"
+        ],
+        "entityKeys": [
+          "Order",
+          "Payment"
+        ]
+      },
+      {
+        "key": "review-moderation",
+        "label": "Review moderation",
+        "capabilities": [
+          "moderation",
+          "content-review"
+        ],
+        "entityKeys": [
+          "Review"
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "key": "Product",
+        "label": "Product",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "sku",
+            "type": "string",
+            "required": true,
+            "unique": true,
+            "indexed": true
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "description",
+            "type": "text"
+          },
+          {
+            "name": "price",
+            "type": "money",
+            "required": true
+          },
+          {
+            "name": "currency",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "category_id",
+            "type": "ref",
+            "ref": "Category",
+            "indexed": true
+          },
+          {
+            "name": "is_active",
+            "type": "bool",
+            "required": true
+          }
+        ],
+        "relations": [
+          {
+            "to": "Inventory",
+            "kind": "one-to-one"
+          }
+        ],
+        "featureKeys": [
+          "catalog-management"
+        ]
+      },
+      {
+        "key": "Category",
+        "label": "Category",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "slug",
+            "type": "string",
+            "required": true,
+            "unique": true,
+            "indexed": true
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "parent_id",
+            "type": "ref",
+            "ref": "Category"
+          }
+        ],
+        "featureKeys": [
+          "catalog-management"
+        ]
+      },
+      {
+        "key": "Inventory",
+        "label": "Inventory",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "product_id",
+            "type": "ref",
+            "ref": "Product",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "quantity",
+            "type": "int",
+            "required": true
+          },
+          {
+            "name": "reserved",
+            "type": "int",
+            "required": true
+          },
+          {
+            "name": "reorder_at",
+            "type": "int"
+          }
+        ],
+        "featureKeys": [
+          "inventory-management"
+        ]
+      },
+      {
+        "key": "Cart",
+        "label": "Cart",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "user_id",
+            "type": "ref",
+            "ref": "User",
+            "indexed": true
+          },
+          {
+            "name": "session_key",
+            "type": "string",
+            "indexed": true
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "required": true
+          }
+        ],
+        "featureKeys": [
+          "cart"
+        ]
+      },
+      {
+        "key": "Order",
+        "label": "Order",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "user_id",
+            "type": "ref",
+            "ref": "User",
+            "required": true,
+            "indexed": true
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "required": true,
+            "indexed": true
+          },
+          {
+            "name": "subtotal",
+            "type": "money",
+            "required": true
+          },
+          {
+            "name": "shipping",
+            "type": "money"
+          },
+          {
+            "name": "tax",
+            "type": "money"
+          },
+          {
+            "name": "total",
+            "type": "money",
+            "required": true
+          },
+          {
+            "name": "shipping_address",
+            "type": "json",
+            "pii": true
+          },
+          {
+            "name": "placed_at",
+            "type": "datetime",
+            "required": true,
+            "indexed": true
+          }
+        ],
+        "relations": [
+          {
+            "to": "OrderLine",
+            "kind": "one-to-many"
+          },
+          {
+            "to": "Payment",
+            "kind": "one-to-one"
+          }
+        ],
+        "featureKeys": [
+          "order-management",
+          "checkout"
+        ]
+      },
+      {
+        "key": "OrderLine",
+        "label": "Order line",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "order_id",
+            "type": "ref",
+            "ref": "Order",
+            "required": true,
+            "indexed": true
+          },
+          {
+            "name": "product_id",
+            "type": "ref",
+            "ref": "Product",
+            "required": true
+          },
+          {
+            "name": "quantity",
+            "type": "int",
+            "required": true
+          },
+          {
+            "name": "unit_price",
+            "type": "money",
+            "required": true
+          }
+        ],
+        "featureKeys": [
+          "order-management"
+        ]
+      },
+      {
+        "key": "Shipment",
+        "label": "Shipment",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "order_id",
+            "type": "ref",
+            "ref": "Order",
+            "required": true,
+            "indexed": true
+          },
+          {
+            "name": "carrier",
+            "type": "string"
+          },
+          {
+            "name": "tracking_number",
+            "type": "string",
+            "indexed": true
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "required": true
+          },
+          {
+            "name": "delivered_at",
+            "type": "datetime"
+          }
+        ],
+        "featureKeys": [
+          "delivery-tracking"
+        ]
+      },
+      {
+        "key": "Coupon",
+        "label": "Coupon",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "code",
+            "type": "string",
+            "required": true,
+            "unique": true,
+            "indexed": true
+          },
+          {
+            "name": "discount_type",
+            "type": "enum",
+            "required": true
+          },
+          {
+            "name": "value",
+            "type": "decimal",
+            "required": true
+          },
+          {
+            "name": "expires_at",
+            "type": "datetime"
+          }
+        ],
+        "featureKeys": [
+          "coupons-discounts"
+        ]
+      }
+    ],
+    "apis": [
+      {
+        "method": "GET",
+        "path": "/api/products",
+        "purpose": "Browse and filter the catalog",
+        "entityKey": "Product",
+        "auth": "public",
+        "featureKeys": [
+          "catalog-management",
+          "search"
+        ]
+      },
+      {
+        "method": "GET",
+        "path": "/api/products/:slug",
+        "purpose": "Product detail with reviews",
+        "entityKey": "Product",
+        "auth": "public",
+        "featureKeys": [
+          "catalog-management"
+        ]
+      },
+      {
+        "method": "POST",
+        "path": "/api/cart/items",
+        "purpose": "Add to cart",
+        "entityKey": "Cart",
+        "auth": "public",
+        "featureKeys": [
+          "cart"
+        ]
+      },
+      {
+        "method": "POST",
+        "path": "/api/cart/coupon",
+        "purpose": "Apply a discount code",
+        "entityKey": "Coupon",
+        "auth": "public",
+        "featureKeys": [
+          "coupons-discounts"
+        ]
+      },
+      {
+        "method": "POST",
+        "path": "/api/orders",
+        "purpose": "Place an order",
+        "entityKey": "Order",
+        "auth": "user",
+        "featureKeys": [
+          "checkout",
+          "order-management"
+        ]
+      },
+      {
+        "method": "POST",
+        "path": "/api/payments/intent",
+        "purpose": "Create a payment intent",
+        "entityKey": "Payment",
+        "auth": "user",
+        "featureKeys": [
+          "payments"
+        ]
+      },
+      {
+        "method": "POST",
+        "path": "/api/webhooks/payments",
+        "purpose": "Payment provider callback",
+        "auth": "service",
+        "featureKeys": [
+          "payments"
+        ]
+      },
+      {
+        "method": "GET",
+        "path": "/api/orders/:id/tracking",
+        "purpose": "Shipment status",
+        "entityKey": "Shipment",
+        "auth": "user",
+        "featureKeys": [
+          "delivery-tracking"
+        ]
+      },
+      {
+        "method": "POST",
+        "path": "/api/orders/:id/return",
+        "purpose": "Request a return",
+        "entityKey": "Order",
+        "auth": "user",
+        "featureKeys": [
+          "refunds"
+        ]
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/admin/inventory/:id",
+        "purpose": "Adjust stock",
+        "entityKey": "Inventory",
+        "auth": "admin",
+        "featureKeys": [
+          "inventory-management"
+        ]
+      }
+    ],
+    "auth": {
+      "methods": [
+        "email-password",
+        "otp-sms",
+        "oauth-google",
+        "oauth-apple",
+        "anonymous"
+      ],
+      "mfa": false,
+      "roles": [
+        "shopper",
+        "merchandiser",
+        "fulfilment",
+        "admin"
+      ],
+      "sessionModel": "jwt",
+      "orgModel": "single-user"
+    },
+    "payments": {
+      "providers": [
+        "stripe",
+        "razorpay",
+        "paypal"
+      ],
+      "capabilities": [
+        "one-time",
+        "refunds",
+        "multi-currency",
+        "tax",
+        "wallet",
+        "payment-links"
+      ],
+      "payoutModel": "direct"
+    },
+    "notifications": [
+      {
+        "key": "order-placed",
+        "channel": "email",
+        "trigger": "Order created",
+        "audience": "Shopper",
+        "featureKeys": [
+          "order-management"
+        ]
+      },
+      {
+        "key": "order-shipped",
+        "channel": "sms",
+        "trigger": "Shipment dispatched",
+        "audience": "Shopper",
+        "featureKeys": [
+          "delivery-tracking"
+        ]
+      },
+      {
+        "key": "out-for-delivery",
+        "channel": "push",
+        "trigger": "Carrier out for delivery",
+        "audience": "Shopper",
+        "featureKeys": [
+          "delivery-tracking"
+        ]
+      },
+      {
+        "key": "cart-abandoned",
+        "channel": "email",
+        "trigger": "Cart idle 24h",
+        "audience": "Shopper",
+        "featureKeys": [
+          "cart"
+        ]
+      },
+      {
+        "key": "back-in-stock",
+        "channel": "email",
+        "trigger": "Wishlisted item restocked",
+        "audience": "Shopper",
+        "featureKeys": [
+          "wishlist",
+          "inventory-management"
+        ]
+      },
+      {
+        "key": "refund-processed",
+        "channel": "email",
+        "trigger": "Refund completed",
+        "audience": "Shopper",
+        "featureKeys": [
+          "refunds",
+          "payments"
+        ]
+      },
+      {
+        "key": "low-stock-alert",
+        "channel": "in-app",
+        "trigger": "Stock below reorder point",
+        "audience": "Merchandiser",
+        "featureKeys": [
+          "inventory-management"
+        ]
+      }
+    ],
+    "analytics": [
+      {
+        "key": "product_viewed",
+        "label": "Product viewed",
+        "stage": "acquisition",
+        "properties": [
+          "product_id",
+          "source"
+        ]
+      },
+      {
+        "key": "add_to_cart",
+        "label": "Added to cart",
+        "stage": "activation",
+        "properties": [
+          "product_id",
+          "quantity"
+        ]
+      },
+      {
+        "key": "checkout_started",
+        "label": "Checkout started",
+        "stage": "activation",
+        "properties": [
+          "cart_value"
+        ]
+      },
+      {
+        "key": "purchase_completed",
+        "label": "Purchase completed",
+        "stage": "revenue",
+        "properties": [
+          "order_id",
+          "total",
+          "items"
+        ],
+        "isNorthStar": true
+      },
+      {
+        "key": "payment_failed",
+        "label": "Payment failed",
+        "stage": "revenue",
+        "properties": [
+          "reason"
+        ]
+      },
+      {
+        "key": "repeat_purchase",
+        "label": "Repeat purchase",
+        "stage": "retention",
+        "properties": [
+          "days_since_last"
+        ]
+      },
+      {
+        "key": "return_requested",
+        "label": "Return requested",
+        "stage": "retention",
+        "properties": [
+          "reason"
+        ]
+      },
+      {
+        "key": "coupon_redeemed",
+        "label": "Coupon redeemed",
+        "stage": "referral",
+        "properties": [
+          "code",
+          "discount"
+        ]
+      }
+    ]
+  }
+}

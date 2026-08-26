@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-08-24T15:45:03.801Z",
+        "reason": "pre-existing project design system: docs/DESIGN-TOKENS.md line 99 specifies Inter with the system stack behind it, and all six portals plus shell.css already use it. Not introduced this session; changing one portal's face would break the documented system."
+      }
+    ]
+  }
+}

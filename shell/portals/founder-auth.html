@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ValwithProof — Founder</title>
+<!-- ─────────────────────────────────────────────────────────────────────────
+     The founder door.
+
+     Founders used not to have one: the role picker wrote a marker into
+     sessionStorage and let you straight through. That was honest while
+     nothing a founder did was worth anything. It stopped being honest once a
+     founder owned things — paid bookings, meeting rooms, private threads
+     with mentors — none of which may be reachable by editing storage.
+
+     So this is a real account: email, password, a scrypt hash the browser
+     never sees, and an opaque session token in an HttpOnly cookie. It is the
+     same gate mentors already went through, which is why it looks like their
+     door rather than like a new product.
+     ───────────────────────────────────────────────────────────────────── -->
+<style>
+:root{
+  /* The founder's door, in the mark's colours. It had two palettes at once
+     before this: a green base from the version of the product that was green,
+     and a #2563EB accent painted over it — so the one screen a founder sees
+     before they have an account agreed with neither the logo above it nor the
+     app behind it.
+
+     --navy and --teal are read straight off shell/assets/favicon.svg, which is
+     the same file the <img class="mk"> below renders. The ramp is the same one
+     the founder app uses (features/experts/public/css/app.css) so the door and
+     the room behind it are the same colour. */
+  --navy:#0F2137; --teal:#2DD4BF;
+  --bg:#F4FAF9; --panel:#fff; --ink:#0F2137; --ink2:#33473c; --muted:#6b7f74;
+  --line:#DCEAE7; --line2:#EAF3F1;
+  --g900:#08312D; --g700:#0B6A61; --g600:#0E7C70; --g500:#119488; --g100:#CCF5EF; --g50:#F0FBF9;
+  /* Kept as names so every rule below still reads, pointed at the ramp. There
+     is no blue in this document any more. */
+  --blue:var(--g600); --blue2:var(--g700);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
+  display:grid;place-items:center;padding:24px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+a{color:var(--blue)}
+
+.card{width:100%;max-width:430px}
+.head{text-align:center;margin-bottom:24px}
+.head .mk{width:52px;height:52px;border-radius:15px;margin:0 auto 14px;display:block}
+.head h1{font-size:21px;margin:0 0 5px;letter-spacing:-.45px}
+.head p{margin:0;font-size:13px;color:var(--muted)}
+
+.box{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;
+  box-shadow:0 10px 34px rgba(15,33,55,.08)}
+
+.tabs{display:flex;gap:6px;background:var(--g50);border:1px solid var(--line2);
+  border-radius:11px;padding:4px;margin:0 0 18px}
+.tabs button{flex:1;border:0;background:transparent;border-radius:8px;padding:8px 10px;
+  font-size:13px;font-weight:600;color:var(--muted);transition:.15s}
+.tabs button[aria-selected="true"]{background:#fff;color:var(--ink);
+  box-shadow:0 1px 4px rgba(15,33,55,.10)}
+
+label{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin:0 0 6px}
+input{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
+  font:inherit;color:var(--ink);background:#fff;outline:none;transition:.15s}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(17,148,136,.18)}
+.field{margin-bottom:14px}
+.hint{font-size:11.5px;color:var(--muted);margin:5px 0 0}
+
+.go{width:100%;border:0;border-radius:11px;padding:12px 16px;font-size:14px;font-weight:700;
+  color:#fff;background:linear-gradient(120deg,var(--g700) 0%,var(--g600) 55%,var(--g500) 100%);
+  box-shadow:0 8px 20px -8px rgba(11,106,97,.55);transition:.15s}
+.go:hover:not(:disabled){transform:translateY(-1px)}
+.go:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;transform:none}
+
+.err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;
+  padding:10px 12px;font-size:12.5px;margin:0 0 14px;display:none}
+.err.on{display:block}
+
+/* What the account is for, stated before anybody signs up rather than
+   discovered after. */
+.grant{margin:16px 0 0;padding:13px 14px;border-radius:11px;
+  background:linear-gradient(135deg,rgba(14,124,112,.07),rgba(45,212,191,.09));
+  border:1px solid rgba(14,124,112,.18)}
+.grant b{display:block;font-size:13px;color:var(--ink);margin-bottom:3px}
+.grant span{font-size:11.5px;color:var(--muted);line-height:1.55;display:block}
+.grant .amt{font-size:24px;font-weight:800;letter-spacing:-.6px;color:var(--blue);
+  line-height:1;margin:4px 0 6px;display:block}
+
+/* ── the other ways in ────────────────────────────────────────────────────
+   Below the password form, not above it. A product whose own accounts work
+   should not lead with somebody else's — and the person most likely to be on
+   this screen is one who already has a password here.
+
+   The rule the divider expresses: these are alternatives to the form above,
+   not steps in it. Without the line they read as extra buttons on the same
+   form, and people press them expecting the fields they just filled in to be
+   used. */
+.orline{display:flex;align-items:center;gap:11px;margin:18px 0 14px;
+  font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--muted)}
+.orline::before,.orline::after{content:'';flex:1;height:1px;background:var(--line)}
+.alts{display:flex;flex-direction:column;gap:9px}
+.alt{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
+  padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:#fff;
+  font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;
+  transition:border-color .14s,box-shadow .14s,transform .14s}
+.alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(15,33,55,.08);
+  transform:translateY(-1px)}
+.alt:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+.alt svg{width:18px;height:18px;flex:none}
+.alt .g{width:18px;height:18px;flex:none}
+/* The phone step, revealed in place rather than on another screen. Two
+   fields and a code — moving that to its own page loses the number somebody
+   just typed if they press back. */
+.phonebox{display:none;margin-top:11px;padding:13px;border:1px solid var(--line);
+  border-radius:11px;background:var(--g50,rgba(14,124,112,.04))}
+.phonebox.on{display:block}
+.phonebox .row{display:flex;gap:8px}
+.phonebox .row input{flex:1}
+.phonebox .row button{flex:none;padding:11px 14px;border:1px solid var(--line);
+  border-radius:10px;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.phonebox .row button:disabled{opacity:.5;cursor:not-allowed}
+.phonebox .hint{margin-top:7px}
+.supa-off{display:none;font-size:11.5px;color:var(--muted);text-align:center;
+  line-height:1.55;margin-top:12px}
+
+.back{display:block;text-align:center;margin-top:16px;font-size:12.5px;
+  color:var(--muted);text-decoration:none}
+.back:hover{color:var(--ink)}
+
+/* Forgot password. On the sign-in tab only — offering it beside a Sign UP
+   form is offering to reset an account that does not exist yet. */
+.forgot{display:none;width:100%;margin-top:11px;font:inherit;font-size:12.5px;
+  color:var(--muted);background:none;border:0;cursor:pointer;text-align:center;
+  padding:4px}
+.forgot:hover{color:var(--blue);text-decoration:underline}
+.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;border-radius:10px;
+  padding:11px 13px;font-size:12.5px;line-height:1.55;margin:0 0 14px;display:none}
+.ok.on{display:block}
+.devlink{display:block;margin-top:8px;padding:8px 9px;border-radius:8px;
+  background:rgba(14,124,112,.07);border:1px solid rgba(14,124,112,.2);
+  font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);
+  word-break:break-all;text-decoration:none}
+.devlink:hover{background:rgba(14,124,112,.13)}
+.devnote{display:block;font-size:10.5px;color:var(--muted);margin-top:6px;
+  text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+</style>
+<!-- Loaded last, deliberately: the cross-product rules that should be the
+     same in all five documents — keyboard focus, disabled and pressed
+     states, reduced motion, print. See the head of the file. -->
+<link rel="stylesheet" href="/assets/polish.css">
+</head>
+<body>
+
+<div class="card">
+  <div class="head">
+    <img class="mk" src="/assets/logo.svg" alt="" aria-hidden="true">
+    <h1 id="title">Create your founder account</h1>
+    <p id="sub">Your reports, prototypes and mentor sessions live here.</p>
+  </div>
+
+  <div class="box">
+    <div class="tabs" role="tablist">
+      <button id="tabUp" role="tab" aria-selected="true" type="button">Sign up</button>
+      <button id="tabIn" role="tab" aria-selected="false" type="button">Sign in</button>
+    </div>
+
+    <div class="err" id="err" role="alert"></div>
+    <div class="ok" id="ok" role="status"></div>
+
+    <form id="form" autocomplete="on" novalidate>
+      <div class="field" id="nameField">
+        <label for="name">Your name</label>
+        <input id="name" name="name" type="text" autocomplete="name" placeholder="Abhishek Jyothi">
+      </div>
+      <div class="field" id="emailField">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@company.com">
+      </div>
+      <div class="field">
+        <label for="password" id="pwLabel">Password</label>
+        <input id="password" name="password" type="password" required
+               autocomplete="current-password" placeholder="At least 8 characters">
+        <p class="hint" id="pwHint">At least 8 characters.</p>
+      </div>
+      <button class="go" id="go" type="submit">Create account</button>
+      <button class="forgot" id="forgot" type="button">Forgot your password?</button>
+    </form>
+
+    <!-- Supabase. Hidden until the gateway confirms it is configured — a
+         Google button that opens a provider-not-enabled error page is worse
+         than no Google button, and an install with no Supabase project shows
+         nothing here at all. -->
+    <div id="alts" style="display:none">
+      <div class="orline">OR CONTINUE WITH</div>
+      <div class="alts">
+        <button class="alt" id="btnGoogle" type="button" style="display:none">
+          <svg class="g" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.2-.4-4.7H24v8.9h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"/>
+            <path fill="#34A853" d="M24 46c6 0 11-2 14.5-5.2l-7.1-5.5a13.6 13.6 0 0 1-20.3-7.1H3.8v5.7A22 22 0 0 0 24 46z"/>
+            <path fill="#FBBC05" d="M11.1 28.2a13.2 13.2 0 0 1 0-8.4v-5.7H3.8a22 22 0 0 0 0 19.8l7.3-5.7z"/>
+            <path fill="#EA4335" d="M24 9.9c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3A21.1 21.1 0 0 0 24 2 22 22 0 0 0 3.8 14.1l7.3 5.7A13.1 13.1 0 0 1 24 9.9z"/>
+          </svg>
+          Continue with Google
+        </button>
+        <button class="alt" id="btnPhone" type="button" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7.5 2.5h9a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V4a1.5 1.5 0 0 1 1.5-1.5z"/>
+            <path d="M10.5 18.5h3"/>
+          </svg>
+          Continue with a phone number
+        </button>
+      </div>
+
+      <div class="phonebox" id="phoneBox">
+        <label for="phone">Phone number</label>
+        <div class="row">
+          <input id="phone" type="tel" autocomplete="tel" placeholder="+91 98765 43210">
+          <button id="btnSendCode" type="button">Send code</button>
+        </div>
+        <p class="hint">Include the country code.</p>
+        <div id="codeStep" style="display:none;margin-top:12px">
+          <label for="code">The code we sent</label>
+          <div class="row">
+            <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                   placeholder="6 digits" maxlength="10">
+            <button id="btnVerify" type="button">Sign in</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grant" id="grant">
+      <b>Everything except a mentor's time is free</b>
+      <span class="amt">Free</span>
+      <span>Reports, prototypes and API recommendations — generate as many as you
+      like, download them, export the code. No wallet, no balance, no card.
+      Booking a mentor who charges is the only thing that costs anything, and
+      you see the exact amount in rupees before you confirm it.</span>
+    </div>
+  </div>
+
+  <a class="back" href="/">← Back to sign in</a>
+</div>
+
+<script src="/assets/supabase-auth.js"></script>
+<script>
+/* The tab role marker the rest of the shell already reads. It is a hint about
+   which application you are looking at, not proof of anything — the proof is
+   the HttpOnly session cookie the server sets, which this page cannot read
+   and an XSS bug therefore cannot steal. */
+var SESSION_KEY = 'vwp.session';
+
+var mode = 'up';
+var el = {
+  form: document.getElementById('form'),
+  name: document.getElementById('name'),
+  email: document.getElementById('email'),
+  pw: document.getElementById('password'),
+  go: document.getElementById('go'),
+  err: document.getElementById('err'),
+  nameField: document.getElementById('nameField'),
+  emailField: document.getElementById('emailField'),
+  pwLabel: document.getElementById('pwLabel'),
+  title: document.getElementById('title'),
+  sub: document.getElementById('sub'),
+  grant: document.getElementById('grant'),
+  pwHint: document.getElementById('pwHint'),
+  tabUp: document.getElementById('tabUp'),
+  tabIn: document.getElementById('tabIn'),
+  ok: document.getElementById('ok'),
+  forgot: document.getElementById('forgot')
+};
+
+/* Three modes now, not two. `reset` is the one you arrive in by following a
+   link, and it is decided by the URL rather than by a click — so the page is
+   already showing the right form when it paints. */
+var resetToken = new URLSearchParams(location.search).get('reset') || '';
+
+function setMode(next) {
+  mode = next;
+  var up = next === 'up', reset = next === 'reset';
+  el.tabUp.setAttribute('aria-selected', up ? 'true' : 'false');
+  el.tabIn.setAttribute('aria-selected', next === 'in' ? 'true' : 'false');
+  el.nameField.style.display = up ? '' : 'none';
+  el.grant.style.display = up ? '' : 'none';
+  /* Nothing to sign in WITH while the password is being replaced. */
+  el.emailField.style.display = reset ? 'none' : '';
+  el.forgot.style.display = next === 'in' ? 'block' : 'none';
+  el.title.textContent = up ? 'Create your founder account'
+    : reset ? 'Choose a new password' : 'Welcome back';
+  el.sub.textContent = up ? 'Your reports, prototypes and mentor sessions live here.'
+    : reset ? 'This link works once, and only for the next 30 minutes.'
+      : 'Sign in to your founder account.';
+  el.go.textContent = up ? 'Create account' : reset ? 'Set new password' : 'Sign in';
+  el.pwLabel.textContent = reset ? 'New password' : 'Password';
+  el.pw.setAttribute('autocomplete', up || reset ? 'new-password' : 'current-password');
+  el.pwHint.style.display = up || reset ? '' : 'none';
+  el.err.className = 'err';
+  if (!reset) el.ok.className = 'ok';
+  /* Changing mode always leaves the form usable. Only an in-flight request
+     disables the button, and every one of those either re-enables it or
+     navigates away — this is the line that catches the one that did neither:
+     after a successful reset the page stayed on a dead Sign in button. */
+  el.go.disabled = false;
+}
+el.tabUp.addEventListener('click', function () { setMode('up'); });
+el.tabIn.addEventListener('click', function () { setMode('in'); });
+
+function fail(msg) {
+  el.err.textContent = msg;
+  el.err.className = 'err on';
+  el.go.disabled = false;
+  el.go.textContent = mode === 'up' ? 'Create account' : mode === 'reset' ? 'Set new password' : 'Sign in';
+}
+
+function succeed(msg, dev) {
+  el.err.className = 'err';
+  el.ok.textContent = '';
+  el.ok.appendChild(document.createTextNode(msg));
+  /* On plain localhost the gateway hands the link straight back, because
+     there is no mail server in this product and a reset you cannot receive
+     is not a reset. It is never returned over a network — see
+     deliverReset in gateway/auth.js. */
+  if (dev && dev.link) {
+    var note = document.createElement('span');
+    note.className = 'devnote';
+    note.textContent = 'Local development — no mail server configured';
+    var a = document.createElement('a');
+    a.className = 'devlink';
+    a.href = dev.link;
+    a.textContent = dev.link;
+    el.ok.appendChild(note);
+    el.ok.appendChild(a);
+  }
+  el.ok.className = 'ok on';
+}
+
+/* ── forgot ───────────────────────────────────────────────────────────── */
+el.forgot.addEventListener('click', function () {
+  var email = el.email.value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) {
+    el.email.focus();
+    return fail('Enter the email address on your account, then press this again.');
+  }
+  el.forgot.disabled = true;
+  el.forgot.textContent = 'Sending…';
+  fetch('/api/auth/forgot', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ role: 'founder', email: email })
+  })
+    .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+    .then(function (out) {
+      el.forgot.disabled = false;
+      el.forgot.textContent = 'Forgot your password?';
+      if (!out.ok) return fail((out.body && out.body.error) || 'Could not send a reset link.');
+      succeed(out.body.detail, out.body.dev);
+    })
+    .catch(function () {
+      el.forgot.disabled = false;
+      el.forgot.textContent = 'Forgot your password?';
+      fail('Could not reach the server. Is it still running?');
+    });
+});
+
+el.form.addEventListener('submit', function (e) {
+  e.preventDefault();
+  var email = el.email.value.trim();
+  var pw = el.pw.value;
+
+  /* ── setting a new password ─────────────────────────────────────────── */
+  if (mode === 'reset') {
+    if (pw.length < 8) return fail('Password must be at least 8 characters.');
+    el.go.disabled = true;
+    el.go.textContent = 'Saving…';
+    el.err.className = 'err';
+    return fetch('/api/auth/reset', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token: resetToken, password: pw })
+    })
+      .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+      .then(function (out) {
+        if (!out.ok) return fail((out.body && (out.body.detail || out.body.error)) || 'That link is no longer valid.');
+        /* Not signed in. The reset proved control of the inbox, not of the
+           password — and those are two different things to have proved. */
+        resetToken = '';
+        history.replaceState({}, '', '/founder');
+        el.pw.value = '';
+        setMode('in');
+        succeed('Password changed. Sign in with your new password.');
+      })
+      .catch(function () { fail('Could not reach the server. Is it still running?'); });
+  }
+
+  if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Enter a valid email address.');
+  if (mode === 'up' && pw.length < 8) return fail('Password must be at least 8 characters.');
+  if (!pw) return fail('Enter your password.');
+
+  el.go.disabled = true;
+  el.go.textContent = mode === 'up' ? 'Creating…' : 'Signing in…';
+  el.err.className = 'err';
+
+  fetch('/api/auth/founder/' + (mode === 'up' ? 'register' : 'login'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: el.name.value.trim(), email: email, password: pw })
+  })
+    .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+    .then(function (out) {
+      if (!out.ok) return fail(out.body && out.body.error ? out.body.error : 'That did not work. Try again.');
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+          role: 'founder',
+          label: (out.body.founder && out.body.founder.name) || 'Founder',
+          since: Date.now()
+        }));
+      } catch (err) { /* a locked-down browser still has the cookie, which is the real one */ }
+      window.location.href = '/app';
+    })
+    .catch(function () { fail('Could not reach the server. Is it still running?'); });
+});
+
+/* Arriving on a reset link: check the token BEFORE showing the form, so an
+   expired link says so instead of taking a new password and then refusing
+   it. */
+if (resetToken) {
+  setMode('reset');
+  el.go.disabled = true;
+  fetch('/api/auth/reset?token=' + encodeURIComponent(resetToken), { cache: 'no-store' })
+    .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+    .then(function (out) {
+      if (!out.ok) {
+        resetToken = '';
+        history.replaceState({}, '', '/founder');
+        setMode('in');
+        return fail((out.body && out.body.detail) || 'This reset link is no longer valid. Request a new one.');
+      }
+      el.go.disabled = false;
+      el.sub.textContent = 'Setting a new password for ' + out.body.email + '.';
+      el.pw.focus();
+    })
+    .catch(function () { el.go.disabled = false; });
+} else {
+  setMode('up');
+  el.email.focus();
+}
+
+/* ══════════════════════════════════════════════════ Supabase sign-in ══
+   Three more ways to end up with the same session cookie the form above
+   produces. See shell/assets/supabase-auth.js for why this talks to
+   Supabase's REST API directly rather than carrying its client library.
+
+   Everything here is additive: if the gateway says Supabase is not
+   configured, none of it renders and the password form is untouched. That is
+   the whole reason it was built this way round. */
+(function () {
+  var alts = document.getElementById('alts');
+  var btnGoogle = document.getElementById('btnGoogle');
+  var btnPhone = document.getElementById('btnPhone');
+  var phoneBox = document.getElementById('phoneBox');
+  var codeStep = document.getElementById('codeStep');
+  var elPhone = document.getElementById('phone');
+  var elCode = document.getElementById('code');
+  var btnSend = document.getElementById('btnSendCode');
+  var btnVerify = document.getElementById('btnVerify');
+
+  /* One landing place for all four paths, so "what happens after a
+     successful sign-in" is written once. It has to match the password form's
+     ending exactly — the marker, then /app — because the shell reads that
+     marker to decide which application it is painting. */
+  function land(out) {
+    if (!out) return;
+    if (!out.ok) return fail(out.error || 'That did not work. Try again.');
+    if (out.pending) return succeed(out.message);
+    var f = out.data && out.data.founder;
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+        role: 'founder',
+        label: (f && f.name) || 'Founder',
+        since: Date.now()
+      }));
+    } catch (e) { /* private mode — the cookie is what actually matters */ }
+    window.location.href = '/app';
+  }
+
+  /* Coming BACK from Google. Checked before anything is rendered, because
+     this page load is the second half of a sign-in that already happened and
+     showing a sign-up form for half a second first is a flicker that reads
+     as a failure. */
+  VWPSupabase.completeRedirect('founder').then(function (out) {
+    if (out) land(out);
+  });
+
+  VWPSupabase.config().then(function (c) {
+    if (!c.enabled) return;
+    var any = false;
+    if (c.providers && c.providers.google) { btnGoogle.style.display = ''; any = true; }
+    if (c.providers && c.providers.phone) { btnPhone.style.display = ''; any = true; }
+    if (!any) return;
+    alts.style.display = '';
+  });
+
+  btnGoogle.addEventListener('click', function () {
+    btnGoogle.disabled = true;
+    btnGoogle.textContent = 'Taking you to Google…';
+    VWPSupabase.signInWithGoogle('founder').then(function (out) {
+      if (out && !out.ok) {
+        btnGoogle.disabled = false;
+        fail(out.error);
+      }
+    });
+  });
+
+  btnPhone.addEventListener('click', function () {
+    var showing = phoneBox.className.indexOf('on') >= 0;
+    phoneBox.className = showing ? 'phonebox' : 'phonebox on';
+    if (!showing) elPhone.focus();
+  });
+
+  btnSend.addEventListener('click', function () {
+    var phone = elPhone.value.trim();
+    if (!phone) return fail('Enter your phone number, including the country code.');
+    btnSend.disabled = true;
+    btnSend.textContent = 'Sending…';
+    VWPSupabase.sendPhoneCode(phone).then(function (out) {
+      btnSend.disabled = false;
+      btnSend.textContent = 'Resend';
+      if (!out.ok) return fail(out.error);
+      codeStep.style.display = '';
+      elCode.focus();
+      succeed(out.message);
+    });
+  });
+
+  btnVerify.addEventListener('click', function () {
+    var phone = elPhone.value.trim();
+    var code = elCode.value.trim();
+    if (!code) return fail('Enter the code we sent you.');
+    btnVerify.disabled = true;
+    btnVerify.textContent = 'Checking…';
+    VWPSupabase.verifyPhoneCode(phone, code, 'founder').then(function (out) {
+      btnVerify.disabled = false;
+      btnVerify.textContent = 'Sign in';
+      land(out);
+    });
+  });
+
+  /* Enter in either field does the obvious thing. A code field you have to
+     reach for the mouse to submit is a code field people mistype. */
+  elPhone.addEventListener('keydown', function (e) { if (e.key === 'Enter') btnSend.click(); });
+  elCode.addEventListener('keydown', function (e) { if (e.key === 'Enter') btnVerify.click(); });
+}());
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+{
+  "businessModel": {
+    "subscription": [
+      "subscription-billing",
+      "pricing-plans",
+      "invoicing"
+    ],
+    "commission": [
+      "payments",
+      "payouts",
+      "order-management"
+    ],
+    "transaction": [
+      "payments",
+      "checkout",
+      "order-management"
+    ],
+    "freemium": [
+      "pricing-plans",
+      "subscription-billing"
+    ],
+    "advertising": [
+      "analytics-dashboard"
+    ],
+    "licensing": [
+      "team-accounts",
+      "invoicing",
+      "white-label"
+    ],
+    "lead": [
+      "quotes-bidding",
+      "crm-pipeline"
+    ],
+    "donation": [
+      "donations",
+      "payments"
+    ]
+  },
+  "platform": {
+    "mobile": [
+      "notifications"
+    ],
+    "api": [
+      "api-access"
+    ]
+  },
+  "categoryLabels": {
+    "identity": "Identity and access",
+    "money": "Payments and monetisation",
+    "commerce": "Commerce and discovery",
+    "scheduling": "Scheduling",
+    "communication": "Communication",
+    "social": "Community",
+    "trust": "Trust and safety",
+    "location": "Location",
+    "logistics": "Logistics",
+    "content": "Content and documents",
+    "learning": "Learning",
+    "health": "Clinical",
+    "intelligence": "Intelligence and automation",
+    "insight": "Analytics",
+    "operations": "Operations",
+    "productivity": "Work management",
+    "growth": "Growth",
+    "support": "Support",
+    "food": "Food operations",
+    "finance": "Financial",
+    "property": "Property",
+    "ondemand": "Field operations",
+    "platform": "Platform"
+  },
+  "archetype": {
+    "booking": [
+      "booking",
+      "calendar-scheduling",
+      "availability-management",
+      "rescheduling",
+      "reminders",
+      "payments"
+    ],
+    "marketplace": [
+      "listings",
+      "filters-facets",
+      "search",
+      "reviews-ratings",
+      "chat",
+      "payouts",
+      "order-management",
+      "trust-score"
+    ],
+    "ondemand": [
+      "booking",
+      "service-requests",
+      "job-status",
+      "delivery-tracking",
+      "geolocation",
+      "maps",
+      "notifications",
+      "payments"
+    ],
+    "aitool": [
+      "ai-assistant",
+      "ai-generation",
+      "ai-recommendations",
+      "prompt-library",
+      "file-uploads",
+      "model-playground"
+    ],
+    "storefront": [
+      "catalog-management",
+      "cart",
+      "checkout",
+      "payments",
+      "order-management",
+      "filters-facets",
+      "search",
+      "wishlist"
+    ],
+    "dashboard": [
+      "analytics-dashboard",
+      "custom-reports",
+      "data-export",
+      "team-accounts",
+      "role-based-access"
+    ],
+    "social": [
+      "social-feed",
+      "profile-management",
+      "follow-system",
+      "comments",
+      "chat",
+      "notifications",
+      "groups-communities"
+    ],
+    "content": [
+      "media-gallery",
+      "video-lessons",
+      "search",
+      "progress-tracking",
+      "blog-cms"
+    ]
+  }
+}

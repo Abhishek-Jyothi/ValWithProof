@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{venv/**,tests/**,reports/**,data/**,frontend/**,scripts/upload_index.py,scripts/export_serving_index.py,scripts/parity_check.py,**/__pycache__/**,**/*.pyc}"
+    }
+  }
+}

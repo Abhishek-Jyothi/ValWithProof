@@ -1,0 +1,2598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ValwithProof — Admin Portal</title>
+<link rel="stylesheet" href="/assets/attach.css">
+<!-- Picking, downscaling and uploading attachments. Classic script on
+     purpose: this document compiles its JSX in the browser and Babel
+     standalone does not resolve imports. See the head of the file. -->
+<script src="/assets/attach.js"></script>
+<!-- React, ReactDOM and Babel are served from this origin rather than from a
+     CDN. Three reasons, in order of how much they cost:
+
+       • A product that stops working when cdnjs is unreachable has a hard
+         dependency on somebody else's uptime for its own login screen.
+       • Behind a corporate proxy, on a plane, or on a locked-down network,
+         every portal renders as a blank page with no error a user can act on.
+       • Loading a third-party script into a page that holds a session cookie
+         is trusting that origin with everything the page can do.
+
+     `npm run build` compiles the JSX below ahead of time and drops the Babel
+     tag entirely — see scripts/build.js. In development it stays, because
+     editing one self-contained document and reloading is the whole reason
+     these portals are written this way. -->
+<script src="/vendor/react.min.js"></script>
+<script src="/vendor/react-dom.min.js"></script>
+<script src="/vendor/babel.min.js" data-vwp-jsx-compiler></script>
+<style>
+:root{
+  --bg:#F6F9F9; --panel:#fff; --ink:#0F2137; --ink2:#3D4F5C; --muted:#5F727C;
+  --line:#DDE9E7; --line2:#EBF3F2;
+  --g900:#08312D; --g700:#0B6A61; --g600:#0E7C70; --g500:#119488; --g100:#CCF5EF; --g50:#F0FBF9;
+  --gold:#B45309; --gold-soft:#FEF3C7;
+  --danger:#DC2626; --danger-soft:#FEE2E2; --warn:#B45309; --warn-soft:#FEF3C7;
+  --info:#0B6A61; --info-soft:#E6F5F3;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+.app{max-width:1200px;margin:0 auto;padding:0 20px calc(104px + env(safe-area-inset-bottom,0px))}
+@media(max-width:620px){.app{padding-left:14px;padding-right:14px}}
+
+.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);
+  backdrop-filter:blur(9px);border-bottom:1px solid var(--line);margin-bottom:20px}
+.topbar-in{max-width:1200px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:14px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:-.3px}
+.logo .mark{width:27px;height:27px;border-radius:8px;background:linear-gradient(140deg,var(--g600),var(--g900));
+  color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}
+.logo small{display:block;font-size:9.5px;font-weight:700;color:var(--g600);letter-spacing:.7px}
+.spacer{flex:1}
+.whoami{font-size:11.5px;color:var(--muted);text-align:right;line-height:1.3}
+.whoami b{display:block;color:var(--ink);font-size:12.5px}
+
+/* Six queues do not fit on a phone. They scroll — which was invisible: the
+   strip ended at the edge of the screen with no sign there was more. A mask on
+   the right edge is the affordance, removed once everything fits. */
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:22px;
+  overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.tabs::-webkit-scrollbar{display:none}
+@media(max-width:900px){
+  .tabs{-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);
+    mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);
+    padding-right:26px}
+}
+.tabs button{border:0;background:0;padding:10px 0 12px;font-size:13.5px;font-weight:600;
+  color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button.on{color:var(--g700);border-bottom-color:var(--g600)}
+.tabs .count{margin-left:6px;background:var(--g100);color:var(--g700);border-radius:999px;
+  padding:1px 7px;font-size:11px;font-weight:700}
+.tabs .count.red{background:var(--danger-soft);color:var(--danger)}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.pad{padding:17px}
+h1{font-size:21px;margin:0 0 4px;letter-spacing:-.45px}
+h2{font-size:15.5px;margin:0 0 3px;letter-spacing:-.2px}
+h3{font-size:13px;margin:0 0 8px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 18px;max-width:780px}
+.row{display:flex;gap:10px;align-items:center}
+.wrap{flex-wrap:wrap}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+/* Five is the founder row now that "locked out" is a number worth a tile.
+   Its own rule rather than a fifth column bolted onto .g4, because .g4 is
+   used by three other consoles that still have exactly four. */
+.g5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:1000px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}
+  .g5{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.g4,.g2,.g5{grid-template-columns:1fr}}
+
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;
+  padding:8px 14px;font-size:13px;font-weight:600}
+.btn:hover{border-color:#BFD6D4}
+.btn.p{background:var(--g600);border-color:var(--g600);color:#fff}
+.btn.p:hover{background:var(--g700)}
+.btn:disabled{background:#E8EFEE;border-color:#E8EFEE;color:#A3B5B3;cursor:not-allowed}
+.btn.sm{padding:5px 11px;font-size:12px;border-radius:8px}
+.btn.dg{color:var(--danger);border-color:#eecdc9}
+.btn.gh{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.blk{width:100%}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+
+.tag{display:inline-block;background:var(--g50);color:var(--ink2);border-radius:7px;
+  padding:2.5px 8px;font-size:11.5px;font-weight:600;border:1px solid var(--line2)}
+.tag.g{background:var(--g100);color:var(--g700);border-color:#C9E7E4}
+.tag.w{background:var(--warn-soft);color:var(--warn);border-color:#f0dfba}
+.tag.d{background:var(--danger-soft);color:var(--danger);border-color:#f0cfcb}
+.tag.i{background:var(--info-soft);color:var(--info);border-color:#CFF0ED}
+
+.stars{color:var(--gold);letter-spacing:1px;font-size:13px}
+.avatar{border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;
+  width:44px;height:44px;font-size:15px;overflow:hidden}
+.avatar-img{width:100%;height:100%;object-fit:cover;display:block}
+.vbadge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;
+  color:var(--g700);background:var(--g100);border-radius:999px;padding:2px 7px;border:1px solid #C4E5E2}
+
+.banner{display:flex;gap:11px;border-radius:11px;padding:12px 14px;font-size:12.5px;margin-bottom:18px;
+  background:var(--g50);border:1px solid var(--line);color:var(--ink2)}
+.banner b{color:var(--g900)}
+.banner.warn{background:var(--warn-soft);border-color:#f0dfba;color:#6b4708}
+.banner.warn b{color:#4d3305}
+.banner.info{background:var(--info-soft);border-color:#CFF0ED;color:#13635B}
+.banner.info b{color:#0D4943}
+
+label.f{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);margin:0 0 5px}
+.inp{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;
+  font-size:13px;outline:0}
+.inp:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(22,163,74,.13)}
+textarea.inp{resize:vertical;min-height:76px}
+.help{font-size:11.5px;color:var(--muted);margin-top:4px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;
+  font-size:12px;font-weight:600;color:var(--ink2)}
+.chip.on{background:var(--g600);border-color:var(--g600);color:#fff}
+
+/* Stat cards sit in a `.grid.g4`, so they are already columns — what they were
+   not was aligned: each card sized to its own content, so a two-line label
+   under one number pushed its delta line out of step with the others. A
+   three-row subgrid shares the baselines across the row. */
+.stat{padding:15px 16px;display:grid;grid-template-rows:subgrid;grid-row:span 3;align-content:start}
+@supports not (grid-template-rows: subgrid){
+  .stat{display:block}
+  .stat .n{min-height:26px}
+}
+.grid.g4:has(> .stat),.grid.g3:has(> .stat),.grid.g2:has(> .stat),
+.grid.g5:has(> .stat){grid-auto-rows:auto}
+.stat .n{font-size:21px;font-weight:800;letter-spacing:-.7px;line-height:1.2;
+  font-variant-numeric:tabular-nums}
+.stat .l{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px;line-height:1.35}
+.stat .d{font-size:11px;font-weight:700;margin-top:4px;line-height:1.35}
+.up{color:var(--g600)} .dn{color:var(--danger)}
+.divider{height:1px;background:var(--line);margin:2px 0}
+
+.item{display:flex;gap:13px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line2)}
+.item:last-child{border-bottom:0}
+.item .grow{flex:1;min-width:0}
+.ttl{font-weight:700;font-size:13.5px}
+.meta{font-size:12px;color:var(--muted);margin-top:2px}
+.empty{text-align:center;padding:42px 20px;color:var(--muted);font-size:13px}
+.empty .ico{font-size:26px;display:block;margin-bottom:8px;opacity:.55}
+
+.mcard{position:relative;overflow:hidden}
+.promo{background:var(--gold-soft);border-bottom:1px solid #f0dfba;padding:6px 14px;
+  font-size:10.5px;font-weight:800;color:var(--warn);letter-spacing:.4px;display:flex;align-items:center;gap:6px}
+.rank{position:absolute;top:0;left:0;background:var(--g600);color:#fff;font-size:10.5px;
+  font-weight:800;padding:3px 11px;border-radius:0 0 11px 0;letter-spacing:.4px}
+.fit{text-align:right;flex:none}
+.fit .n{font-size:25px;font-weight:800;letter-spacing:-1px;line-height:1;color:var(--g600)}
+.fit .l{font-size:9.5px;color:var(--muted);font-weight:800;letter-spacing:.5px}
+.brkrow{display:grid;grid-template-columns:120px 1fr 36px;gap:9px;align-items:center;font-size:11px;margin-bottom:5px}
+.brkrow .lb{color:var(--muted);font-weight:600}
+.brkrow .vl{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.track{height:5px;background:#E7EFEE;border-radius:3px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:3px;background:var(--g500)}
+.why{background:var(--g50);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin-top:11px}
+.why li{font-size:12px;color:var(--ink2);margin-bottom:4px}
+.why li:last-child{margin-bottom:0}
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}
+.tbox{background:var(--g50);border:1px solid var(--line2);border-radius:9px;padding:8px 9px;text-align:center}
+.tbox .n{font-size:14px;font-weight:800;letter-spacing:-.3px}
+.tbox .l{font-size:9.5px;color:var(--muted);font-weight:700;letter-spacing:.2px;margin-top:1px}
+
+.tier{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;
+  font-size:11px;font-weight:800;color:#fff}
+.cost{display:inline-flex;align-items:baseline;gap:4px;font-weight:800;letter-spacing:-.3px}
+.cost .n{font-size:17px} .cost .u{font-size:11px;color:var(--muted);font-weight:700}
+
+.daycol{border:1px solid var(--line);border-radius:11px;background:#fff;padding:8px;min-width:0}
+.dayhd{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.4px;text-align:center;margin-bottom:7px;line-height:1.25}
+.slot{width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 3px;
+  font-size:11px;font-weight:600;margin-bottom:5px;line-height:1.25}
+.slot small{display:block;font-weight:500;color:var(--muted);font-size:9.5px}
+.slot.green{border-color:#BDE3DF;background:var(--g100);color:var(--g700)}
+.slot.green small{color:#4D8A84}
+.slot.pick{border-color:var(--g600);background:var(--g600);color:#fff;box-shadow:0 2px 7px rgba(14, 124, 112,.32)}
+.slot.pick small{color:#CDECE9}
+.slot.mine{border-color:var(--g500);background:var(--g100);color:var(--g700)}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin-top:9px;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+
+.scrim{position:fixed;inset:0;background:rgba(8,32,22,.42);z-index:60;display:flex;justify-content:flex-end}
+.drawer{width:min(580px,100%);background:var(--bg);height:100%;overflow:auto;box-shadow:-8px 0 32px rgba(15, 33, 55,.2)}
+.dhead{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:15px 20px;
+  display:flex;gap:12px;align-items:flex-start;z-index:2}
+.dbody{padding:18px 20px 90px;display:flex;flex-direction:column;gap:15px}
+.dfoot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px;
+  display:flex;gap:10px;align-items:center}
+.x{border:0;background:var(--g50);width:29px;height:29px;border-radius:9px;color:var(--muted);font-size:15px}
+.mwrap{position:fixed;inset:0;background:rgba(8,32,22,.5);z-index:85;display:grid;place-items:center;padding:20px}
+.modal{background:#fff;border-radius:15px;width:min(520px,100%);padding:23px;
+  box-shadow:0 22px 55px rgba(15, 33, 55,.3);max-height:90vh;overflow:auto}
+.bigstars{display:flex;gap:6px;justify-content:center;margin:11px 0}
+.bigstars button{border:0;background:0;font-size:31px;color:#D9E5E4;line-height:1;padding:0}
+.bigstars button.on{color:var(--gold)}
+
+.roomwrap{position:fixed;inset:0;background:#061514;z-index:70;display:flex;flex-direction:column}
+.roomhd{padding:10px 18px;display:flex;align-items:center;gap:12px;color:#E3EFEE;
+  border-bottom:1px solid #122927;font-size:13px}
+.roomhd .live{background:var(--danger);color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px}
+.roombody{flex:1;display:flex;min-height:0}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:15px;background:#081C1A;padding:20px;min-width:0;color:#9FB5B3}
+.vgrid{display:grid;grid-template-columns:1fr;gap:12px;width:min(620px,100%)}
+.vtile{aspect-ratio:16/10;border-radius:15px;background:radial-gradient(circle at 42% 32%,#173A37,#0B211F);
+  display:grid;place-items:center;border:1px solid #1C3D3A;position:relative}
+.vtile .who{position:absolute;left:12px;bottom:11px;font-size:12px;color:#DCECEA;
+  background:rgba(0,0,0,.42);padding:3px 9px;border-radius:7px;display:flex;align-items:center;gap:5px}
+.pip{position:absolute;right:12px;bottom:11px;width:108px;aspect-ratio:4/3;border-radius:10px;
+  background:#0F2A27;border:1px solid #1F423F;display:grid;place-items:center;font-size:10.5px}
+.ctrls{display:flex;gap:9px}
+.cbtn{width:43px;height:43px;border-radius:50%;border:1px solid #1C3D3A;background:#0F2A27;
+  color:#DCECEA;font-size:16px;display:grid;place-items:center}
+.cbtn.off{background:#3a1a17;border-color:#5c2924;color:#ffa9a2}
+.cbtn.end{background:var(--danger);border-color:var(--danger);color:#fff;width:64px;border-radius:22px;
+  font-size:13px;font-weight:700}
+.side{width:344px;background:#0A201E;border-left:1px solid #122927;display:flex;flex-direction:column;min-height:0}
+@media(max-width:840px){.side{display:none}}
+.sidetabs{display:flex;border-bottom:1px solid #122927}
+.sidetabs button{flex:1;background:0;border:0;color:#7E9A97;padding:10px 4px;font-size:11.5px;font-weight:700}
+.sidetabs button.on{color:#fff;box-shadow:inset 0 -2px 0 var(--g500)}
+.quota{background:#0D2A27;border-bottom:1px solid #122927;padding:9px 13px;font-size:11px;color:#9FB5B3}
+.quota b{color:#CFE8E5}
+.qbar{display:flex;gap:4px;margin-top:6px}
+.qbar i{flex:1;height:4px;border-radius:2px;background:#1B3D3A}
+.qbar i.used{background:var(--g500)}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:90%;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.45}
+.msg.them{background:#12302D;color:#DCECEA;align-self:flex-start;border-bottom-left-radius:4px}
+.msg.me{background:var(--g600);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.msg.sys{align-self:center;background:transparent;color:#6C8A87;font-size:11px;text-align:center;max-width:100%}
+.composer{border-top:1px solid #122927;padding:11px}
+.composer textarea{width:100%;background:#0F2A27;border:1px solid #1C3D3A;color:#E3EFEE;
+  border-radius:9px;padding:9px 11px;font-size:12.5px;outline:0;resize:none;min-height:60px}
+.composer textarea:disabled{opacity:.45}
+.crow{display:flex;align-items:center;gap:9px;margin-top:8px}
+.cc{font-size:11px;font-variant-numeric:tabular-nums;color:#7E9A97}
+.cc.warn{color:var(--gold)} .cc.over{color:#ff9a92}
+.notes{padding:14px;overflow:auto;color:#B8CCCA;font-size:12.5px}
+.notes li{margin-bottom:7px}
+
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);
+  font-weight:700;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--g50)}
+td{padding:11px 14px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.tright{text-align:right}
+
+.pack{border:1px solid var(--line);border-radius:13px;padding:19px;background:#fff;text-align:center;position:relative}
+.pack.best{border-color:var(--g500);box-shadow:0 5px 18px rgba(14, 124, 112,.13)}
+.pack .rib{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--g600);
+  color:#fff;font-size:10px;font-weight:800;padding:2px 11px;border-radius:999px;letter-spacing:.4px}
+.pack .cr{font-size:30px;font-weight:800;letter-spacing:-1.2px}
+.pack .pr{font-size:15px;font-weight:700;margin-top:5px}
+.pack .sv{font-size:11.5px;color:var(--g600);font-weight:700;margin-top:2px}
+
+.authwrap{max-width:560px;margin:34px auto 0}
+.authhead{text-align:center;margin-bottom:20px}
+.authhead .mk{width:48px;height:48px;border-radius:14px;margin:0 auto 12px;
+  background:linear-gradient(140deg,var(--g600),var(--g900));color:#fff;display:grid;place-items:center;
+  font-size:20px;font-weight:800}
+.step{display:flex;gap:8px;margin-bottom:16px}
+.step div{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.step div.on{background:var(--g500)}
+
+/* ═══ sign-in gate ═══ */
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px}
+.gatecard{width:100%;max-width:392px}
+.gatehead{text-align:center;margin-bottom:22px}
+.gatehead .mk{width:52px;height:52px;border-radius:15px;margin:0 auto 14px;
+  background:linear-gradient(140deg,var(--g600),var(--g900));color:#fff;display:grid;place-items:center;
+  font-size:22px;font-weight:800;box-shadow:0 8px 22px rgba(15, 33, 55,.22)}
+.gatehead h1{font-size:20px;margin:0 0 4px}
+.gatehead p{margin:0;font-size:12.5px;color:var(--muted)}
+.gatebox{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;
+  box-shadow:0 10px 34px rgba(15, 33, 55,.07)}
+.gatebox .fld{margin-bottom:14px}
+.gatebox .inp{padding:10px 12px;font-size:13.5px}
+.gatebox .inp[type=text]{font-variant-numeric:tabular-nums;letter-spacing:.6px}
+.pwwrap{position:relative}
+.pwwrap .inp{padding-right:60px}
+.pwtoggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;
+  color:var(--muted);font-size:11px;font-weight:700;padding:5px 8px;border-radius:7px;letter-spacing:.3px}
+.pwtoggle:hover{color:var(--g700);background:var(--g50)}
+.gateerr{display:flex;gap:8px;align-items:flex-start;background:var(--danger-soft);border:1px solid #f0cfcb;
+  color:#8c2a1e;border-radius:9px;padding:9px 11px;font-size:12px;font-weight:600;margin-bottom:14px}
+.gatefoot{margin-top:16px;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.6}
+.gatefoot a{color:var(--g700);font-weight:700;text-decoration:none}
+.gatefoot a:hover{text-decoration:underline}
+.signedin{display:flex;align-items:center;gap:10px}
+.signedin .who{font-size:11.5px;color:var(--muted);text-align:right;line-height:1.3}
+.signedin .who b{display:block;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums}
+/* The brand badge is the real mark now, not a letter in a box. Keeping the
+   size and radius from the rules above and letting the artwork fill it. */
+.mk,.mark,.rbrand .mk,.logo .mark{object-fit:contain;background:none!important;color:transparent}
+
+/* ── the support queue ───────────────────────────────────────────────────
+   Same two-pane shape as the mentor portal's inbox, deliberately: an
+   administrator answering a ticket and a mentor answering a founder are doing
+   the same thing, and two layouts for one action is two things to learn. */
+.inbox{display:grid;grid-template-columns:296px 1fr;gap:14px;align-items:start}
+@media(max-width:860px){.inbox{grid-template-columns:1fr}}
+
+.thlist{max-height:min(620px,72vh);overflow:auto;padding:6px}
+.thread{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:10px 11px;
+  border:1px solid transparent;border-radius:11px;background:none;font:inherit;cursor:pointer}
+.thread:hover{background:var(--g50)}
+.thread.on{background:var(--g50);border-color:var(--line)}
+.thread .nm{font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:baseline;gap:7px}
+.thread .nm > span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tref{font-size:10px;font-weight:800;letter-spacing:.4px;color:var(--muted);
+  font-variant-numeric:tabular-nums;flex:none}
+.thread .pv{font-size:11.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;margin-top:2px}
+.tmeta{font-size:10.5px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:5px}
+.tmeta .dot{width:6px;height:6px;border-radius:50%;flex:none}
+/* The ticket you are reading, kept in a list it no longer belongs to. Said
+   out loud rather than quietly — a row that does not match the filter above
+   it needs to explain itself. */
+.outq{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;
+  background:var(--g100);color:var(--g700);border-radius:999px;padding:2px 6px;margin-left:2px}
+.thread .unread{flex:none;min-width:19px;height:19px;padding:0 5px;border-radius:999px;
+  background:var(--danger);color:#fff;font-size:10.5px;font-weight:800;
+  display:grid;place-items:center;align-self:center}
+
+.convo{display:flex;flex-direction:column;height:min(620px,72vh);position:relative}
+.convohd{display:flex;align-items:center;gap:11px;padding:13px 15px;border-bottom:1px solid var(--line2)}
+.convohd .ttl{font-size:14px;font-weight:700}
+.convohd .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.convohd .meta a{color:var(--g700)}
+.stream{flex:1;overflow:auto;padding:15px;display:flex;flex-direction:column;gap:9px;background:var(--g50)}
+.bub{max-width:78%;padding:9px 12px;border-radius:13px;font-size:12.8px;line-height:1.5;
+  white-space:pre-wrap;word-break:break-word}
+.bub.them{background:#fff;border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.bub.me{background:var(--g600);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+/* The FAQ transcript. Deliberately quieter than either side of the real
+   conversation — it is context for the answer, not part of it. */
+.bub.system{align-self:flex-start;background:transparent;border:1px dashed var(--line2);
+  color:var(--muted);font-size:11.5px;max-width:78%}
+.botmark{font-size:9.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:4px;opacity:.85}
+.bub .stamp{font-size:10px;opacity:.7;margin-top:4px}
+.sendrow{display:flex;gap:8px;padding:11px;border-top:1px solid var(--line2);align-items:flex-end}
+.sendrow textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+  font:inherit;font-size:12.8px;resize:none;min-height:40px;max-height:130px;outline:0}
+.sendrow textarea:focus{border-color:var(--g500)}
+
+/* ── top-bar sections ───────────────────────────────────────────────────── */
+.topnav{display:flex;gap:4px;margin-left:26px}
+.topnav button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;
+  color:var(--ink2);padding:7px 13px;border-radius:9px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;transition:background .14s ease,color .14s ease}
+.topnav button:hover{background:var(--g50);color:var(--ink)}
+.topnav button.on{background:var(--g100);color:var(--g700)}
+.navcount{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--g200,#CFE9E6);
+  color:var(--g700);font-size:10.5px;font-weight:800;display:grid;place-items:center}
+.navcount.red{background:var(--danger-soft);color:var(--danger)}
+@media(max-width:640px){.topnav{margin-left:12px}.topnav button{padding:7px 9px;font-size:12px}}
+</style>
+<!-- Loaded last, deliberately: the cross-product rules that should be the
+     same in all five documents — keyboard focus, disabled and pressed
+     states, reduced motion, print. See the head of the file. -->
+<link rel="stylesheet" href="/assets/polish.css">
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useMemo,useRef,useEffect,Fragment} = React;
+
+const TODAY = new Date('2026-08-03T00:00:00Z');
+const DAYS = Array.from({length:7},(_,i)=>{const d=new Date(TODAY);d.setUTCDate(d.getUTCDate()+i+1);return d});
+const DNAME=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const key=d=>d.toISOString().slice(0,10);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+
+/* A mentor lists their range in the currency they quote in — see the note in
+   mentor-portal.html. Display only: everything this console settles, fees and
+   payouts included, is still inr() above. */
+const CURRENCIES=[
+  {c:'INR',s:'₹',l:'en-IN'},{c:'USD',s:'$',l:'en-US'},{c:'EUR',s:'€',l:'de-DE'},
+  {c:'GBP',s:'£',l:'en-GB'},{c:'AED',s:'AED',l:'en-AE'},{c:'SGD',s:'S$',l:'en-SG'},
+  {c:'AUD',s:'A$',l:'en-AU'},{c:'CAD',s:'C$',l:'en-CA'},{c:'JPY',s:'¥',l:'ja-JP'},
+  {c:'CHF',s:'CHF',l:'de-CH'},
+];
+const CUR=c=>CURRENCIES.find(x=>x.c===c)||CURRENCIES[0];
+const money=(n,code)=>{const k=CUR(code);return k.s+Math.round(Number(n)||0).toLocaleString(k.l)};
+
+const CHAT_MAX_CHARS = 300;
+const CHAT_MAX_MSGS  = 2;
+const CANCEL_COMMISSION = 0.20;
+/* The platform's cut, added ON TOP of the mentor's own price rather than
+   deducted from it. Mirrors expertPlatformFeePct in gateway/money/config.js;
+   the live value is read from /api/admin/pricing where that is reachable. */
+const PLATFORM_FEE_PCT = 20;
+
+const TOPICS=['Market sizing & TAM','ICP & segmentation','Go-to-market strategy','Pricing & packaging',
+ 'Positioning & messaging','Competitive strategy','Business model & unit economics',
+ 'Sales motion & first customers','Distribution channels','Fundraising narrative',
+ 'Retention & expansion','Partnerships & alliances'];
+const OUT_OF_SCOPE=['code','coding','architecture','database','api','deploy','devops','tech stack',
+ 'framework','bug','backend','frontend','server','kubernetes','aws','schema','algorithm','repo','sdk','hosting'];
+const DOMAINS=['B2B SaaS','Fintech & payments','Consumer & D2C','Marketplaces','Healthtech','Edtech',
+ 'Climate & energy','Logistics & supply chain','AI applications','Deeptech & hardware'];
+const STAGES=['Idea / validating','Pre-MVP','MVP live','Early revenue','Scaling'];
+const GEOS=['India','SEA','EU','US','Africa','LatAm','Global'];
+const LANGS=['English','Hindi','Mandarin','Spanish','German','Telugu','Malayalam','Kannada','Italian'];
+
+/* Seniority, and nothing else. These used to carry a credit price; a tier
+   states experience, and what a mentor charges is the mentor's own. */
+const BANDS=[
+ {k:'0–2 yrs',  tier:'Associate',   color:'#1B8071', blurb:'Early specialist practitioners'},
+ {k:'3–5 yrs',  tier:'Practitioner',color:'#16776A', blurb:'Hands-on operators'},
+ {k:'6–9 yrs',  tier:'Senior',      color:'#0E7C70', blurb:'Director / head-of level'},
+ {k:'10–14 yrs',tier:'Expert',      color:'#0B6A61', blurb:'VP / partner level'},
+ {k:'15+ yrs',  tier:'Principal',   color:'#08312D', blurb:'C-level and founder-exit operators'}
+];
+const REVENUES=['Pre-revenue','Under $100k','$100k – $1M','$1M – $10M','$10M – $50M','$50M+'];
+const REV_BUMP = ['$10M – $50M','$50M+'];
+
+function tierOf(m){
+  let i = BANDS.findIndex(b=>b.k===m.band);
+  if(i<0) i=0;
+  if(m.revenueVerified && REV_BUMP.includes(m.revenue) && i<BANDS.length-1) i++;
+  return BANDS[i];
+}
+function bumped(m){
+  const base = BANDS.findIndex(b=>b.k===m.band);
+  return m.revenueVerified && REV_BUMP.includes(m.revenue) && base<BANDS.length-1;
+}
+
+/* Paid placement was removed from the product — see the note in
+   mentor-portal.html. Nothing in this console ever sold it, but the catalogue
+   was duplicated into this file, and a dead constant is a removed feature
+   waiting to be re-added by whoever finds it. */
+
+const av=spec=>{const o={};Object.entries(spec).forEach(([i,h])=>{o[key(DAYS[+i])]=h});return o};
+
+/* ═══════════════ THE MENTOR REGISTRY ═══════════════
+
+   No mentor is defined in this file, and none is seeded.
+
+   Every profile in this console is a real application submitted through the
+   mentor portal and held by the gateway at /api/mentors. That is what makes
+   verifying someone here mean something: it is the same record the mentor is
+   looking at in their own console, and nothing else writes to it.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+const api = {
+  async list(){
+    const r = await fetch('/api/mentors', {cache:'no-store',credentials:'same-origin'});
+    if(r.status===401||r.status===403){ const e=new Error('signed out'); e.auth=true; throw e; }
+    if(!r.ok) throw new Error('gateway answered '+r.status);
+    const d = await r.json();
+    return Array.isArray(d.mentors) ? d.mentors : [];
+  },
+  async patch(id, fields){
+    const r = await fetch('/api/mentors/'+encodeURIComponent(id), {
+      method:'PATCH',credentials:'same-origin',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify(fields)
+    });
+    if(r.status===401||r.status===403){ const e=new Error('signed out'); e.auth=true; throw e; }
+    if(!r.ok) throw new Error('gateway answered '+r.status);
+    return (await r.json()).mentor;
+  }
+};
+
+const FOUNDER={id:'u1',name:'Abhishek Jyothi',company:'Loomly Ops',tzLabel:'IST (UTC+5:30)',tzOff:5.5,
+  email:'sunnyabhishek556@gmail.com',phone:'+91 88866 40021'};
+
+/* ═══════════════ ADMIN AUTHENTICATION ═══════════════
+
+   The gate is the gateway now, not this file. There is no password here, and
+   no digest of one: the console asks the server who it is (GET /api/auth/me)
+   and, to sign in, hands a username and password to POST /api/auth/admin/login.
+   On success the server sets an HttpOnly session cookie this page cannot read —
+   which is the point, because a script injected into the console still cannot
+   lift the credential. The admin account lives in the environment or a
+   server-side file (see gateway/auth.js), so shipping this HTML reveals
+   nothing an attacker could use.
+   ══════════════════════════════════════════════════════════════════════ */
+
+const FAIL_KEY = 'vwp.admin.fails';
+const LOCK_KEY = 'vwp.admin.lockUntil';
+const MAX_FAILS = 5;
+const LOCK_MS   = 60000;
+
+/* A small client-side lockout, purely for feel. The real brake is on the
+   server, which throttles by address whatever this page does. Only the two
+   counters live here now — nothing that stands in for being signed in, because
+   the thing that proves that is an HttpOnly cookie this code cannot see. */
+const store={
+  num(k){ try{ return Number(sessionStorage.getItem(k))||0 }catch(e){ return 0 } },
+  setNum(k,v){ try{ sessionStorage.setItem(k,String(v)) }catch(e){} },
+  clear(){ try{ [FAIL_KEY,LOCK_KEY].forEach(k=>sessionStorage.removeItem(k)) }catch(e){} }
+};
+
+/* Hands the credential to the gateway. Resolves to the signed-in identity on
+   success, null on a wrong username or password, and throws only when the
+   server is unreachable or is throttling — the caller tells those apart by
+   err.code. */
+async function authenticate(username,password){
+  const r=await fetch('/api/auth/admin/login',{
+    method:'POST',credentials:'same-origin',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({user:String(username||'').trim(),password:String(password||'')})
+  });
+  if(r.status===401) return null;
+  if(r.status===429){ const e=new Error('locked'); e.code=429; throw e; }
+  if(!r.ok){ const e=new Error('gateway answered '+r.status); e.code=r.status; throw e; }
+  const d=await r.json();
+  return {user:d.user,label:d.label||'Administrator'};
+}
+
+/* Who the server says we are, or null. The gate calls this on load instead of
+   trusting anything in the browser. */
+async function whoami(){
+  try{
+    const r=await fetch('/api/auth/me',{cache:'no-store',credentials:'same-origin'});
+    if(!r.ok) return null;
+    const d=await r.json();
+    return d.role==='admin' ? {user:d.user,label:d.label||'Administrator'} : null;
+  }catch(e){ return null }
+}
+
+/* ═══════════════ SIGN-IN SCREEN ═══════════════ */
+
+function AdminLogin({onAuth}){
+  const [user,setUser]=useState('');
+  const [pw,setPw]=useState('');
+  const [show,setShow]=useState(false);
+  const [err,setErr]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [fails,setFails]=useState(()=>store.num(FAIL_KEY));
+  const [lockUntil,setLockUntil]=useState(()=>store.num(LOCK_KEY));
+  const [now,setNow]=useState(Date.now());
+  const first=useRef(null);
+
+  useEffect(()=>{ first.current && first.current.focus() },[]);
+  useEffect(()=>{
+    if(lockUntil<=Date.now()) return;
+    const t=setInterval(()=>setNow(Date.now()),400);
+    return ()=>clearInterval(t);
+  },[lockUntil]);
+
+  const locked=lockUntil>now;
+  const secsLeft=Math.max(0,Math.ceil((lockUntil-now)/1000));
+
+  const submit=async ev=>{
+    ev.preventDefault();
+    if(locked||busy) return;
+    if(!user.trim()||!pw){ setErr('Enter both your username and password.'); return }
+    setBusy(true); setErr('');
+    let session=null;
+    try{
+      session=await authenticate(user,pw);
+    }catch(err){
+      setBusy(false);
+      if(err.code===429){
+        const until=Date.now()+LOCK_MS;
+        setLockUntil(until); store.setNum(LOCK_KEY,until); setNow(Date.now());
+        setErr('Too many attempts. Wait a minute and try again.');
+      }else{
+        setErr('Could not reach the server — '+err.message);
+      }
+      return;
+    }
+    if(session){
+      store.setNum(FAIL_KEY,0); store.setNum(LOCK_KEY,0);
+      setBusy(false);
+      onAuth(session);
+      return;
+    }
+    const n=fails+1;
+    setFails(n); store.setNum(FAIL_KEY,n);
+    if(n>=MAX_FAILS){
+      const until=Date.now()+LOCK_MS;
+      setLockUntil(until); store.setNum(LOCK_KEY,until); setNow(Date.now());
+      setErr(`Too many failed attempts. Try again in ${Math.round(LOCK_MS/1000)} seconds.`);
+    }else{
+      setErr(`Incorrect username or password. ${MAX_FAILS-n} attempt${MAX_FAILS-n===1?'':'s'} left.`);
+    }
+    setPw(''); setBusy(false);
+  };
+
+  return <div className="gate">
+    <div className="gatecard">
+      <div className="gatehead">
+        <img className="mk" src="/assets/logo.svg" alt="" aria-hidden="true"/>
+        <h1>Administrator sign-in</h1>
+        <p>ValwithProof admin console — restricted access</p>
+      </div>
+
+      <form className="gatebox" onSubmit={submit} autoComplete="off" noValidate>
+        {err && <div className="gateerr" role="alert"><span>⚠</span><span>
+          {locked ? `Too many failed attempts. Try again in ${secsLeft} second${secsLeft===1?'':'s'}.` : err}
+        </span></div>}
+
+        <div className="fld">
+          <label className="f" htmlFor="admUser">Username</label>
+          <input id="admUser" ref={first} className="inp" type="text" value={user}
+            inputMode="numeric" autoComplete="off" spellCheck="false" placeholder="000000"
+            disabled={locked||busy} onChange={e=>setUser(e.target.value)}/>
+        </div>
+
+        <div className="fld">
+          <label className="f" htmlFor="admPw">Password</label>
+          <div className="pwwrap">
+            <input id="admPw" className="inp" type={show?'text':'password'} value={pw}
+              autoComplete="current-password" placeholder="••••••••"
+              disabled={locked||busy} onChange={e=>setPw(e.target.value)}/>
+            <button type="button" className="pwtoggle" tabIndex={-1}
+              onClick={()=>setShow(v=>!v)}>{show?'HIDE':'SHOW'}</button>
+          </div>
+        </div>
+
+        <button className="btn p blk" type="submit" disabled={locked||busy}>
+          {busy ? 'Checking…' : locked ? `Locked — ${secsLeft}s` : 'Sign in'}
+        </button>
+      </form>
+
+      <div className="gatefoot">
+        Not an administrator? <a href="/">Go back to sign-in</a>
+      </div>
+    </div>
+  </div>;
+}
+
+/* ═══════════════ HELPERS ═══════════════ */
+
+const fmtH=(u,off)=>{let h=u+off,day=0;if(h>=24){h-=24;day=1}if(h<0){h+=24;day=-1}
+  const hh=Math.floor(h),mm=Math.round((h-hh)*60),ap=hh>=12?'PM':'AM',h12=hh%12===0?12:hh%12;
+  return {t:`${h12}:${String(mm).padStart(2,'0')} ${ap}`,day}};
+const Stars=({v,size})=>{const f=Math.floor(v),h=v-f>=.5;
+  return <span className="stars" style={size?{fontSize:size}:null}>
+    {'★'.repeat(f)}{h?'⯨':''}<span style={{color:'#D9E5E4'}}>{'★'.repeat(5-f-(h?1:0))}</span></span>};
+/* Same avatar as the mentor portal: the uploaded photograph when there is one,
+   initials when there is not. An administrator reviewing an application should
+   be looking at the same face a founder will. */
+const Av=({n,c,s,src})=><div className="avatar"
+  style={{background:c,width:s,height:s,fontSize:s?s/3:null}}>
+  {src ? <img src={src} alt={n||''} className="avatar-img"/> : ini(n)}</div>;
+const TierPill=({m})=>{const t=tierOf(m);
+  return <span className="tier" style={{background:t.color}}>{t.tier} · {m.band}</span>};
+const Verified=({m})=>{
+  const n=[m.idVerified,m.linkedinVerified,m.companyVerified].filter(Boolean).length;
+  return <span className="vbadge" title="Identity, LinkedIn and company checks">✓ {n}/3 verified</span>};
+
+/* ═══════════════ APP ═══════════════ */
+
+function App(){
+  const [section,setSection]=useState('mentors');
+  /* ── declared first, and that is load-bearing ────────────────────────────
+     `session` used to be declared BELOW the two badge effects that list it as
+     a dependency, and the effects were quietly dead because of it.
+
+     Babel's `env` preset rewrites these `const`s to `var`, so there is no
+     temporal-dead-zone error to notice — `session` is simply `undefined` at
+     the moment the dependency array `[session]` is BUILT during the first
+     render. React then compares `[undefined]` against `[undefined]` on every
+     subsequent render, decides nothing changed, and never re-runs the effect.
+     The gate inside it (`if(!session) return`) had already fired once, on the
+     render where nobody was signed in, and that was the last word.
+
+     The visible symptom was small and easy to live with: the Support badge in
+     the top bar never moved, so an unanswered ticket was invisible from every
+     console except Support itself — which is the one place you did not need
+     telling. The meetings badge below worked, purely because its effect
+     happens to sit after the declaration.
+
+     Moved to the top of the component, above every effect that reads it. */
+  const [session,setSession]=useState(null);
+  const [checking,setChecking]=useState(true);
+  /* The Support badge in the top bar, kept current whether or not that section
+     is open — an unanswered ticket has to be visible from the queue you happen
+     to be looking at, not only from the one it is in. */
+  const [supportWaiting,setSupportWaiting]=useState(0);
+  /* The same argument for meetings: somebody is in a room right now, and the
+     administrator looking at the mentor queue is the person who would want to
+     know. Cheap — one small JSON every half minute. */
+  const [liveNow,setLiveNow]=useState(0);
+  /* And investors, on the same argument as the two above: an application
+     nobody has decided about is a person who can see nothing and has been
+     told nothing, and the administrator most likely to clear it is whoever
+     happens to have this console open. */
+  const [investorsWaiting,setInvestorsWaiting]=useState(0);
+  /* Gated on the session. Without it this polled /api/support and opened an
+     EventSource on the LOGIN screen, before anybody had signed in — two 401s
+     in the console every time the admin console was opened, and a stream the
+     server had to refuse. A badge for a queue you cannot see yet is not a
+     thing to be fetching. */
+  useEffect(()=>{
+    if(!session) { setSupportWaiting(0); return }
+    let stop=false, es;
+    const poll=async()=>{
+      try{
+        const r=await fetch('/api/support',{cache:'no-store',credentials:'same-origin'});
+        if(!r.ok) return;
+        const d=await r.json();
+        if(!stop) setSupportWaiting((d.counts&&d.counts.waiting)||0);
+      }catch(e){}
+    };
+    /* Two counts, one timer. A second interval for a second badge is a second
+       thing to get wrong, and both answer the same question — what is waiting
+       for an administrator right now. */
+    const pollInvestors=async()=>{
+      try{
+        const r=await fetch('/api/investors',{cache:'no-store',credentials:'same-origin'});
+        if(!r.ok) return;
+        const d=await r.json();
+        if(!stop) setInvestorsWaiting((d.counts&&d.counts.pending)||0);
+      }catch(e){}
+    };
+    poll(); pollInvestors();
+    const t=setInterval(()=>{ poll(); pollInvestors() },30000);
+    try{
+      es=new EventSource('/api/live');
+      es.addEventListener('support-ticket',poll);
+      es.addEventListener('support-message',poll);
+      es.addEventListener('support-status',poll);
+    }catch(e){}
+    return ()=>{ stop=true; clearInterval(t); try{ es&&es.close() }catch(e){} };
+  },[session]);
+
+  const [mentors,setMentors]=useState([]);
+  const [load,setLoad]=useState({ready:false,error:''});
+  const [toast,setToast]=useState(null);
+  const notify=m=>{setToast(m);setTimeout(()=>setToast(null),2800)};
+
+  /* One answer to "the server says you are no longer signed in", shared by
+     every console. Dropping the session paints the login screen; each console
+     stops polling on the way out because they are all keyed on it. */
+  const authLost=()=>{ setSession(null); notify('Your session ended — sign in again') };
+
+  /* Live meetings, polled whichever console is open — somebody is in a room
+     right now, and the administrator reading the mentor queue is exactly who
+     would want to know. One small JSON every half minute. */
+  useEffect(()=>{
+    if(!session) { setLiveNow(0); return }
+    let stop=false;
+    const poll=async()=>{
+      try{
+        const r=await fetch('/api/admin/meetings',{cache:'no-store',credentials:'same-origin'});
+        if(!r.ok) return;
+        const d=await r.json();
+        if(!stop) setLiveNow((d.totals&&d.totals.live)||0);
+      }catch(e){}
+    };
+    poll();
+    const t=setInterval(poll,30000);
+    return ()=>{ stop=true; clearInterval(t) };
+  },[session]);
+
+  /* The gate is the server's answer, checked once on load — not anything this
+     tab remembers about itself. */
+  useEffect(()=>{ let live=true; whoami().then(s=>{ if(live){ setSession(s); setChecking(false) } }); return ()=>{live=false} },[]);
+
+  /* When this console last wrote a decision. A poll that was already in flight
+     when Verify was pressed would otherwise land afterwards and paint the row
+     back to pending for a few seconds. */
+  const wroteAt=useRef(0);
+
+  /* The queue is polled rather than loaded once: an application submitted in
+     the mentor portal while this page is open has to appear without a
+     refresh, or an administrator watching the tab concludes it is broken. */
+  const pull=async({quiet=false}={})=>{
+    try{
+      const list=await api.list();
+      if(Date.now()-wroteAt.current < 2000) return;
+      setMentors(list);
+      setLoad({ready:true,error:''});
+    }catch(e){
+      if(e.auth){ setSession(null); return }
+      setLoad(l=>({ready:l.ready,error:e.message}));
+      if(!quiet) notify('Could not reach the gateway — '+e.message);
+    }
+  };
+
+  useEffect(()=>{
+    if(!session) return;
+    pull({quiet:true});
+    const t=setInterval(()=>pull({quiet:true}),5000);
+    return ()=>clearInterval(t);
+  },[session]);
+
+  /* Every decision goes to the gateway first and the row is repainted from
+     what came back, so the console never shows a verification that did not
+     actually save. */
+  const decide=async(m,fields,msg)=>{
+    try{
+      const updated=await api.patch(m.id,fields);
+      wroteAt.current=Date.now();
+      setMentors(ms=>ms.map(x=>x.id===updated.id?updated:x));
+      notify(msg);
+    }catch(e){
+      if(e.auth){ setSession(null); notify('Your session ended — sign in again'); return }
+      notify('Not saved — '+e.message);
+    }
+  };
+
+  /* Back to the one door rather than to this portal's own login screen. There
+     is a single front entrance in this product and signing out should always
+     land at it, whichever of the three applications you were in. */
+  const signOut=async()=>{
+    try{ await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}) }catch(e){}
+    store.clear(); location.replace('/');
+  };
+
+  if(checking) return <div className="gate"><div className="gatecard">
+    <p className="help" style={{textAlign:'center',margin:0}}>Checking your session…</p></div></div>;
+  if(!session) return <AdminLogin onAuth={setSession}/>;
+
+  const pendingReview=mentors.filter(m=>m.status==='pending').length;
+
+  return <>
+    <div className="topbar"><div className="topbar-in">
+      <div className="logo"><img className="mark" src="/assets/logo.svg" alt="" aria-hidden="true"/>
+        <span>ValwithProof<small>ADMIN PORTAL</small></span></div>
+      {/* One place per job, and they are genuinely different jobs. Verification
+          is a queue you work through; support is a conversation you answer;
+          money is a ledger you reconcile; meetings is a thing you watch.
+          Folding any two of them into one tab strip made the second look like
+          a filter on the first, which is how a whole console goes unused. */}
+      <nav className="topnav">
+        <button className={section==='mentors'?'on':''} onClick={()=>setSection('mentors')}>
+          Mentors{pendingReview>0 && <span className="navcount">{pendingReview}</span>}</button>
+        <button className={section==='founders'?'on':''} onClick={()=>setSection('founders')}>
+          Founders</button>
+        <button className={section==='investors'?'on':''} onClick={()=>setSection('investors')}>
+          Investors{investorsWaiting>0 && <span className="navcount">{investorsWaiting}</span>}</button>
+        <button className={section==='money'?'on':''} onClick={()=>setSection('money')}>
+          Money</button>
+        <button className={section==='meetings'?'on':''} onClick={()=>setSection('meetings')}>
+          Meetings{liveNow>0 && <span className="navcount">{liveNow}</span>}</button>
+        <button className={section==='pricing'?'on':''} onClick={()=>setSection('pricing')}>
+          Pricing</button>
+        <button className={section==='support'?'on':''} onClick={()=>setSection('support')}>
+          Support{supportWaiting>0 && <span className="navcount red">{supportWaiting}</span>}</button>
+      </nav>
+      <div className="spacer"/>
+      <div className="signedin">
+        <div className="who"><b>{session.user}</b>{session.label}</div>
+        <button className="btn sm" onClick={signOut}>Sign out</button>
+      </div>
+    </div></div>
+
+    <div className="app">
+      {section==='mentors' && <AdminConsole mentors={mentors} load={load} decide={decide}
+        refresh={()=>pull()} notify={notify} onAuthLost={authLost}/>}
+      {section==='founders' && <FoundersConsole notify={notify} onAuthLost={authLost}/>}
+      {section==='investors' && <InvestorsConsole notify={notify} onAuthLost={authLost}/>}
+      {section==='money' && <MoneyConsole notify={notify} onAuthLost={authLost}/>}
+      {section==='meetings' && <MeetingsConsole onAuthLost={authLost}/>}
+      {section==='pricing' && <PricingConsole notify={notify} onAuthLost={authLost}/>}
+      {section==='support' && <SupportConsole notify={notify}/>}
+    </div>
+
+    {toast && <div style={{position:'fixed',bottom:80,left:'50%',transform:'translateX(-50%)',
+      background:'var(--g900)',color:'#fff',padding:'10px 18px',borderRadius:10,fontSize:13,
+      fontWeight:600,zIndex:95,boxShadow:'0 8px 26px rgba(15, 33, 55,.35)'}}>{toast}</div>}
+  </>;
+}
+/* ═══════════════ ADMIN CONSOLE ═══════════════ */
+
+/* ═══ The Google account instant meetings are created under ═══
+   One connection, made once, by an administrator — this card is the whole of
+   the setup surface for it. Everything it can show comes from /api/google/status,
+   which is deliberately incapable of returning the refresh token or the client
+   secret: there is nothing here that could leak them even by accident.
+
+   The preflight button is the important one. It creates one real, throwaway
+   Meet room and reports which API answered — which is the only way to settle
+   whether the Meet REST API works on the account you connected, because
+   Google does not document which account types may call it. Guessing that
+   from the docs is how you find out in front of a founder instead. */
+function GoogleMeetCard(){
+  const [st,setSt]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const [probe,setProbe]=useState(null);
+
+  const load=()=>fetch('/api/google/status',{cache:'no-store',credentials:'same-origin'})
+    .then(r=>r.ok?r.json():null).then(setSt).catch(()=>{});
+  useEffect(()=>{ load() },[]);
+
+  const runPreflight=async()=>{
+    setBusy(true); setProbe(null);
+    try{
+      const r=await fetch('/api/google/preflight',{method:'POST',credentials:'same-origin'});
+      setProbe(await r.json().catch(()=>({ok:false})));
+    }catch(e){ setProbe({ok:false,tried:[{provider:'—',ok:false,detail:e.message}]}) }
+    setBusy(false); load();
+  };
+
+  const disconnect=async()=>{
+    setBusy(true);
+    await fetch('/api/google/disconnect',{method:'POST',credentials:'same-origin'}).catch(()=>{});
+    setBusy(false); setProbe(null); load();
+  };
+
+  if(!st) return null;
+
+  /* Three states, and each one names the next action rather than the problem. */
+  if(!st.configured) return <div className="card pad" style={{marginTop:14}}>
+    <h2>Instant meetings · Google Meet</h2>
+    <div className="banner warn" style={{marginTop:12,marginBottom:0}}><span>!</span>
+      <div><b>Not configured on this deploy.</b> Instant meetings fall back to each mentor's own
+        pasted Meet link, and mentors who have not pasted one cannot take them.
+        <div style={{marginTop:6,fontFamily:'ui-monospace,Menlo,Consolas,monospace',fontSize:11.5}}>
+          missing: {st.missing.join(', ')}</div>
+        <div style={{marginTop:6}}>See <b>docs/GOOGLE-MEET.md</b>, then restart the gateway.</div></div></div>
+  </div>;
+
+  if(!st.connected) return <div className="card pad" style={{marginTop:14}}>
+    <h2>Instant meetings · Google Meet</h2>
+    <p className="help" style={{marginBottom:13}}>Connect one Google account. Every instant meeting
+      on this deploy is created under it, through the official Meet API — mentors connect nothing
+      and set nothing up.</p>
+    <a className="btn p" href="/api/google/connect">Connect a Google account</a>
+    <div className="banner info" style={{marginTop:14,marginBottom:0}}><span>◆</span>
+      <div>Google must be sending people back to
+        <b> {st.expectedRedirectUri||st.redirectUri}</b> — that exact string has to be a
+        registered redirect URI on the OAuth client, or Google refuses with
+        <code> redirect_uri_mismatch</code>.</div></div>
+  </div>;
+
+  return <div className="card pad" style={{marginTop:14}}>
+    <h2>Instant meetings · Google Meet</h2>
+    <div className="banner" style={{marginTop:12}}><span>✓</span>
+      <div>Rooms are created under <b>{st.account||'the connected account'}</b>
+        {st.provider?<> via the <b>{st.provider==='calendar'?'Calendar':'Meet'} API</b></>:null}.
+        {st.connectedAt?<> Connected {new Date(st.connectedAt).toLocaleDateString()}.</>:null}</div></div>
+
+    <div className="row wrap" style={{gap:8,marginTop:4}}>
+      <button className="btn" disabled={busy} onClick={runPreflight}>
+        {busy?'Checking…':'Run preflight check'}</button>
+      <a className="btn sm" href="/api/google/connect">Reconnect</a>
+      <button className="btn sm dg" disabled={busy} onClick={disconnect}>Disconnect</button>
+    </div>
+
+    {probe && <div className={'banner '+(probe.ok?'':'warn')} style={{marginTop:14,marginBottom:0}}>
+      <span>{probe.ok?'✓':'!'}</span>
+      <div>{probe.ok
+        ? <>Google issued a real room via the <b>{probe.provider}</b> API:
+            {' '}<a href={probe.meetUrl} target="_blank" rel="noopener noreferrer">{probe.meetUrl}</a>.
+            {' '}It is empty and safe to ignore.</>
+        : <><b>Google would not create a room.</b>
+            {(probe.tried||[]).map((t,i)=><div key={i} style={{marginTop:4,fontSize:11.5}}>
+              {t.provider}: {t.ok?'ok':(t.code||'failed')} {t.detail?'— '+t.detail:''}</div>)}
+            <div style={{marginTop:6}}>Check both APIs are enabled in Google Cloud, and that this
+              account is a test user if the consent screen is still in Testing.</div></>}</div></div>}
+  </div>;
+}
+
+/* ═══════════════ SUPPORT ═══════════════
+
+   The half of the support widget that was missing.
+
+   Both portals had a chat window that answered FAQ keywords and, when it could
+   not, promised "a person will pick it up" — to nobody. The founder's minted a
+   ticket id in the browser and dropped the transcript; the mentor's pushed one
+   into React state that died with the tab. There was no queue, so there was no
+   person.
+
+   This is the queue. Every escalation lands in `data/support.json` through
+   gateway/support.js, arrives here over the same SSE stream the rest of the
+   console uses, and is answerable — with attachments, because "send me a
+   screenshot of what you saw" is most of first-line support.
+
+   Three states rather than two:
+     open      waiting on us
+     pending   we have answered and are waiting on them
+     resolved  finished — and reopened automatically if they write again,
+               because a person replying to a closed ticket is not finished.
+*/
+const A = () => window.VWPAttach;
+const TICKET_TINT={open:'var(--danger)',pending:'var(--warn)',resolved:'var(--g600)'};
+const TICKET_WORD={open:'Needs a reply',pending:'Waiting on them',resolved:'Resolved'};
+
+function TicketFiles({files}){
+  const A_=A();
+  if(!files||!files.length||!A_) return null;
+  return <div className="fchips">{files.map(f=>{
+    const d=A_.describe(f.kind);
+    return f.inline
+      ? <a className="fchip img" key={f.id} href={A_.urlFor(f)} target="_blank" rel="noopener noreferrer">
+          <img src={A_.urlFor(f,{inline:true})} alt={f.name} loading="lazy"/>
+          <span className="fchip-cap">{f.name}</span></a>
+      : <a className="fchip doc" key={f.id} href={A_.urlFor(f)} target="_blank" rel="noopener noreferrer">
+          <span className="fchip-ico" style={{background:d.tint}}>{d.icon}</span>
+          <span className="fchip-meta"><span className="fchip-name">{f.name}</span>
+            <span className="fchip-sub">{d.label} · {A_.humanSize(f.size)} · download</span></span></a>;
+  })}</div>;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   The rest of the product.
+
+   This console has managed one half of the marketplace since it was written:
+   mentors apply, an administrator verifies them, and a support queue collects
+   whatever went wrong afterwards. The other half — who signed up, what they
+   paid, who is in a room right now, what the platform charges — had working
+   APIs on the gateway and nothing that read them.
+
+   Four consoles below, one per question an administrator actually has:
+
+     Founders   who is on the platform and what have they spent
+     Money      what the platform earned and who is owed a payout
+     Meetings   what is happening right now, and what happened
+     Pricing    the fee and the session lengths, changed without a deploy
+
+   Every one of them reads an endpoint that already existed. Nothing here
+   invents a store, and nothing here can move money that the money layer's own
+   audited transitions would not.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* One fetch helper for the four of them, with the same signed-out handling the
+   mentor console already had — an expired session must drop you at the login
+   screen rather than at an empty table that looks like an empty platform. */
+async function adminGet(path){
+  const r=await fetch(path,{cache:'no-store',credentials:'same-origin'});
+  if(r.status===401||r.status===403){ const e=new Error('signed out'); e.auth=true; throw e; }
+  if(!r.ok) throw new Error('gateway answered '+r.status);
+  return r.json();
+}
+
+async function adminSend(method,path,body){
+  const r=await fetch(path,{
+    method,credentials:'same-origin',
+    headers:body?{'content-type':'application/json'}:undefined,
+    body:body?JSON.stringify(body):undefined
+  });
+  if(r.status===401||r.status===403){ const e=new Error('signed out'); e.auth=true; throw e; }
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.detail||d.error||('gateway answered '+r.status));
+  return d;
+}
+
+const paise=n=>'₹'+Math.round((Number(n)||0)/100).toLocaleString('en-IN');
+const ago=t=>{
+  if(!t) return '—';
+  const s=Math.round((Date.now()-t)/1000);
+  if(s<60) return 'just now';
+  if(s<3600) return Math.round(s/60)+'m ago';
+  if(s<86400) return Math.round(s/3600)+'h ago';
+  return Math.round(s/86400)+'d ago';
+};
+
+/* A panel that is loading, broken, or empty — the three states every one of
+   these four spends most of its life in and which are the ones most often
+   left to a blank rectangle. */
+function Panel({busy,err,empty,icon,children,retry}){
+  if(err) return <div className="card pad">
+    <div className="banner warn" style={{marginBottom:0}}><span>⚠</span>
+      <div><b>Could not load this.</b> {err}
+        {retry && <> <button className="btn sm" style={{marginLeft:8}} onClick={retry}>Try again</button></>}
+      </div></div>
+  </div>;
+  if(busy) return <div className="card"><div className="empty">Loading…</div></div>;
+  if(empty) return <div className="card"><div className="empty">
+    <span className="ico">{icon||'—'}</span>{empty}</div></div>;
+  return children;
+}
+
+/* ── founders ────────────────────────────────────────────────────────────── */
+
+
+/* ═══════════════════════════════════════════════════ locking an account ══
+   The administrator's answer to a person who should not be signing in right
+   now and who should be able to sign in again later.
+
+   Before this there was one lever — delete the account — and it is the right
+   answer to a fraudulent sign-up and the wrong answer to nearly everything
+   else. A mentor whose verification is being re-checked, a founder in the
+   middle of a payment dispute, an investor whose firm has asked for a pause:
+   every one of those is temporary, and deletion is not. An administrator
+   facing a temporary problem had a choice between a permanent fix and none.
+
+   ── the reason box, and why it is not optional-feeling ────────────────────
+
+   The gateway will accept a lock with no reason. This UI asks for one anyway,
+   in the same step, because the person who most needs the explanation is the
+   next administrator on duty — and the moment it is cheapest to write down is
+   the moment you already know it. A reason typed a week later is a
+   reconstruction.
+
+   ── and why it is two clicks ──────────────────────────────────────────────
+
+   Locking somebody out is not undoable in the way that matters: the person on
+   the other end has already been signed out, mid-whatever-they-were-doing, by
+   the time an "undo" toast appears. Unlocking is one click, because putting
+   somebody back is not the dangerous direction. */
+function LockControl({kind, id, name, state, hasAccount, onDone, notify, onAuthLost}){
+  const [asking,setAsking]=useState(false);
+  const [reason,setReason]=useState('');
+  const [busy,setBusy]=useState(false);
+  const locked=Boolean(state&&state.locked);
+
+  /* A profile with no credential behind it has nothing to lock. Saying so is
+     the point — a disabled button with a title beats a live one that returns
+     404, and beats hiding the control so nobody knows why it is missing. */
+  if(hasAccount===false) return <span className="help" style={{whiteSpace:'nowrap'}}
+    title="This is a record an administrator entered. There is no sign-in to lock.">No sign-in</span>;
+
+  const go=async(lock)=>{
+    setBusy(true);
+    try{
+      await adminSend('POST','/api/admin/accounts/'+kind+'/'+encodeURIComponent(id)+'/'+(lock?'lock':'unlock'),
+        lock?{reason}:{});
+      setAsking(false); setReason('');
+      notify(lock ? name+' is locked out — any open session ended' : name+' can sign in again');
+      onDone();
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      notify('Not changed — '+e.message);
+    }finally{ setBusy(false) }
+  };
+
+  if(locked) return <button className="btn sm" disabled={busy} onClick={()=>go(false)}
+    title={state.lockReason ? 'Locked: '+state.lockReason : 'Locked'}>
+    {busy?'…':'Unlock'}</button>;
+
+  if(!asking) return <button className="btn sm" onClick={()=>setAsking(true)}>Lock</button>;
+
+  return <div className="card pad" style={{position:'absolute',right:0,top:'100%',zIndex:30,
+    width:300,marginTop:6,boxShadow:'0 12px 34px rgba(15,33,55,.16)'}}>
+    <div style={{fontWeight:700,fontSize:13,marginBottom:3}}>Lock {name}?</div>
+    <div className="help" style={{marginBottom:9,lineHeight:1.5}}>
+      They are signed out immediately and cannot sign back in. Their bookings,
+      messages and payments are untouched.
+    </div>
+    <input className="inp" autoFocus placeholder="Reason (the next admin reads this)"
+      value={reason} onChange={e=>setReason(e.target.value)}
+      onKeyDown={e=>{ if(e.key==='Enter'&&reason.trim()) go(true); if(e.key==='Escape') setAsking(false) }}/>
+    <div className="row" style={{marginTop:9,justifyContent:'flex-end',gap:7}}>
+      <button className="btn sm" onClick={()=>{setAsking(false);setReason('')}}>Cancel</button>
+      <button className="btn sm dg" disabled={busy||!reason.trim()} onClick={()=>go(true)}>
+        {busy?'Locking…':'Lock the account'}</button>
+    </div>
+  </div>;
+}
+
+/** The row-level wrapper: a positioned box so the panel above can hang off it. */
+function LockCell(props){
+  return <div style={{position:'relative'}}><LockControl {...props}/></div>;
+}
+
+/** A badge for a row whose account is locked. */
+function LockedTag({state}){
+  if(!state||!state.locked) return null;
+  return <span className="tag d" title={state.lockReason
+    ? 'Locked by '+(state.lockedBy||'an administrator')+' — '+state.lockReason
+    : 'Locked by '+(state.lockedBy||'an administrator')}>Locked</span>;
+}
+
+/* ═════════════════════════════════════════════════════ adding a profile ══
+   One sheet for all three kinds, because the differences between them are
+   two fields and a sentence — and three separate forms is three places for
+   the same validation to drift.
+
+   What differs is stated in the copy rather than hidden in the behaviour:
+
+     a founder   becomes a working account immediately, and the generated
+                 password is shown ONCE. Nothing about a founder needs
+                 approval, so there is nothing to wait for.
+     a mentor    becomes a PENDING application. An administrator entering
+                 somebody they personally vouch for still does not get to skip
+                 verification — the whole promise a founder relies on is that
+                 a verified badge means somebody checked, and an admin-created
+                 mentor arriving pre-verified would make that badge mean
+                 "somebody typed this in".
+     an investor the same, for the same reason. */
+function AddAccountSheet({kind, onClose, onAdded, notify, onAuthLost}){
+  const [f,setF]=useState({name:'',email:'',company:'',firm:'',title:'',type:'Angel',withAccount:true});
+  const [busy,setBusy]=useState(false);
+  const [err,setErr]=useState('');
+  const [done,setDone]=useState(null);
+  const set=(k,v)=>setF(p=>({...p,[k]:v}));
+
+  const LABEL={founder:'founder',mentor:'mentor',investor:'investor'}[kind];
+
+  const submit=async()=>{
+    setBusy(true); setErr('');
+    try{
+      const body= kind==='founder' ? {name:f.name,email:f.email}
+        : kind==='mentor' ? {name:f.name,email:f.email,company:f.company,withAccount:f.withAccount}
+        : {name:f.name,email:f.email,firm:f.firm,title:f.title,type:f.type,withAccount:f.withAccount};
+      const out=await adminSend('POST','/api/admin/accounts/'+kind,body);
+      setDone(out);
+      onAdded();
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      setErr(e.message);
+    }finally{ setBusy(false) }
+  };
+
+  return <div className="scrim" onClick={e=>{ if(e.target===e.currentTarget) onClose() }}>
+    <div className="drawer" style={{width:"min(460px,100%)",padding:"20px"}} role="dialog" aria-modal="true">
+      {done ? <>
+        <h3>Added</h3>
+        <p className="sub" style={{marginBottom:14}}>{done.note}</p>
+        {done.password && <>
+          <div className="help" style={{marginBottom:5}}>Password — shown once</div>
+          <div className="card pad" style={{fontFamily:'ui-monospace,SFMono-Regular,Menlo,monospace',
+            fontSize:16,letterSpacing:'.06em',userSelect:'all',wordBreak:'break-all'}}>
+            {done.password}</div>
+          <div className="help" style={{marginTop:8,lineHeight:1.5}}>
+            It is stored as a hash and cannot be shown again. If it is lost,
+            send them a password reset rather than making a second account.
+          </div>
+        </>}
+        <div className="row" style={{marginTop:16,justifyContent:'flex-end'}}>
+          <button className="btn" onClick={onClose}>Done</button>
+        </div>
+      </> : <>
+        <h3>Add a {LABEL}</h3>
+        <p className="sub" style={{marginBottom:14}}>
+          {kind==='founder'
+            ? 'This creates a working account straight away and gives you a password to hand over.'
+            : 'This creates a PENDING application. You still verify it in the queue afterwards — an account entered here is not a checked one.'}
+        </p>
+
+        {err && <div className="banner warn" style={{marginBottom:12}}><span>⚠</span><div>{err}</div></div>}
+
+        <label className="help" htmlFor="add-name">Name</label>
+        <input className="inp" id="add-name" autoFocus value={f.name} onChange={e=>set('name',e.target.value)}/>
+
+        <label className="help" htmlFor="add-email" style={{marginTop:11}}>Email</label>
+        <input className="inp" id="add-email" type="email" value={f.email}
+          onChange={e=>set('email',e.target.value)}/>
+
+        {kind==='mentor' && <>
+          <label className="help" htmlFor="add-co" style={{marginTop:11}}>Company</label>
+          <input className="inp" id="add-co" value={f.company} onChange={e=>set('company',e.target.value)}/>
+        </>}
+
+        {kind==='investor' && <>
+          <label className="help" htmlFor="add-firm" style={{marginTop:11}}>Firm or fund</label>
+          <input className="inp" id="add-firm" value={f.firm} onChange={e=>set('firm',e.target.value)}/>
+          <label className="help" htmlFor="add-type" style={{marginTop:11}}>Type</label>
+          <select className="inp" id="add-type" value={f.type} onChange={e=>set('type',e.target.value)}>
+            {['Angel','Syndicate','Micro VC','Venture fund','Family office','Corporate VC','Accelerator']
+              .map(t=><option key={t} value={t}>{t}</option>)}
+          </select>
+        </>}
+
+        {kind!=='founder' && <label className="row" style={{marginTop:13,gap:8,alignItems:'flex-start',cursor:'pointer'}}>
+          <input type="checkbox" checked={f.withAccount} style={{marginTop:3}}
+            onChange={e=>set('withAccount',e.target.checked)}/>
+          <span>
+            <b style={{fontSize:13}}>Give them a sign-in too</b>
+            <div className="help" style={{lineHeight:1.5,marginTop:1}}>
+              Off, this is a record only — somebody you are chasing who has not
+              agreed to anything yet. They can still register with this email
+              themselves.
+            </div>
+          </span>
+        </label>}
+
+        <div className="row" style={{marginTop:16,justifyContent:'flex-end',gap:8}}>
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn p" disabled={busy||!f.name.trim()||!/^\S+@\S+\.\S+$/.test(f.email)}
+            onClick={submit}>{busy?'Adding…':'Add '+LABEL}</button>
+        </div>
+      </>}
+    </div>
+  </div>;
+}
+
+/* ═══════════════════════════════════════════════════════════ investors ══ */
+
+const IV_TYPES=['Angel','Syndicate','Micro VC','Venture fund','Family office','Corporate VC','Accelerator'];
+
+function ivMoney(n){
+  const v=Number(n)||0;
+  if(!v) return '';
+  if(v>=10000000) return '₹'+(v/10000000).toFixed(v%10000000?2:0).replace(/\.00$/,'')+'Cr';
+  if(v>=100000) return '₹'+(v/100000).toFixed(v%100000?1:0).replace(/\.0$/,'')+'L';
+  return '₹'+v.toLocaleString('en-IN');
+}
+function ivTicket(i){
+  if(!i.ticketMinInr&&!i.ticketMaxInr) return '';
+  if(i.ticketMinInr&&i.ticketMaxInr) return ivMoney(i.ticketMinInr)+' – '+ivMoney(i.ticketMaxInr);
+  return ivMoney(i.ticketMinInr||i.ticketMaxInr);
+}
+
+function InvestorsConsole({notify,onAuthLost}){
+  const [rows,setRows]=useState(null);
+  const [counts,setCounts]=useState(null);
+  const [intros,setIntros]=useState([]);
+  const [err,setErr]=useState('');
+  const [tab,setTab]=useState('pending');
+  const [q,setQ]=useState('');
+  const [open,setOpen]=useState(null);
+  const [adding,setAdding]=useState(false);
+
+  const load=async()=>{
+    try{
+      const [d,i]=await Promise.all([adminGet('/api/investors'),adminGet('/api/intros')]);
+      setRows(d.investors||[]); setCounts(d.counts||null); setIntros(i.intros||[]); setErr('');
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      setErr(e.message);
+    }
+  };
+  useEffect(()=>{ load() },[]);
+  useEffect(()=>{ const t=setInterval(load,20000); return ()=>clearInterval(t) },[]);
+
+  const decide=async(row,status)=>{
+    try{
+      await adminSend('PATCH','/api/investors/'+encodeURIComponent(row.id),{status});
+      notify(status==='active' ? row.name+' is verified and can now see founders'
+        : row.name+' was not accepted');
+      setOpen(null);
+      load();
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      notify('Not changed — '+e.message);
+    }
+  };
+
+  const flag=async(row,key,value)=>{
+    try{
+      const d=await adminSend('PATCH','/api/investors/'+encodeURIComponent(row.id),{[key]:value});
+      setRows(rs=>(rs||[]).map(x=>x.id===row.id?d.investor:x));
+      setOpen(o=>o&&o.id===row.id?d.investor:o);
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      notify('Not changed — '+e.message);
+    }
+  };
+
+  const shown=useMemo(()=>{
+    const needle=q.trim().toLowerCase();
+    return (rows||[]).filter(r=>{
+      if(tab==='pending'&&r.status!=='pending') return false;
+      if(tab==='active'&&r.status!=='active') return false;
+      if(tab==='rejected'&&r.status!=='rejected') return false;
+      if(tab==='locked'&&!r.locked) return false;
+      if(!needle) return true;
+      return [r.name,r.email,r.firm,r.type].filter(Boolean)
+        .some(v=>String(v).toLowerCase().includes(needle));
+    });
+  },[rows,q,tab]);
+
+  const introsFor=id=>intros.filter(x=>x.investorId===id);
+
+  return <>
+    <div className="row" style={{alignItems:'flex-start',marginBottom:4}}>
+      <div className="grow">
+        <h1>Investors</h1>
+        <p className="sub" style={{marginBottom:0}}>
+          An investor is invisible to every founder until you verify them —
+          the same rule mentors are held to, for the same reason. A founder
+          deciding whether to take the call is spending time and disclosure
+          they cannot get back, and the only thing standing behind the claim
+          on the profile is this queue.
+        </p>
+      </div>
+      <button className="btn p" onClick={()=>setAdding(true)}>Add an investor</button>
+    </div>
+
+    {counts && <div className="grid g4" style={{margin:'18px 0'}}>
+      <div className="card stat"><div className="n">{counts.total}</div>
+        <div className="l">Applications</div><div className="d">&nbsp;</div></div>
+      <div className="card stat"><div className="n">{counts.pending}</div>
+        <div className="l">Awaiting your decision</div>
+        <div className="d">{counts.pending?'They can see nothing until you decide':'Nothing waiting'}</div></div>
+      <div className="card stat"><div className="n">{counts.active}</div>
+        <div className="l">Verified</div><div className="d">Can browse founders</div></div>
+      <div className="card stat"><div className="n">{intros.length}</div>
+        <div className="l">Introductions asked for</div>
+        <div className="d">{intros.filter(x=>x.status==='accepted').length} accepted</div></div>
+    </div>}
+
+    <div className="tabs">
+      {[['pending','Awaiting review',(rows||[]).filter(r=>r.status==='pending').length],
+        ['active','Verified',(rows||[]).filter(r=>r.status==='active').length],
+        ['locked','Locked',(rows||[]).filter(r=>r.locked).length],
+        ['rejected','Rejected',(rows||[]).filter(r=>r.status==='rejected').length],
+        ['all','All',(rows||[]).length]].map(([k,label,n])=>
+        <button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>
+          {label}{n>0&&<span className="count">{n}</span>}</button>)}
+    </div>
+
+    <div className="row" style={{marginBottom:14}}>
+      <input className="inp" placeholder="Search name, firm or email…"
+        value={q} onChange={e=>setQ(e.target.value)}/>
+      <button className="btn sm" onClick={load}>Refresh</button>
+    </div>
+
+    <Panel busy={rows===null} err={err} retry={load} icon="📈"
+      empty={rows&&!shown.length?(q||tab!=='all'
+        ? 'No investor matches that.'
+        : 'No investors have applied yet.'):null}>
+      <div className="card">
+        {shown.map(r=><div className="item" key={r.id}>
+          <Av n={r.name} c="#0B6A61" s={40}/>
+          <div className="grow">
+            <div className="row wrap" style={{gap:7}}>
+              <span className="ttl">{r.name}</span>
+              {r.status==='active'&&<span className="tag g">Verified</span>}
+              {r.status==='pending'&&<span className="tag w">Awaiting review</span>}
+              {r.status==='rejected'&&<span className="tag d">Rejected</span>}
+              <LockedTag state={r}/>
+            </div>
+            <div className="meta">{r.email}
+              {r.firm?' · '+r.firm:''}{r.type?' · '+r.type:''}
+              {ivTicket(r)?' · '+ivTicket(r):''}</div>
+            {r.thesis && <div className="meta" style={{marginTop:3}}>{r.thesis}</div>}
+          </div>
+          <div style={{textAlign:'right',minWidth:92}}>
+            <div style={{fontWeight:800,fontSize:14}}>{introsFor(r.id).length}</div>
+            <div className="help" style={{marginTop:1}}>
+              {introsFor(r.id).filter(x=>x.status==='accepted').length} accepted</div>
+          </div>
+          <LockCell kind="investor" id={r.id} name={r.name} state={r}
+            hasAccount={r.hasAccount!==false} onDone={load}
+            notify={notify} onAuthLost={onAuthLost}/>
+          <button className="btn sm" onClick={()=>setOpen(r)}>Open</button>
+        </div>)}
+      </div>
+    </Panel>
+
+    {open && <InvestorDrawer row={open} intros={introsFor(open.id)}
+      onClose={()=>setOpen(null)} onDecide={decide} onFlag={flag}/>}
+    {adding && <AddAccountSheet kind="investor" onClose={()=>setAdding(false)}
+      onAdded={load} notify={notify} onAuthLost={onAuthLost}/>}
+  </>;
+}
+
+function InvestorDrawer({row,intros,onClose,onDecide,onFlag}){
+  const checks=[
+    ['identityVerified','Identity checked','A government ID or a video call — somebody looked at a person.'],
+    ['firmVerified','Firm checked','The fund exists, and this person works there.'],
+    ['trackRecordVerified','Track record checked','At least one investment you could confirm independently.'],
+  ];
+  return <div className="scrim" onClick={e=>{ if(e.target===e.currentTarget) onClose() }}>
+    <div className="drawer" role="dialog" aria-modal="true">
+      <div className="dhead">
+        <Av n={row.name} c="#0B6A61" s={44}/>
+        <div className="grow">
+          <div className="ttl" style={{fontSize:16}}>{row.name}</div>
+          <div className="meta">{row.title?row.title+' · ':''}{row.firm||row.type}</div>
+        </div>
+        <button className="btn sm" onClick={onClose}>Close</button>
+      </div>
+
+      <div className="dbody">
+        <div className="row wrap" style={{gap:7,marginBottom:14}}>
+          {row.status==='active'&&<span className="tag g">Verified</span>}
+          {row.status==='pending'&&<span className="tag w">Awaiting review</span>}
+          {row.status==='rejected'&&<span className="tag d">Rejected</span>}
+          <LockedTag state={row}/>
+          <span className="tag">{row.type}</span>
+          {ivTicket(row)&&<span className="tag">{ivTicket(row)}</span>}
+        </div>
+
+        {row.locked && <div className="banner warn" style={{marginBottom:14}}><span>🔒</span>
+          <div><b>This account is locked.</b> {row.lockReason||'No reason was recorded.'}
+            {row.lockedBy?' — locked by '+row.lockedBy:''}</div></div>}
+
+        <div className="card pad">
+          <h3>Contact & background</h3>
+          <table style={{marginTop:8,fontSize:12.5,width:'100%'}}><tbody>
+            {[['Email',row.email||'—'],['Applied',ago(row.appliedAt)],
+              ['Decided',row.decidedAt?ago(row.decidedAt):'—'],
+              ['Type',row.type],['Cheque size',ivTicket(row)||'—'],
+              ['Location',row.location||'—'],
+              ['Introductions asked for',String(intros.length)],
+              ['LinkedIn',row.linkedin||'—'],['Website',row.website||'—']].map(([k,v])=>
+              <tr key={k} style={{borderBottom:'1px solid var(--line2)'}}>
+                <td style={{color:'var(--muted)',padding:'7px 0'}}>{k}</td>
+                <td style={{textAlign:'right',fontWeight:700,padding:'7px 0',
+                  wordBreak:'break-word'}}>{v}</td>
+              </tr>)}
+          </tbody></table>
+        </div>
+
+        {row.thesis && <><div className="help" style={{marginTop:16}}>What they look for</div>
+          <div className="card pad" style={{whiteSpace:'pre-wrap',fontSize:13,lineHeight:1.6}}>
+            {row.thesis}</div></>}
+
+        {(row.stages||[]).length>0 && <><div className="help" style={{marginTop:14}}>Stages</div>
+          <div className="row wrap" style={{gap:6}}>
+            {row.stages.map(s=><span className="tag" key={s}>{s}</span>)}</div></>}
+        {(row.domains||[]).length>0 && <><div className="help" style={{marginTop:12}}>Sectors</div>
+          <div className="row wrap" style={{gap:6}}>
+            {row.domains.map(s=><span className="tag" key={s}>{s}</span>)}</div></>}
+
+        <div className="help" style={{marginTop:18}}>What you checked</div>
+        <div className="help" style={{marginBottom:9,lineHeight:1.5}}>
+          These are yours, not theirs — an investor cannot set one. A founder
+          reading this profile is relying on somebody having actually looked.
+        </div>
+        {checks.map(([key,label,why])=>
+          <label className="row" key={key} style={{gap:9,alignItems:'flex-start',
+            padding:'9px 0',borderTop:'1px solid var(--line2)',cursor:'pointer'}}>
+            <input type="checkbox" checked={Boolean(row[key])} style={{marginTop:3}}
+              onChange={e=>onFlag(row,key,e.target.checked)}/>
+            <span><b style={{fontSize:13}}>{label}</b>
+              <div className="help" style={{lineHeight:1.5}}>{why}</div></span>
+          </label>)}
+
+        {intros.length>0 && <>
+          <div className="help" style={{marginTop:18}}>Introductions</div>
+          {intros.slice(0,10).map(x=><div className="item" key={x.id} style={{padding:'9px 0'}}>
+            <div className="grow">
+              <div className="ttl" style={{fontSize:13}}>
+                {x.founderName}{x.founderCompany?' · '+x.founderCompany:''}</div>
+              <div className="meta">{ago(x.at)}</div>
+            </div>
+            <span className={'tag '+(x.status==='accepted'?'g':x.status==='declined'?'d':'w')}>
+              {x.status}</span>
+          </div>)}
+        </>}
+      </div>
+
+      <div className="dfoot">
+        {row.status!=='active' && <button className="btn p" onClick={()=>onDecide(row,'active')}>
+          Verify — they can see founders</button>}
+        {row.status!=='rejected' && <button className="btn dg" onClick={()=>onDecide(row,'rejected')}>
+          Reject</button>}
+        {row.status==='rejected' && <button className="btn" onClick={()=>onDecide(row,'pending')}>
+          Put back in the queue</button>}
+      </div>
+    </div>
+  </div>;
+}
+
+function FoundersConsole({notify,onAuthLost}){
+  const [rows,setRows]=useState(null);
+  const [totals,setTotals]=useState(null);
+  const [err,setErr]=useState('');
+  const [q,setQ]=useState('');
+  const [tab,setTab]=useState('all');
+  const [open,setOpen]=useState(null);
+  const [adding,setAdding]=useState(false);
+
+  const load=async()=>{
+    try{
+      const d=await adminGet('/api/admin/founders');
+      setRows(d.founders||[]); setTotals(d.totals||null); setErr('');
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      setErr(e.message);
+    }
+  };
+  useEffect(()=>{ load() },[]);
+  useEffect(()=>{ const t=setInterval(load,20000); return ()=>clearInterval(t) },[]);
+
+  const shown=useMemo(()=>{
+    const needle=q.trim().toLowerCase();
+    return (rows||[]).filter(r=>{
+      if(tab==='paying'&&!r.paidBookings) return false;
+      if(tab==='profiled'&&!(r.profile&&r.profile.completeness>0)) return false;
+      if(tab==='dormant'&&(r.bookings>0||r.threads>0)) return false;
+      if(tab==='locked'&&!r.locked) return false;
+      if(!needle) return true;
+      return [r.name,r.email,r.profile&&r.profile.company,r.profile&&r.profile.oneLiner]
+        .filter(Boolean).some(v=>String(v).toLowerCase().includes(needle));
+    });
+  },[rows,q,tab]);
+
+  const remove=async(r)=>{
+    /* No confirm() dialog: a browser modal in this portal blocks the tab and
+       there is no way back from it. The row asks instead. */
+    try{
+      await adminSend('DELETE','/api/admin/founders/'+encodeURIComponent(r.id));
+      setRows(rs=>rs.filter(x=>x.id!==r.id));
+      setOpen(null);
+      notify('Removed '+r.name+' — their bookings and payments are kept');
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      notify('Not removed — '+e.message);
+    }
+  };
+
+  return <>
+    <div className="row" style={{alignItems:'flex-start'}}>
+      <div className="grow">
+        <h1>Founders</h1>
+        <p className="sub">Every account on the buying side of the marketplace. Bookings and payments
+          are theirs and are never deleted — money that moved is a fact about the past, and a mentor
+          who was paid stays paid.</p>
+      </div>
+      <button className="btn p" onClick={()=>setAdding(true)}>Add a founder</button>
+    </div>
+
+    {totals && <div className="grid g5" style={{marginBottom:18}}>
+      <div className="card stat"><div className="n">{totals.accounts}</div>
+        <div className="l">Founder accounts</div><div className="d">&nbsp;</div></div>
+      <div className="card stat"><div className="n">{totals.withProfile}</div>
+        <div className="l">Have filled in a profile</div>
+        <div className="d">{totals.accounts?Math.round(totals.withProfile/totals.accounts*100):0}% of accounts</div></div>
+      <div className="card stat"><div className="n">{totals.paying}</div>
+        <div className="l">Have paid for a session</div>
+        <div className="d">{totals.accounts?Math.round(totals.paying/totals.accounts*100):0}% convert</div></div>
+      <div className="card stat"><div className="n">{totals.locked||0}</div>
+        <div className="l">Locked out</div>
+        <div className="d">{totals.locked?'Cannot sign in':'Everyone can sign in'}</div></div>
+      <div className="card stat"><div className="n">{totals.display.spent}</div>
+        <div className="l">Total spent on mentors</div><div className="d">&nbsp;</div></div>
+    </div>}
+
+    <div className="tabs">
+      {[['all','All founders'],['paying','Paying'],['profiled','With a profile'],
+        ['dormant','Never booked'],['locked','Locked']].map(([k,label])=>
+          <button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>{label}
+            {k==='locked'&&(rows||[]).filter(r=>r.locked).length>0 &&
+              <span className="count red">{(rows||[]).filter(r=>r.locked).length}</span>}</button>)}
+    </div>
+
+    <div className="row" style={{marginBottom:14}}>
+      <input className="inp" placeholder="Search name, email or company…"
+        value={q} onChange={e=>setQ(e.target.value)}/>
+      <button className="btn sm" onClick={load}>Refresh</button>
+    </div>
+
+    <Panel busy={rows===null} err={err} retry={load} icon="👤"
+      empty={rows&&!shown.length?(q||tab!=='all'
+        ? 'No founder matches that.'
+        : 'No founders have signed up yet.'):null}>
+      <div className="card">
+        {shown.map(r=><div className="item" key={r.id}>
+          <Av n={r.name} c="#0E7C70" s={40}/>
+          <div className="grow">
+            <div className="row wrap" style={{gap:7}}>
+              <span className="ttl">{r.name}</span>
+              {r.paidBookings>0 && <span className="tag g">Paying</span>}
+              {r.profile&&r.profile.complete && <span className="tag i">Profile complete</span>}
+              {!r.bookings && !r.threads && <span className="tag">Never booked</span>}
+              <LockedTag state={r}/>
+            </div>
+            <div className="meta">{r.email}
+              {r.profile&&r.profile.company?' · '+r.profile.company:''}
+              {r.profile&&r.profile.stage?' · '+r.profile.stage:''}</div>
+            {r.profile&&r.profile.oneLiner &&
+              <div className="meta" style={{marginTop:3}}>{r.profile.oneLiner}</div>}
+          </div>
+          <div style={{textAlign:'right',minWidth:104}}>
+            <div style={{fontWeight:800,fontSize:14}}>{r.display.spent}</div>
+            <div className="help" style={{marginTop:1}}>
+              {r.paidBookings} paid · {r.mentorsMet} mentor{r.mentorsMet===1?'':'s'}</div>
+          </div>
+          <LockCell kind="founder" id={r.id} name={r.name} state={r} onDone={load}
+            notify={notify} onAuthLost={onAuthLost}/>
+          <button className="btn sm" onClick={()=>setOpen(r)}>Open</button>
+        </div>)}
+      </div>
+    </Panel>
+
+    {open && <FounderDrawer row={open} onClose={()=>setOpen(null)} onRemove={remove}/>}
+    {adding && <AddAccountSheet kind="founder" onClose={()=>setAdding(false)}
+      onAdded={load} notify={notify} onAuthLost={onAuthLost}/>}
+  </>;
+}
+
+function FounderDrawer({row,onClose,onRemove}){
+  const [confirming,setConfirming]=useState(false);
+  const p=row.profile||{};
+  const facts=[
+    ['Company',p.company],['Role',p.role],['Where',p.location],
+    ['Stage',p.stage],['Market',p.market],['Team',p.teamSize],
+    ['Funding',p.funding],['Revenue',p.revenue],
+  ].filter(([,v])=>v);
+
+  return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
+    <div className="drawer">
+      <div className="dhead">
+        <Av n={row.name} c="#0E7C70" s={48}/>
+        <div style={{flex:1,minWidth:0}}>
+          <h2 style={{marginBottom:2}}>{row.name}</h2>
+          <div className="meta">{row.email} · joined {row.since?new Date(row.since).toLocaleDateString():'—'}</div>
+        </div>
+        <button className="btn gh" onClick={onClose}>✕</button>
+      </div>
+
+      <div className="dbody">
+        <div className="grid g4" style={{marginBottom:16}}>
+          <div className="card stat"><div className="n">{row.display.spent}</div>
+            <div className="l">Spent</div><div className="d">&nbsp;</div></div>
+          <div className="card stat"><div className="n">{row.paidBookings}</div>
+            <div className="l">Paid sessions</div>
+            <div className="d">{row.bookings} requested</div></div>
+          <div className="card stat"><div className="n">{row.completedSessions}</div>
+            <div className="l">Completed</div><div className="d">&nbsp;</div></div>
+          <div className="card stat"><div className="n">{row.threads}</div>
+            <div className="l">Conversations</div><div className="d">&nbsp;</div></div>
+        </div>
+
+        {p.completeness>0 ? <>
+          <div className="card pad" style={{marginBottom:14}}>
+            <h3>Their profile</h3>
+            <div className="help" style={{marginBottom:10}}>
+              {p.completeness}% complete · written for the mentors they book, not public.
+            </div>
+            {p.oneLiner && <p style={{fontSize:13.5,margin:'0 0 10px',lineHeight:1.6}}>{p.oneLiner}</p>}
+            <table style={{width:'100%',fontSize:12.5}}><tbody>
+              {facts.map(([k,v])=><tr key={k}>
+                <td style={{color:'var(--muted)',width:96,padding:'4px 0'}}>{k}</td>
+                <td style={{fontWeight:600}}>{v}</td></tr>)}
+            </tbody></table>
+            {(p.domains||[]).length>0 && <div className="row wrap" style={{gap:5,marginTop:11}}>
+              {p.domains.map(d=><span className="tag" key={d}>{d}</span>)}</div>}
+            {(p.challenges||[]).length>0 && <>
+              <h3 style={{marginTop:14}}>Stuck on</h3>
+              <div className="row wrap" style={{gap:5}}>
+                {p.challenges.map(c=><span className="tag g" key={c}>{c}</span>)}</div></>}
+            {p.askingFor && <>
+              <h3 style={{marginTop:14}}>What they want from a mentor</h3>
+              <div style={{fontSize:13,lineHeight:1.6,color:'var(--ink2)'}}>{p.askingFor}</div></>}
+            {p.about && <>
+              <h3 style={{marginTop:14}}>About the company</h3>
+              <div style={{fontSize:13,lineHeight:1.6,color:'var(--ink2)',whiteSpace:'pre-wrap'}}>{p.about}</div></>}
+            {(p.website||p.linkedin) && <div className="row wrap" style={{gap:8,marginTop:12}}>
+              {p.website && <a className="btn sm" href={p.website} target="_blank" rel="noopener noreferrer">Website ↗</a>}
+              {p.linkedin && <a className="btn sm" href={p.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>}
+            </div>}
+          </div>
+        </> : <div className="banner" style={{marginBottom:14}}><span>○</span>
+          <div>This founder has not filled in a profile. Mentors see their name and nothing else,
+            which is most of why a booking from them gets declined.</div></div>}
+      </div>
+
+      <div className="dfoot">
+        {confirming
+          ? <>
+              <span style={{fontSize:12.5,color:'var(--danger)',fontWeight:600,flex:1}}>
+                Remove the account? Their bookings, payments and conversations are kept.
+              </span>
+              <button className="btn" onClick={()=>setConfirming(false)}>Cancel</button>
+              <button className="btn dg" onClick={()=>onRemove(row)}>Remove account</button>
+            </>
+          : <>
+              <button className="btn dg" onClick={()=>setConfirming(true)}>Remove account</button>
+              <div style={{flex:1}}/>
+              <button className="btn" onClick={onClose}>Close</button>
+            </>}
+      </div>
+    </div>
+  </div>;
+}
+
+/* ── money ───────────────────────────────────────────────────────────────── */
+
+function MoneyConsole({notify,onAuthLost}){
+  const [data,setData]=useState(null);
+  const [err,setErr]=useState('');
+  const [tab,setTab]=useState('due');
+  const [ref,setRef]=useState({});
+  const [busy,setBusy]=useState('');
+
+  const load=async()=>{
+    try{ setData(await adminGet('/api/admin/money')); setErr(''); }
+    catch(e){ if(e.auth) return onAuthLost(); setErr(e.message); }
+  };
+  useEffect(()=>{ load() },[]);
+  useEffect(()=>{ const t=setInterval(load,25000); return ()=>clearInterval(t) },[]);
+
+  const bookings=(data&&data.bookings)||[];
+  const shown=useMemo(()=>{
+    const rows=bookings.filter(b=>
+      tab==='due' ? b.payoutStatus==='eligible'
+      : tab==='paid' ? b.paymentStatus==='paid'
+      : tab==='refunded' ? (b.refundedPaise>0)
+      : true);
+    return rows.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  },[bookings,tab]);
+
+  const payout=async(b)=>{
+    setBusy(b.id);
+    try{
+      const out=await adminSend('POST','/api/expert/'+encodeURIComponent(b.id)+'/payout',
+        {reference:(ref[b.id]||'').trim()});
+      setData(d=>({...d,bookings:d.bookings.map(x=>x.id===out.booking.id?out.booking:x)}));
+      notify('Payout recorded for '+b.mentorName);
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      notify('Not recorded — '+e.message);
+    }finally{ setBusy('') }
+  };
+
+  const rev=data&&data.revenue;
+
+  return <>
+    <h1>Money</h1>
+    <p className="sub">Every rupee that moved, and who is owed one. The platform fee is added on top
+      of what a mentor charges and is never taken out of it, so a mentor's payout is always exactly
+      their own price.</p>
+
+    {data&&data.provider&&data.provider.mode!=='live' && <div className="banner warn">
+      <span>⚠</span><div><b>Simulated payments.</b> {data.provider.note}</div></div>}
+
+    {rev && <div className="grid g4" style={{marginBottom:18}}>
+      <div className="card stat"><div className="n">{rev.display.gross}</div>
+        <div className="l">Gross taken</div>
+        <div className="d">{rev.bookings} paid session{rev.bookings===1?'':'s'}</div></div>
+      <div className="card stat"><div className="n up">{rev.display.platform}</div>
+        <div className="l">Platform earnings</div>
+        <div className="d">the service fee</div></div>
+      <div className="card stat"><div className="n">{rev.display.mentors}</div>
+        <div className="l">Owed to mentors</div>
+        <div className="d">their own prices</div></div>
+      <div className="card stat"><div className="n">{rev.display.payoutsDue}</div>
+        <div className="l">Payouts due now</div>
+        <div className="d">past the hold window</div></div>
+    </div>}
+
+    <div className="tabs">
+      {[['due','Payouts due'],['paid','Paid sessions'],['refunded','Refunded'],['all','Everything']]
+        .map(([k,label])=><button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>
+          {label}{k==='due'&&bookings.filter(b=>b.payoutStatus==='eligible').length>0 &&
+            <span className="count">{bookings.filter(b=>b.payoutStatus==='eligible').length}</span>}
+        </button>)}
+    </div>
+
+    <Panel busy={data===null} err={err} retry={load} icon="₹"
+      empty={data&&!shown.length?(tab==='due'
+        ? 'Nothing is due. A payout becomes due once the session is marked complete and the hold window has passed.'
+        : 'No bookings here yet.'):null}>
+      <div className="card">
+        {shown.map(b=><div className="item" key={b.id}>
+          <div className="grow">
+            <div className="row wrap" style={{gap:7}}>
+              <span className="ttl">{b.mentorName}</span>
+              <span className={'tag '+(b.paymentStatus==='paid'?'g':b.paymentStatus==='refunded'?'d':'w')}>
+                {b.paymentStatus.replace(/_/g,' ')}</span>
+              <span className="tag">{b.sessionStatus.replace(/_/g,' ')}</span>
+              {b.payoutStatus==='eligible' && <span className="tag w">payout due</span>}
+              {b.payoutStatus==='paid' && <span className="tag g">paid out</span>}
+            </div>
+            <div className="meta">{b.topic||'Session'} · {b.sessionMins} min · {ago(b.createdAt)}
+              {b.refundedPaise>0?' · refunded '+paise(b.refundedPaise):''}</div>
+          </div>
+          <div style={{textAlign:'right',minWidth:132}}>
+            <div style={{fontWeight:800,fontSize:14}}>{paise(b.founderTotalPaise)}</div>
+            <div className="help" style={{marginTop:1}}>
+              {paise(b.mentorPayoutPaise)} to them · {paise(b.platformFeePaise)} fee</div>
+          </div>
+          {b.payoutStatus==='eligible' && <div className="row" style={{gap:6}}>
+            <input className="inp" style={{width:140}} placeholder="UTR / reference"
+              value={ref[b.id]||''} onChange={e=>setRef(r=>({...r,[b.id]:e.target.value}))}/>
+            <button className="btn p sm" disabled={busy===b.id} onClick={()=>payout(b)}>
+              {busy===b.id?'Saving…':'Mark paid'}</button>
+          </div>}
+        </div>)}
+      </div>
+    </Panel>
+  </>;
+}
+
+/* ── meetings ────────────────────────────────────────────────────────────── */
+
+function MeetingsConsole({onAuthLost}){
+  const [data,setData]=useState(null);
+  const [err,setErr]=useState('');
+  const [tab,setTab]=useState('live');
+
+  const load=async()=>{
+    try{ setData(await adminGet('/api/admin/meetings')); setErr(''); }
+    catch(e){ if(e.auth) return onAuthLost(); setErr(e.message); }
+  };
+  useEffect(()=>{ load() },[]);
+  /* Faster than the others: "what is happening right now" is the question this
+     console exists to answer, and a five-minute-old answer is not one. */
+  useEffect(()=>{ const t=setInterval(load,8000); return ()=>clearInterval(t) },[]);
+
+  const rows=(data&&data.meetings)||[];
+  const shown=rows.filter(m=>
+    tab==='live' ? m.status==='live'
+    : tab==='scheduled' ? m.status==='scheduled'
+    : tab==='done' ? (m.status==='done'||m.endedAt)
+    : true);
+  const t=data&&data.totals;
+
+  return <>
+    <h1>Meetings</h1>
+    <p className="sub">What is happening on the platform, and what happened. Read-only by design —
+      cancelling and refunding go through the money console, which keeps the audit trail. Room
+      links are not shown here: supervising a marketplace is not a reason to hold a key to a
+      private conversation.</p>
+
+    {t && <div className="grid g4" style={{marginBottom:18}}>
+      <div className="card stat"><div className="n" style={{color:t.live?'var(--g600)':undefined}}>{t.live}</div>
+        <div className="l">In a room right now</div><div className="d">&nbsp;</div></div>
+      <div className="card stat"><div className="n">{t.scheduled}</div>
+        <div className="l">Scheduled</div><div className="d">&nbsp;</div></div>
+      <div className="card stat"><div className="n">{t.done}</div>
+        <div className="l">Finished</div><div className="d">&nbsp;</div></div>
+      <div className="card stat"><div className="n">{t.all}</div>
+        <div className="l">All time</div><div className="d">&nbsp;</div></div>
+    </div>}
+
+    <div className="tabs">
+      {[['live','Live now'],['scheduled','Scheduled'],['done','Finished'],['all','All']]
+        .map(([k,label])=><button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>
+          {label}{k==='live'&&t&&t.live>0&&<span className="count">{t.live}</span>}</button>)}
+    </div>
+
+    <Panel busy={data===null} err={err} retry={load} icon="📹"
+      empty={data&&!shown.length?(tab==='live'
+        ? 'Nobody is in a meeting right now.'
+        : 'Nothing here yet.'):null}>
+      <div className="card">
+        {shown.map(m=><div className="item" key={m.id}>
+          <span style={{width:8,height:8,borderRadius:'50%',flex:'none',
+            background:m.status==='live'?'var(--g600)':m.status==='scheduled'?'var(--warn)':'var(--line)'}}/>
+          <div className="grow">
+            <div className="row wrap" style={{gap:7}}>
+              <span className="ttl">{m.founderName} ↔ {m.mentorName}</span>
+              <span className={'tag '+(m.status==='live'?'g':m.status==='scheduled'?'w':'')}>{m.status}</span>
+              {!m.hasRoom && <span className="tag d">no room</span>}
+            </div>
+            <div className="meta">{m.topic||'Session'}
+              {m.founderCompany?' · '+m.founderCompany:''}
+              {m.durationMin?' · '+m.durationMin+' min':''}
+              {' · '}{m.startedAt?'started '+ago(m.startedAt):'created '+ago(m.createdAt)}
+              {m.endedAt?' · ended '+ago(m.endedAt):''}</div>
+          </div>
+          <div style={{textAlign:'right',minWidth:80}}>
+            <div style={{fontWeight:700,fontSize:13}}>{m.priceInr?'₹'+Number(m.priceInr).toLocaleString('en-IN'):'Free'}</div>
+          </div>
+        </div>)}
+      </div>
+    </Panel>
+  </>;
+}
+
+/* ── pricing ─────────────────────────────────────────────────────────────── */
+
+function PricingConsole({notify,onAuthLost}){
+  const [data,setData]=useState(null);
+  const [draft,setDraft]=useState({});
+  const [err,setErr]=useState('');
+  const [busy,setBusy]=useState(false);
+
+  const load=async()=>{
+    try{
+      const d=await adminGet('/api/admin/pricing');
+      setData(d); setDraft(d.pricing); setErr('');
+    }catch(e){ if(e.auth) return onAuthLost(); setErr(e.message); }
+  };
+  useEffect(()=>{ load() },[]);
+
+  const editable=new Set((data&&data.editable)||[]);
+  const changed=data && Object.keys(draft).some(k=>
+    editable.has(k) && JSON.stringify(draft[k])!==JSON.stringify(data.pricing[k]));
+
+  const save=async()=>{
+    setBusy(true);
+    try{
+      const body={};
+      for(const k of editable) if(JSON.stringify(draft[k])!==JSON.stringify(data.pricing[k])) body[k]=draft[k];
+      const out=await adminSend('PATCH','/api/admin/pricing',body);
+      setData(d=>({...d,pricing:out.pricing})); setDraft(out.pricing);
+      notify('Price list updated — it applies to the next booking, not to old ones');
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      notify('Not saved — '+e.message);
+    }finally{ setBusy(false) }
+  };
+
+  const num=(key,label,help,suffix)=>
+    <div className="card pad" key={key}>
+      <label className="f">{label}</label>
+      <div className="row" style={{gap:8}}>
+        <input className="inp" type="number" style={{width:130}}
+          value={draft[key]??''} disabled={!editable.has(key)}
+          onChange={e=>setDraft(d=>({...d,[key]:Number(e.target.value)}))}/>
+        {suffix && <span style={{fontSize:12.5,color:'var(--muted)',fontWeight:600}}>{suffix}</span>}
+      </div>
+      <div className="help" style={{marginTop:7,lineHeight:1.55}}>{help}</div>
+    </div>;
+
+  return <>
+    <h1>Pricing</h1>
+    <p className="sub">What the platform charges, changed without a deploy. Every booking snapshots
+      the fee that applied when it was made, so changing anything here rewrites nothing that already
+      happened — it applies to the next session sold and no earlier one.</p>
+
+    <Panel busy={data===null} err={err} retry={load}>
+      <>
+        <div className="banner info"><span>◆</span>
+          <div>Mentors set their own price. This is the fee added <b>on top</b> of it — a mentor
+            charging ₹2,000 at a {draft.expertPlatformFeePct}% fee means the founder pays{' '}
+            <b>₹{(2000*(1+(Number(draft.expertPlatformFeePct)||0)/100)).toLocaleString('en-IN')}</b>{' '}
+            and the mentor still receives ₹2,000.</div></div>
+
+        <div className="grid g2">
+          {num('expertPlatformFeePct','Platform service fee',
+            'Added on top of the mentor’s price, never deducted from it. Snapshotted on every booking.','%')}
+          {num('expertDefaultPriceInr','Default session price',
+            'Used only for a mentor who marked themselves paid without naming a number.','₹')}
+          {num('expertDefaultSessionMins','Default session length',
+            'What a booking gets when nobody picked a length.','minutes')}
+          {num('payoutHoldHours','Payout hold',
+            'How long after a session is marked complete before the mentor’s payout becomes due. The clock releases it, not a button.','hours')}
+        </div>
+
+        {data && data.pricing.refundPolicy && <div className="card pad" style={{marginTop:14}}>
+          <h3>Refund policy</h3>
+          <div className="help" style={{marginBottom:10}}>
+            Applied by the money layer when a booking is cancelled. Shown here because an
+            administrator answering "why was I only refunded half" should not have to read the source.
+          </div>
+          <table style={{width:'100%',fontSize:12.5}}><tbody>
+            <tr><td style={{color:'var(--muted)',padding:'5px 0'}}>Cancelled more than</td>
+              <td style={{fontWeight:700}}>{data.pricing.refundPolicy.fullRefundHours}h before</td>
+              <td style={{textAlign:'right',fontWeight:700}}>100% back</td></tr>
+            <tr><td style={{color:'var(--muted)',padding:'5px 0'}}>Cancelled later than that</td>
+              <td style={{fontWeight:700}}>late cancellation</td>
+              <td style={{textAlign:'right',fontWeight:700}}>{data.pricing.refundPolicy.lateRefundPct}% of the expert fee</td></tr>
+            <tr><td style={{color:'var(--muted)',padding:'5px 0'}}>Mentor did not show</td>
+              <td style={{fontWeight:700}}>whenever</td>
+              <td style={{textAlign:'right',fontWeight:700}}>{data.pricing.refundPolicy.mentorNoShowRefundPct}% back</td></tr>
+            <tr><td style={{color:'var(--muted)',padding:'5px 0'}}>Platform fee on a full refund</td>
+              <td style={{fontWeight:700}}>—</td>
+              <td style={{textAlign:'right',fontWeight:700}}>
+                {data.pricing.refundPolicy.refundPlatformFee?'also returned':'kept'}</td></tr>
+          </tbody></table>
+        </div>}
+
+        <div className="row" style={{marginTop:16}}>
+          <div style={{flex:1}}/>
+          {changed && <button className="btn" onClick={()=>setDraft(data.pricing)}>Discard changes</button>}
+          <button className="btn p" disabled={!changed||busy} onClick={save}>
+            {busy?'Saving…':'Save price list'}</button>
+        </div>
+      </>
+    </Panel>
+  </>;
+}
+
+function SupportConsole({notify}){
+  const [tickets,setTickets]=useState([]);
+  const [counts,setCounts]=useState(null);
+  const [sel,setSel]=useState(null);
+  const [filter,setFilter]=useState('open');
+  const [draft,setDraft]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [err,setErr]=useState('');
+  const [pending,setPending]=useState([]);
+  const [uploading,setUploading]=useState('');
+  const streamRef=useRef(null);
+  const paneRef=useRef(null);
+  const draftRef=useRef(null);
+
+  const load=async()=>{
+    try{
+      const r=await fetch('/api/support',{cache:'no-store',credentials:'same-origin'});
+      if(!r.ok) throw new Error('gateway answered '+r.status);
+      const d=await r.json();
+      setTickets(d.tickets||[]); setCounts(d.counts||null); setErr('');
+    }catch(e){ setErr('Could not load the support queue — '+e.message) }
+  };
+
+  useEffect(()=>{ load() },[]);
+  useEffect(()=>{ const t=setInterval(load,20000); return ()=>clearInterval(t) },[]);
+  /* Live, because a support queue that has to be refreshed to be noticed is a
+     support queue that is noticed late. The poll above is the safety net for a
+     dropped stream — a quiet EventSource must not look like a quiet queue. */
+  useEffect(()=>{
+    let es;
+    try{
+      es=new EventSource('/api/live');
+      const on=()=>load();
+      es.addEventListener('support-ticket',on);
+      es.addEventListener('support-message',on);
+      es.addEventListener('support-status',on);
+    }catch(e){}
+    return ()=>{ try{ es&&es.close() }catch(e){} };
+  },[]);
+
+  const matches=t=>filter==='all' ? true : filter==='waiting' ? t.unread>0 : t.status===filter;
+
+  /* Answering a ticket moves it from "open" to "waiting on them" — and if the
+     list were only ever `filter`, the conversation you just replied in would
+     vanish out from under you the moment you replied in it. So the ticket you
+     have open stays in the list until you pick a different one, flagged as
+     out of the current queue rather than silently kept. */
+  const shown=useMemo(()=>{
+    const list=tickets.filter(matches);
+    const held=tickets.find(t=>t.id===sel);
+    return held && !matches(held) ? [held,...list] : list;
+  },[tickets,filter,sel]);
+
+  const current=tickets.find(t=>t.id===sel)||null;
+
+  useEffect(()=>{ if(!sel&&shown.length) setSel(shown[0].id) },[shown.length,sel]);
+  useEffect(()=>{
+    if(!current||!current.unread) return;
+    fetch('/api/support/'+encodeURIComponent(current.id)+'/read',
+      {method:'POST',credentials:'same-origin'}).then(load).catch(()=>{});
+  },[sel,current&&current.unread]);
+  useEffect(()=>{ const el=streamRef.current; if(el) el.scrollTop=el.scrollHeight },
+    [sel,current&&current.msgs.length]);
+
+  const take=async list=>{
+    if(!A()) return;
+    const room=A().MAX_PER_MESSAGE-pending.length;
+    if(room<=0){ notify('Up to '+A().MAX_PER_MESSAGE+' files per reply.'); return }
+    setUploading('Uploading…');
+    const out=await A().upload(Array.prototype.slice.call(list).slice(0,room),
+      {onProgress:(d_,t_,n)=>setUploading(t_>1?`Uploading ${Math.min(d_+1,t_)} of ${t_}…`:'Uploading…')});
+    setUploading('');
+    if(out.files.length) setPending(p=>[...p,...out.files]);
+    out.failed.forEach(f=>notify(f.name+' — '+f.error));
+  };
+
+  useEffect(()=>{
+    if(!A()) return;
+    const offs=[];
+    if(paneRef.current) offs.push(A().dropzone(paneRef.current,take));
+    if(draftRef.current) offs.push(A().pasteZone(draftRef.current,take));
+    return ()=>offs.forEach(f=>f&&f());
+  },[paneRef.current,draftRef.current,pending.length]);
+
+  const reply=async()=>{
+    const text=draft.trim();
+    const outgoing=pending;
+    if((!text&&!outgoing.length)||!current||busy||uploading) return;
+    setBusy(true); setDraft(''); setPending([]);
+    try{
+      const r=await fetch('/api/support/'+encodeURIComponent(current.id)+'/reply',{
+        method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
+        body:JSON.stringify({text,files:outgoing.map(f=>({id:f.id}))})
+      });
+      if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error||('gateway answered '+r.status));
+      const d=await r.json();
+      setTickets(list=>list.map(t=>t.id===current.id?d.ticket:t));
+    }catch(e){
+      notify('Not sent — '+e.message);
+      setDraft(text); setPending(outgoing);   // never eat what somebody typed
+    }
+    setBusy(false);
+  };
+
+  const setStatus=async status=>{
+    if(!current) return;
+    try{
+      const r=await fetch('/api/support/'+encodeURIComponent(current.id)+'/status',{
+        method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
+        body:JSON.stringify({status})
+      });
+      if(!r.ok) throw new Error('gateway answered '+r.status);
+      const d=await r.json();
+      setTickets(list=>list.map(t=>t.id===current.id?d.ticket:t));
+      notify(current.ref+' marked '+status);
+    }catch(e){ notify('Could not change the status — '+e.message) }
+  };
+
+  const when=at=>{
+    const mins=Math.round((Date.now()-at)/60000);
+    if(mins<1) return 'just now';
+    if(mins<60) return mins+'m ago';
+    if(mins<1440) return Math.round(mins/60)+'h ago';
+    return Math.round(mins/1440)+'d ago';
+  };
+
+  return <>
+    <div className="row" style={{alignItems:'flex-start',marginBottom:6}}>
+      <div style={{flex:1}}>
+        <h1>Support</h1>
+        <p className="sub" style={{marginBottom:0}}>Every escalation from a founder's or a mentor's
+          support window lands here, with the conversation they had with the FAQ bot before they gave
+          up on it. Replying is what closes the loop that used to end in nothing.</p>
+      </div>
+      <button className="btn" onClick={load}>Refresh</button>
+    </div>
+
+    {err && <div className="banner warn" style={{marginTop:12}}><span>⚠</span><div>{err}</div></div>}
+
+    {counts && <div className="grid g4" style={{margin:'14px 0 18px'}}>
+      <div className="card stat"><div className="n" style={{color:'var(--danger)'}}>{counts.open}</div>
+        <div className="l">Open</div>
+        <div className="d" style={{color:counts.open?'var(--danger)':'var(--muted)'}}>
+          {counts.open?'Needs a reply':'All answered'}</div></div>
+      <div className="card stat"><div className="n" style={{color:'var(--warn)'}}>{counts.pending}</div>
+        <div className="l">Waiting on them</div></div>
+      <div className="card stat"><div className="n">{counts.waiting}</div>
+        <div className="l">Unread by you</div></div>
+      <div className="card stat"><div className="n">{counts.total}</div>
+        <div className="l">Tickets, all time</div></div>
+    </div>}
+
+    <div className="tabs">
+      {[['open','Open',counts&&counts.open],['waiting','Unread',counts&&counts.waiting],
+        ['pending','Waiting on them',counts&&counts.pending],['resolved','Resolved',null],
+        ['all','All',counts&&counts.total]].map(([k,label,n])=>
+        <button key={k} className={filter===k?'on':''} onClick={()=>{setFilter(k);setSel(null)}}>
+          {label}{n>0 && <span className={'count '+(k==='open'||k==='waiting'?'red':'')}>{n}</span>}</button>)}
+    </div>
+
+    {!shown.length && <div className="card"><div className="empty"><span className="ico">🛟</span>
+      {filter==='all'?'No support tickets yet.':'Nothing in this queue.'}<br/>
+      <span style={{fontSize:12}}>{filter==='all'
+        ? 'Founders and mentors escalate from the Support button in their own console. Tickets arrive here immediately, without a refresh.'
+        : 'Nothing here right now — try another queue above.'}</span></div></div>}
+
+    {shown.length>0 && <div className="inbox">
+      <div className="card thlist">
+        {shown.map(t=><button key={t.id} className={'thread '+(t.id===sel?'on':'')}
+          onClick={()=>setSel(t.id)}>
+          <Av n={t.from.name||'?'} c={t.from.role==='mentor'?'#0B6A61':'#0E7C70'} s={38}/>
+          <div style={{flex:1,minWidth:0}}>
+            <div className="nm"><span>{t.from.name||'Unnamed'}</span>
+              <span className="tref">{t.ref}</span></div>
+            <div className="pv">{t.subject}</div>
+            <div className="tmeta">
+              <span className="dot" style={{background:TICKET_TINT[t.status]}}/>
+              {TICKET_WORD[t.status]} · {t.from.role} · {when(t.updatedAt)}
+              {!matches(t) && <span className="outq">not in this queue</span>}</div>
+          </div>
+          {t.unread>0 && <span className="unread">{t.unread}</span>}
+        </button>)}
+      </div>
+
+      {current && <div className="card convo" ref={paneRef}>
+        <div className="convohd">
+          <Av n={current.from.name||'?'} c={current.from.role==='mentor'?'#0B6A61':'#0E7C70'} s={40}/>
+          <div style={{flex:1,minWidth:0}}>
+            <div className="ttl">{current.subject}</div>
+            <div className="meta">{current.ref} · {current.from.name} ({current.from.role})
+              {current.from.email && <> · <a href={'mailto:'+current.from.email}>{current.from.email}</a></>}
+              {' '}· {current.topic}</div>
+          </div>
+          <select className="inp" style={{width:150,flex:'none'}} value={current.status}
+            onChange={e=>setStatus(e.target.value)}>
+            <option value="open">Open</option>
+            <option value="pending">Waiting on them</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </div>
+
+        <div className="stream" ref={streamRef}>
+          {current.msgs.map(m=><div key={m.id}
+            className={'bub '+(m.by==='admin'?'me':m.by==='bot'?'system':'them')
+              +(!m.text&&m.files&&m.files.length?' filesonly':'')}>
+            {m.by==='bot' && <div className="botmark">FAQ bot, before they escalated</div>}
+            {m.text}
+            <TicketFiles files={m.files}/>
+            <div className="stamp">{when(m.at)}</div>
+          </div>)}
+        </div>
+
+        {(pending.length>0||uploading) && <div className="tray">
+          {pending.map(f=>{
+            const d=A()?A().describe(f.kind):{icon:'📎',tint:'#5B6B69'};
+            return <span className="trayitem" key={f.id}>
+              {f.inline
+                ? <img className="trayimg" src={A().urlFor(f,{inline:true})} alt=""/>
+                : <span className="trayico" style={{background:d.tint}}>{d.icon}</span>}
+              <span className="trayname" title={f.name}>{f.name}</span>
+              <button className="trayx" onClick={()=>setPending(p=>p.filter(x=>x.id!==f.id))}>✕</button>
+            </span>;
+          })}
+          {uploading && <span className="trayitem busy"><span className="spin sm"/> {uploading}</span>}
+        </div>}
+
+        <div className="sendrow">
+          <button className="clip" disabled={!!uploading}
+            onClick={async()=>{ if(!A()) return; const c=await A().pick(); if(c.length) take(c) }}
+            title="Attach a screenshot or a document">📎</button>
+          <textarea ref={draftRef} value={draft} placeholder={'Reply to '+(current.from.name||'them')+'…'}
+            onChange={e=>setDraft(e.target.value)}
+            onKeyDown={e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); reply() } }}/>
+          <button className="btn p" disabled={(!draft.trim()&&!pending.length)||busy||!!uploading}
+            onClick={reply}>{busy?'Sending…':'Reply'}</button>
+        </div>
+        <div className="dropveil"><div className="dropveil-in">
+          <span style={{fontSize:26}}>📎</span>
+          <div><b>Drop to attach</b><div className="help" style={{marginTop:2}}>
+            Screenshots, PDFs, documents</div></div></div></div>
+      </div>}
+    </div>}
+  </>;
+}
+
+function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
+  const [tab,setTab]=useState('pending');
+  const [adding,setAdding]=useState(false);
+  const [search,setSearch]=useState('');
+  const [detail,setDetail]=useState(null);
+  const [sortKey,setSortKey]=useState('name');
+  const [sortDir,setSortDir]=useState(1);
+
+  const filtered=useMemo(()=>{
+    let list=mentors.filter(m=>{
+      if(tab==='verified') return m.status==='active';
+      if(tab==='pending') return m.status==='pending';
+      if(tab==='rejected') return m.status==='rejected';
+      if(tab==='locked') return Boolean(m.locked);
+      return true;
+    });
+    if(search.trim()){
+      const q=search.toLowerCase();
+      list=list.filter(m=>m.name.toLowerCase().includes(q)||m.email.toLowerCase().includes(q)||
+        m.company.toLowerCase().includes(q)||m.occupation.toLowerCase().includes(q)||
+        m.domains.some(d=>d.toLowerCase().includes(q)));
+    }
+    list.sort((a,b)=>{
+      let av=a[sortKey], bv=b[sortKey];
+      if(sortKey==='tier'){av=tierOf(a).tier; bv=tierOf(b).tier;}
+      if(sortKey==='rating'){av=a.rating||0; bv=b.rating||0;}
+      if(sortKey==='sessions'){av=a.sessions||0; bv=b.sessions||0;}
+      if(typeof av==='string') av=av.toLowerCase();
+      if(typeof bv==='string') bv=bv.toLowerCase();
+      if(av<bv) return -1*sortDir; if(av>bv) return 1*sortDir; return 0;
+    });
+    return list;
+  },[mentors,tab,search,sortKey,sortDir]);
+
+  const counts={
+    total:mentors.length,
+    verified:mentors.filter(m=>m.status==='active').length,
+    pending:mentors.filter(m=>m.status==='pending').length,
+    rejected:mentors.filter(m=>m.status==='rejected').length,
+    /* Locked is orthogonal to verified/pending/rejected, deliberately. They
+       answer two different questions — "is this profile fit to be shown" and
+       "may this person sign in" — and a verified mentor in a payment dispute
+       is a real state that neither of the other three can express. */
+    locked:mentors.filter(m=>m.locked).length
+  };
+
+  /* The three decisions this console exists to make. Each one is written to
+     the gateway; nothing here is verified locally. Turning the three checks
+     on with the status is deliberate — "verified" in this product means a
+     person looked at the ID, the LinkedIn and the company, so the badge and
+     the status cannot disagree. */
+  const verify=m=>decide(m,
+    {status:'active',idVerified:true,linkedinVerified:true,companyVerified:true},
+    m.name+' verified — profile is now live for founders');
+  const reject=m=>decide(m,{status:'rejected'},
+    m.name+(m.status==='active'?' suspended':' rejected')+' — profile hidden from founders');
+  const restore=m=>decide(m,{status:'pending'},m.name+' restored to pending');
+
+  return <>
+    <div className="row" style={{alignItems:'flex-start',marginBottom:6}}>
+      <div style={{flex:1}}>
+        <h1>Admin console</h1>
+        <p className="sub" style={{marginBottom:0}}>Review and verify the people who applied through the
+          mentor portal. A mentor stays hidden from founders until you verify them here.
+          {' '}<b>{counts.pending}</b> pending require action.</p>
+      </div>
+      <div className="row" style={{gap:8}}>
+        <input className="inp" style={{width:220}} placeholder="Search mentors…" value={search} onChange={e=>setSearch(e.target.value)}/>
+        <button className="btn" onClick={refresh}>Refresh</button>
+        <button className="btn p" onClick={()=>setAdding(true)}>Add a mentor</button>
+      </div>
+    </div>
+
+    {load.error && <div className="banner warn" style={{marginTop:12}}><span>⚠</span>
+      <div><b>The applications list is not current.</b> {load.error}. The queue below is the last
+        answer the gateway gave; decisions made now may not save.</div></div>}
+
+    <div className="grid g5" style={{margin:'14px 0 18px'}}>
+      <div className="card stat"><div className="n">{counts.total}</div><div className="l">Total mentors</div></div>
+      <div className="card stat"><div className="n" style={{color:'var(--g600)'}}>{counts.verified}</div><div className="l">Verified & live</div></div>
+      <div className="card stat"><div className="n" style={{color:'var(--warn)'}}>{counts.pending}</div><div className="l">Pending review</div><div className="d" style={{color:counts.pending>0?'var(--warn)':'var(--muted)'}}>{counts.pending>0?'Needs action':'All caught up'}</div></div>
+      <div className="card stat"><div className="n" style={{color:'var(--danger)'}}>{counts.rejected}</div><div className="l">Rejected</div></div>
+      <div className="card stat"><div className="n" style={{color:counts.locked?'var(--danger)':'inherit'}}>{counts.locked}</div>
+        <div className="l">Locked out</div>
+        <div className="d">{counts.locked?'Cannot sign in':'Everyone can sign in'}</div></div>
+    </div>
+
+    <GoogleMeetCard/>
+
+    <div className="tabs">
+      <button className={tab==='pending'?'on':''} onClick={()=>setTab('pending')}>
+        Pending{counts.pending>0&&<span className="count red">{counts.pending}</span>}</button>
+      <button className={tab==='verified'?'on':''} onClick={()=>setTab('verified')}>
+        Verified{counts.verified>0&&<span className="count">{counts.verified}</span>}</button>
+      <button className={tab==='rejected'?'on':''} onClick={()=>setTab('rejected')}>
+        Rejected{counts.rejected>0&&<span className="count red">{counts.rejected}</span>}</button>
+      <button className={tab==='locked'?'on':''} onClick={()=>setTab('locked')}>
+        Locked{counts.locked>0&&<span className="count red">{counts.locked}</span>}</button>
+      <button className={tab==='all'?'on':''} onClick={()=>setTab('all')}>All mentors</button>
+    </div>
+
+    <div className="card" style={{overflow:'auto'}}>
+      <table>
+        <thead>
+          <tr>
+            <th>Mentor</th>
+            <th>Tier</th>
+            <th>Price range</th>
+            <th>Domains</th>
+            <th>Verifications</th>
+            <th>Rating</th>
+            <th>Sessions</th>
+            <th style={{minWidth:180}}>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filtered.map(m=>{
+            const t=tierOf(m);
+            const vCount=[m.idVerified,m.linkedinVerified,m.companyVerified,m.revenueVerified].filter(Boolean).length;
+            return <tr key={m.id}>
+              <td>
+                <div className="row" style={{gap:10}}>
+                  <Av n={m.name} c={m.color} s={36} src={m.photo}/>
+                  <div>
+                    <div className="row wrap" style={{gap:6}}>
+                      <span style={{fontWeight:700,fontSize:13}}>{m.name}</span>
+                      <LockedTag state={m}/>
+                    </div>
+                    <div style={{fontSize:11,color:'var(--muted)'}}>{m.occupation}</div>
+                    <div style={{fontSize:10.5,color:'var(--muted)'}}>{m.email}</div>
+                  </div>
+                </div>
+              </td>
+              <td><TierPill m={m}/></td>
+              <td style={{fontVariantNumeric:'tabular-nums'}}>{m.minPrice>0
+                ?money(m.minPrice,m.currency)+'–'+money(m.maxPrice,m.currency):'—'}</td>
+              <td><div className="row wrap" style={{gap:4}}>{m.domains.slice(0,2).map(d=><span className="tag" key={d}>{d}</span>)}{m.domains.length>2&&<span className="tag">+{m.domains.length-2}</span>}</div></td>
+              <td><span className={'tag '+(vCount>=3?'g':vCount>=1?'w':'d')}>{vCount}/4 verified</span></td>
+              <td>{m.rating>0?<><span className="stars">{'★'.repeat(Math.floor(m.rating))}</span> <span style={{fontSize:11,color:'var(--muted)'}}>{m.reviews}</span></>:'—'}</td>
+              <td style={{fontVariantNumeric:'tabular-nums'}}>{m.sessions}</td>
+              <td>
+                <div className="row wrap" style={{gap:5}}>
+                  <button className="btn sm" onClick={()=>setDetail(m)}>View</button>
+                  {m.status==='pending'&&<button className="btn sm p" onClick={()=>verify(m)}>Verify</button>}
+                  {m.status==='pending'&&<button className="btn sm dg" onClick={()=>reject(m)}>Reject</button>}
+                  {m.status==='rejected'&&<button className="btn sm" onClick={()=>restore(m)}>Restore</button>}
+                  {m.status==='active'&&<button className="btn sm dg" onClick={()=>reject(m)}>Suspend</button>}
+                  <LockCell kind="mentor" id={m.id} name={m.name} state={m}
+                    hasAccount={m.hasAccount!==false} onDone={refresh}
+                    notify={notify} onAuthLost={onAuthLost}/>
+                </div>
+              </td>
+            </tr>;
+          })}
+          {/* Three different reasons for an empty table, and they are not the
+              same problem. "Nobody has applied yet" is the normal state of a
+              new install and must not read as a failed search. */}
+          {!filtered.length&&<tr><td colSpan={8}>
+            {!load.ready
+              ? <div className="empty"><span className="ico">⏳</span>Loading applications…</div>
+              : !mentors.length
+                ? <div className="empty"><span className="ico">📭</span>
+                    No mentor applications yet.<br/>
+                    <span style={{fontSize:12}}>Anyone who applies at
+                      {' '}<b>/mentor</b> lands here for verification, usually within seconds.</span>
+                  </div>
+                : <div className="empty"><span className="ico">🔍</span>No mentors in this view.</div>}
+          </td></tr>}
+        </tbody>
+      </table>
+    </div>
+
+    {adding && <AddAccountSheet kind="mentor" onClose={()=>setAdding(false)}
+      onAdded={refresh} notify={notify} onAuthLost={onAuthLost}/>}
+    {detail&&<AdminDetailDrawer m={detail} onClose={()=>setDetail(null)} onVerify={verify} onReject={reject} onRestore={restore}/>}
+  </>;
+}
+
+function AdminDetailDrawer({m,onClose,onVerify,onReject,onRestore}){
+  const t=tierOf(m);
+  const vCount=[m.idVerified,m.linkedinVerified,m.companyVerified,m.revenueVerified].filter(Boolean).length;
+  return <div className="scrim" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+    <div className="drawer">
+      <div className="dhead">
+        <Av n={m.name} c={m.color} s={44} src={m.photo}/>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontWeight:700,fontSize:15}}>{m.name}</div>
+          <div style={{fontSize:12,color:'var(--muted)'}}>{m.occupation} · {m.company}</div>
+        </div>
+        <button className="x" onClick={onClose}>✕</button>
+      </div>
+      <div className="dbody">
+        <div className="row wrap" style={{gap:8}}>
+          <span className={'tag '+(m.status==='active'?'g':m.status==='pending'?'w':'d')}>
+            {m.status==='active'?'✓ Verified':m.status==='pending'?'⏳ Pending':'✕ Rejected'}</span>
+          <TierPill m={m}/>
+          <Verified m={m}/>
+        </div>
+
+        <div className="card pad">
+          <h3>Contact & credentials</h3>
+          <table style={{marginTop:8,fontSize:12.5}}><tbody>
+            {[['Email',m.email],['Phone',m.phone],['LinkedIn',m.linkedin],['Website',m.website||'—'],
+              ['Experience',m.band+' ('+m.years+' yrs)'],['Company revenue',m.revenue],
+              ['Timezone',m.tzLabel],['Languages',m.langs.join(', ')]].map(([k,v])=>
+              <tr key={k} style={{borderBottom:'1px solid var(--line2)'}}>
+                <td style={{color:'var(--muted)',padding:'7px 0'}}>{k}</td>
+                <td style={{textAlign:'right',fontWeight:700,padding:'7px 0'}}>{v}</td>
+              </tr>)}
+          </tbody></table>
+        </div>
+
+        <div className="card pad">
+          <h3>Verification checklist</h3>
+          <div style={{marginTop:8}}>
+            {[['Government ID',m.idVerified],['LinkedIn profile',m.linkedinVerified],
+              ['Company & role',m.companyVerified],['Company revenue',m.revenueVerified]].map(([k,v])=>
+              <div className="row" style={{padding:'9px 0',borderBottom:'1px solid var(--line2)'}} key={k}>
+                <span style={{color:v?'var(--g600)':'var(--danger)',fontWeight:800}}>{v?'✓':'○'}</span>
+                <span style={{flex:1,fontSize:12.5}}>{k}</span>
+                <span className={'tag '+(v?'g':'d')}>{v?'Verified':'Pending'}</span>
+              </div>)}
+          </div>
+        </div>
+
+        <div className="card pad">
+          <h3>Advisory profile</h3>
+          <div style={{marginTop:8}}>
+            <div className="help" style={{marginBottom:8}}>Bio</div>
+            <div style={{fontSize:13,lineHeight:1.55,color:'var(--ink2)'}}>{m.bio}</div>
+            {m.wins&&m.wins.length>0&&<>
+              <div className="help" style={{margin:'12px 0 6px'}}>Key wins</div>
+              <ul style={{margin:0,paddingLeft:17,fontSize:12.5,color:'var(--ink2)'}}>
+                {m.wins.map((w,i)=><li key={i} style={{marginBottom:4}}>{w}</li>)}
+              </ul>
+            </>}
+            <div className="help" style={{margin:'12px 0 6px'}}>Expertise</div>
+            <div className="row wrap" style={{gap:6}}>{m.expertise.map(e=><span className="tag g" key={e}>{e}</span>)}</div>
+            <div className="help" style={{margin:'12px 0 6px'}}>Domains</div>
+            <div className="row wrap" style={{gap:6}}>{m.domains.map(d=><span className="tag" key={d}>{d}</span>)}</div>
+            <div className="help" style={{margin:'12px 0 6px'}}>Stages</div>
+            <div className="row wrap" style={{gap:6}}>{m.stages.map(s=><span className="tag" key={s}>{s}</span>)}</div>
+          </div>
+        </div>
+
+        <div className="card pad">
+          <h3>Session pricing</h3>
+          <div className="grid g2" style={{marginTop:10}}>
+            <div className="stat" style={{padding:0}}>
+              <div className="n">{m.minPrice>0?money(m.minPrice,m.currency):'—'}</div>
+              <div className="l">Minimum per session</div>
+            </div>
+            <div className="stat" style={{padding:0}}>
+              <div className="n">{m.maxPrice>0?money(m.maxPrice,m.currency):'—'}</div>
+              <div className="l">Maximum per session</div>
+            </div>
+          </div>
+          <div className="banner" style={{marginTop:12,marginBottom:0}}><span>◆</span>
+            <div>Seniority tier: <b>{t.tier}</b> ({m.band}). This states experience to founders and sets
+              no price. Current session price: <b>{m.priceMode==='paid'&&m.sessionPriceInr>0?inr(m.sessionPriceInr):'free'}</b>
+              {m.priceMode==='paid'&&m.sessionPriceInr>0 && <> — a founder pays {inr(Math.round(m.sessionPriceInr*(1+PLATFORM_FEE_PCT/100)))} with
+              the {PLATFORM_FEE_PCT}% platform fee added on top, and the mentor keeps {inr(m.sessionPriceInr)}.</>}</div></div>
+        </div>
+
+        <div className="card pad">
+          <h3>Performance</h3>
+          <div className="grid g4" style={{marginTop:10}}>
+            <div className="stat" style={{padding:0}}><div className="n">{m.rating>0?m.rating.toFixed(1):'—'}</div><div className="l">Rating</div></div>
+            <div className="stat" style={{padding:0}}><div className="n">{m.reviews}</div><div className="l">Reviews</div></div>
+            <div className="stat" style={{padding:0}}><div className="n">{m.sessions}</div><div className="l">Sessions</div></div>
+            <div className="stat" style={{padding:0}}><div className="n">{m.completion}%</div><div className="l">Completion</div></div>
+          </div>
+        </div>
+
+        {m.resume&&<div className="card pad">
+          <h3>Resume / Bio</h3>
+          <div style={{marginTop:8,fontSize:13,lineHeight:1.6,color:'var(--ink2)',whiteSpace:'pre-wrap'}}>{m.resume}</div>
+        </div>}
+      </div>
+      <div className="dfoot">
+        {m.status==='pending'&&<button className="btn p" onClick={()=>{onVerify(m);onClose();}}>Verify mentor</button>}
+        {m.status==='pending'&&<button className="btn dg" onClick={()=>{onReject(m);onClose();}}>Reject</button>}
+        {m.status==='rejected'&&<button className="btn" onClick={()=>{onRestore(m);onClose();}}>Restore to pending</button>}
+        {m.status==='active'&&<button className="btn dg" onClick={()=>{onReject(m);onClose();}}>Suspend</button>}
+        <div style={{flex:1}}/>
+        <button className="btn" onClick={onClose}>Close</button>
+      </div>
+    </div>
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "valwithproof",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ValwithProof — verified mentor connect. Native node:http server, vanilla frontend, Python intelligence pipeline.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "seed": "node scripts/seed.js",
+    "export": "node scripts/export-react.js",
+    "test": "npm run test:api && npm run test:ui && npm run test:pipeline",
+    "test:api": "node scripts/test.js",
+    "test:ui": "node scripts/ui-test.js",
+    "test:pipeline": "python3 pipeline/run.py --selftest",
+    "test:export": "node scripts/export-test.js"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "jsdom": "^25.0.0"
+  }
+}

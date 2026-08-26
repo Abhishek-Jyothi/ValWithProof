@@ -1,0 +1,849 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://valwithproof.dev/schemas/seed-structure.schema.json",
+  "title": "Curated product structure record",
+  "description": "One hand-labelled real product: what screens, modules, entities and integrations it actually has. This is the only ground truth for prototype structure in the entire system \u2014 no public dataset contains it. Records are small and expensive, so accuracy and provenance matter more than volume.",
+  "type": "object",
+  "required": [
+    "id",
+    "product",
+    "provenance",
+    "signals",
+    "structure"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+      "description": "Stable slug. Never reuse an id for a different product."
+    },
+    "product": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Product name as users know it."
+    },
+    "vendor": {
+      "type": "string",
+      "description": "Company behind the product, when different from the product name."
+    },
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "observed",
+        "documented",
+        "archetype"
+      ],
+      "description": "observed = a curator used the real product and recorded what is there. documented = taken from the vendor's own public docs, sitemap or help centre. archetype = a generalised pattern that is NOT a claim about any real product. Never label a guess as observed; the entire value of this corpus is that the label means something."
+    },
+    "evidence": {
+      "type": "object",
+      "description": "Required unless provenance is 'archetype'. How a reviewer can check this record.",
+      "required": [
+        "url",
+        "capturedAt",
+        "method"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "capturedAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "public-sitemap",
+            "vendor-docs",
+            "trial-account",
+            "public-demo",
+            "app-store-listing",
+            "screenshots"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "curator": {
+      "type": "string",
+      "description": "Who recorded it, for follow-up questions."
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 1
+    },
+    "signals": {
+      "type": "object",
+      "description": "The retrieval key. A new idea is matched against these to find comparable products.",
+      "required": [
+        "industry",
+        "features"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "industry": {
+          "$ref": "#/definitions/industryKey"
+        },
+        "businessModel": {
+          "type": "string",
+          "enum": [
+            "subscription",
+            "commission",
+            "transaction",
+            "freemium",
+            "advertising",
+            "licensing",
+            "usage-based",
+            "marketplace-take-rate",
+            "one-time",
+            "unknown"
+          ]
+        },
+        "monetization": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "seat-based",
+              "tiered-plans",
+              "per-transaction",
+              "take-rate",
+              "ads",
+              "sponsorship",
+              "credits",
+              "overage",
+              "setup-fee",
+              "none"
+            ]
+          }
+        },
+        "targetUsers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "role"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "consumer",
+                  "provider",
+                  "organisation",
+                  "internal"
+                ]
+              },
+              "primary": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "platform": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "web",
+              "mobile",
+              "desktop",
+              "api",
+              "cli",
+              "embedded"
+            ]
+          }
+        },
+        "features": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Feature keys from src/features/feature-map.*.json. Unknown keys are a validation error, not a warning \u2014 drift here silently breaks retrieval.",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          }
+        }
+      }
+    },
+    "structure": {
+      "type": "object",
+      "description": "What the product actually contains. Every array is optional; record only what was genuinely observed. An empty array means 'confirmed absent', a missing key means 'not checked' \u2014 the difference matters when computing recommendation support.",
+      "additionalProperties": false,
+      "properties": {
+        "pages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/page"
+          }
+        },
+        "dashboards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/dashboard"
+          }
+        },
+        "widgets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/widget"
+          }
+        },
+        "navigation": {
+          "$ref": "#/definitions/navigation"
+        },
+        "flows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/flow"
+          }
+        },
+        "adminPanels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/adminPanel"
+          }
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/entity"
+          }
+        },
+        "apis": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/api"
+          }
+        },
+        "auth": {
+          "$ref": "#/definitions/auth"
+        },
+        "payments": {
+          "$ref": "#/definitions/payments"
+        },
+        "notifications": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/notification"
+          }
+        },
+        "analytics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/analyticsEvent"
+          }
+        }
+      }
+    },
+    "notCheckedNote": {
+      "type": "string",
+      "description": "Anything the curator could not verify, in plain words."
+    }
+  },
+  "definitions": {
+    "industryKey": {
+      "type": "string",
+      "enum": [
+        "healthcare",
+        "education",
+        "ecommerce",
+        "marketplace",
+        "fintech",
+        "food",
+        "logistics",
+        "socialnetwork",
+        "saas",
+        "aitool",
+        "booking",
+        "ondemand",
+        "realestate",
+        "agriculture",
+        "sustainability",
+        "gaming",
+        "legal",
+        "hospitality",
+        "manufacturing",
+        "nonprofit"
+      ]
+    },
+    "persona": {
+      "type": "string",
+      "description": "Persona label, or 'all'."
+    },
+    "page": {
+      "type": "object",
+      "required": [
+        "key",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "landing",
+            "list",
+            "detail",
+            "form",
+            "wizard",
+            "dashboard",
+            "settings",
+            "search",
+            "feed",
+            "calendar",
+            "chat",
+            "editor",
+            "checkout",
+            "auth",
+            "empty",
+            "report"
+          ]
+        },
+        "persona": {
+          "$ref": "#/definitions/persona"
+        },
+        "public": {
+          "type": "boolean"
+        },
+        "featureKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Which features this page exists to serve. Drives the feature to page mapping."
+        }
+      }
+    },
+    "dashboard": {
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "persona"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "persona": {
+          "$ref": "#/definitions/persona"
+        },
+        "widgetKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "primaryMetric": {
+          "type": "string"
+        }
+      }
+    },
+    "widget": {
+      "type": "object",
+      "required": [
+        "key",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "kpi",
+            "line-chart",
+            "bar-chart",
+            "pie-chart",
+            "table",
+            "list",
+            "funnel",
+            "heatmap",
+            "calendar",
+            "map",
+            "activity-feed",
+            "progress",
+            "leaderboard",
+            "alert",
+            "quick-actions"
+          ]
+        },
+        "metric": {
+          "type": "string"
+        },
+        "featureKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "navigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "enum": [
+            "top-bar",
+            "sidebar",
+            "top-and-sidebar",
+            "bottom-tabs",
+            "hamburger",
+            "command-palette",
+            "none"
+          ]
+        },
+        "primary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "secondary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "footer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mobileTabs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "personaSwitcher": {
+          "type": "boolean"
+        }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "persona": {
+          "$ref": "#/definitions/persona"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string"
+          },
+          "description": "Page keys in order."
+        },
+        "successState": {
+          "type": "string"
+        },
+        "featureKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "adminPanel": {
+      "type": "object",
+      "required": [
+        "key",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "crud",
+              "moderation",
+              "approval-queue",
+              "impersonation",
+              "audit-log",
+              "role-management",
+              "feature-flags",
+              "bulk-import",
+              "export",
+              "refunds",
+              "payouts",
+              "support-inbox",
+              "content-review",
+              "system-health"
+            ]
+          }
+        },
+        "entityKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "required": [
+        "key",
+        "fields"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "type"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "uuid",
+                  "string",
+                  "text",
+                  "int",
+                  "decimal",
+                  "money",
+                  "bool",
+                  "date",
+                  "datetime",
+                  "enum",
+                  "json",
+                  "ref",
+                  "array"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "unique": {
+                "type": "boolean"
+              },
+              "indexed": {
+                "type": "boolean"
+              },
+              "pii": {
+                "type": "boolean",
+                "description": "Flagged so generated schemas can carry retention and encryption notes."
+              }
+            }
+          }
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "to",
+              "kind"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "to": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "one-to-one",
+                  "one-to-many",
+                  "many-to-many"
+                ]
+              },
+              "via": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "featureKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "api": {
+      "type": "object",
+      "required": [
+        "method",
+        "path"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "entityKey": {
+          "type": "string"
+        },
+        "auth": {
+          "type": "string",
+          "enum": [
+            "public",
+            "user",
+            "provider",
+            "admin",
+            "service"
+          ]
+        },
+        "featureKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "methods": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "email-password",
+              "magic-link",
+              "otp-sms",
+              "oauth-google",
+              "oauth-apple",
+              "oauth-github",
+              "oauth-facebook",
+              "sso-saml",
+              "sso-oidc",
+              "passkey",
+              "anonymous"
+            ]
+          }
+        },
+        "mfa": {
+          "type": "boolean"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sessionModel": {
+          "type": "string",
+          "enum": [
+            "jwt",
+            "server-session",
+            "hybrid"
+          ]
+        },
+        "orgModel": {
+          "type": "string",
+          "enum": [
+            "single-user",
+            "team",
+            "multi-tenant"
+          ]
+        }
+      }
+    },
+    "payments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "providers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "one-time",
+              "subscription",
+              "metered",
+              "split-payout",
+              "escrow",
+              "refunds",
+              "invoicing",
+              "tax",
+              "multi-currency",
+              "wallet",
+              "payment-links"
+            ]
+          }
+        },
+        "payoutModel": {
+          "type": "string",
+          "enum": [
+            "none",
+            "direct",
+            "connect-marketplace",
+            "escrow-release"
+          ]
+        }
+      }
+    },
+    "notification": {
+      "type": "object",
+      "required": [
+        "key",
+        "channel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "email",
+            "sms",
+            "push",
+            "in-app",
+            "webhook",
+            "slack",
+            "whatsapp"
+          ]
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "audience": {
+          "$ref": "#/definitions/persona"
+        },
+        "featureKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "analyticsEvent": {
+      "type": "object",
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "acquisition",
+            "activation",
+            "retention",
+            "revenue",
+            "referral"
+          ]
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "isNorthStar": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

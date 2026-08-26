@@ -1,0 +1,5072 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   ValWithProof — gateway.
+
+   One port for the whole product. Serves the landing page and the app shell,
+   supervises the four feature processes, and exposes a small control API the
+   shell uses to know what is actually alive.
+
+   node:http only, zero dependencies — the same constraint two of the four
+   features hold themselves to.
+
+     GET  /                       sign-in — the role picker, and the front door
+     GET  /mentor                 mentor portal
+     GET  /admin                  admin console  (username + password of its own)
+     GET  /app                    app shell   (also /app/reports, /app/apis, …)
+     GET  /api/modules            what the shell frames, and where
+     GET  /api/status             live status of all six processes
+     GET  /api/logs/:id           last 60 lines from one process
+     GET  /api/health             one aggregate answer for all four features
+     GET  /meeting                the meeting room  (?id= &role=mentor|founder)
+     GET  /api/auth/me            the current session's role  (null if none)
+     POST /api/auth/mentor/register  apply + create a credential, sign in
+     POST /api/auth/mentor/login     a returning mentor signs in
+     POST /api/auth/admin/login      an administrator signs in
+     POST /api/auth/logout        end the session
+     GET  /api/mentors            every application  (administrator only)
+     POST /api/mentors            add one by hand    (administrator only)
+     PATCH /api/mentors/:id       administrator (anything) or owner (profile only)
+     GET  /api/meetings           meetings  (session required; mentor sees own)
+     POST /api/meetings           create or upsert one  (open — see note)
+     GET/PATCH /api/meetings/:id  read or update a meeting  (open — id is the key)
+     POST /api/meetings/:id/chat  append a message  (open)
+     POST /api/meetings/:id/files append a file  (open)
+     GET  /go/:module             redirect straight to a feature, unframed
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* FIRST, deliberately. This import replaces the global console with the
+   level-gated, secret-redacting one in log.js, and it has to happen before any
+   other module in this list is evaluated — see gateway/log-install.js for why
+   that ordering is load-bearing rather than stylistic. */
+import './log-install.js';
+import log, { installCrashHandlers } from './log.js';
+
+import { createServer, request as httpRequest } from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, normalize } from 'node:path';
+import { DATA_DIR, GATEWAY_PORT, HOST, INTERNAL_TOKEN, MODULES, PROXY, PUBLIC_URL, SERVICE_IDS, SHELL } from './config.js';
+import { logs, snapshot, startAll, stopAll, watch } from './supervisor.js';
+import {
+  ACCOUNT_KINDS,
+  burnTime, clearFail, clearSessionCookie, clientIp, consumeResetToken, createFounderAccount,
+  createResetToken, createSession, credBySub, deliverReset, destroySession, dropSessionsFor,
+  createSupabaseCred, credByEmail, credByPhone, credBySupabase, linkSupabase,
+  ensureAdminSeed, founderById, founderCount, getAdminCred, getFounderCred, getInvestorCred,
+  getMentorCred, investorCount, isLocked, isLoopback, listFounders, lockStateOf, noteFail,
+  peekResetToken, putFounderCred, putInvestorCred, putMentorCred,
+  removeFounderCred, removeInvestorCred, renameFounder, secureFor,
+  sessionFromReq, setLock, setSessionCookie, throttled, verifyPassword,
+} from './auth.js';
+import * as chat from './threads.js';
+import * as founders from './founders.js';
+import * as files from './files.js';
+import * as support from './support.js';
+import { handleTerms, hasAccepted as hasAcceptedTerms, stampFor as termsStampFor } from './terms.js';
+import { handleMoney } from './money/routes.js';
+import { gateExpertBooking, isExpertBooking, paymentRequired } from './money/meter.js';
+import { claimPaidBooking, hasPaidSessionWith, listBookings, quote as quoteFor } from './money/experts.js';
+import { paymentsMode } from './money/razorpay.js';
+import { claim as claimBooking, filterBookings, ownerOf as bookingOwner } from './money/ownership.js';
+import * as instant from './instant.js';
+import * as notifications from './notifications.js';
+import * as investors from './investors.js';
+import * as supabase from './supabase.js';
+import { startReminders } from './reminders.js';
+import { cancelBooking } from './money/experts.js';
+
+/* ── an unanswered question costs nothing ────────────────────────────────
+   A founder pays when they request, so acceptance is instant. The other side
+   of that bargain is that a no — declined, cancelled, or simply unanswered —
+   gives the money back without anybody having to ask. Refunds go through the
+   same policy machinery a cancelled booking uses, so there is one place that
+   decides what comes back and one audit trail that records it. */
+async function refundInstant(request, why) {
+  if (!request?.expertBookingId) return null;
+  try {
+    return await cancelBooking(request.expertBookingId, { by: 'mentor', reason: why });
+  } catch (err) {
+    /* A booking already cancelled, or already completed, is not a failure
+       worth failing the response over — but it IS worth saying, because a
+       founder who was not refunded has a real complaint. */
+    console.log(`  !! could not refund instant request ${request.id}: ${err.message}`);
+    return null;
+  }
+}
+
+/**
+ * Have these two ever had a paid session together?
+ *
+ * Used to decide whether a mentor may read a founder's profile. A mentor id
+ * typed into a URL is not a relationship; a booking is. Threads are checked
+ * separately by the caller, because a conversation is the other way two
+ * people become known to each other here.
+ */
+async function bookingsBetween(founderId, mentorId) {
+  return (await listBookings({ founderId, mentorId })).length > 0;
+}
+
+/* Expire on read: the first person to look is exactly who needs the truth,
+   and each expiry refunds and tells whoever asked on the way past.
+
+   "Whoever asked" rather than "the founder": a mentor's invitation that nobody
+   answered used to expire in silence on the mentor's screen, still showing
+   Waiting, because the only person this told was the founder — who in that
+   direction is the one who never answered. */
+async function expireInstant() {
+  const expired = await instant.sweep();
+  for (const r of expired) {
+    await refundInstant(r, 'nobody answered the request in time');
+    const { askerId, initiator } = instant.parties(r);
+    publish('instant-update', r, (c) => c.role === initiator && c.sub === askerId);
+  }
+  return expired;
+}
+
+/* The two Experts routes that answer with somebody's booking list. Everything
+   else the feature serves is either public (the mentor directory) or already
+   scoped, and none of it streams through the response buffer above. */
+const EXPERTS_SCOPED = new Set(['/f/experts/api/bookings', '/f/experts/api/state']);
+import { id as mkid } from './money/store.js';
+import * as googleOauth from './google/oauth.js';
+/* `createSpace` is deliberately NOT imported any more. A Meet room belongs to
+   whoever created it, and this product creating one made the platform the
+   host of a conversation between two other people — so the room is always the
+   mentor's own, in every path. The module still exists and the OAuth
+   connection is still worth having (it is what the Google panel in the admin
+   console reports on), but nothing here mints a room. */
+import { preflight as googlePreflight } from './google/meet.js';
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+  '.woff2': 'font/woff2',
+};
+
+function json(res, status, body) {
+  const payload = JSON.stringify(body);
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': Buffer.byteLength(payload),
+    'cache-control': 'no-store',
+  });
+  res.end(payload);
+}
+
+function sendHtml(res, status, html) {
+  res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+  return res.end(html);
+}
+
+const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/**
+ * A Google failure, in two registers.
+ *
+ * `error` and `detail` are for the person reading the screen, and say nothing
+ * about tokens, scopes, client ids, or which of our secrets Google disliked.
+ * The technical half goes to the log, where an operator can find it and a
+ * founder cannot. That split is the point: Google's own error text rendered
+ * into a browser is how credentials end up in screenshots and support tickets.
+ */
+function googleFault(err) {
+  const code = err?.code ?? 'ERROR';
+  console.log(`  !! [MEET] ${code}: ${err?.detail || err?.message || err}`);
+  const detail = {
+    NOT_CONFIGURED: 'Google Meet is not set up on this deploy. See docs/GOOGLE-MEET.md.',
+    NOT_CONNECTED: 'No Google account is connected yet. Connect one from the admin console.',
+    RECONNECT_REQUIRED: 'The Google connection expired or was revoked. Reconnect it from the admin console.',
+    BAD_STATE: 'That sign-in link has expired. Start the connection again.',
+    NO_REFRESH_TOKEN: 'Google did not issue a refresh token. Remove ValWithProof from your account’s third-party access and reconnect.',
+    NETWORK: 'Google could not be reached just now. Try again in a moment.',
+    RATE_LIMITED: 'Google is rate-limiting this account. Try again shortly.',
+  }[code] ?? 'Google would not complete that request.';
+  return { error: code.toLowerCase(), detail };
+}
+
+/* The page an administrator lands on coming back from Google. Self-contained
+   and deliberately plain — it is seen about twice in the life of a deploy. */
+const connectResultPage = (ok, note) => `<!doctype html><meta charset="utf-8">
+<title>${ok ? 'Google connected' : 'Google not connected'} · ValWithProof</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07090F;color:#E6EAF2;
+   font:15px/1.6 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px}
+ .c{max-width:470px;text-align:center;background:#111623;border:1px solid #222A3B;
+   border-radius:18px;padding:34px 30px}
+ h1{margin:0 0 10px;font-size:19px;font-weight:650}
+ p{margin:0 0 20px;color:#9AA6BC;font-size:13.5px}
+ b{color:#E6EAF2}
+ a{display:inline-block;padding:10px 18px;border-radius:11px;background:#12855a;color:#fff;
+   text-decoration:none;font-size:13px;font-weight:600}
+ .x{color:#FCA5A5}
+</style>
+<div class="c">
+ <h1 class="${ok ? '' : 'x'}">${ok ? 'Google account connected' : 'Not connected'}</h1>
+ <p>${ok
+    ? `Instant meetings will be created under <b>${escapeHtml(note || 'the connected account')}</b>. Run the preflight check from the admin console to confirm Google will issue rooms.`
+    : escapeHtml(note || 'Something went wrong.')}</p>
+ <a href="/admin">Back to the admin console</a>
+</div>`;
+
+async function sendFile(res, path, { store = 'no-cache' } = {}) {
+  try {
+    const buf = await readFile(path);
+    res.writeHead(200, {
+      'content-type': TYPES[extname(path).toLowerCase()] || 'application/octet-stream',
+      'content-length': buf.length,
+      'cache-control': store,
+    });
+    res.end(buf);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   The feature proxy.
+
+   Every feature is a separate process on a loopback port. The shell used to
+   frame those ports directly, which is only ever correct when the browser and
+   the processes are the same machine — deployed, each visitor's browser went
+   looking for a Vite server on their own laptop, and over HTTPS the request
+   was blocked as mixed content before it got that far.
+
+   So the gateway carries the traffic instead. One origin, one certificate, no
+   CORS, and nothing in the browser knows a feature is its own process.
+
+   Deliberately not a dependency. This is request piping and an upgrade
+   handler; a proxy library would be four hundred kilobytes to do the same
+   thing less legibly, in a project whose whole argument is that it did not
+   need to rewrite four working apps to run them together.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** The proxy rule for a path, or null. Longest prefix wins — the table is
+ *  ordered so `/f/reports-api` is tested before `/f/reports`. */
+function proxyFor(path) {
+  return PROXY.find((p) => path === p.prefix || path.startsWith(`${p.prefix}/`)) ?? null;
+}
+
+/** What the feature behind a rule should be asked for. */
+function upstreamPath(rule, url) {
+  const rest = rule.strip ? (url.pathname.slice(rule.prefix.length) || '/') : url.pathname;
+  return `${rest}${url.search}`;
+}
+
+/**
+ * Pipe a request to the feature behind `rule`.
+ *
+ * `opts` exists for the meter (gateway/money/meter.js) and is inert without
+ * it. A metered request has already been charged by the time it gets here, so
+ * the meter needs to know how the feature answered — `onStatus` fires with
+ * the upstream status line, `onError` when the feature could not be reached,
+ * and either one may trigger an automatic refund. `body` is a buffer the
+ * meter has already consumed off the request (it had to, to decide whether to
+ * charge at all), replayed here in the request's place.
+ *
+ * Everything below `opts` is exactly what it was: one proxy implementation
+ * for the whole product, not two that will drift.
+ */
+function proxyRequest(rule, req, res, url, opts = {}) {
+  const { body = null, onStatus = null, onError = null, headers: extra = null, transform = null } = opts;
+
+  const headers = { ...req.headers };
+  if (body) {
+    /* A replayed body has a known length and is not chunked, whatever the
+       original transfer encoding said. Leaving a stale content-length or a
+       `transfer-encoding: chunked` here is how a proxied POST hangs. */
+    delete headers['transfer-encoding'];
+    headers['content-length'] = String(body.length);
+  }
+
+  const upstream = httpRequest(
+    {
+      host: '127.0.0.1',
+      port: rule.port,
+      method: req.method,
+      path: upstreamPath(rule, url),
+      headers: {
+        ...headers,
+        /* The feature answers as itself on loopback. Telling it the public
+           host would only tempt it into generating absolute URLs pointing at
+           a name it does not serve. */
+        host: `127.0.0.1:${rule.port}`,
+        'x-forwarded-host': req.headers.host ?? '',
+        'x-forwarded-proto': (req.headers['x-forwarded-proto'] ?? 'http'),
+        'x-forwarded-prefix': rule.prefix,
+      },
+    },
+    (up) => {
+      /* The status line arrives before the body, so the meter can decide
+         whether to refund without anything being buffered. */
+      if (onStatus) { try { onStatus(up.statusCode ?? 502); } catch { /* never fail a response over bookkeeping */ } }
+
+      /* `transform` is how one founder stops being handed another founder's
+         rows. The Experts feature is single-tenant and answers with every
+         booking it holds; the gateway knows which of them belong to whoever
+         is asking (money/ownership.js) and filters on the way back.
+
+         Only for the handful of small JSON routes that need it — everything
+         else still streams straight through, because buffering a prototype
+         export or a 500 MB report to inspect it would be absurd. */
+      if (!transform) {
+        res.writeHead(up.statusCode ?? 502, { ...up.headers, ...(extra ?? {}) });
+        up.pipe(res);
+        return;
+      }
+
+      const chunks = [];
+      let size = 0;
+      up.on('data', (c) => {
+        size += c.length;
+        /* A response this big is not one of the small JSON lists this is for.
+           Stop buffering and let it through untouched rather than holding it
+           all in memory to be safe about a case that cannot arise. */
+        if (size <= 4_000_000) chunks.push(c);
+      });
+      up.on('end', async () => {
+        const raw = Buffer.concat(chunks);
+        let out = null;
+        if (size <= 4_000_000) {
+          try { out = await transform(raw, up.statusCode ?? 200); } catch { out = null; }
+        }
+        const payload = out ?? raw;
+        const headers = { ...up.headers, ...(extra ?? {}) };
+        /* The length changed, and a stale content-length is how a response
+           gets truncated or hangs. */
+        headers['content-length'] = String(payload.length);
+        delete headers['transfer-encoding'];
+        res.writeHead(up.statusCode ?? 502, headers);
+        res.end(payload);
+      });
+    },
+  );
+
+  upstream.on('error', (err) => {
+    if (onError) { try { onError(err); } catch { /* as above */ } }
+    if (res.headersSent) { res.destroy(); return; }
+    /* A feature that is still booting is the common case, and 502 with a
+       readable body beats a hung request the browser eventually gives up on. */
+    json(res, 502, {
+      error: `${rule.label} is not answering`,
+      detail: err.code ?? err.message,
+      hint: 'It may still be starting. /api/health says which processes are up.',
+    });
+  });
+
+  if (body) upstream.end(body);
+  else req.pipe(upstream);
+}
+
+/**
+ * The idea, written once.
+ *
+ * Every feature used to ask for it separately, which is what made four
+ * features feel like four products. It is entered on the home page, kept here
+ * for the life of the process, and handed to each feature as ?idea= when the
+ * shell frames it.
+ */
+let idea = '';
+
+/* ══════════════════════════════════════════════════════════════════════════
+   The mentor registry.
+
+   A mentor applies in the mentor portal. An administrator verifies them in
+   the admin console. Those are two separate documents — usually two separate
+   browsers, sometimes two separate machines — so the list of applications
+   cannot live inside either one of them. It lives here, and both ask the same
+   question of the same file.
+
+   Unlike the idea, this IS written to disk: an application waiting on review
+   must survive a restart, and a verification decision is not something to
+   make twice.
+
+   No profiles are seeded. The list starts empty and only contains people who
+   actually applied.
+
+   These routes ARE authenticated now (see auth.js). Reading the whole list, or
+   adding a profile by hand, is administrator-only — the list carries every
+   applicant's email and phone, and only the console that verifies people has a
+   reason to see all of it. A PATCH is allowed from an administrator (who may
+   change anything, including a verification flag) or from the mentor whose
+   record it is (who may edit their own profile but cannot touch a verification
+   flag or their own status — self-verification is the one thing the gate
+   exists to prevent). A mentor registers through /api/auth/mentor/register,
+   which is what creates both the credential and this pending record.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+const MENTORS_FILE = join(DATA_DIR, 'mentors.json');
+const MAX_MENTORS = 500;
+const STATUSES = ['pending', 'active', 'rejected'];
+
+/* Control characters are stripped rather than escaped: nothing in a mentor
+   profile needs them, and they are what turns a name into a rendering bug. */
+const str = (v, max = 200) =>
+  String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max);
+/* Same, but a resume is allowed to have paragraphs — the admin drawer renders
+   it pre-wrap, so line breaks are content rather than noise. */
+const text = (v, max = 4000) =>
+  String(v ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, '')
+    .trim()
+    .slice(0, max);
+const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
+const bool = (v) => v === true;
+const arr = (v, max = 24, len = 120) =>
+  (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, max).map((s) => str(s, len)) : []);
+
+/* ── The currencies a mentor may quote in ─────────────────────────────────
+   A price range is a claim about what this mentor is worth, and a mentor in
+   Berlin or Dubai does not think in rupees. What is actually *charged* is
+   still ₹ through Razorpay — the range is a listing, not an invoice — so this
+   is deliberately a display concern and nothing in gateway/money/ reads it.
+   Keeping the code beside the amount is the whole point: a bare 500 that
+   might be rupees and might be dollars is worse than no number at all. */
+const CURRENCY_CODES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD', 'JPY', 'CHF'];
+const currencyOf = (v) => {
+  const code = String(v ?? '').trim().toUpperCase();
+  return CURRENCY_CODES.includes(code) ? code : 'INR';
+};
+
+/* ── Profile photographs ──────────────────────────────────────────────────
+   Held as a data URL on the record, the way meeting files already are,
+   because this product has no object store and adding one for a 96 px avatar
+   is a deployment for a thumbnail. The browser square-crops to 512 px and
+   re-encodes before it posts, so what arrives here is small; this is the
+   backstop that decides what is allowed in rather than trusting that it did.
+
+   Only raster image types, and never SVG: an SVG is a document that can carry
+   script, and this string is rendered back into two portals. */
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_PHOTO_BYTES = 512 * 1024;
+function photoOf(v, prev = '') {
+  if (v === null || v === '') return '';          // an explicit removal
+  if (v === undefined) return prev;               // not mentioned in this PATCH
+  const m = /^data:([a-z/+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(String(v));
+  if (!m || !PHOTO_TYPES.includes(m[1])) return prev;
+  /* base64 inflates by 4/3; measure the decoded size, not the string. */
+  if (Math.floor((m[2].length * 3) / 4) > MAX_PHOTO_BYTES) return prev;
+  return String(v);
+}
+
+/**
+ * THE definition of a Google Meet link, in one place.
+ *
+ * Video used to be an embedded Jitsi conference this product named itself.
+ * Google Meet cannot be embedded and its rooms are not ours to name — the
+ * mentor owns the link, this product only carries it. So the one thing worth
+ * enforcing is that what we carry is really a Meet link and not a typo, a
+ * phishing page, or a `javascript:` URL that a mentor profile would otherwise
+ * hand to every founder who clicks Join.
+ *
+ * Accepted, all normalised to `https://meet.google.com/...`:
+ *   meet.google.com/abc-defg-hij          (bare, no scheme — what people paste)
+ *   https://meet.google.com/abc-defg-hij
+ *   https://meet.google.com/lookup/<alias> (a Workspace personal meeting room)
+ *
+ * Everything else — any other host, any other scheme — becomes '', which the
+ * UI reads as "this mentor has not set one yet" and says so. Silently keeping
+ * a bad link would be worse: the founder finds out by landing on an error page
+ * at the start of a session they paid for.
+ */
+const MEET_HOST = 'meet.google.com';
+function meetLinkOf(v) {
+  const raw = str(v, 300);
+  if (!raw) return '';
+  let u;
+  try {
+    u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`);
+  } catch {
+    return '';
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+  if (u.hostname.toLowerCase() !== MEET_HOST) return '';
+  /* A meeting code (`abc-defg-hij`) or a lookup alias. The query string is
+     dropped: `?authuser=2` is true of the mentor's browser, not of the room,
+     and following it signs the founder into the wrong Google account. */
+  const path = u.pathname.replace(/^\/+|\/+$/g, '');
+  if (!/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(path) && !/^lookup\/[A-Za-z0-9_-]{1,60}$/.test(path)) return '';
+  return `https://${MEET_HOST}/${path.toLowerCase().startsWith('lookup/') ? path : path.toLowerCase()}`;
+}
+
+/** Availability is a map of ISO date -> UTC hours. Anything else is dropped. */
+function shapeAvail(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const out = {};
+  for (const [k, hours] of Object.entries(v).slice(0, 90)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+    out[k] = Array.isArray(hours)
+      ? [...new Set(hours.map(Number).filter((h) => Number.isInteger(h) && h >= 0 && h < 24))].sort((a, b) => a - b)
+      : [];
+  }
+  return out;
+}
+
+/**
+ * One shape for a mentor record, applied on the way in and on the way out.
+ *
+ * Both portals post whatever their form happens to hold; this decides what a
+ * mentor actually is, so neither console has to defend itself against a field
+ * that is missing, the wrong type, or 4 MB long.
+ */
+function shapeMentor(raw, prev = {}) {
+  const s = { ...prev, ...raw };
+  return {
+    id: prev.id || str(raw.id, 40) || `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    appliedAt: num(prev.appliedAt, Date.now()),
+    decidedAt: prev.decidedAt ?? null,
+    status: STATUSES.includes(s.status) ? s.status : 'pending',
+    name: str(s.name, 80) || 'Unnamed applicant',
+    color: /^#[0-9a-f]{3,8}$/i.test(String(s.color ?? '')) ? s.color : '#0e6b46',
+    email: str(s.email, 160),
+    phone: str(s.phone, 40),
+    linkedin: str(s.linkedin, 200),
+    website: str(s.website, 200),
+    occupation: str(s.occupation, 120),
+    company: str(s.company, 120),
+    band: str(s.band, 40),
+    years: num(s.years),
+    revenue: str(s.revenue, 40),
+    /* Every verification flag defaults to false. Only the admin console can
+       turn one on, and it does that through PATCH. */
+    idVerified: bool(s.idVerified),
+    linkedinVerified: bool(s.linkedinVerified),
+    companyVerified: bool(s.companyVerified),
+    revenueVerified: bool(s.revenueVerified),
+    references: num(s.references),
+    rating: num(s.rating),
+    reviews: num(s.reviews),
+    sessions: num(s.sessions),
+    analysis: num(s.analysis),
+    completion: num(s.completion, 100),
+    cancels12mo: num(s.cancels12mo),
+    replyHrs: num(s.replyHrs),
+    onTime: num(s.onTime, 100),
+    tzLabel: str(s.tzLabel, 40) || 'IST (UTC+5:30)',
+    tzOff: num(s.tzOff, 5.5),
+    langs: arr(s.langs),
+    geos: arr(s.geos),
+    domains: arr(s.domains),
+    stages: arr(s.stages),
+    expertise: arr(s.expertise),
+    /* `boosted` was here. Paid placement is gone from the product — a
+       marketplace that sells position sells the one thing a founder is here to
+       trust. Deleted rather than defaulted to false: there is no flag left. */
+    /* A photograph, or the initials the UI falls back to. Read from `raw`
+       rather than the merged `s`, so an explicit null clears it — merged, a
+       null is indistinguishable from "this PATCH did not mention it". */
+    photo: photoOf(raw.photo, prev.photo || ''),
+    minPrice: num(s.minPrice),
+    maxPrice: num(s.maxPrice),
+    /* What the range above is denominated in. Display only. */
+    currency: currencyOf(s.currency),
+    /* How this mentor runs a session: how long it is, and what it costs.
+       Both are the mentor's to set — unlike the tier, which is earned. A
+       length outside the four the product offers is not a preference, it is a
+       typo, so it falls back rather than being stored. */
+    sessionMins: [15, 30, 45, 60].includes(Number(s.sessionMins)) ? Number(s.sessionMins) : 45,
+    priceMode: s.priceMode === 'paid' ? 'paid' : 'free',
+    sessionPriceInr: Math.max(0, Math.min(500000, num(s.sessionPriceInr))),
+    /* Where this mentor's sessions actually happen: their own Google Meet
+       link. The mentor owns it, so the mentor is the host — they are already
+       signed in, they can admit the founder, and nobody is waiting to be let
+       into a room whose owner is not there.
+
+       Empty until they set it, and empty is a state the product says out loud
+       rather than papering over: a founder sees "waiting for the link", not a
+       Join button that goes nowhere. */
+    meetLink: meetLinkOf(s.meetLink),
+    /* "I am at my desk now." A timestamp rather than a flag, because a mentor
+       who closes the tab cannot tell us they left — so the claim expires on its
+       own and a stale one never shows a founder a door that is not there. */
+    availableUntil: num(s.availableUntil),
+    resume: text(s.resume, 4000),
+    bio: text(s.bio, 1000),
+    wins: arr(s.wins, 12, 300),
+    avail: shapeAvail(s.avail),
+  };
+}
+
+let mentors = [];
+try {
+  if (existsSync(MENTORS_FILE)) {
+    const parsed = JSON.parse(readFileSync(MENTORS_FILE, 'utf8'));
+    if (Array.isArray(parsed)) mentors = parsed.map((m) => shapeMentor(m, m));
+  }
+} catch (err) {
+  /* A corrupt file must not take the gateway down with it — say so and start
+     from empty rather than crashing on boot. */
+  console.log(`  data/mentors.json could not be read (${err.message}) — starting with an empty registry.`);
+}
+
+function saveMentors() {
+  try {
+    mkdirSync(dirname(MENTORS_FILE), { recursive: true });
+    writeFileSync(MENTORS_FILE, `${JSON.stringify(mentors, null, 2)}\n`);
+  } catch (err) {
+    console.log(`  Could not write data/mentors.json: ${err.message}`);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Meetings.
+
+   A meeting has two people in it who are not in the same browser, so the
+   things they do together — the chat, the files, the notes, who has their
+   camera on, who is sharing a screen — cannot live in either window. They
+   live here, and both rooms poll the same record.
+
+   What is deliberately NOT here: video and audio streams. Those never touch
+   this process. Each side captures its own camera and its own screen locally;
+   what crosses is the fact that it is happening, not the pixels. Carrying the
+   pixels means WebRTC, a signalling channel and a TURN server, which is a
+   different product decision from the one this file makes.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+const MEETINGS_FILE = join(DATA_DIR, 'meetings.json');
+const MAX_MEETINGS = 300;
+const MAX_CHAT = 400;
+const MAX_FILES = 30;
+/* 3 MB per file, base64 in a JSON record. Enough for a deck or a report,
+   small enough that the file stays readable and the write stays atomic. */
+const MAX_FILE_BYTES = 3 * 1024 * 1024;
+const MEETING_STATUSES = ['scheduled', 'live', 'done', 'cancelled'];
+const DURATIONS = [15, 30, 45, 60];
+
+function shapeFile(f) {
+  return {
+    id: str(f.id, 40) || `f${Math.random().toString(36).slice(2, 9)}`,
+    name: str(f.name, 160) || 'file',
+    mime: str(f.mime, 120),
+    bytes: num(f.bytes),
+    by: f.by === 'mentor' ? 'mentor' : 'founder',
+    at: num(f.at, Date.now()),
+    kind: str(f.kind, 30) || 'document',
+    /* data: URL, kept as-is after a length check. */
+    data: typeof f.data === 'string' && f.data.length <= MAX_FILE_BYTES * 1.4 ? f.data : '',
+  };
+}
+
+function shapeMessage(m) {
+  return {
+    id: str(m.id, 40) || `m${Math.random().toString(36).slice(2, 9)}`,
+    by: ['mentor', 'founder', 'system'].includes(m.by) ? m.by : 'system',
+    text: text(m.text, 1200),
+    /* References into gateway/files.js, re-read from its index rather than
+       trusted from the body — otherwise a client could show one filename
+       beside somebody else's bytes. The room's separate Files tab still
+       exists and still holds data URLs; this is the same document arriving in
+       the conversation where it was actually discussed. */
+    files: files.adoptFiles(m.files),
+    at: num(m.at, Date.now()),
+  };
+}
+
+/**
+ * Who is behind a session, for a ticket header.
+ *
+ * A session carries a display name and an id, not an address — so a support
+ * ticket that only had the session on it would leave an administrator with
+ * nobody to email back. Resolved here, from the registries that actually hold
+ * the account, and never from a request body: a support queue where the sender
+ * is self-declared is a support queue that can be used to impersonate somebody.
+ */
+function whoIs(session) {
+  if (!session) return { name: '', email: '' };
+  if (session.role === 'mentor') {
+    const m = mentors.find((x) => x.id === session.sub);
+    return { name: m?.name || session.name || 'Mentor', email: m?.email || '' };
+  }
+  if (session.role === 'founder') {
+    const f = founderById(session.sub);
+    return { name: f?.name || session.name || 'Founder', email: f?.email || '' };
+  }
+  return { name: session.name || session.sub || '', email: '' };
+}
+
+/**
+ * May this caller download this attachment, on the strength of a meeting?
+ *
+ * The meeting room is the one place in this product where *not* having an
+ * account is a legitimate way to be a participant: a mentor sends a founder a
+ * link over WhatsApp and the link is the credential. `GET /api/meetings/:id`
+ * already works that way, and a file sent inside that room has to follow the
+ * same rule or the founder can join the call and not open the deck.
+ *
+ * So the caller names the room — `?meeting=<id>` — and this applies exactly
+ * the gate that route applies, no more and no less:
+ *
+ *   • the file must be referenced by that room's chat;
+ *   • a signed-in founder or mentor must be the one named on the room, when
+ *     the room names one.
+ *
+ * Worth being precise about what that is and is not. It is NOT "only the two
+ * participants": a room whose `founderId` is still empty — one the mentor
+ * opened before the founder ever arrived — admits any caller who can name it,
+ * and so does an anonymous one. The unguessable meeting id is the credential,
+ * which is the same rule `GET /api/meetings/:id` already runs on, and that
+ * route hands over the entire meeting record including the chat. A file inside
+ * that chat cannot sensibly be held to a stricter standard than the chat is.
+ *
+ * The consequence, stated plainly: forwarding a meeting link forwards the
+ * files in it. That is the deliberate trade that lets a mentor send a founder
+ * a link over WhatsApp and have the founder open the deck without an account.
+ * Tightening it means requiring accounts on both sides of every room, which is
+ * a product decision and not one to make quietly inside a download route.
+ */
+function meetingFileAllowed(session, fileId, meetingId) {
+  const room = meetings.find((m) => m.id === meetingId);
+  if (!room) return false;
+  const referenced = (room.chat ?? []).some((m) => (m.files ?? []).some((f) => f.id === fileId));
+  if (!referenced) return false;
+  if (session?.role === 'founder' && room.founderId && room.founderId !== session.sub) return false;
+  if (session?.role === 'mentor' && room.mentorId && room.mentorId !== session.sub) return false;
+  return true;
+}
+
+/* Presence is now "is this person's workspace open", and nothing more.
+   `mic`, `cam` and `sharing` were true of an embedded call this product ran
+   itself; Google Meet runs the call and does not report any of that to us.
+   The fields stay so that meetings written before this change still shape
+   cleanly, and so a stale `mic:false` on disk cannot be mistaken for news. */
+function shapePresence(p) {
+  const one = (v) => ({ here: bool(v?.here), at: num(v?.at, 0) });
+  return { mentor: one(p?.mentor), founder: one(p?.founder) };
+}
+
+/**
+ * The Meet link on a mentor's profile, or ''.
+ *
+ * Meetings are created in three places — a booking's room being materialised,
+ * a walk-in POST, an instant request being accepted — and each one would
+ * otherwise have to remember to copy this across. shapeMeeting calls it, so
+ * all three get it and none of them knows it happened.
+ */
+const mentorMeetLink = (mentorId) => {
+  const id = str(mentorId, 40);
+  if (!id) return '';
+  return mentors.find((m) => m.id === id)?.meetLink || '';
+};
+
+/**
+ * THE video URL for a meeting. One expression, one place, both participants.
+ *
+ * Every surface that offers a Join button — the founder's app, the mentor's
+ * console, the meeting room, the join route — asks this. None of them decides
+ * for itself. That is not tidiness: the bug this product shipped once was two
+ * sides each working out the room and quietly disagreeing, and the fix is not
+ * "be careful", it is having one answer that everybody reads.
+ *
+ * The room is the MENTOR'S, always. `googleMeetUrl` is the field that was
+ * frozen onto this meeting when it started — write-once, so the two
+ * participants can never drift onto two URLs — and what gets frozen into it
+ * is the mentor's own link. `meetLink` behind it covers a scheduled booking
+ * that has not been opened yet, where nothing has been frozen.
+ *
+ * AN ENDED MEETING HAS NO URL, and that is enforced here rather than in each
+ * of the four UIs that render a Join button.
+ *
+ * Hiding the button in a page is a request nobody makes; withholding the
+ * string is a room nobody can walk into. Both matter: the founder's card, the
+ * mentor's console and the meeting room all stop offering it, AND anyone who
+ * kept the JSON from an hour ago gets nothing back when they ask again. A
+ * link that outlives its meeting is a link into a room two other people may
+ * be using next.
+ *
+ * Empty means there is no video — either not yet or not any more — which the
+ * UI says out loud rather than rendering a button that goes nowhere.
+ */
+const MEETING_OVER = new Set(['done', 'cancelled']);
+const joinUrlFor = (meeting) => {
+  if (!meeting) return '';
+  if (MEETING_OVER.has(meeting.status)) return '';
+  /* `endedAt` without a status is a record half-written by an older build or
+     an interrupted save. Treat the timestamp as authoritative: it can only
+     have been set by somebody ending the meeting. */
+  if (meeting.endedAt) return '';
+  return meeting.googleMeetUrl || meeting.meetLink || '';
+};
+
+/**
+ * A meeting as it goes over the wire.
+ *
+ * Once it is over, the two video fields come off. Everything else stays —
+ * the chat, the files, the notes, the recommendations are the point of
+ * keeping the record at all — and `joinUrl` is stated explicitly as empty so
+ * a client reading it does not have to infer the absence.
+ *
+ * This is the same rule as `joinUrlFor`, applied to the whole record rather
+ * than to the one string, because `GET /api/meetings/:id` hands back the row
+ * and a client that read `meeting.googleMeetUrl` directly would otherwise
+ * walk straight past the gate.
+ */
+function publicMeeting(m) {
+  if (!m) return m;
+  const joinUrl = joinUrlFor(m);
+  if (joinUrl) return { ...m, joinUrl };
+  return { ...m, googleMeetUrl: '', meetLink: '', joinUrl: '' };
+}
+
+/**
+ * Take the video link off a booking whose meeting is over.
+ *
+ * The Experts feature attaches `meetUrl` to any booking that has a meet code,
+ * because it does not know when a session ended — the meeting record lives
+ * here, not there. So the gateway takes it back off on the way past, which is
+ * the same shape as every other thing this proxy fixes without editing the
+ * feature.
+ *
+ * `ended` is added rather than the row being hidden: the founder should still
+ * see the booking, the notes and the files. What they should not see is a
+ * door into a room that may have two other people in it by now.
+ */
+function scrubEndedBooking(b) {
+  if (!b || typeof b !== 'object') return b;
+  const room = meetings.find((m) => m.id === roomIdForBooking(b));
+  const over = b.status === 'done' || b.status === 'cancelled'
+    || (room && (MEETING_OVER.has(room.status) || Boolean(room.endedAt)));
+  if (!over) return b;
+  return { ...b, meetUrl: null, calendarUrl: null, ended: true, endedAt: room?.endedAt ?? null };
+}
+
+/**
+ * A meeting these two are already in.
+ *
+ * The second half of duplicate prevention, and the half that is easy to miss.
+ * The instant-request store dedupes on a live REQUEST — one unanswered ask per
+ * founder–mentor pair — which covers the double-click and the refresh. It stops
+ * covering the moment the mentor accepts: the request is no longer pending, so
+ * the next press of Start Instant Meeting sails straight through and books a
+ * second room while the first one is still running. Two rooms, one pair, and
+ * whichever of them opens the newer link is alone in it.
+ *
+ * Asking again is not a new intention. The founder pressed the button because
+ * they wanted to be in a meeting with this mentor, and they already are — so
+ * the answer is the room they are already in.
+ *
+ * Checked BEFORE any payment is claimed, because charging twice for one
+ * conversation is the version of this bug that costs somebody money.
+ */
+const activeMeetingBetween = (founderId, mentorId) => meetings.find((m) =>
+  m.founderId === founderId
+  && m.mentorId === mentorId
+  && (m.status === 'live' || m.status === 'scheduled')
+  && joinUrlFor(m));
+
+/**
+ * An instant request as the two consoles see it.
+ *
+ * Both sides get the SAME object from the same row, which is the point. The
+ * founder's app and the mentor's console render from this and neither of them
+ * ever constructs a URL — there is nothing here to construct one from except
+ * the one Google issued.
+ *
+ * `videoState` rather than a bare url, because "not yet" and "never" are
+ * different things to a person waiting: `creating` is a spinner, `failed` is
+ * an apology and a refund, `ready` is a button.
+ */
+const publicRequest = (r) => ({
+  id: r.meetingId,
+  requestId: r.id,
+  founderId: r.founderId,
+  mentorId: r.mentorId,
+  mentorName: r.mentorName,
+  founderName: r.founderName,
+  topic: 'Instant meeting',
+  goal: r.goal,
+  durationMin: r.sessionMins,
+  priceInr: r.priceInr,
+  googleMeetUrl: r.meet?.state === 'ready' ? (r.meet.url || '') : '',
+  videoState: r.meet?.state ?? 'creating',
+  status: r.status,
+  expiresAt: r.expiresAt,
+});
+
+/**
+ * May this session open this room?
+ *
+ * The rule, and it is enforced here rather than in any browser: you are the
+ * founder on the record, or you are the mentor on it, or you are an
+ * administrator. Guessing a meeting id gets you a 403, not a room.
+ *
+ * The deliberate hole: a meeting whose `founderId` is empty stays open to
+ * whoever holds the link. Those are rooms opened before founders had accounts,
+ * and rooms a mentor opened for a guest they invited by link — the id IS the
+ * capability there, by design, and closing it would lock people out of rooms
+ * they were legitimately sent. A meeting created by the instant flow always
+ * has both ids, so this hole is not reachable from the paid path.
+ */
+function participantOf(meeting, session) {
+  if (!meeting) return false;
+  if (session?.role === 'admin') return true;
+  if (session?.role === 'mentor') return meeting.mentorId === session.sub;
+  if (session?.role === 'founder') {
+    return meeting.founderId ? meeting.founderId === session.sub : true;
+  }
+  return !meeting.founderId;   // link-holding guest, only on a room with no owner
+}
+
+function shapeMeeting(raw, prev = {}) {
+  const s = { ...prev, ...raw };
+  return {
+    id: prev.id || str(raw.id, 40) || `mt${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+    createdAt: num(prev.createdAt, Date.now()),
+    mentorId: str(s.mentorId, 40),
+    mentorName: str(s.mentorName, 80) || 'Mentor',
+    founderName: str(s.founderName, 80) || 'Founder',
+    founderCompany: str(s.founderCompany, 120),
+    founderEmail: str(s.founderEmail, 160),
+    topic: str(s.topic, 160),
+    goal: text(s.goal, 1200),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(s.date ?? '')) ? s.date : '',
+    utcHour: num(s.utcHour),
+    durationMin: DURATIONS.includes(Number(s.durationMin)) ? Number(s.durationMin) : 45,
+    priceInr: Math.max(0, num(s.priceInr)),
+    /* Which expert booking paid for this room, when one did. Set by the route
+       from the ticket it just spent — never from the request body, or a
+       founder could name somebody else's payment and let themselves in. A
+       meeting with a price on it and no booking id behind it is a free
+       mentor, a mentor's own room, or an administrator. */
+    expertBookingId: str(prev.expertBookingId ?? raw.expertBookingId, 60),
+    /* THE Google Meet link for this meeting — the one both sides are handed.
+
+       There used to be a `roomName` here, a Jitsi room this product minted for
+       itself. The lesson it was written for still holds and is why the link
+       lives on the meeting record rather than being looked up twice: when the
+       founder's page and the mentor's page each work out the room themselves,
+       any divergence puts two people alone in two rooms with no error
+       anywhere. Both sides read this field. Neither computes anything.
+
+       It is the mentor's own link, copied here from their profile the first
+       time this meeting is written without one. Copied rather than referenced,
+       so a mentor who changes their profile link cannot move a room two people
+       are already sitting in — and re-seeded while it is still empty, so a
+       mentor who pastes their link after the room was created has it reach
+       every meeting of theirs that is still waiting for one. */
+    meetLink: meetLinkOf(s.meetLink) || mentorMeetLink(s.mentorId),
+
+    /* A Google Meet room this product created, through the official API, under
+       the platform's own Google account.
+
+       This is the instant path, and it OUTRANKS meetLink everywhere it is set:
+       `joinUrlFor()` below is the one place that decides, and every surface
+       asks it rather than choosing for itself. Two fields rather than one
+       because they are two different promises — `meetLink` is a link a mentor
+       typed and this product cannot verify beyond its shape, `googleMeetUrl`
+       is a room this product watched Google create and holds the space id for.
+
+       WRITE-ONCE, and this is the whole synchronisation guarantee: `prev` wins
+       on every subsequent write, so once a room has a URL here nothing — not a
+       heartbeat, not a re-accept, not a PATCH from either browser — can move
+       the two participants apart. The founder and the mentor are reading one
+       string that only ever got written one time.
+
+       Normally a room this product watched Google create. On a deploy with no
+       Google credentials, or during a Google outage, it is the mentor's own
+       pasted link instead — still a real room, still frozen here for the
+       session. `googleMeetSpaceId` below is what tells the two apart.
+
+       Empty on every meeting that is not an instant one, and empty is fine:
+       the booking path still runs on the mentor's own link. */
+    googleMeetUrl: /^https:\/\/meet\.google\.com\/[A-Za-z0-9_-]{3,60}(\/[A-Za-z0-9_-]{1,60})?$/
+      .test(String(prev.googleMeetUrl ?? raw.googleMeetUrl ?? ''))
+      ? String(prev.googleMeetUrl ?? raw.googleMeetUrl) : '',
+    /* Where that URL came from, and the field that makes the one above
+       unambiguous:
+
+         spaces/<id>        the Meet REST API created this room for this
+                            session, and here is its handle
+         calendar:<eventId> the Calendar fallback did, on a consumer account
+         (empty)            Google was unavailable and the session is running
+                            in the mentor's own pasted room instead
+
+       Never shown to anybody. It is what a support conversation about one
+       specific room is conducted in, what a cleanup job would delete by, and
+       the difference between "we made this" and "the mentor did". */
+    googleMeetSpaceId: str(prev.googleMeetSpaceId ?? raw.googleMeetSpaceId, 120),
+
+    /* WHICH founder this room belongs to. Set from the session on the route,
+       never from the body — the whole point is that it identifies the person
+       who is actually here rather than whoever a request claims to be. Empty
+       on rooms made before founders had accounts, and on rooms a mentor
+       opened for a guest, both of which stay reachable by link. */
+    founderId: str(prev.founderId ?? raw.founderId, 60),
+    status: MEETING_STATUSES.includes(s.status) ? s.status : 'scheduled',
+    startedAt: num(s.startedAt),
+    endedAt: num(s.endedAt),
+    /* What the founder puts in front of the mentor before they meet. This is
+       the mentor console's "founder information before the meeting". */
+    startup: {
+      name: str(s.startup?.name, 120),
+      oneLiner: text(s.startup?.oneLiner, 400),
+      stage: str(s.startup?.stage, 60),
+      traction: text(s.startup?.traction, 800),
+      asks: text(s.startup?.asks, 800),
+      links: arr(s.startup?.links, 6, 300),
+    },
+    files: (Array.isArray(s.files) ? s.files : []).slice(0, MAX_FILES).map(shapeFile),
+    chat: (Array.isArray(s.chat) ? s.chat : []).slice(-MAX_CHAT).map(shapeMessage),
+    notes: text(s.notes, 6000),
+    /* Written by the mentor after the meeting; the founder reads them. */
+    recommendations: arr(s.recommendations, 12, 400),
+    followUp: {
+      requestedBy: ['mentor', 'founder', ''].includes(s.followUp?.requestedBy) ? s.followUp.requestedBy : '',
+      note: text(s.followUp?.note, 600),
+      when: str(s.followUp?.when, 60),
+      status: ['', 'requested', 'accepted', 'declined'].includes(s.followUp?.status) ? s.followUp.status : '',
+    },
+    presence: shapePresence(s.presence),
+  };
+}
+
+let meetings = [];
+try {
+  if (existsSync(MEETINGS_FILE)) {
+    const parsed = JSON.parse(readFileSync(MEETINGS_FILE, 'utf8'));
+    if (Array.isArray(parsed)) meetings = parsed.map((m) => shapeMeeting(m, m));
+  }
+} catch (err) {
+  console.log(`  data/meetings.json could not be read (${err.message}) — starting empty.`);
+}
+
+function saveMeetings() {
+  try {
+    mkdirSync(dirname(MEETINGS_FILE), { recursive: true });
+    writeFileSync(MEETINGS_FILE, `${JSON.stringify(meetings, null, 2)}\n`);
+  } catch (err) {
+    console.log(`  Could not write data/meetings.json: ${err.message}`);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   The meeting the Experts feature promised but nobody created.
+
+   The Experts app books its own meetings, in its own store, and hands out a
+   room link built by features/experts/server/meet.js:
+
+       /meeting?id=mt-x-<code>&role=founder
+
+   That room lives HERE, in data/meetings.json — and nothing ever created it.
+   The booking existed, the link looked right, and clicking it landed on
+   "This meeting could not be opened". Every meeting link the Experts booking
+   flow has ever produced was dead on arrival.
+
+   Two ways to fix it. Edit the Experts server to POST a meeting to the
+   gateway when a booking is confirmed — a change inside features/, in a
+   feature that has no business knowing this API exists. Or notice that the
+   room code IS the booking reference, and look it up on the way past.
+
+   This is the second. The room is created the first time somebody opens it,
+   from the booking that owns that code, which means:
+
+     • no feature is edited, and none learns the gateway has a meeting store;
+     • an id nobody booked stays a 404 — the Experts store is the authority
+       on whether the code is real, not the URL;
+     • a paid mentor's booking only exists because the paywall let it through,
+       so materializing it cannot become a way around paying.
+
+   The unguessable code is the capability, exactly as it is for every other
+   meeting link in this product.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* `mt-x-` is meet.js's own prefix. Anything else is not its to answer for. */
+const EXPERTS_ROOM = /^mt-x-([a-z0-9]{2,8}-[a-z0-9]{2,8}-[a-z0-9]{2,8})$/;
+
+/**
+ * THE room id for a booking. One formula, used by both sides.
+ *
+ * There were two. The Experts app built `mt-x-<meetCode>` and the mentor
+ * console built `mt-<mentorId>-<bookingId>`, which meant the founder and the
+ * mentor opened different rooms for the same session and sat waiting for
+ * each other in two empty Jitsi calls.
+ *
+ * The meet code is the right basis: both stores already carry it, it is
+ * unguessable, and it is minted once when the booking is made. Exported so
+ * the mentor portal can ask rather than re-derive — a formula copied into two
+ * files is a formula that will disagree again.
+ */
+const roomIdForBooking = (booking) =>
+  (booking?.meet ? `mt-x-${booking.meet}` : `mt-${booking?.mentorId ?? 'x'}-${booking?.id ?? ''}`.slice(0, 40));
+
+/**
+ * One mentor's real bookings, read from the Experts feature and stamped with
+ * the room id and the founder who actually booked, where the ownership ledger
+ * knows it.
+ */
+async function expertsBookingsFor(mentorId) {
+  const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
+  if (!port) return [];
+  let all = [];
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/bookings`, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return [];
+    all = await r.json();
+  } catch {
+    return [];   // Experts is not running in this deploy
+  }
+  if (!Array.isArray(all)) return [];
+
+  const mine = all.filter((b) => b.mentorId === mentorId);
+  return Promise.all(mine.map(async (b) => {
+    const ownerId = await bookingOwner(b.id);
+    const owner = ownerId ? founderById(ownerId) : null;
+    const roomId = roomIdForBooking(b);
+    const room = meetings.find((m) => m.id === roomId);
+    const over = b.status === 'done' || b.status === 'cancelled'
+      || Boolean(room && (MEETING_OVER.has(room.status) || room.endedAt));
+    return {
+      ...b,
+      roomId,
+      founderId: ownerId ?? '',
+      /* The Experts feature has one shared account and would name the same
+         person on every booking. Where the ledger knows who actually booked,
+         that wins. */
+      founderName: owner?.name ?? b.founderName ?? '',
+      founderEmail: owner?.email ?? '',
+      /* Where this session happens. The mentor console shows the founder's
+         copy of the Join link so a mentor can see, before the hour arrives,
+         whether the founder has anything to click.
+
+         Withheld once the meeting is over, for the same reason the founder's
+         copy is: the workspace, the notes and the files stay, the door does
+         not. `ended` says which, so the console can say "this meeting has
+         ended" rather than "your mentor has not set a link". */
+      meetLink: over ? '' : mentorMeetLink(mentorId),
+      ended: over,
+      endedAt: room?.endedAt ?? null,
+      real: true,
+    };
+  }));
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   One vocabulary for the whole product.
+
+   A founder picks Business areas. A mentor ticks Advisory scope. Those are the
+   two halves of the same list, and the ranking is mostly the overlap between
+   them — so if the two screens ever render different lists, mentors quietly
+   stop being findable for the areas whose labels moved, and nothing anywhere
+   reports an error.
+
+   They were separate arrays: one in features/experts/server/config.js, which
+   is what the Python scorer actually compares against, and one hardcoded near
+   the top of shell/portals/mentor-portal.html. Identical today, by hand, with
+   nothing keeping them that way.
+
+   The Experts service owns the list, because it owns the scoring. This is a
+   cache in front of it, served to any document that asks. Cached rather than
+   proxied per request: it changes on deploy, not on the hour, and the mentor
+   portal asks for it on every load.
+
+   Null on failure rather than a copy of the list. A stale duplicate in this
+   file would be the exact thing this exists to prevent — the caller falls back
+   to its own constant and carries on, which is honest about where the list
+   came from. */
+let taxonomyCache = null;              // { at, value }
+const TAXONOMY_TTL_MS = 5 * 60 * 1000;
+
+async function sharedTaxonomy() {
+  if (taxonomyCache && Date.now() - taxonomyCache.at < TAXONOMY_TTL_MS) {
+    return taxonomyCache.value;
+  }
+  const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
+  if (!port) return null;
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/config`, {
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!r.ok) throw new Error(`experts answered ${r.status}`);
+    const cfg = await r.json();
+    const t = cfg?.taxonomy;
+    if (!Array.isArray(t?.topics) || !t.topics.length) throw new Error('no topics in it');
+    taxonomyCache = { at: Date.now(), value: t };
+    return t;
+  } catch {
+    /* Experts is not up in this deploy, or not up YET. Do not cache the
+       failure — the next asker should try again rather than inherit a null
+       for five minutes because they happened to load during a restart. */
+    return null;
+  }
+}
+
+async function materializeFromExperts(id, session = null) {
+  const m = EXPERTS_ROOM.exec(id);
+  if (!m) return null;
+  const code = m[1];
+
+  const expertsPort = PROXY.find((p) => p.prefix === '/f/experts')?.port;
+  if (!expertsPort) return null;
+
+  let bookings;
+  let account = {};
+  try {
+    const [b, a] = await Promise.all([
+      fetch(`http://127.0.0.1:${expertsPort}/api/bookings`, { signal: AbortSignal.timeout(4000) }),
+      fetch(`http://127.0.0.1:${expertsPort}/api/account`, { signal: AbortSignal.timeout(4000) }).catch(() => null),
+    ]);
+    if (!b.ok) return null;
+    bookings = await b.json();
+    if (a?.ok) account = await a.json();
+  } catch {
+    /* Experts is not running — this deploy may not include it. A 404 with a
+       readable reason beats inventing a meeting out of nothing. */
+    return null;
+  }
+
+  const booking = Array.isArray(bookings) ? bookings.find((x) => x.meet === code) : null;
+  if (!booking) return null;
+
+  const mentor = booking._mentor ?? {};
+
+  /* Who is on the founder side of this room.
+     The Experts feature answers with its one shared account, which names the
+     same person for everybody. If a founder is signed in, they are the
+     founder — that is the whole of "improve the accuracy of connecting
+     founders to mentors". The shared account is the fallback for a guest
+     opening a link, where it is the only name anybody has. */
+  const me = session?.role === 'founder' ? founderById(session.sub) : null;
+
+  const meeting = shapeMeeting({
+    id,
+    mentorId: booking.mentorId,
+    mentorName: mentor.name ?? 'Mentor',
+    founderId: me ? session.sub : '',
+    founderName: me?.name || account.name || 'Founder',
+    founderCompany: account.company ?? '',
+    founderEmail: me?.email || account.email || '',
+    topic: booking.topic ?? 'Mentor session',
+    goal: booking.goal ?? '',
+    date: booking.date ?? '',
+    utcHour: booking.utcHour ?? 0,
+    durationMin: mentor.sessionMins ?? 45,
+    priceInr: mentor.priceMode === 'paid' ? (mentor.sessionPriceInr ?? 0) : 0,
+    /* The Experts feature holds mentors of its own as well as the verified
+       ones, and only the verified ones are in `mentors` here. Passing the
+       link the booking already carries covers both; shapeMeeting falls back
+       to the registry lookup when this is empty. */
+    meetLink: mentor.meetLink ?? '',
+    /* A booking that is done keeps a done room, so its notes and
+       recommendations are still readable afterwards. */
+    status: booking.status === 'done' ? 'done' : 'scheduled',
+    startup: { name: account.company ?? '', oneLiner: booking.goal ?? '' },
+  });
+
+  meetings.push(meeting);
+  saveMeetings();
+  console.log(`  opened the room for Experts booking ${booking.id} (${code})`);
+  return meeting;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Who is listening, and how they are told.
+
+   One Set of open response streams. `publish` writes to the ones a given
+   event actually concerns, so a mentor is not woken by somebody else's room
+   and a founder is not told about a mentor they have never looked at.
+
+   A dead socket is removed on write failure rather than on a timer: the
+   browser may vanish without closing cleanly, and the next publish is the
+   cheapest place to find out.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+const liveClients = new Set();
+
+function publish(event, data, matches = () => true) {
+  const frame = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const client of liveClients) {
+    if (!matches(client)) continue;
+    try {
+      client.res.write(frame);
+    } catch {
+      liveClients.delete(client);
+    }
+  }
+}
+
+/* Proxies and load balancers close a stream that has said nothing for a
+   while, and the browser's reconnect is not free. A comment frame every 25
+   seconds is the smallest thing that keeps the pipe honestly open. */
+setInterval(() => {
+  for (const client of liveClients) {
+    try { client.res.write(': keep-alive\n\n'); } catch { liveClients.delete(client); }
+  }
+}, 25000).unref();
+
+/** Reads a JSON body, with a ceiling. Throws rather than answering itself. */
+async function readBody(req, limit = 60000) {
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > limit) { req.destroy(); throw new Error('body too large'); }
+  }
+  return JSON.parse(raw || '{}');
+}
+
+/** The URL that opens a module with the current idea already loaded. */
+function moduleUrl(mod, origin, { embed = false } = {}) {
+  const base = origin || mod.origin;
+  /* A path, not an origin. Everything is behind one host now, so the feature's
+     "change idea" link is simply a link — no port to guess, nothing to rewrite
+     when this is deployed under a real domain. */
+  const query = new URLSearchParams({ home: '/app' });
+  if (idea) query.set('idea', idea);
+  /* `embed=1` means "you are inside the product shell". Every feature reads it
+     and drops its own header and sidebar, because the shell is already drawing
+     those and two of each is what made one product look like four. Absent — a
+     feature opened on its own port, or through /go/:module — each feature is
+     still a complete application with its own chrome, exactly as built. */
+  if (embed) query.set('embed', '1');
+  return `${base}/?${query}${mod.path ?? ''}`;
+}
+
+/* Each feature's own status, resolved from its own health endpoint so the
+   answer comes from the feature rather than from this file's assumptions. */
+async function aggregateHealth() {
+  const services = snapshot();
+  const modules = await Promise.all(
+    MODULES.map(async (m) => {
+      const own = services.filter((s) => m.services.includes(s.id));
+      const up = own.every((s) => s.ready);
+
+      /* The framed address is a path on this origin, always. The supervisor
+         still discovers which loopback address a dev server actually came up
+         on, but that is now the gateway's problem when it proxies rather than
+         the browser's when it frames — so its answer no longer belongs here. */
+      const origin = m.origin;
+
+      let detail = null;
+      if (up && m.id === 'reports') {
+        try {
+          const r = await fetch(`http://127.0.0.1:${services.find((s) => s.id === 'reports-api').port}/api/health`, {
+            signal: AbortSignal.timeout(3000),
+          });
+          detail = await r.json();
+        } catch { /* the shell shows "starting"; nothing to add */ }
+      }
+      return {
+        id: m.id,
+        name: m.name,
+        up,
+        origin,
+        /* `url` is what the shell frames, so it is the embedded one. `openUrl`
+           is the same feature standing on its own, for the New tab button. */
+        url: moduleUrl(m, origin, { embed: true }),
+        openUrl: moduleUrl(m, origin),
+        services: own.map((s) => ({
+          id: s.id, label: s.label, status: s.status, ready: s.ready,
+          port: s.port, detail: s.detail, hint: s.hint,
+          startingMs: s.startingMs, tail: s.tail,
+        })),
+        detail,
+      };
+    }),
+  );
+  return {
+    status: modules.every((m) => m.up) ? 'ok' : 'partial',
+    gateway: { port: GATEWAY_PORT, uptimeMs: Math.round(process.uptime() * 1000) },
+    modules,
+  };
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Starting an instant meeting.
+
+   ONE implementation, reachable under two names: /api/instant/request, which
+   the founder app has always called, and /api/meetings/instant, the name in
+   the integration spec. Two routes onto one function rather than two handlers
+   that have to be kept agreeing — a second copy of this logic is a second
+   place a Google space could be created, and that is the bug being designed
+   out.
+   ══════════════════════════════════════════════════════════════════════════ */
+async function startInstantMeeting(req, res) {
+  const s = sessionFromReq(req);
+  if (s?.role !== 'founder') return json(res, s ? 403 : 401, { error: 'sign in as a founder to request a session' });
+  let body = {};
+  try { body = await readBody(req); } catch { /* all fields optional but mentorId */ }
+
+  const mentor = mentors.find((m) => m.id === String(body?.mentorId ?? ''));
+  if (!mentor) return json(res, 404, { error: 'unknown mentor' });
+
+  /* ── already in one? ──────────────────────────────────────────────────
+     Before availability, before price, before anything: are these two
+     already in a meeting? If they are, this press of the button is the same
+     intention as the last one and the answer is the room they are in.
+
+     First, because everything below it has a cost. Availability would refuse
+     a mentor who is busy — busy WITH THIS FOUNDER, in the very meeting being
+     asked about. Payment would take a second ticket for one conversation.
+     Both of those are wrong answers reached by asking the right questions in
+     the wrong order. */
+  const already = activeMeetingBetween(s.sub, mentor.id);
+  if (already) {
+    return json(res, 200, {
+      success: true,
+      replayed: true,
+      request: null,
+      meeting: {
+        id: already.id,
+        mentorId: already.mentorId,
+        founderId: already.founderId,
+        googleMeetUrl: already.googleMeetUrl,
+        joinUrl: joinUrlFor(already),
+        videoState: 'ready',
+        status: already.status,
+      },
+    });
+  }
+
+  if ((mentor.availableUntil ?? 0) <= Date.now()) {
+    return json(res, 409, {
+      error: 'not_available',
+      detail: `${mentor.name.split(' ')[0]} is not marked available right now. Book a time instead.`,
+    });
+  }
+
+  /* ── is there any way to hold this session at all? ───────────────────────
+     THE MENTOR'S OWN ROOM, OR NO ROOM.
+
+     This used to reach for a Google Meet space created under the platform's
+     account and fall back to the mentor's link only when that failed. That
+     inverts who runs the meeting. A Meet room belongs to whoever created it:
+     the platform's account was the host, the mentor arrived as a guest in
+     their own session, and — the part that actually broke — a founder who
+     got there first sat in a lobby waiting to be admitted by a host who was
+     an unattended service account. Nobody could let them in.
+
+     So the room is the mentor's, in every path, without exception. They are
+     already signed in to it, they can admit whoever knocks, and the person
+     the founder is meeting is the person who owns the door. The scheduled
+     booking path has always worked this way; this makes the instant path
+     agree with it rather than having two answers to one question.
+
+     No link, no instant session — said now, before any money moves, rather
+     than charging and refunding a founder for a room that was never going to
+     exist. The check is local: it reads a field off the mentor record. */
+  if (!mentor.meetLink) {
+    return json(res, 409, {
+      error: 'no_video',
+      detail: `${mentor.name.split(' ')[0]} has not set up their meeting room yet, so an instant session `
+        + 'cannot start. Book a time instead — they will have added one by then.',
+    });
+  }
+
+  /* Pay first, so acceptance is instant. Same ticket the booking flow uses,
+     so one payment is one session however it was reached. */
+  const q = await quoteFor(mentor, { sessionMins: body?.sessionMins });
+  let ticket = null;
+  if (q.isPaid) {
+    ticket = await claimPaidBooking(s.sub, mentor.id);
+    if (!ticket) return json(res, 402, paymentRequired(q, mentor.id, { instant: true }));
+  }
+
+  const me = founderById(s.sub);
+  const { request, replayed } = await instant.create({
+    founderId: s.sub,
+    founderName: me?.name ?? 'A founder',
+    founderCompany: body?.founderCompany ?? '',
+    mentorId: mentor.id,
+    mentorName: mentor.name,
+    goal: body?.goal ?? '',
+    sessionMins: q.sessionMins,
+    expertBookingId: ticket?.id ?? null,
+    priceInr: Math.round(q.founderTotalPaise / 100),
+  });
+
+  /* ── exactly one Google Meet room, and here is why ────────────────────
+     `replayed` is decided inside the store's critical section. Exactly one
+     caller for a given live founder–mentor pair comes out of instant.create
+     with replayed:false — a double-click, a page refresh, two tabs, or two
+     requests landing in the same millisecond all produce one winner and the
+     rest replay. So gating the Google call on it is not a best effort at
+     de-duplication, it is the de-duplication.
+
+     Everything below runs only for that winner, and outside the lock, so a
+     slow Google response delays this founder and nobody else. */
+  if (replayed) {
+    /* A replayed caller may have arrived while the winner is still waiting on
+       Google. Rather than handing back an empty url and making the console
+       poll for it, wait briefly for the room the winner is already fetching —
+       the second click of a double-click then gets the same answer as the
+       first, which is what somebody double-clicking expects.
+
+       Bounded, and it degrades to the honest thing: if Google is slow past the
+       window, the caller gets videoState:'creating' and the founder's page
+       shows "starting…" until the event arrives. */
+    const settled = await instant.waitForMeet(request.id, 8000);
+    return json(res, 200, {
+      success: true,
+      request: settled ?? request,
+      replayed: true,
+      meeting: publicRequest(settled ?? request),
+    });
+  }
+
+  let ready = request;
+  try {
+    /* One source, and it is the mentor. No network call, nothing to fail,
+       nothing to wait for — which is also why the founder is in the room the
+       moment the mentor accepts rather than a Google round trip later. */
+    const space = { meetUrl: mentor.meetLink, spaceId: '', provider: 'mentor-link' };
+    ready = await instant.attachMeet(request.id, {
+      url: space.meetUrl, spaceId: space.spaceId, provider: space.provider,
+    }) ?? request;
+    console.log(`[MEET] room (${mentor.name}'s own link) via ${space.provider} `
+      + `for founder=${s.sub} mentor=${mentor.id} request=${request.id}`);
+  } catch (err) {
+    /* No room, no meeting, and the founder has already paid. Undo all of it
+       in the order that leaves nothing dangling: mark the request failed so
+       nobody's console waits for a room that is not coming, refund the
+       ticket, then tell the founder something they can act on.
+
+       The detail goes to the log, not to the response. A founder does not
+       need to know our OAuth token expired, and telling them would be the
+       start of a much worse habit. */
+    console.log(`  !! [MEET] ${err.code ?? 'ERROR'} creating a room for request ${request.id}: `
+      + `${err.detail || err.message}`);
+    await instant.failMeet(request.id, err.code ?? 'ERROR');
+    await refundInstant(request, 'the video room could not be created');
+    publish('instant-update', { ...request, status: 'cancelled' },
+      (c) => c.role === 'founder' && c.sub === s.sub);
+    return json(res, 503, {
+      error: 'meeting_unavailable',
+      detail: err.code === 'NOT_CONNECTED' || err.code === 'NOT_CONFIGURED'
+        ? 'Instant meetings are not switched on for this deploy yet. Book a time instead.'
+        : 'We could not start the video room just now, so nothing was charged. Try again in a moment.',
+    });
+  }
+
+  publish('instant-request', ready, (c) => c.role === 'mentor' && c.sub === mentor.id);
+  await notify({
+    role: 'mentor', sub: mentor.id, kind: 'instant-invite',
+    title: `${ready.founderName} wants to meet now`,
+    body: ready.goal
+      ? ready.goal.slice(0, 160)
+      : `${ready.sessionMins} minutes, starting immediately.`,
+    href: '/mentor',
+    meta: { requestId: ready.id, expiresAt: ready.expiresAt, direction: 'incoming' },
+    dedupeKey: `instant:${ready.id}`,
+  });
+  return json(res, 201, { request: ready, replayed: false, meeting: publicRequest(ready) });
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   The same handshake, the other way round.
+
+   A mentor comes out of a call with ten minutes spare and one founder they
+   said they would get back to. Until now the only thing they could do about
+   it was send a message and hope somebody was reading their inbox.
+
+   Deliberately NOT a copy of startInstantMeeting with the names swapped.
+   Three things are genuinely different and each one is a decision:
+
+     NO PAYMENT, and none of the machinery around it. There is no ticket to
+     claim, no quote to resolve and no refund path to get wrong, because a
+     mentor offering their own time is not selling anything. That is also why
+     instant.create() zeroes the price itself rather than trusting this
+     caller — see the comment there.
+
+     NO AVAILABILITY CHECK. `availableUntil` exists so a founder cannot walk
+     into the room of somebody who is not there. The mentor pressing this
+     button IS there; asking whether they have remembered to flip their own
+     switch first would refuse the request on the strength of a flag about
+     the person making it.
+
+     A NARROWED AUDIENCE. contactsForMentor() decides who may be reached at
+     all, and it is checked here rather than only in the picker — the picker
+     is a convenience, and a list rendered in a browser is not a permission.
+   ══════════════════════════════════════════════════════════════════════════ */
+async function inviteToInstantMeeting(req, res) {
+  const s = sessionFromReq(req);
+  if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'sign in as a mentor to invite somebody' });
+
+  let body = {};
+  try { body = await readBody(req); } catch { /* founderId is the only requirement */ }
+
+  const mentor = mentors.find((m) => m.id === s.sub);
+  if (!mentor) return json(res, 404, { error: 'unknown mentor' });
+
+  /* The room is the mentor's, on this path as on every other one. Said before
+     anything else happens, so a mentor who has not set one up is told what to
+     fix rather than watching a founder's screen ring for a dead link. */
+  if (!mentor.meetLink) {
+    return json(res, 409, {
+      error: 'no_video',
+      detail: 'Add your Google Meet link in your profile first — an instant meeting opens your room, '
+        + 'and there is nothing to open until it is set.',
+    });
+  }
+
+  const founderId = String(body?.founderId ?? '');
+  const contacts = await contactsForMentor(s.sub);
+  const contact = contacts.find((c) => c.founderId === founderId);
+  if (!contact) {
+    /* One answer for "no such founder" and "not one of yours". Telling those
+       apart is how a mentor discovers who else is on the platform. */
+    return json(res, 404, { error: 'unknown founder', detail: 'You can only invite founders you have met or messaged.' });
+  }
+
+  /* Already talking? Then this press means "take me to it", the same as it
+     does on the founder's side of the button. */
+  const already = activeMeetingBetween(founderId, mentor.id);
+  if (already) {
+    return json(res, 200, {
+      success: true, replayed: true, request: null,
+      meeting: {
+        id: already.id, mentorId: already.mentorId, founderId: already.founderId,
+        googleMeetUrl: already.googleMeetUrl, joinUrl: joinUrlFor(already),
+        videoState: 'ready', status: already.status,
+      },
+    });
+  }
+
+  const { request, replayed } = await instant.create({
+    initiator: 'mentor',
+    founderId,
+    founderName: contact.founderName,
+    founderCompany: contact.founderCompany,
+    mentorId: mentor.id,
+    mentorName: mentor.name,
+    goal: String(body?.goal ?? '').slice(0, 600),
+    sessionMins: Number(body?.sessionMins) || mentor.sessionMins || 30,
+  });
+
+  if (replayed) {
+    const settled = await instant.waitForMeet(request.id, 8000);
+    return json(res, 200, {
+      success: true, replayed: true,
+      request: settled ?? request, meeting: publicRequest(settled ?? request),
+    });
+  }
+
+  /* No round trip and nothing to fail: the room is a string on the mentor's
+     own record. The try/catch that guards this on the founder's path is there
+     because that path once called Google; this one never has. */
+  const ready = await instant.attachMeet(request.id, {
+    url: mentor.meetLink, spaceId: '', provider: 'mentor-link',
+  }) ?? request;
+
+  publish('instant-invite', ready, (c) => c.role === 'founder' && c.sub === founderId);
+  await notify({
+    role: 'founder', sub: founderId, kind: 'instant-invite',
+    title: `${mentor.name} is free right now`,
+    body: ready.goal
+      ? ready.goal.slice(0, 160)
+      : `${ready.sessionMins} minutes, starting immediately. Free — they are offering.`,
+    href: '/app/meetings',
+    meta: { requestId: ready.id, expiresAt: ready.expiresAt, direction: 'incoming' },
+    dedupeKey: `instant:${ready.id}`,
+  });
+
+  return json(res, 201, { request: ready, replayed: false, meeting: publicRequest(ready) });
+}
+
+/**
+ * Push a notification and put it on the live bus in one act.
+ *
+ * Two things that must not come apart. Storing without publishing means an
+ * open console shows nothing until it is reloaded; publishing without storing
+ * means anybody who was not connected never finds out. Every caller wants
+ * both, so no caller gets to do one of them.
+ *
+ * Storage FIRST: a console that hears the event and immediately refetches must
+ * not be able to arrive before the row it was told about exists.
+ *
+ * Never throws. A notification is a courtesy on top of something that already
+ * happened, and a booking that succeeded must not be reported as failed
+ * because the bell could not be rung.
+ */
+async function notify(spec) {
+  try {
+    const row = await notifications.push(spec);
+    publish('notification', row, (c) => c.role === spec.role && c.sub === spec.sub);
+    return row;
+  } catch (err) {
+    console.log(`  !! could not deliver a ${spec?.kind} notification: ${err.message}`);
+    return null;
+  }
+}
+
+/* ── a password an administrator hands over ────────────────────────────────
+   Base58 — no 0/O/I/l — so it can be read off a screen and typed back without
+   a "was that a one or an ell" moment, which is exactly what happens to it.
+
+   Generated rather than chosen, and returned exactly once. An administrator
+   who gets to SET somebody's password is an administrator who can sign in as
+   them, and "my admin made the account" is not a sentence anybody wants to be
+   arguing about afterwards. This one is hashed on the way in like every other
+   credential; the plaintext exists in one HTTP response and nowhere else.
+
+   The same generator auth.js uses for a seeded admin password. Duplicated
+   rather than exported, because this is eight lines and the alternative is
+   the gate module growing a general-purpose utility surface. */
+const HANDOVER_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function randomHandoverPassword(len = 14) {
+  const bytes = randomBytes(len);
+  let out = '';
+  for (let i = 0; i < len; i++) out += HANDOVER_ALPHABET[bytes[i] % HANDOVER_ALPHABET.length];
+  return out;
+}
+
+/* ─────────────────────────────────────────────────────── a locked account ──
+   What a login route says to somebody an administrator has switched off.
+
+   HTTP 423 Locked, and the reason if one was recorded. Both halves matter.
+
+   The status code, because 401 is "you got that wrong" and this is not that —
+   the password was right. A person who is told "wrong email or password" when
+   the password was correct will try it again, then try their other password,
+   then start a reset, and end up filing a support ticket that says the
+   product is broken. Three wasted attempts and a ticket, to avoid saying one
+   true sentence.
+
+   The reason, because "locked" with no explanation is the same dead end. If
+   an administrator wrote one down, the person it is about is exactly who
+   should read it.
+
+   Returned as a value rather than written to the response, so it composes:
+   every login route ends up with one line, and the line is the same. */
+function lockedAnswer(kind, sub) {
+  const state = lockStateOf(kind, sub);
+  if (!state?.locked) return null;
+  return {
+    error: 'account locked',
+    locked: true,
+    detail: state.lockReason
+      ? `This account has been locked by an administrator. Reason given: ${state.lockReason}`
+      : 'This account has been locked by an administrator. Contact support to have it reviewed.',
+    lockedAt: state.lockedAt,
+  };
+}
+
+/** The other person's name, from the point of view of one side. */
+const otherSideName = (r, myRole) =>
+  (myRole === 'mentor' ? (r.founderName || 'The founder') : (r.mentorName || 'Your mentor'));
+
+/** Where a notification about this request should take its reader. */
+const joinPathFor = (r, role) =>
+  `/meeting?id=${encodeURIComponent(r.meetingId)}&role=${role}&home=${role === 'mentor' ? '/mentor' : '/app'}`;
+
+/* ─────────────────────────────────────────────── somebody walked in ──
+   The notification for the moment a meeting actually starts.
+
+   A meeting has a time on it, and until now that time was the only thing
+   either side had to go on. Both people sat in different tabs waiting for a
+   clock, and whoever opened the room first learned nothing about whether the
+   other was thirty seconds away or not coming at all. The product knew — the
+   presence field flips the instant a workspace opens — and told nobody who
+   was not already staring at the page it was written on.
+
+   ── why this needs a cool-down ─────────────────────────────────────────────
+
+   Presence is a heartbeat and a `pagehide` beacon, which means a reload looks
+   exactly like leaving and coming back: here:false, then here:true, a genuine
+   transition both times. Ringing a tone at the other person every time their
+   colleague's wifi hiccups is how a notification gets muted, and the muted
+   notification is this one — the only other thing in the product that rings is
+   an instant request.
+
+   So an arrival is announced at most once per person per meeting per
+   ANNOUNCE_COOLDOWN_MS. In memory deliberately: a restart re-announcing one
+   arrival is a shrug, and writing a "last told" timestamp onto the meeting
+   record would put a field on it that has nothing to do with the meeting.
+
+   ── and why it stays quiet when both are present ───────────────────────────
+
+   If the other side is already in the room, they are looking at the presence
+   dot. Telling them what is on their screen is the definition of noise. */
+const ANNOUNCE_COOLDOWN_MS = 5 * 60 * 1000;
+const announced = new Map();          // `${meetingId}:${role}:${verb}` -> at
+
+/* ── and why a departure waits ─────────────────────────────────────────────
+   A reload IS a departure, as far as this server can tell. The room sends
+   `here:false` from a `pagehide` beacon and `here:true` again a second later
+   from the fresh page, and nothing in either message says which one it was.
+
+   Announcing the first of those immediately produced a bug worth stating
+   plainly, because it is worse than saying nothing: both notifications share
+   a dedupe key — one row per meeting, which is right — so the departure
+   REPLACED the arrival. A mentor refreshing their browser turned "Priya has
+   joined" into "Priya left the meeting room" in the founder's panel, at the
+   exact moment the founder should have been walking in.
+
+   So a departure is scheduled rather than sent, and an arrival cancels the
+   one outstanding for that person. If they are still gone when the timer
+   fires, they really left and the notice is true. If they came back, nothing
+   was ever said, which is also true.
+
+   The timer re-reads presence when it fires instead of trusting what it
+   captured — between scheduling and firing the record may have moved for
+   reasons that have nothing to do with this person. And it is unref'd, so a
+   pending "they left" can never be the reason a process will not exit. */
+const DEPART_GRACE_MS = Math.max(
+  1000,
+  Number(process.env.VWP_DEPART_GRACE_MS || 45000),
+);
+const pendingDepartures = new Map();  // `${meetingId}:${role}` -> Timeout
+
+function announceOnce(key) {
+  const now = Date.now();
+  const last = announced.get(key) ?? 0;
+  if (now - last < ANNOUNCE_COOLDOWN_MS) return false;
+  announced.set(key, now);
+  /* Bounded without a sweeper. The map only grows on real transitions, and a
+     product with more than this many live rooms has a different problem. */
+  if (announced.size > 4000) {
+    for (const [k, at] of announced) if (now - at > ANNOUNCE_COOLDOWN_MS) announced.delete(k);
+  }
+  return true;
+}
+
+/** The display name for one side of a meeting, with a fallback that reads. */
+const sideName = (m, role) => (role === 'mentor'
+  ? (m.mentorName || 'Your mentor')
+  : (m.founderName || 'The founder'));
+
+/** Who a notification about this meeting goes to, for one role. Null when
+ *  there is nobody to address — a founder who joined on a forwarded link has
+ *  no account, and a notification with no subject cannot be stored. */
+const partyOf = (m, role) => {
+  const sub = role === 'mentor' ? m.mentorId : m.founderId;
+  return sub ? { role, sub } : null;
+};
+
+/**
+ * Tell the other side that somebody arrived — or gave up waiting.
+ *
+ * Called from the one place presence can change, with the record from before
+ * the write and the record after it, so the transition is read off the two
+ * rather than guessed at from one.
+ *
+ * Awaited by its caller. The alternative is answering the PATCH first and
+ * letting this finish on its own, which is faster by a few milliseconds and
+ * introduces the exact race the notifications module was built to avoid: a
+ * console that hears the event, refetches immediately, and arrives before the
+ * row exists. The heartbeat that triggers this runs every fifteen seconds and
+ * nobody is watching its latency.
+ *
+ * Never throws — `notify` already swallows, and a meeting must not fail to
+ * record that somebody is in it because the bell could not be rung.
+ */
+async function announceArrival(before, after) {
+  /* An ended meeting has nothing to join. Whoever is opening the record is
+     reading the workspace, and the workspace is not an event. */
+  if (MEETING_OVER.has(after.status) || after.endedAt) return;
+
+  for (const role of ['mentor', 'founder']) {
+    const other = role === 'mentor' ? 'founder' : 'mentor';
+    const was = Boolean(before.presence?.[role]?.here);
+    const is = Boolean(after.presence?.[role]?.here);
+    if (was === is) continue;
+
+    const to = partyOf(after, other);
+    if (!to) continue;                       // nobody to tell
+
+    /* The other side is in the room and can see this happen. */
+    if (after.presence?.[other]?.here) continue;
+
+    const who = sideName(after, role);
+    const href = joinPathFor({ meetingId: after.id }, other);
+    const pendKey = `${after.id}:${role}`;
+
+    if (is) {
+      /* They are back, or they are new. Either way any "they left" waiting to
+         be said about this person is now false — cancel it before it fires. */
+      const pending = pendingDepartures.get(pendKey);
+      if (pending) { clearTimeout(pending); pendingDepartures.delete(pendKey); }
+
+      if (!announceOnce(`${pendKey}:in`)) continue;
+      await notify({
+        ...to,
+        kind: 'meeting-joined',
+        title: `${who} has joined the meeting`,
+        body: 'They are in the room now — join when you are ready.',
+        href,
+        meta: { meetingId: after.id, arrived: role, at: Date.now() },
+        /* One row per meeting per person. A second arrival replaces the
+           first rather than filling the panel with the same sentence. */
+        dedupeKey: `meeting-presence:${after.id}`,
+      });
+      continue;
+    }
+
+    /* Gone — for now. Nothing is said until the grace window closes and they
+       are still gone. See DEPART_GRACE_MS. */
+    if (pendingDepartures.has(pendKey)) continue;
+    const timer = setTimeout(async () => {
+      pendingDepartures.delete(pendKey);
+      try {
+        /* Read the record again. Everything below has to be true NOW, not
+           when this was scheduled: they may have come back through a path
+           that did not cancel this, the meeting may have ended, and the
+           person being told may have walked into the room themselves — in
+           which case they can see the empty chair and do not need a bell. */
+        const live = meetings.find((m) => m.id === after.id);
+        if (!live) return;
+        if (MEETING_OVER.has(live.status) || live.endedAt) return;
+        if (live.presence?.[role]?.here) return;
+        if (live.presence?.[other]?.here) return;
+        const stillTo = partyOf(live, other);
+        if (!stillTo) return;
+        if (!announceOnce(`${pendKey}:out`)) return;
+        await notify({
+          ...stillTo,
+          kind: 'meeting-left',
+          title: `${sideName(live, role)} left the meeting room`,
+          body: 'They may be back — the room and everything in it is still open.',
+          href: joinPathFor({ meetingId: live.id }, other),
+          meta: { meetingId: live.id, left: role, at: Date.now() },
+          dedupeKey: `meeting-presence:${live.id}`,
+        });
+      } catch (err) {
+        console.log(`  !! could not announce a departure: ${err.message}`);
+      }
+    }, DEPART_GRACE_MS);
+    /* A pending courtesy must never hold the process open. */
+    timer.unref?.();
+    pendingDepartures.set(pendKey, timer);
+  }
+}
+
+/**
+ * Founders this mentor has an actual relationship with.
+ *
+ * Two sources, because a relationship shows up in either one first: a booking
+ * that exists before anybody has typed a word, and a conversation that
+ * happens before anybody has booked. Merged on founderId, newest contact
+ * first, with a line saying WHY each person is on the list — a picker that
+ * shows five names and no context makes the mentor guess which Priya.
+ *
+ * Derived on read rather than maintained as its own list. A contact list that
+ * is written to at booking time is a third record of the same fact and the one
+ * that goes stale.
+ */
+async function contactsForMentor(mentorId) {
+  const byFounder = new Map();
+
+  const add = (founderId, patch) => {
+    if (!founderId) return;
+    const prior = byFounder.get(founderId) ?? { founderId, founderName: '', founderCompany: '', why: '', at: 0 };
+    byFounder.set(founderId, {
+      ...prior,
+      ...patch,
+      /* Never overwrite a real name with an empty one: the two sources do not
+         always both carry it. */
+      founderName: patch.founderName || prior.founderName,
+      founderCompany: patch.founderCompany || prior.founderCompany,
+      at: Math.max(prior.at, patch.at ?? 0),
+      why: (patch.at ?? 0) >= prior.at ? patch.why : prior.why,
+    });
+  };
+
+  /* `chat` is threads.js. mine() takes a session rather than an id, and a
+     session is exactly {role, sub} as far as it is concerned — so this asks
+     the question the module already answers instead of adding a lookup that
+     would have to be kept in step with sideOf(). */
+  for (const t of chat.mine({ role: 'mentor', sub: mentorId })) {
+    add(t.founderId, {
+      founderName: t.founderName, at: t.updatedAt ?? 0,
+      why: 'Open conversation',
+    });
+  }
+
+  try {
+    for (const b of await expertsBookingsFor(mentorId)) {
+      const owner = await bookingOwner(b.id).catch(() => null);
+      if (!owner) continue;
+      const when = Date.parse(b.confirmedAt || b.createdAt || '') || 0;
+      add(owner, {
+        founderName: b.founderName || '',
+        at: when,
+        why: b.status === 'done' ? 'Met before'
+          : b.status === 'confirmed' ? 'Meeting booked'
+          : b.status === 'pending' ? 'Meeting requested'
+          : 'Previous booking',
+      });
+    }
+  } catch { /* Experts is not running in this deploy — threads alone still work */ }
+
+  /* A name is the whole point of a picker, so anybody the records could not
+     name gets one from the credential store before being shown. */
+  const out = [];
+  for (const c of byFounder.values()) {
+    const who = founderById(c.founderId);
+    out.push({
+      ...c,
+      founderName: c.founderName || who?.name || 'A founder',
+      founderCompany: c.founderCompany || who?.company || '',
+    });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
+  const path = url.pathname.replace(/\/{2,}/g, '/').replace(/(.)\/$/, '$1');
+
+  res.setHeader('x-content-type-options', 'nosniff');
+
+  /* ------------------------------------------------------------- proxy -- */
+  /* First, because a feature's own paths must not be shadowed by anything
+     this file serves. */
+  const rule = proxyFor(path);
+  if (rule) {
+    /* ── the meter ────────────────────────────────────────────────────────
+       ONE paid action in the whole product: booking a mentor who charges.
+       It is recognised here, on the way past, which is the only place in the
+       product that sees every feature request.
+
+       Reports and Prototypes used to be metered here too, in Product
+       Credits. They are free now — not zero-priced, but unpriced. There is
+       no branch left above this one that could charge for a download.
+
+       This is why nothing under features/ had to change to add a paywall.
+       A feature is not asked to enforce a rule it was never built to know
+       about — it simply never receives the request. */
+    /* ── decisions that are not the founder's to make ────────────────────
+       The Experts feature is a loopback service with no authentication of
+       its own — it trusts the gateway, which is the only thing that can
+       reach it. Except that this proxy IS reachable from a browser, so
+       `POST /f/experts/api/bookings/:id/confirm` was a founder confirming
+       their own booking: opening the Meet room and marking a session agreed
+       without the mentor ever having seen it.
+
+       The founder UI had a button that did exactly this (labelled "Simulate
+       confirmation") and it has been removed — but removing a button is not
+       a fix, because the request does not need the button. This is the fix.
+
+       Accepting, completing and declining a booking belong to the mentor and
+       have one door each, behind a mentor session, at
+       /api/mentor/bookings/:id/*. A founder accepting a time the MENTOR
+       proposed is a real founder action and also has its own door, below —
+       it is not this one. */
+    const DECISION = /^\/f\/experts\/api\/bookings\/[^/]+\/(confirm|complete|cancel|reschedule)$/;
+    if (req.method === 'POST' && DECISION.test(path)) {
+      const s = sessionFromReq(req);
+      if (s?.role !== 'admin') {
+        log.debug(`  [EXPERTS] refused a direct ${path} from ${s?.role ?? 'anonymous'}`);
+        return json(res, 403, {
+          error: 'not_your_decision',
+          detail: 'Accepting, completing or declining a booking is the mentor’s to do, '
+            + 'from their console. If your mentor proposed a different time, accept it from your meetings page.',
+        });
+      }
+    }
+
+    if (isExpertBooking(req.method, path)) {
+      const s = sessionFromReq(req);
+      return gateExpertBooking({
+        req, res,
+        session: s,
+        mentorFor: (id) => mentors.find((m) => m.id === id) ?? null,
+        forward: (body, opts) => proxyRequest(rule, req, res, url, {
+          ...opts,
+          body,
+          /* The Experts feature does not record who booked. The gateway is
+             already standing here gating the payment, so it writes down the
+             one fact the feature never did. */
+          transform: async (buf, status) => {
+            /* The feature said no — the slot went while the page was open, or
+               it did not like the body. A ticket was spent to get here, so it
+               goes back: a founder who paid and was then refused must not
+               also have lost the session they bought. `onRefused` is the
+               meter's, and only the meter knows which ticket. */
+            if (status >= 400) { await opts?.onRefused?.(status); return null; }
+            if (s?.role !== 'founder') return null;
+            try {
+              const created = JSON.parse(buf.toString('utf8'));
+              if (created?.id) await claimBooking(created.id, s.sub);
+              /* Open the conversation on the booking, not on the first
+                 message. A mentor who has just been asked for an hour has
+                 something to reply to, and making them wait for the founder
+                 to also find the inbox is how a request sits unanswered.
+                 Idempotent on the pair, so a second booking with the same
+                 mentor continues the same thread. */
+              const mentorId = String(created?.mentorId ?? '');
+              const mentor = mentors.find((m) => m.id === mentorId);
+              const me = founderById(s.sub);
+              if (mentor && me) {
+                chat.system(s.sub, mentorId,
+                  `Meeting requested${created?.topic ? ` · ${created.topic}` : ''}`,
+                  { founderName: me.name || 'Founder', mentorName: mentor.name || 'Mentor' });
+                publish('thread-open', { mentorId, founderId: s.sub },
+                  (c) => c.sub === s.sub || c.sub === mentorId);
+              }
+            } catch { /* not JSON, or no id — nothing to claim */ }
+            return null;   // the body itself is unchanged
+          },
+        }),
+      });
+    }
+
+    /* ── whose bookings are these? ────────────────────────────────────────
+       The Experts app answers with every booking in its single shared file.
+       That was correct when a founder was a role and there was one of them;
+       it is a privacy bug now that founders are accounts. Filtered here on
+       the way back, so the feature keeps its shared store and nobody is
+       handed somebody else's rows out of it. */
+    if (req.method === 'GET' && EXPERTS_SCOPED.has(path)) {
+      const s = sessionFromReq(req);
+      if (s?.role === 'founder') {
+        return proxyRequest(rule, req, res, url, {
+          transform: async (buf, status) => {
+            if (status >= 400) return null;
+            try {
+              const data = JSON.parse(buf.toString('utf8'));
+              if (Array.isArray(data)) {
+                return Buffer.from(JSON.stringify(
+                  (await filterBookings(data, s.sub)).map(scrubEndedBooking)));
+              }
+              if (data && Array.isArray(data.bookings)) {
+                data.bookings = (await filterBookings(data.bookings, s.sub)).map(scrubEndedBooking);
+                /* The shared account block is one founder's contact details.
+                   Replace it with whoever is actually signed in. */
+                const me = founderById(s.sub);
+                if (me && data.account) {
+                  data.account = { ...data.account, name: me.name || data.account.name, email: me.email || data.account.email };
+                }
+                return Buffer.from(JSON.stringify(data));
+              }
+            } catch { /* leave it alone */ }
+            return null;
+          },
+        });
+      }
+    }
+
+    return proxyRequest(rule, req, res, url);
+  }
+
+  /* ------------------------------------------------------------ liveness */
+  /* For the platform's health check, not for a human. `/api/health` is the
+     rich one and stays exactly as it was — but it asks all six services about
+     themselves and fetches the Reports engine with a 3 s timeout, which is a
+     lot to run every few seconds, and it goes "partial" whenever a feature is
+     legitimately not deployed. A probe should answer one question: is this
+     process serving HTTP. This one does, immediately, and nothing it reads can
+     fail. */
+  if (path === '/healthz') {
+    return json(res, 200, { ok: true, uptimeMs: Math.round(process.uptime() * 1000) });
+  }
+
+  /* ---------------------------------------------------------- control API */
+  if (path === '/api/modules') {
+    return json(res, 200, {
+      modules: MODULES.map(({ services, ...rest }) => rest),
+    });
+  }
+  /* Public, non-secret configuration the browser needs before it paints.
+
+     `jitsiDomain` used to be the interesting thing here: which conference
+     server the meeting room should embed. Video is Google Meet now, the link
+     belongs to the mentor and arrives on the meeting record, so there is no
+     video setting left for a page to ask about. */
+  if (path === '/api/config') {
+    return json(res, 200, { publicUrl: PUBLIC_URL, taxonomy: await sharedTaxonomy() });
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     Connecting the Google account that instant meetings are created under.
+
+     An administrator does this once. The client secret never leaves this
+     process, the refresh token never leaves DATA_DIR, and no route here can
+     read either back out — `status()` is deliberately incapable of returning
+     them, so there is no accident available.
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path === '/api/google/status' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in' });
+    const full = await googleOauth.status();
+    /* A mentor and a founder are allowed to know THAT instant meetings work on
+       this deploy, because their buttons depend on it, and nothing more. */
+    if (s.role !== 'admin') return json(res, 200, { ready: full.configured && full.connected });
+    return json(res, 200, full);
+  }
+
+  if (path === '/api/google/connect' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrators only' });
+    try {
+      const { url: consent } = googleOauth.authUrl(s.sub);
+      res.writeHead(302, { location: consent });
+      return res.end();
+    } catch (err) {
+      return json(res, 500, googleFault(err));
+    }
+  }
+
+  if (path === '/api/google/callback' && req.method === 'GET') {
+    /* Google sends the administrator's BROWSER here, so this answers with a
+       page rather than JSON. The `state` nonce minted by /connect is what ties
+       the callback back to an administrator who actually started it — without
+       it, anyone who could make an admin browser land here with a code of
+       their choosing could attach THEIR Google account to this deploy. */
+    const code = url.searchParams.get('code');
+    const state = url.searchParams.get('state') ?? '';
+    const denied = url.searchParams.get('error');
+    if (denied) return sendHtml(res, 400, connectResultPage(false, `Google returned "${denied}".`));
+    if (!code) return sendHtml(res, 400, connectResultPage(false, 'Google sent no authorization code.'));
+    try {
+      const { account } = await googleOauth.exchange(code, state);
+      console.log(`[MEET] Google account connected: ${account || '(email unknown)'}`);
+      return sendHtml(res, 200, connectResultPage(true, account));
+    } catch (err) {
+      console.log(`  !! [MEET] connect failed: ${err.code ?? 'ERROR'} ${err.detail || err.message}`);
+      return sendHtml(res, 400, connectResultPage(false, err.message));
+    }
+  }
+
+  if (path === '/api/google/disconnect' && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrators only' });
+    await googleOauth.disconnect();
+    console.log('[MEET] Google account disconnected');
+    return json(res, 200, { ok: true });
+  }
+
+  /* Prove the chain works, on demand, without a founder involved. Creates one
+     throwaway room and reports which API answered — the only way to actually
+     settle whether spaces.create works on the account you connected, since
+     Google's documentation does not say which account types may call it. */
+  if (path === '/api/google/preflight' && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrators only' });
+    try {
+      return json(res, 200, await googlePreflight());
+    } catch (err) {
+      return json(res, 502, googleFault(err));
+    }
+  }
+  if (path === '/api/idea' && req.method === 'GET') return json(res, 200, { idea });
+  if (path === '/api/idea' && req.method === 'POST') {
+    /* One idea, held by the gateway so every feature and every tab agrees on
+       what it is. Deliberately not persisted to disk — it belongs to a working
+       session, not to a database this product does not have. */
+    let raw = '';
+    for await (const chunk of req) {
+      raw += chunk;
+      if (raw.length > 20000) { req.destroy(); return json(res, 413, { error: 'too long' }); }
+    }
+    try {
+      idea = String(JSON.parse(raw || '{}').idea ?? '').trim().slice(0, 4000);
+    } catch {
+      return json(res, 400, { error: 'expected {"idea": "..."}' });
+    }
+    return json(res, 200, { idea });
+  }
+
+  /* ─────────────────────────────────────────────────────────── auth ──── */
+  /* Who am I. Always 200 so the portals can branch on the role without
+     treating "signed out" as an error.
+
+     Founders used to land here as role:null — they were a role, not an
+     account. They are accounts now, because the things a founder owns —
+     bookings, meetings, message threads — have to belong to somebody that
+     survives a cleared tab. Mentors and administrators are untouched. */
+  if (path === '/api/auth/me') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 200, { role: null });
+    if (s.role === 'founder') {
+      const f = founderById(s.sub);
+      if (!f) { destroySession(s.token); clearSessionCookie(res, secureFor(req)); return json(res, 200, { role: null }); }
+      return json(res, 200, { role: 'founder', founder: f });
+    }
+    if (s.role === 'mentor') {
+      const m = mentors.find((x) => x.id === s.sub);
+      /* A session whose mentor was deleted is no session. Clear it rather than
+         answer with a role and no record behind it. */
+      if (!m) { destroySession(s.token); clearSessionCookie(res, secureFor(req)); return json(res, 200, { role: null }); }
+      return json(res, 200, { role: 'mentor', mentor: m });
+    }
+    if (s.role === 'investor') {
+      const iv = await investors.byId(s.sub);
+      /* Same rule as the mentor above: a session whose record is gone is no
+         session. Cleared rather than answered with a role and nothing behind
+         it, which is a state every consumer of this route would have to
+         special-case. */
+      if (!iv) { destroySession(s.token); clearSessionCookie(res, secureFor(req)); return json(res, 200, { role: null }); }
+      return json(res, 200, { role: 'investor', investor: investors.selfInvestor(iv) });
+    }
+    return json(res, 200, { role: 'admin', user: s.sub, label: s.name });
+  }
+
+  if (path === '/api/auth/logout' && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (s) destroySession(s.token);
+    clearSessionCookie(res, secureFor(req));
+    return json(res, 200, { ok: true });
+  }
+
+  /* ── founders ───────────────────────────────────────────────────────────
+     Registration creates the account and signs it in, and that is the whole
+     of it. There is no balance to seed and nothing to grant: every feature
+     except a paid mentor session is free, and a paid mentor session is paid
+     for in rupees at the moment it is booked. */
+  if (path === '/api/auth/founder/register' && req.method === 'POST') {
+    const ip = clientIp(req);
+    if (throttled(ip)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    const email = String(raw?.email ?? '').trim().toLowerCase();
+    const pw = String(raw?.password ?? raw?.pw ?? '');
+    const name = str(raw?.name, 80);
+    if (!/^\S+@\S+\.\S+$/.test(email)) return json(res, 400, { error: 'a valid email is required' });
+    if (pw.length < 8) return json(res, 400, { error: 'password must be at least 8 characters' });
+    if (getFounderCred(email)) return json(res, 409, { error: 'an account with that email already exists — sign in instead' });
+    if (founderCount() >= 20000) return json(res, 507, { error: 'registration is closed' });
+
+    const founderId = mkid('f');
+    await putFounderCred(email, founderId, pw, name || email.split('@')[0]);
+
+    const s = await createSession('founder', founderId, name || email.split('@')[0]);
+    setSessionCookie(res, s.token, secureFor(req));
+    return json(res, 201, {
+      role: 'founder',
+      founder: founderById(founderId),
+    });
+  }
+
+  if (path === '/api/auth/founder/login' && req.method === 'POST') {
+    const ip = clientIp(req);
+    if (throttled(ip)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    const email = String(raw?.email ?? '').trim().toLowerCase();
+    const pw = String(raw?.password ?? raw?.pw ?? '');
+    const cred = getFounderCred(email);
+    /* Hash either way, so a wrong email and a wrong password cost the same
+       and this endpoint is not a "which emails are registered" oracle. The
+       same defence the mentor login already had. */
+    const ok = cred ? await verifyPassword(pw, cred.pass) : await burnTime(pw);
+    if (!cred || !ok) { noteFail(ip); return json(res, 401, { error: 'wrong email or password' }); }
+    clearFail(ip);
+    const locked = lockedAnswer('founder', cred.founderId);
+    if (locked) return json(res, 423, locked);
+    const s = await createSession('founder', cred.founderId, cred.name);
+    setSessionCookie(res, s.token, secureFor(req));
+    return json(res, 200, { role: 'founder', founder: founderById(cred.founderId) });
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     The founder's profile.
+
+     A mentor has been asked who they are since the day they could apply. A
+     founder was asked for a name and an email, and then asked a mentor for
+     an hour. These three routes are the other half of that introduction.
+
+     Nothing here is verified and nothing here may decide anything: it is
+     context for a human being, and the money layer and the permission checks
+     never read it. See gateway/founders.js.
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path === '/api/founder/profile' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'founder') return json(res, s ? 403 : 401, { error: 'sign in as a founder' });
+    const me = founderById(s.sub);
+    const profile = await founders.get(s.sub);
+    return json(res, 200, {
+      account: { name: me?.name ?? '', email: me?.email ?? '', since: me?.since ?? null },
+      profile,
+      completeness: founders.completeness(profile),
+      taxonomy: founders.TAXONOMY,
+    });
+  }
+
+  if (path === '/api/founder/profile' && (req.method === 'PATCH' || req.method === 'PUT' || req.method === 'POST')) {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'founder') return json(res, s ? 403 : 401, { error: 'sign in as a founder' });
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
+
+    /* The display name lives on the credential, not on the profile — it is
+       what signs threads and bookings, and having two of it is how a founder
+       shows up under one name in an inbox and another on a booking. Changing
+       it here changes the one. */
+    if (typeof raw.name === 'string' && raw.name.trim()) {
+      await renameFounder(s.sub, raw.name.trim());
+    }
+
+    const profile = await founders.save(s.sub, raw);
+    return json(res, 200, { profile, completeness: founders.completeness(profile) });
+  }
+
+  /* Who am I talking to? Answered for the mentor on the other side of a
+     conversation or a booking, and for an administrator. Not for anyone
+     else — a founder profile is written to be read by the mentor it was
+     written for, which is not the same as being public. */
+  if (path.startsWith('/api/founders/') && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in' });
+    const founderId = decodeURIComponent(path.slice('/api/founders/'.length));
+    const who = founderById(founderId);
+    if (!who) return json(res, 404, { error: 'unknown founder' });
+
+    const isSelf = s.role === 'founder' && s.sub === founderId;
+    const isAdmin = s.role === 'admin';
+    /* A mentor sees a founder they are actually dealing with. "Dealing with"
+       is a thread or a booking — not a mentor id typed into a URL. */
+    const isTheirMentor = s.role === 'mentor'
+      && (Boolean(chat.between(founderId, s.sub))
+        || (await bookingsBetween(founderId, s.sub)));
+    if (!isSelf && !isAdmin && !isTheirMentor) {
+      return json(res, 404, { error: 'unknown founder' });
+    }
+
+    const profile = await founders.get(founderId);
+    return json(res, 200, { founder: founders.publicProfile(profile, { name: who.name }) });
+  }
+
+  if (path === '/api/auth/mentor/register' && req.method === 'POST') {
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
+    const email = String(raw.email ?? '').trim().toLowerCase();
+    const pw = String(raw.password ?? raw.pw ?? '');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return json(res, 400, { error: 'a valid email is required' });
+    if (pw.length < 6) return json(res, 400, { error: 'password must be at least 6 characters' });
+    if (getMentorCred(email)) return json(res, 409, { error: 'an account with that email already exists — sign in instead' });
+    if (mentors.length >= MAX_MENTORS) return json(res, 507, { error: 'registry is full' });
+    /* Same shaping the old open POST used: lands pending, every check off. The
+       new part is that a credential is created alongside it, so the password
+       the form always collected finally means something. */
+    const mentor = shapeMentor({
+      ...raw, id: undefined, status: 'pending',
+      idVerified: false, linkedinVerified: false, companyVerified: false, revenueVerified: false,
+    });
+    mentors.push(mentor);
+    saveMentors();
+    await putMentorCred(email, mentor.id, pw);
+    const s = await createSession('mentor', mentor.id, mentor.name);
+    setSessionCookie(res, s.token, secureFor(req));
+    return json(res, 201, { role: 'mentor', mentor });
+  }
+
+  if (path === '/api/auth/mentor/login' && req.method === 'POST') {
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    const email = String(raw?.email ?? '').trim().toLowerCase();
+    const pw = String(raw?.password ?? raw?.pw ?? '');
+    const cred = getMentorCred(email);
+    /* Hash either way, so a wrong email and a wrong password take the same
+       time and the endpoint does not become a "which emails are registered"
+       oracle. */
+    const ok = cred ? await verifyPassword(pw, cred.pass) : await burnTime(pw);
+    if (!cred || !ok) return json(res, 401, { error: 'wrong email or password' });
+    const m = mentors.find((x) => x.id === cred.mentorId);
+    if (!m) return json(res, 410, { error: 'your application is no longer on file' });
+    /* Checked AFTER the password, deliberately. Telling somebody their
+       account is locked before they have proved it is theirs turns the login
+       form into a "which of these emails is suspended" lookup. */
+    const lockedM = lockedAnswer('mentor', m.id);
+    if (lockedM) return json(res, 423, lockedM);
+    const s = await createSession('mentor', m.id, m.name);
+    setSessionCookie(res, s.token, secureFor(req));
+    return json(res, 200, { role: 'mentor', mentor: m });
+  }
+
+  /* ── forgot password ────────────────────────────────────────────────────
+     Two routes, both open, both for founders and mentors. Administrators are
+     deliberately absent: an admin password comes from VWP_ADMIN_ACCOUNTS and
+     is re-seeded from it on every boot, so a self-service reset would be
+     overwritten on the next restart and is the wrong mechanism entirely —
+     the fix for a forgotten admin password is the environment variable.
+
+     THE REQUEST ROUTE ALWAYS ANSWERS THE SAME. Whether or not the email has
+     an account, the reply is 200 with the identical body. Anything else —
+     a 404, a different message, a measurably different response time — turns
+     this into a way to enumerate who is registered, which is the exact
+     property the login route already goes out of its way not to have.
+
+     Delivery is in auth.js: always the server console, and additionally back
+     to the caller on plain loopback so local development is self-service. No
+     mail server exists in this product yet; when one does, `deliverReset` is
+     the single function that changes. */
+  if (path === '/api/auth/forgot' && req.method === 'POST') {
+    const ip = clientIp(req);
+    if (throttled(ip)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    const kind = raw?.role === 'mentor' ? 'mentor' : 'founder';
+    const email = String(raw?.email ?? '').trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return json(res, 400, { error: 'a valid email is required' });
+
+    /* Counted as a failure so a script cannot walk an address list at speed.
+       Counted on every request, including the ones that find an account, so
+       the throttle does not itself distinguish the two cases. */
+    noteFail(ip);
+
+    const minted = createResetToken(kind, email);
+    let echo = null;
+    if (minted) {
+      /* PUBLIC_URL when the deploy has one; otherwise the Host header this
+         request actually arrived on, which on a laptop is the localhost:PORT
+         the operator has open. A bare path is not clickable out of a log. */
+      const origin = PUBLIC_URL
+        || `http://${String(req.headers.host || `localhost:${GATEWAY_PORT}`).replace(/[^\w.:\[\]-]/g, '')}`;
+      const link = `${origin}${kind === 'mentor' ? '/mentor' : '/founder'}`
+        + `?reset=${encodeURIComponent(minted.token)}`;
+      echo = deliverReset({
+        kind, email, token: minted.token, link,
+        ttlMinutes: minted.ttlMinutes, local: isLoopback(req),
+      });
+    }
+
+    /* One body, both cases. */
+    return json(res, 200, {
+      ok: true,
+      sent: true,
+      detail: 'If an account exists for that address, a reset link is on its way. '
+        + 'The link is valid for 30 minutes and can be used once.',
+      ...(echo ? { dev: echo } : {}),
+    });
+  }
+
+  /* Check a token without spending it, so the page can show "this link has
+     expired" before the user types a new password rather than after. */
+  if (path === '/api/auth/reset' && req.method === 'GET') {
+    const found = peekResetToken(url.searchParams.get('token') ?? '');
+    if (!found) return json(res, 404, { error: 'invalid_or_expired', detail: 'This reset link is no longer valid. Request a new one.' });
+    return json(res, 200, { ok: true, role: found.kind, email: found.email, expiresAt: found.expiresAt });
+  }
+
+  if (path === '/api/auth/reset' && req.method === 'POST') {
+    const ip = clientIp(req);
+    if (throttled(ip)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    const pw = String(raw?.password ?? raw?.pw ?? '');
+    if (pw.length < 8) return json(res, 400, { error: 'password must be at least 8 characters' });
+
+    const out = await consumeResetToken(raw?.token, pw);
+    if (!out.ok) {
+      noteFail(ip);
+      return json(res, 400, { error: 'invalid_or_expired', detail: 'This reset link is no longer valid. Request a new one.' });
+    }
+    clearFail(ip);
+    console.log(`  [AUTH] password reset completed for ${out.kind} ${out.email}`);
+    /* Deliberately NOT signed in here. Setting the password and taking the
+       session are two different authorisations, and a reset link that logs
+       you straight in is a link that logs in whoever else opened the inbox.
+       Every existing session for the account was dropped in setPassword, so
+       the only way back in — for anybody — is the new password. */
+    return json(res, 200, { ok: true, role: out.kind, detail: 'Password changed. Sign in with your new password.' });
+  }
+
+  if (path === '/api/auth/admin/login' && req.method === 'POST') {
+    const ip = clientIp(req);
+    if (throttled(ip)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    const user = String(raw?.user ?? '').trim();
+    const pw = String(raw?.password ?? raw?.pw ?? '');
+    const acct = getAdminCred(user);
+    const ok = acct ? await verifyPassword(pw, acct.pass) : await burnTime(pw);
+    if (!acct || !ok) { noteFail(ip); return json(res, 401, { error: 'wrong username or password' }); }
+    clearFail(ip);
+    const label = acct.label || 'Administrator';
+    const s = await createSession('admin', user, label);
+    setSessionCookie(res, s.token, secureFor(req));
+    return json(res, 200, { role: 'admin', user, label });
+  }
+
+  /* ------------------------------------------------- the mentor registry */
+  if (path === '/api/mentors' && req.method === 'GET') {
+    /* The whole list is every applicant's contact details. Admin-only. The
+       founder-facing Experts app never reads this — it reads verified mentors
+       straight off the shared file (features/experts/server/registry.js), so
+       closing this route does not hide a single verified mentor from anyone. */
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'administrator sign-in required' });
+    if (s.role !== 'admin') return json(res, 403, { error: 'administrators only' });
+    /* Lock state folded in on the way out rather than stored on the mentor
+       record. A lock is a property of the CREDENTIAL — the thing that lets
+       somebody sign in — and a mentor is a profile that may or may not have
+       one behind it. Keeping the two apart means a mentor entered by an
+       administrator as a record, with no sign-in, cannot be "locked" into a
+       state that has no meaning, and the console can tell the difference and
+       say so rather than offering a button that does nothing. */
+    return json(res, 200, {
+      mentors: mentors.map((m) => ({
+        ...m,
+        ...lockStateOf('mentor', m.id),
+        hasAccount: Boolean(credBySub('mentor', m.id)),
+      })),
+    });
+  }
+  if (path === '/api/mentors' && req.method === 'POST') {
+    /* Adding a profile by hand — administrator-only. A mentor does not arrive
+       this way any more; they register (which also creates their credential).
+       Kept so an administrator can enter someone directly, still pending. */
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'administrator sign-in required' });
+    if (s.role !== 'admin') return json(res, 403, { error: 'administrators only' });
+    if (mentors.length >= MAX_MENTORS) return json(res, 507, { error: 'registry is full' });
+    let raw;
+    try {
+      raw = await readBody(req);
+    } catch (err) {
+      return json(res, 400, { error: err.message });
+    }
+    if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
+    const mentor = shapeMentor({
+      ...raw,
+      id: undefined,
+      status: 'pending',
+      idVerified: false,
+      linkedinVerified: false,
+      companyVerified: false,
+      revenueVerified: false,
+    });
+    mentors.push(mentor);
+    saveMentors();
+    return json(res, 201, { mentor });
+  }
+  if (path.startsWith('/api/mentors/') && (req.method === 'PATCH' || req.method === 'POST')) {
+    const id = decodeURIComponent(path.slice('/api/mentors/'.length));
+    const i = mentors.findIndex((m) => m.id === id);
+    if (i < 0) return json(res, 404, { error: 'unknown mentor' });
+
+    /* Three callers, three sets of rights:
+         • an administrator may change anything, verification included;
+         • the mentor whose record it is may edit their own profile, but the
+           verification flags and their own status are stripped out first —
+           self-verification is exactly the exploit this gate closes;
+         • the product itself (the Experts feature, proving it with the shared
+           internal token) may bump the delivered-session count — it is treated
+           like the owner: bookkeeping, not verification. */
+    const s = sessionFromReq(req);
+    const internal = INTERNAL_TOKEN && req.headers['x-vwp-internal'] === INTERNAL_TOKEN;
+    const isAdmin = s?.role === 'admin';
+    const isOwner = s?.role === 'mentor' && s.sub === id;
+    if (!isAdmin && !isOwner && !internal) {
+      return json(res, s ? 403 : 401, { error: 'you may not edit this profile' });
+    }
+
+    let raw;
+    try {
+      raw = await readBody(req);
+    } catch (err) {
+      return json(res, 400, { error: err.message });
+    }
+    if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
+
+    let incoming = { ...raw, id: undefined };
+    let revoked = [];
+    if (!isAdmin) {
+      /* Everything a non-administrator is not allowed to assert about itself.
+         shapeMentor merges over the previous record, so dropping these keys
+         leaves each one exactly as the administrator last set it. */
+      const {
+        status, idVerified, linkedinVerified, companyVerified, revenueVerified,
+        decidedAt, rating, reviews, ...safe
+      } = incoming;
+      incoming = safe;
+
+      /* ── editing a claim that was already checked ──────────────────────
+         The flags above cannot be SET by a mentor. This is the other half:
+         they must not be kept, either, when the thing they vouch for
+         changes underneath them.
+
+         An administrator verified "6–9 yrs at Freshworks". If the mentor can
+         then edit that to "15+ yrs" and keep the tick, the tick means
+         nothing and the tier — which is supposed to be earned — becomes
+         self-service. So a change to a verified claim revokes the check on
+         that claim and only that one; the profile stays live, and the
+         admin queue picks it up again.
+
+         Email is not in this list because email is not editable at all: it
+         is the login, and it lives in credentials.json rather than here.
+         Changing it in one place and not the other would lock the mentor
+         out of their own account. */
+      const CLAIMS = [
+        ['band', ['companyVerified']],
+        ['company', ['companyVerified']],
+        ['occupation', ['companyVerified']],
+        ['revenue', ['revenueVerified']],
+        ['linkedin', ['linkedinVerified']],
+      ];
+      for (const [field, flags] of CLAIMS) {
+        if (incoming[field] === undefined) continue;
+        if (String(incoming[field]) === String(mentors[i][field] ?? '')) continue;
+        for (const flag of flags) {
+          if (mentors[i][flag]) { incoming[flag] = false; revoked.push(flag); }
+        }
+      }
+      revoked = [...new Set(revoked)];
+      delete incoming.email;
+    }
+
+    const next = shapeMentor(incoming, mentors[i]);
+    /* When the status moves, record when — a decision with no date on it is
+       hard to audit later. Only an administrator can move it, so only that
+       path can reach here with a changed status. */
+    if (next.status !== mentors[i].status) next.decidedAt = Date.now();
+    const wasAvailable = (mentors[i].availableUntil ?? 0) > Date.now();
+    mentors[i] = next;
+    saveMentors();
+
+    /* Availability is the founder-facing half of the same promise. A mentor
+       who has just gone free should appear free to anyone looking, without a
+       reload. */
+    if (revoked.length) {
+      console.log(`  [MENTOR] ${next.name} (${next.id}) edited a verified claim — `
+        + `re-checking ${revoked.join(', ')}`);
+    }
+    const nowAvailable = (next.availableUntil ?? 0) > Date.now();
+    if (wasAvailable !== nowAvailable) {
+      publish('availability', {
+        mentorId: next.id,
+        name: next.name,
+        available: nowAvailable,
+        until: next.availableUntil ?? 0,
+        sessionMins: next.sessionMins,
+      }, (c) => c.role === 'founder');
+    }
+    return json(res, 200, { mentor: next, ...(revoked.length ? { reverifying: revoked } : {}) });
+  }
+
+  /* ------------------------------------------------------------ meetings
+
+     The list is the enumeration risk the security note warned about: it is
+     every meeting on the box — chat, notes, uploaded decks — so it is behind a
+     session. A mentor may list only their own, whatever ?mentorId= says; an
+     administrator may list all. A founder has no session and never needs this:
+     a founder acts on one meeting whose id they already hold, and that id is
+     the capability for the participant routes below (which stay open, because
+     a founder joining a room they were sent is the whole point). */
+  if (path === '/api/meetings' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in to list meetings' });
+    if (s.role === 'mentor') {
+      return json(res, 200, { meetings: meetings.filter((m) => m.mentorId === s.sub) });
+    }
+    const wanted = url.searchParams.get('mentorId');
+    const list = wanted ? meetings.filter((m) => m.mentorId === wanted) : meetings;
+    return json(res, 200, { meetings: list });
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     The instant-meeting API.
+
+     Four routes, and the interesting thing about three of them is what they
+     CANNOT do: /join, /end and /my-active contain no path to Google. Creating
+     a room is reachable from exactly one place in this server — the founder's
+     request, above — so "the mentor must never create a second meeting" is a
+     property of the call graph rather than a rule somebody has to remember
+     while editing.
+
+     Every one of them answers 403 to somebody who is neither the founder nor
+     the mentor named on the record. A guessed meeting id is not a way in.
+     ══════════════════════════════════════════════════════════════════════ */
+
+  /* What this user is currently in, or waiting on. The founder's page reads it
+     on load, which is what makes a refresh mid-request pick the meeting back
+     up rather than starting a second one. */
+  /* The founder's button, under the name the integration spec gives it. The
+     handler is the same function /api/instant/request reaches — one code path
+     to a Google space, whichever door it was knocked on.
+
+     Matched here, above the generic `/api/meetings/<id>` block, or that one
+     would claim this path and go looking for a meeting called "instant". */
+  if (path === '/api/meetings/instant' && req.method === 'POST') {
+    return startInstantMeeting(req, res);
+  }
+
+  if (path === '/api/meetings/my-active' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in' });
+    await expireInstant();
+
+    const live = meetings.filter((m) =>
+      ['scheduled', 'live'].includes(m.status)
+      && (s.role === 'admin'
+        || (s.role === 'mentor' && m.mentorId === s.sub)
+        || (s.role === 'founder' && m.founderId === s.sub)));
+
+    /* Requests that have not been accepted yet are not meetings, but they are
+       exactly what a founder is looking at while they wait — and what a mentor
+       has to answer. Returned alongside, labelled, rather than blurred into
+       the same list. */
+    const pending = s.role === 'founder' ? await instant.mineFor(s.sub)
+      : s.role === 'mentor' ? await instant.inboxFor(s.sub)
+        : [];
+
+    return json(res, 200, {
+      meetings: live.map(publicMeeting),
+      pending: pending.map(publicRequest),
+    });
+  }
+
+  /* Join. Returns the URL that is already on the record — nothing is created,
+     nothing is chosen, nothing is derived. Called by the mentor's Join button
+     and by the founder's, and both get the identical string because both are
+     reading one field of one row. */
+  if (/^\/api\/meetings\/[^/]+\/join$/.test(path) && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    const id = decodeURIComponent(path.split('/')[3]);
+    const meeting = meetings.find((m) => m.id === id);
+    if (!meeting) {
+      return json(res, 404, {
+        error: 'not_found',
+        detail: 'No meeting exists at that link.',
+      });
+    }
+    if (!participantOf(meeting, s)) {
+      return json(res, 403, {
+        error: 'forbidden',
+        detail: 'This meeting belongs to a different account.',
+      });
+    }
+    if (meeting.status === 'done' || meeting.status === 'cancelled') {
+      return json(res, 409, {
+        error: 'meeting_ended',
+        detail: meeting.status === 'cancelled'
+          ? 'This meeting was cancelled.'
+          : 'This meeting has ended. Its notes and files are still in the workspace.',
+        meeting: { id: meeting.id, status: meeting.status, endedAt: meeting.endedAt },
+      });
+    }
+
+    const joinUrl = joinUrlFor(meeting);
+    if (!joinUrl) {
+      return json(res, 409, {
+        error: 'no_video_yet',
+        detail: 'No video link is on this meeting yet.',
+        meeting: { id: meeting.id, status: meeting.status },
+      });
+    }
+
+    /* First one through the door starts the clock, exactly as the room does. */
+    if (!meeting.startedAt) {
+      const i2 = meetings.findIndex((m) => m.id === id);
+      meetings[i2] = shapeMeeting({ startedAt: Date.now(), status: 'live' }, meetings[i2]);
+      saveMeetings();
+    }
+    console.log(`[MEET] join id=${id} as=${s?.role ?? 'link-holder'} url=${joinUrl}`);
+    return json(res, 200, {
+      success: true,
+      meeting: {
+        id: meeting.id,
+        mentorId: meeting.mentorId,
+        founderId: meeting.founderId,
+        googleMeetUrl: meeting.googleMeetUrl,
+        joinUrl,
+        status: meeting.status,
+      },
+    });
+  }
+
+  /* End. Marks the record and nothing else — the Google room is left alone,
+     because a founder pressing "end" in this product should not be able to
+     hang up on a conversation the two of them are still having in the other
+     tab. The workspace closes; the call is theirs. */
+  if (/^\/api\/meetings\/[^/]+\/end$/.test(path) && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    const id = decodeURIComponent(path.split('/')[3]);
+    const i2 = meetings.findIndex((m) => m.id === id);
+    if (i2 < 0) return json(res, 404, { error: 'not_found', detail: 'No meeting exists at that link.' });
+    if (!participantOf(meetings[i2], s)) {
+      return json(res, 403, { error: 'forbidden', detail: 'This meeting belongs to a different account.' });
+    }
+    if (meetings[i2].status === 'done') {
+      return json(res, 200, { success: true, meeting: publicMeeting(meetings[i2]), alreadyEnded: true });
+    }
+    meetings[i2] = shapeMeeting({ status: 'done', endedAt: Date.now() }, meetings[i2]);
+    saveMeetings();
+    /* Both consoles are told, so the Join button disappears from the other
+       side's screen without waiting for a poll. The record they get back has
+       already had the URL taken off it. */
+    publish('meeting-ended', { meetingId: id, at: meetings[i2].endedAt },
+      (c) => c.sub === meetings[i2].mentorId || c.sub === meetings[i2].founderId);
+    return json(res, 200, { success: true, meeting: publicMeeting(meetings[i2]) });
+  }
+  /* The participant routes — create, read one, patch one, append chat/files —
+     are deliberately open. A founder has no account, so the thing that proves
+     they belong in a meeting is that they hold its id, exactly the way an
+     open meeting link works anywhere else. That only holds while the id is
+     unguessable, so every place that mints one (the instant-meeting button,
+     the booking flow, the mentor console) gives it a random component; a low
+     entropy id an attacker makes up only ever names their own meeting. The
+     enumeration that would expose everyone else's is the LIST route above,
+     and that one is closed. */
+  if (path === '/api/meetings' && req.method === 'POST') {
+    if (meetings.length >= MAX_MEETINGS) return json(res, 507, { error: 'too many meetings on file' });
+    let raw;
+    try { raw = await readBody(req, 6_000_000); } catch (err) { return json(res, 400, { error: err.message }); }
+    if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
+    /* Whatever the caller claims about which booking paid for this, drop it.
+       The only thing that may set it is the ticket actually spent below —
+       otherwise a founder could name somebody else's payment and walk in on
+       it. Stripped here rather than validated, because there is no version of
+       this field arriving from a browser that is worth trusting. */
+    delete raw.expertBookingId;
+    /* Same reasoning: an identity a request asserts about itself is not an
+       identity. Stripped, then set below from the session that is actually
+       carrying this request. */
+    delete raw.founderId;
+    /* Upsert on id, so a room that opens twice does not create two meetings. */
+    const existing = raw.id ? meetings.findIndex((m) => m.id === raw.id) : -1;
+    if (existing >= 0) {
+      meetings[existing] = shapeMeeting(raw, meetings[existing]);
+      saveMeetings();
+      return json(res, 200, { meeting: meetings[existing] });
+    }
+
+    /* ── the instant-meeting paywall ──────────────────────────────────────
+       This route creates a room, and a room with a paid mentor in it IS the
+       thing being sold. It was open, which was correct when every meeting was
+       free — and became a hole the moment expert sessions started costing
+       money: the Experts feature's "⚡ Start now" button posts here directly,
+       never touching the booking route the paywall was watching, so a founder
+       could walk into a ₹1,000 mentor's room for nothing.
+
+       Two doors into one room have to want the same ticket.
+
+       Left deliberately open, because none of it is the thing being sold:
+         • upserting an EXISTING meeting — handled above; the room itself does
+           this on every heartbeat, and gating it would break the call;
+         • a mentor opening a room for their own booking, or their own instant
+           meeting — they are the seller, not the buyer;
+         • an administrator;
+         • a free mentor, or a meeting naming no mentor at all — a founder who
+           holds an unguessable room id is still a participant, which is the
+           capability the product has always run on. */
+    const mentorForMeeting = raw.mentorId ? mentors.find((m) => m.id === raw.mentorId) : null;
+    const isPaidMentor = mentorForMeeting?.priceMode === 'paid'
+      && Number(mentorForMeeting.sessionPriceInr) > 0;
+
+    if (isPaidMentor) {
+      const s = sessionFromReq(req);
+      const isTheMentor = s?.role === 'mentor' && s.sub === mentorForMeeting.id;
+      const isAdmin = s?.role === 'admin';
+
+      if (!isTheMentor && !isAdmin) {
+        if (s?.role !== 'founder') {
+          return json(res, 401, {
+            error: 'sign_in_required',
+            detail: 'Sign in as a founder to start a paid expert session.',
+          });
+        }
+        /* Spend the ticket. One payment admits one session — the find and the
+           consume happen in a single critical section, so a double-clicked
+           Start now cannot open two rooms on one payment. */
+        const claimed = await claimPaidBooking(s.sub, mentorForMeeting.id);
+        if (!claimed) {
+          const q = await quoteFor(mentorForMeeting, { sessionMins: raw.durationMin });
+          return json(res, 402, paymentRequired(q, mentorForMeeting.id, { instant: true }));
+        }
+        raw.expertBookingId = claimed.id;
+      }
+    }
+
+    /* Stamp the founder who is actually opening this room, and use their
+       real name rather than whatever the Experts feature's single shared
+       account.json says. That file names one person; the product now has
+       many, and a room labelled with the wrong founder is exactly the
+       "who is connected to whom" problem. */
+    const opener = sessionFromReq(req);
+    if (opener?.role === 'founder') {
+      const me = founderById(opener.sub);
+      raw.founderId = opener.sub;
+      if (me?.name) raw.founderName = me.name;
+      if (me?.email) raw.founderEmail = me.email;
+    }
+
+    const meeting = shapeMeeting(raw);
+    meetings.push(meeting);
+    saveMeetings();
+
+    /* The moment that had no messenger. A mentor who said "I am free now"
+       finds out somebody took them up on it while the founder is still
+       reading the room, not ten seconds later if they happened to look. */
+    publish('walk-in', {
+      meetingId: meeting.id,
+      mentorId: meeting.mentorId,
+      founderName: meeting.founderName,
+      founderCompany: meeting.founderCompany,
+      topic: meeting.topic,
+      goal: meeting.goal,
+      durationMin: meeting.durationMin,
+      priceInr: meeting.priceInr,
+      at: Date.now(),
+    }, (c) => c.role === 'mentor' && c.sub === meeting.mentorId);
+
+    return json(res, 201, { meeting });
+  }
+  if (path.startsWith('/api/meetings/')) {
+    const rest = path.slice('/api/meetings/'.length).split('/');
+    const id = decodeURIComponent(rest[0]);
+    let i = meetings.findIndex((m) => m.id === id);
+
+    /* Not on file — but it may still be a real meeting that nobody ever wrote
+       down. See materializeFromExperts(): the Experts feature hands out room
+       links for its own bookings, and until now the room they pointed at was
+       never created. */
+    if (i < 0 && req.method === 'GET' && rest.length === 1) {
+      const made = await materializeFromExperts(id, sessionFromReq(req));
+      if (made) i = meetings.findIndex((m) => m.id === id);
+    }
+
+    if (i < 0) {
+      return json(res, 404, {
+        error: 'unknown meeting',
+        detail: 'No meeting exists at that link. If it came from a booking, the mentor has to open the room once before the link works.',
+      });
+    }
+
+    /* Defence in depth. The list route is already closed and the booking
+       filter above means one founder never SEES another's room link — this
+       catches the case where they got hold of one anyway.
+
+       Only a signed-in founder who is not the owner is refused. No session,
+       a mentor, or an administrator all pass, because holding an unguessable
+       link is what makes somebody a participant and that is how a founder
+       joins a room a mentor sent them. */
+    const asker = sessionFromReq(req);
+    const room = meetings[i];
+    /* A signed-in account may only open a room it is named on. Checked for
+       BOTH roles now — a mentor could previously open any room in the
+       product, which was the same hole the founder side already had closed.
+
+       Anonymous callers still pass, deliberately: holding an unguessable link
+       is what makes somebody a participant here, and it is how a founder
+       joins a room a mentor sent them over WhatsApp. Closing that would break
+       every "copy founder link" in the product. The link IS the credential;
+       what this stops is a logged-in user wandering into somebody else's. */
+    const wrongFounder = asker?.role === 'founder' && room.founderId && room.founderId !== asker.sub;
+    const wrongMentor = asker?.role === 'mentor' && room.mentorId && room.mentorId !== asker.sub;
+    if (wrongFounder || wrongMentor) {
+      return json(res, 403, {
+        error: 'not your meeting',
+        detail: `This room belongs to a different ${wrongFounder ? 'founder' : 'mentor'} account.`,
+      });
+    }
+    if (req.method === 'GET' && rest.length === 1) {
+      console.log(`[MEETING] join  id=${room.id}  meet=${room.meetLink || '(mentor has set no link)'}  `
+        + `mentor=${room.mentorId}  founder=${room.founderId || '(guest)'}  as=${asker?.role ?? 'link-holder'}`);
+    }
+
+    if (rest.length === 1 && req.method === 'GET') return json(res, 200, { meeting: publicMeeting(meetings[i]) });
+
+    /* Append-only sub-resources. A whole-record PATCH would drop whichever
+       message or file the other side added between this window's last read
+       and its write — the classic two-people-in-a-room lost update. */
+    if (rest[1] === 'chat' && req.method === 'POST') {
+      let raw;
+      try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+      const msg = shapeMessage({ ...raw, at: Date.now() });
+      /* An attachment on its own is a message — see the note in threads.js. */
+      if (!msg.text && !msg.files.length) return json(res, 400, { error: 'empty message' });
+      meetings[i].chat = [...meetings[i].chat, msg].slice(-MAX_CHAT);
+      saveMeetings();
+      return json(res, 201, { message: msg, meeting: publicMeeting(meetings[i]) });
+    }
+    if (rest[1] === 'files' && req.method === 'POST') {
+      let raw;
+      try { raw = await readBody(req, 6_000_000); } catch (err) { return json(res, 400, { error: err.message }); }
+      if (meetings[i].files.length >= MAX_FILES) return json(res, 507, { error: 'file limit reached' });
+      if (num(raw.bytes) > MAX_FILE_BYTES) {
+        return json(res, 413, { error: `files are limited to ${Math.round(MAX_FILE_BYTES / 1024 / 1024)} MB` });
+      }
+      const file = shapeFile({ ...raw, at: Date.now() });
+      if (!file.data) return json(res, 400, { error: 'file has no contents' });
+      meetings[i].files = [...meetings[i].files, file];
+      saveMeetings();
+      return json(res, 201, { file, meeting: publicMeeting(meetings[i]) });
+    }
+
+    if (rest.length === 1 && (req.method === 'PATCH' || req.method === 'POST')) {
+      let raw;
+      try { raw = await readBody(req, 6_000_000); } catch (err) { return json(res, 400, { error: err.message }); }
+      if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
+      /* chat and files are append-only through their own routes; ignore them
+         here so a stale PATCH cannot truncate either. */
+      /* Renamed off `chat`/`files` because both are module imports at the top
+         of this file now; a block-scoped shadow of an import reads like a bug
+         even when it is not one. */
+      const { chat: _chat, files: _files, id: _ignored, ...safe } = raw;
+      const before = meetings[i];
+      meetings[i] = shapeMeeting(safe, meetings[i]);
+      saveMeetings();
+
+      /* Presence is the only field in a meeting that the other person is
+         actively waiting on. Sending the whole record on every heartbeat
+         would be chatter; sending it when someone actually arrives or leaves
+         is the difference between "waiting…" and "they're here". */
+      const wasHere = (r) => Boolean(before.presence?.[r]?.here);
+      const isHere = (r) => Boolean(meetings[i].presence?.[r]?.here);
+      if (wasHere('mentor') !== isHere('mentor') || wasHere('founder') !== isHere('founder')) {
+        publish('presence', {
+          meetingId: meetings[i].id,
+          mentorId: meetings[i].mentorId,
+          presence: meetings[i].presence,
+        }, (c) => (c.role === 'mentor' && c.sub === meetings[i].mentorId)
+               || (c.role === 'founder' && c.sub === meetings[i].founderId));
+
+        /* And the part the live event alone could never do: tell the person
+           who is NOT looking at this page.
+
+           The publish above reaches an open socket. That is the whole of what
+           it can do, and it is not enough for this event — the entire reason
+           somebody needs to know their mentor has arrived is that they are
+           somewhere else. A founder in another tab, a mentor with the console
+           minimised: both are exactly the audience the SSE bus cannot reach,
+           and both lose the meeting by not being told.
+
+           So this goes through the bell, which is stored, counted and rings.
+           Awaited deliberately — see announceArrival for why the response is
+           worth holding for it. */
+        await announceArrival(before, meetings[i]);
+      }
+      return json(res, 200, { meeting: publicMeeting(meetings[i]) });
+    }
+    return json(res, 405, { error: 'method not allowed' });
+  }
+
+
+  /* ═══════════════════════════════════════════════════════════ investors ══
+     The third role's routes: applying, being decided about, and asking a
+     founder for an introduction.
+
+     Every one of them is deliberately dull, because the interesting decisions
+     were already made in `gateway/investors.js` — who may see whom, who has
+     to say yes, and what a "no" means. These are the doors on that. */
+
+
+  /* ═══════════════════════════════════════════════════ Supabase sign-in ══
+     Trading a Supabase access token for a session of this product's own.
+
+     One route, three ways in — email and password, Google, a phone number —
+     because all three end the same way: Supabase hands the browser an access
+     token, and the browser hands it here. What happened before that is
+     Supabase's problem, which is the entire point of using it.
+
+     See gateway/supabase.js for why the token is checked by ASKING Supabase
+     rather than by verifying its signature locally, and for the rule that
+     an unconfirmed email address is not an identity. */
+
+  if (path === '/api/auth/supabase/config' && req.method === 'GET') {
+    /* The anon key is meant to be public — it ships in every Supabase client
+       on the web. Served from here rather than baked into four HTML documents
+       so a deployment is one environment variable, and so a fork with no
+       project renders a page that says so instead of one pointing at
+       somebody else's. */
+    return json(res, 200, supabase.publicConfig());
+  }
+
+  if (path === '/api/auth/supabase' && req.method === 'POST') {
+    const ip = clientIp(req);
+    if (throttled(ip)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
+
+    if (!supabase.enabled()) {
+      return json(res, 501, {
+        error: 'Supabase sign-in is not configured',
+        detail: 'Set SUPABASE_URL and SUPABASE_ANON_KEY. Password sign-in works either way.',
+      });
+    }
+
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    const role = String(raw?.role ?? 'founder');
+    if (!ACCOUNT_KINDS.includes(role)) {
+      return json(res, 400, { error: `role must be one of ${ACCOUNT_KINDS.join(', ')}` });
+    }
+
+    const check = await supabase.verifyAccessToken(raw?.accessToken);
+    if (!check.ok) {
+      /* A provider that could not be reached is not a failed credential, and
+         throttling it would punish somebody for an outage they did not cause.
+         Only a rejected TOKEN counts against the brake. */
+      if (check.status === 401) noteFail(ip);
+      return json(res, check.status === 401 ? 401 : 503, {
+        error: check.error,
+        detail: check.status === 401
+          ? 'Sign in with Supabase again, or use a password.'
+          : 'This is on our side, not yours. A password sign-in still works.',
+      });
+    }
+    clearFail(ip);
+
+    const who = supabase.identityOf(check.user);
+
+    /* ── nothing confirmed, nothing doing ──────────────────────────────
+       An unconfirmed email or phone number is not an identity — anybody can
+       type an address into a sign-up form. `identityOf` already refuses to
+       MATCH on one; this refuses to create on one too, and the second half
+       matters as much as the first.
+
+       Without it, somebody signing up as an address they do not own gets a
+       new account under it. That is a landmine rather than a breach: the
+       real owner arrives later, finds the address taken, and there is no
+       merge flow in this product to untangle them.
+
+       And the wording is the same sentence whichever it was. Saying "an
+       account with that email already exists" would be true, helpful, and an
+       oracle — anybody could learn which addresses are registered here by
+       pointing an unconfirmed Supabase sign-up at them one at a time. What
+       an unconfirmed address gets told is what it needs to do, and nothing
+       about who else is on this platform. */
+    if (!who.email && !who.phone) {
+      return json(res, 403, {
+        error: 'confirm your email or phone number first',
+        detail: 'Supabase has not confirmed that contact yet. Open the link or the code it sent you, then sign in again.',
+      });
+    }
+
+    /* ── find the account, in the order that cannot be spoofed ──────────
+       1. the Supabase id, for anybody who has signed in this way before
+       2. a CONFIRMED email
+       3. a CONFIRMED phone number
+       Anything unconfirmed matches nothing — see identityOf(). */
+    let found = credBySupabase(role, who.supabaseId)
+      || (who.email ? credByEmail(role, who.email) : null)
+      || (who.phone ? credByPhone(role, who.phone) : null);
+
+    /* An existing local account that this identity is allowed to claim but
+       has not been attached to yet. Attaching happens here, once. */
+    if (found && !found.cred.supabaseId) {
+      const link = linkSupabase(role, found.cred[role === 'mentor' ? 'mentorId'
+        : role === 'founder' ? 'founderId' : 'investorId'],
+      { supabaseId: who.supabaseId, phone: who.phone });
+      if (!link.ok) return json(res, 409, { error: link.error });
+    }
+
+    /* ── or make one ───────────────────────────────────────────────────
+       A founder becomes a working account immediately; a mentor or an
+       investor becomes a pending application, because signing in with Google
+       proves an email address and proves nothing whatsoever about being an
+       operator or running a fund. The verification queue is untouched by
+       this route, which is the point. */
+    let subject = null;
+    let created = false;
+
+    if (found) {
+      subject = found.cred[role === 'mentor' ? 'mentorId'
+        : role === 'founder' ? 'founderId' : 'investorId'];
+    } else {
+      created = true;
+      const displayName = who.name
+        || (who.unverifiedEmail ? who.unverifiedEmail.split('@')[0] : '')
+        || 'New user';
+
+      if (role === 'founder') {
+        subject = mkid('f');
+      } else if (role === 'mentor') {
+        if (mentors.length >= MAX_MENTORS) return json(res, 507, { error: 'registry is full' });
+        const mentor = shapeMentor({
+          name: displayName,
+          email: who.unverifiedEmail,
+          phone: who.unverifiedPhone,
+          photo: who.avatar,
+          status: 'pending',
+          idVerified: false, linkedinVerified: false, companyVerified: false, revenueVerified: false,
+        });
+        mentors.push(mentor);
+        saveMentors();
+        subject = mentor.id;
+      } else {
+        const made = await investors.create({
+          name: displayName,
+          email: who.unverifiedEmail,
+          phone: who.unverifiedPhone,
+        });
+        if (made?.error) return json(res, 507, { error: made.error });
+        subject = made.investor.id;
+      }
+
+      const cred = await createSupabaseCred(role, subject, {
+        supabaseId: who.supabaseId,
+        email: who.unverifiedEmail,
+        phone: who.unverifiedPhone,
+        name: displayName,
+      });
+      if (!cred.ok) return json(res, 409, { error: cred.error });
+    }
+
+    /* Locked is checked here for the same reason it is checked after a
+       password: an administrator switching somebody off must not be
+       walked around by signing in through a different door. */
+    const locked = lockedAnswer(role, subject);
+    if (locked) return json(res, 423, locked);
+
+    const s = await createSession(role, subject, who.name);
+    setSessionCookie(res, s.token, secureFor(req));
+    console.log(`[SUPABASE] ${created ? 'created' : 'signed in'} ${role} ${subject}`
+      + ` via ${who.provider}${who.email ? ` <${who.email}>` : ''}`);
+
+    /* The same body each password route answers with, so the pages that read
+       it do not need a second shape. */
+    if (role === 'founder') {
+      return json(res, created ? 201 : 200, {
+        role: 'founder', created, provider: who.provider, founder: founderById(subject),
+      });
+    }
+    if (role === 'mentor') {
+      return json(res, created ? 201 : 200, {
+        role: 'mentor', created, provider: who.provider,
+        mentor: mentors.find((m) => m.id === subject) ?? null,
+      });
+    }
+    return json(res, created ? 201 : 200, {
+      role: 'investor', created, provider: who.provider,
+      investor: investors.selfInvestor(await investors.byId(subject)),
+    });
+  }
+
+  if (path === '/api/auth/investor/register' && req.method === 'POST') {
+    const ip = clientIp(req);
+    if (throttled(ip)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
+    const email = String(raw.email ?? '').trim().toLowerCase();
+    const pw = String(raw.password ?? raw.pw ?? '');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return json(res, 400, { error: 'a valid email is required' });
+    if (pw.length < 8) return json(res, 400, { error: 'password must be at least 8 characters' });
+    if (getInvestorCred(email)) {
+      return json(res, 409, { error: 'an account with that email already exists — sign in instead' });
+    }
+    if (investorCount() >= 2000) return json(res, 507, { error: 'registration is closed' });
+
+    const made = await investors.create({ ...raw, email });
+    if (made?.error) return json(res, 507, { error: made.error });
+    const iv = made.investor;
+    await putInvestorCred(email, iv.id, pw);
+    const s = await createSession('investor', iv.id, iv.name);
+    setSessionCookie(res, s.token, secureFor(req));
+    return json(res, 201, { role: 'investor', investor: investors.selfInvestor(iv) });
+  }
+
+  if (path === '/api/auth/investor/login' && req.method === 'POST') {
+    const ip = clientIp(req);
+    if (throttled(ip)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    const email = String(raw?.email ?? '').trim().toLowerCase();
+    const pw = String(raw?.password ?? raw?.pw ?? '');
+    const cred = getInvestorCred(email);
+    /* Hash either way — a wrong email and a wrong password cost the same, so
+       this route is not a "which addresses are registered" oracle. */
+    const good = cred ? await verifyPassword(pw, cred.pass) : await burnTime(pw);
+    if (!cred || !good) { noteFail(ip); return json(res, 401, { error: 'wrong email or password' }); }
+    clearFail(ip);
+    const iv = await investors.byId(cred.investorId);
+    if (!iv) return json(res, 410, { error: 'your application is no longer on file' });
+    const locked = lockedAnswer('investor', iv.id);
+    if (locked) return json(res, 423, locked);
+    const s = await createSession('investor', iv.id, iv.name);
+    setSessionCookie(res, s.token, secureFor(req));
+    return json(res, 200, { role: 'investor', investor: investors.selfInvestor(iv) });
+  }
+
+  /* Who am I, and where does my application stand. The investor console polls
+     this — a decision made in the admin queue shows up without a reload. */
+  if (path === '/api/investors/me' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'investor') return json(res, s ? 403 : 401, { error: 'investors only' });
+    const iv = await investors.byId(s.sub);
+    if (!iv) return json(res, 410, { error: 'your application is no longer on file' });
+    return json(res, 200, {
+      investor: investors.selfInvestor(iv),
+      waiting: await investors.pendingFor('investor', s.sub),
+    });
+  }
+
+  if (path === '/api/investors/me' && req.method === 'PATCH') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'investor') return json(res, s ? 403 : 401, { error: 'investors only' });
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    /* `by: 'self'` is what strips status, the verification flags and the
+        administrator's note — inside the module, so no future route has to
+        remember to do it here. */
+    const next = await investors.update(s.sub, raw, 'self');
+    if (!next) return json(res, 404, { error: 'unknown investor' });
+    return json(res, 200, { investor: investors.selfInvestor(next) });
+  }
+
+  /* The registry. An administrator sees everyone; a founder sees the verified
+     ones, because an investor who has not been checked is not somebody this
+     product is willing to introduce. Nobody else gets a list at all. */
+  if (path === '/api/investors' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role === 'admin') {
+      return json(res, 200, { investors: await investors.all(), counts: await investors.count() });
+    }
+    if (s?.role === 'founder' || s?.role === 'investor') {
+      return json(res, 200, { investors: (await investors.verified()).map(investors.publicInvestor) });
+    }
+    return json(res, 401, { error: 'sign in' });
+  }
+
+  if (/^\/api\/investors\/[^/]+$/.test(path) && (req.method === 'PATCH' || req.method === 'DELETE')) {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrator sign-in required' });
+    const id = decodeURIComponent(path.split('/')[3]);
+
+    if (req.method === 'DELETE') {
+      const gone = await investors.remove(id);
+      if (!gone) return json(res, 404, { error: 'unknown investor' });
+      removeInvestorCred(id);
+      return json(res, 200, { removed: true });
+    }
+
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    const before = await investors.byId(id);
+    if (!before) return json(res, 404, { error: 'unknown investor' });
+    const next = await investors.update(id, raw, 'admin');
+
+    /* A decision is news. Told through the bell rather than only appearing in
+       the console on the next poll, because an investor who applied on Monday
+       is not sitting on the page waiting for Thursday. */
+    if (next && next.status !== before.status && next.status !== 'pending') {
+      await notify({
+        role: 'investor',
+        sub: id,
+        kind: next.status === 'active' ? 'account-unlocked' : 'account-locked',
+        title: next.status === 'active' ? 'Your investor account is verified' : 'Your application was not accepted',
+        body: next.status === 'active'
+          ? 'You can now browse founders and request introductions.'
+          : 'An administrator reviewed your application. Contact support if you think this is wrong.',
+        href: '/investor',
+        dedupeKey: `investor-status:${id}`,
+      });
+    }
+    return json(res, 200, { investor: next });
+  }
+
+  /* ── introductions ──────────────────────────────────────────────────── */
+
+  /* Who an investor may ask. Founders with a profile worth reading — a card
+     with nothing on it is not a founder anybody can decide about, and showing
+     it wastes both people's time. Verified investors only: this list is the
+     thing an unverified account is being kept away from. */
+  if (path === '/api/investors/founders' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'investor') return json(res, s ? 403 : 401, { error: 'investors only' });
+    const me = await investors.byId(s.sub);
+    if (me?.status !== 'active') {
+      return json(res, 403, {
+        error: 'not verified yet',
+        detail: 'An administrator has to verify your account before you can see founders.',
+      });
+    }
+    const accounts = listFounders();
+    const profiles = await founders.all();
+    const mine = await investors.introsFor('investor', s.sub);
+    const askedAbout = new Map(mine.map((x) => [x.founderId, x]));
+
+    const rows = [];
+    for (const acct of accounts) {
+      const profile = profiles[acct.founderId];
+      /* No profile, nothing to show. Not an error and not a placeholder card:
+         a founder who has not filled anything in has not opted into being
+         looked at by investors. */
+      if (!profile) continue;
+      const { pct } = founders.completeness(profile);
+      if (pct < 40) continue;
+      const intro = askedAbout.get(acct.founderId);
+      rows.push({
+        founderId: acct.founderId,
+        name: acct.name,
+        profile: founders.publicProfile(profile, { name: acct.name }),
+        completeness: pct,
+        intro: intro ? { id: intro.id, status: intro.status, at: intro.at } : null,
+      });
+    }
+    rows.sort((a, b) => (b.profile?.updatedAt ?? 0) - (a.profile?.updatedAt ?? 0));
+    return json(res, 200, { founders: rows });
+  }
+
+  if (path === '/api/intros' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role === 'admin') return json(res, 200, { intros: await investors.allIntros() });
+    if (s?.role !== 'investor' && s?.role !== 'founder') return json(res, 401, { error: 'sign in' });
+    return json(res, 200, {
+      intros: await investors.introsFor(s.role, s.sub),
+      waiting: await investors.pendingFor(s.role, s.sub),
+    });
+  }
+
+  if (path === '/api/intros' && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'investor') return json(res, s ? 403 : 401, { error: 'investors only' });
+    const me = await investors.byId(s.sub);
+    if (me?.status !== 'active') {
+      return json(res, 403, { error: 'an administrator has to verify your account first' });
+    }
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    const founderId = str(raw?.founderId, 60);
+    const pitch = str(raw?.pitch, 1200);
+    if (!founderId) return json(res, 400, { error: 'which founder?' });
+    /* Required. An introduction request with no reason is a cold email with
+       extra steps, and the founder deciding deserves something to decide on. */
+    if (pitch.length < 20) {
+      return json(res, 400, { error: 'say why you want the introduction — at least a sentence' });
+    }
+    const target = listFounders().find((f) => f.founderId === founderId);
+    if (!target) return json(res, 404, { error: 'unknown founder' });
+
+    const may = await investors.mayRequest(s.sub, founderId);
+    if (!may.ok) return json(res, 409, { error: may.reason });
+
+    const profile = await founders.get(founderId);
+    const made = await investors.requestIntro({
+      investorId: s.sub,
+      founderId,
+      investorName: me.name,
+      investorFirm: me.firm,
+      founderName: target.name,
+      founderCompany: profile?.company ?? '',
+      pitch,
+    });
+    if (made?.error) return json(res, 400, { error: made.error });
+    await investors.update(s.sub, { introsSent: (me.introsSent ?? 0) + 1 }, 'admin');
+
+    await notify({
+      role: 'founder',
+      sub: founderId,
+      kind: 'investor-intro',
+      title: `${me.firm ? `${me.name} · ${me.firm}` : me.name} wants an introduction`,
+      body: pitch.slice(0, 180),
+      href: '/app/intros',
+      meta: { introId: made.intro.id, investorId: s.sub },
+      dedupeKey: `intro:${made.intro.id}`,
+    });
+    publish('intro-request', { intro: made.intro },
+      (c) => c.role === 'founder' && c.sub === founderId);
+
+    return json(res, 201, { intro: made.intro });
+  }
+
+  if (/^\/api\/intros\/[^/]+\/(accept|decline|withdraw|read|messages)$/.test(path)
+      && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'investor' && s?.role !== 'founder') return json(res, 401, { error: 'sign in' });
+    const parts = path.split('/');
+    const id = decodeURIComponent(parts[3]);
+    const verb = parts[4];
+
+    if (verb === 'read') {
+      await investors.markIntroRead(id, s.role, s.sub);
+      return json(res, 200, { ok: true });
+    }
+
+    if (verb === 'withdraw') {
+      if (s.role !== 'investor') return json(res, 403, { error: 'only the investor can withdraw' });
+      const out = await investors.withdrawIntro(id, s.sub);
+      if (out?.error) return json(res, 409, { error: out.error });
+      return json(res, 200, { intro: out.intro });
+    }
+
+    if (verb === 'accept' || verb === 'decline') {
+      if (s.role !== 'founder') return json(res, 403, { error: 'only the founder can answer' });
+      const out = await investors.answerIntro(id, s.sub, verb === 'accept');
+      if (out?.error) return json(res, out.error === 'unknown introduction' ? 404 : 409, { error: out.error });
+      const intro = out.intro;
+      await notify({
+        role: 'investor',
+        sub: intro.investorId,
+        kind: 'investor-intro',
+        title: verb === 'accept'
+          ? `${intro.founderName || 'The founder'} accepted your introduction`
+          : `${intro.founderName || 'The founder'} declined for now`,
+        body: verb === 'accept'
+          ? 'You can message them directly from your investor console.'
+          : 'You can ask again in thirty days.',
+        href: '/investor',
+        meta: { introId: intro.id },
+        dedupeKey: `intro:${intro.id}`,
+      });
+      publish('intro-answer', { intro },
+        (c) => c.role === 'investor' && c.sub === intro.investorId);
+      return json(res, 200, { intro });
+    }
+
+    /* messages */
+    let raw;
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    const out = await investors.postIntroMessage(id, s.role, s.sub, raw?.text);
+    if (out?.error) return json(res, out.error === 'unknown introduction' ? 404 : 409, { error: out.error });
+    const other = s.role === 'investor'
+      ? { role: 'founder', sub: out.intro.founderId }
+      : { role: 'investor', sub: out.intro.investorId };
+    await notify({
+      ...other,
+      kind: 'message',
+      title: s.role === 'investor'
+        ? `${out.intro.investorName || 'An investor'} replied`
+        : `${out.intro.founderName || 'The founder'} replied`,
+      body: out.message.text.slice(0, 180),
+      href: s.role === 'investor' ? '/app/intros' : '/investor',
+      meta: { introId: out.intro.id },
+      dedupeKey: `intro-msg:${out.intro.id}`,
+    });
+    publish('intro-message', { introId: out.intro.id, message: out.message },
+      (c) => (c.role === other.role && c.sub === other.sub));
+    return json(res, 201, { message: out.message, intro: out.intro });
+  }
+
+  /* ═════════════════════════════════════════════════════ admin: accounts ══
+     Lock, unlock, and add a profile — for all three kinds of account, through
+     one set of routes rather than three.
+
+     `/api/admin/accounts/...` sits ABOVE the money dispatcher below, which
+     also owns `/api/admin/`. Order matters here and nowhere else in this
+     file: the money module answers `false` for a path it does not recognise,
+     so putting these first costs nothing and putting them second would work
+     by accident rather than by design. */
+
+  if (path.startsWith('/api/admin/accounts')) {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrator sign-in required' });
+    const rest = path.slice('/api/admin/accounts'.length).replace(/^\//, '');
+    const parts = rest ? rest.split('/') : [];
+
+    /* Everybody, with their lock state folded in.
+
+       Three lists in one answer rather than three routes, because the console
+       that reads this shows a single "accounts" view and a UI that has to
+       fire three requests to paint one screen paints it in three stages. */
+    if (parts.length === 0 && req.method === 'GET') {
+      const withLock = (kind) => (row, sub) => ({ ...row, ...lockStateOf(kind, sub) });
+
+      const founderRows = listFounders().map((f) => withLock('founder')(f, f.founderId));
+      const mentorRows = mentors.map((m) => withLock('mentor')({
+        id: m.id, name: m.name, email: m.email, status: m.status,
+        company: m.company, appliedAt: m.appliedAt, decidedAt: m.decidedAt,
+        priceMode: m.priceMode, sessionPriceInr: m.sessionPriceInr,
+        sessions: m.sessions, meetLink: Boolean(m.meetLink),
+        /* Whether they have a credential at all. A mentor row seeded before
+           accounts existed cannot be locked, and a lock button that silently
+           does nothing is worse than one that is not offered. */
+        hasAccount: Boolean(credBySub('mentor', m.id)),
+      }, m.id));
+      const investorRows = (await investors.all()).map((i) => withLock('investor')({
+        id: i.id, name: i.name, email: i.email, status: i.status,
+        firm: i.firm, type: i.type, appliedAt: i.appliedAt, decidedAt: i.decidedAt,
+        introsSent: i.introsSent,
+        hasAccount: Boolean(credBySub('investor', i.id)),
+      }, i.id));
+
+      return json(res, 200, {
+        founders: founderRows,
+        mentors: mentorRows,
+        investors: investorRows,
+        counts: {
+          founders: founderRows.length,
+          foundersLocked: founderRows.filter((f) => f.locked).length,
+          mentors: mentorRows.length,
+          mentorsPending: mentorRows.filter((m) => m.status === 'pending').length,
+          mentorsLocked: mentorRows.filter((m) => m.locked).length,
+          investors: investorRows.length,
+          investorsPending: investorRows.filter((i) => i.status === 'pending').length,
+          investorsLocked: investorRows.filter((i) => i.locked).length,
+        },
+      });
+    }
+
+    /* POST /api/admin/accounts/:kind/:id/lock   { reason }
+       POST /api/admin/accounts/:kind/:id/unlock                        */
+    if (parts.length === 3 && req.method === 'POST'
+        && (parts[2] === 'lock' || parts[2] === 'unlock')) {
+      const [kind, rawId, verb] = parts;
+      if (!ACCOUNT_KINDS.includes(kind)) {
+        return json(res, 400, { error: `kind must be one of ${ACCOUNT_KINDS.join(', ')}` });
+      }
+      const id = decodeURIComponent(rawId);
+      let body = {};
+      try { body = (await readBody(req)) ?? {}; } catch { /* a lock needs no body */ }
+
+      const out = setLock(kind, id, {
+        locked: verb === 'lock',
+        by: s.sub,
+        reason: str(body.reason, 240),
+      });
+      if (!out) {
+        return json(res, 404, {
+          error: 'no account to lock',
+          detail: `There is no ${kind} credential for ${id}. A profile with no sign-in cannot be locked out of one.`,
+        });
+      }
+
+      console.log(`[ADMIN] ${verb} ${kind} ${id} by ${s.sub}`
+        + `${out.sessionsDropped ? ` — ${out.sessionsDropped} session(s) ended` : ''}`
+        + `${body.reason ? ` — ${str(body.reason, 120)}` : ''}`);
+
+      /* Told, both ways. A person who was locked out finds this waiting when
+         they are let back in, which is the moment it is worth reading. */
+      await notify({
+        role: kind,
+        sub: id,
+        kind: verb === 'lock' ? 'account-locked' : 'account-unlocked',
+        title: verb === 'lock' ? 'Your account was locked' : 'Your account was restored',
+        body: verb === 'lock'
+          ? (str(body.reason, 180) || 'An administrator locked this account. Contact support to have it reviewed.')
+          : 'An administrator has restored your access. You can sign in again.',
+        href: kind === 'mentor' ? '/mentor' : kind === 'investor' ? '/investor' : '/app',
+        dedupeKey: `account-lock:${kind}:${id}`,
+      });
+
+      return json(res, 200, { kind, id, ...out, ...lockStateOf(kind, id) });
+    }
+
+    /* POST /api/admin/accounts/:kind   — add a profile.
+
+       What this creates differs by kind, and the difference is the product's
+       own rule rather than a limitation:
+
+         founder   a full account. Nothing about a founder needs approval, so
+                   an administrator adding one is adding a working sign-in,
+                   and the generated password is returned ONCE to be handed
+                   over. It is never stored in plaintext and cannot be read
+                   back — an administrator who loses it sends a reset.
+         mentor    an application, pending. An administrator entering somebody
+                   they know still does not get to skip verification: the
+                   whole promise a founder is relying on is that a verified
+                   badge means somebody checked, and an admin-created mentor
+                   who arrives pre-verified makes that badge mean "somebody
+                   typed this in".
+         investor  the same, for the same reason. */
+    if (parts.length === 1 && req.method === 'POST') {
+      const kind = parts[0];
+      if (!ACCOUNT_KINDS.includes(kind)) {
+        return json(res, 400, { error: `kind must be one of ${ACCOUNT_KINDS.join(', ')}` });
+      }
+      let raw;
+      try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+      if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
+      const email = String(raw.email ?? '').trim().toLowerCase();
+      if (!/^\S+@\S+\.\S+$/.test(email)) return json(res, 400, { error: 'a valid email is required' });
+
+      if (kind === 'founder') {
+        const made = await createFounderAccount({ email, name: str(raw.name, 80) });
+        if (!made.ok) return json(res, 409, { error: made.error });
+        if (raw.profile && typeof raw.profile === 'object') {
+          await founders.save(made.founderId, raw.profile);
+        }
+        console.log(`[ADMIN] created founder ${made.founderId} <${email}> by ${s.sub}`);
+        return json(res, 201, {
+          kind, id: made.founderId, email,
+          /* Once. See createFounderAccount. */
+          password: made.password,
+          note: 'Give this password to the founder — it is not stored and cannot be shown again.',
+        });
+      }
+
+      if (kind === 'mentor') {
+        if (getMentorCred(email)) return json(res, 409, { error: 'an account with that email already exists' });
+        if (mentors.length >= MAX_MENTORS) return json(res, 507, { error: 'registry is full' });
+        const mentor = shapeMentor({
+          ...raw, id: undefined, status: 'pending',
+          idVerified: false, linkedinVerified: false, companyVerified: false, revenueVerified: false,
+        });
+        mentors.push(mentor);
+        saveMentors();
+        let password = '';
+        /* An administrator may add a mentor as a record only — somebody they
+           are chasing, who has not agreed to anything yet. `withAccount`
+           makes it a sign-in as well. Two different acts, one form. */
+        if (raw.withAccount) {
+          password = randomHandoverPassword();
+          await putMentorCred(email, mentor.id, password);
+        }
+        console.log(`[ADMIN] created mentor ${mentor.id} <${email}> by ${s.sub}`
+          + `${password ? ' with a sign-in' : ' (record only)'}`);
+        return json(res, 201, {
+          kind, id: mentor.id, mentor, ...(password ? { password } : {}),
+          note: password
+            ? 'Give this password to the mentor — it is not stored and cannot be shown again. They still land pending until you verify them.'
+            : 'Added as a pending application with no sign-in. They can register with this email themselves.',
+        });
+      }
+
+      /* investor */
+      if (getInvestorCred(email)) return json(res, 409, { error: 'an account with that email already exists' });
+      const made = await investors.create({ ...raw, email });
+      if (made?.error) return json(res, 507, { error: made.error });
+      let password = '';
+      if (raw.withAccount) {
+        password = randomHandoverPassword();
+        await putInvestorCred(email, made.investor.id, password);
+      }
+      console.log(`[ADMIN] created investor ${made.investor.id} <${email}> by ${s.sub}`
+        + `${password ? ' with a sign-in' : ' (record only)'}`);
+      return json(res, 201, {
+        kind, id: made.investor.id, investor: made.investor, ...(password ? { password } : {}),
+        note: password
+          ? 'Give this password to the investor — it is not stored and cannot be shown again. They still land pending until you verify them.'
+          : 'Added as a pending application with no sign-in.',
+      });
+    }
+
+    return json(res, 404, { error: 'no such admin accounts route' });
+  }
+
+  /* ───────────────────────────────────────────────────────────── money ──
+     Expert bookings, payments and the admin price list. One dispatcher
+     rather than forty more branches in this file; it answers with `true`
+     when the path was its own and `false` when it was not, so everything
+     below still gets its turn. */
+  /* ── the terms ─────────────────────────────────────────────────────────
+     Mounted before the money routes, because the founder half of it gates a
+     payment and the mentor half gates a console — and both of those live
+     downstream of here. Same dispatcher shape as the money module: it
+     answers `true` when the path was its own. */
+  if (path.startsWith('/api/terms')) {
+    const handled = await handleTerms(req, res, url, path, {
+      json, readBody, session: sessionFromReq(req), clientIp,
+    });
+    if (handled) return;
+  }
+
+  if (path.startsWith('/api/expert/')
+      || path.startsWith('/api/payments/') || path.startsWith('/api/payout/')
+      || path.startsWith('/api/admin/')) {
+    const handled = await handleMoney(req, res, url, path, {
+      json,
+      readBody,
+      session: sessionFromReq(req),
+      /* Whether this founder has agreed to the current terms, and what to
+         stamp onto the booking when they pay. Handed in as functions rather
+         than imported inside the money module, for the same reason
+         `founders` is: the money layer knows about bookings and orders, and
+         nothing about what a document says. */
+      hasAcceptedTerms,
+      termsStamp: () => termsStampFor('founder'),
+      mentorById: (mid) => mentors.find((m) => m.id === mid) ?? null,
+      mentors,
+      /* The founder half of the marketplace, handed in rather than imported
+         there: accounts live in auth.js and profiles in founders.js, and the
+         money module has no business reaching into either. It joins them to
+         the bookings it already holds. */
+      founders: {
+        accounts: listFounders(),
+        profileFor: async (fid) => founders.publicProfile(await founders.get(fid)),
+        threadsFor: (fid) => chat.mine({ role: 'founder', sub: fid }).length,
+      },
+    });
+    if (handled) return;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     The administrator's view of everything that is happening.
+
+     Not a new store — the meetings are the same rows every other route
+     reads. What this adds is the one perspective nobody had: all of them at
+     once, with the two people on each named, so whoever has to answer "is
+     anything broken right now" can see it without joining three consoles by
+     hand.
+
+     Read-only on purpose. An administrator can already cancel and refund a
+     booking through the money routes, which keep the audit trail; nothing
+     here duplicates that with a second, quieter way to change the same rows.
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path === '/api/admin/meetings' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrators only' });
+    await expireInstant();
+
+    const nameOfMentor = (mid) => mentors.find((m) => m.id === mid)?.name ?? null;
+    const nameOfFounder = (fid) => founderById(fid)?.name ?? null;
+
+    const rows = meetings.map((m) => ({
+      id: m.id,
+      status: m.status,
+      mentorId: m.mentorId,
+      mentorName: m.mentorName || nameOfMentor(m.mentorId) || 'Mentor',
+      founderId: m.founderId ?? null,
+      founderName: m.founderName || nameOfFounder(m.founderId) || 'Founder',
+      founderCompany: m.founderCompany ?? '',
+      topic: m.topic ?? '',
+      durationMin: m.durationMin ?? null,
+      priceInr: m.priceInr ?? 0,
+      startedAt: m.startedAt ?? null,
+      endedAt: m.endedAt ?? null,
+      createdAt: m.createdAt ?? null,
+      /* The room link is withheld. An administrator supervising a
+         marketplace does not need a door into a private conversation, and a
+         list that hands one out is a list that becomes an incident. */
+      hasRoom: Boolean(m.googleMeetUrl),
+    }));
+
+    rows.sort((a, b) => (b.startedAt ?? b.createdAt ?? 0) - (a.startedAt ?? a.createdAt ?? 0));
+
+    return json(res, 200, {
+      meetings: rows,
+      totals: {
+        all: rows.length,
+        live: rows.filter((r) => r.status === 'live').length,
+        scheduled: rows.filter((r) => r.status === 'scheduled').length,
+        done: rows.filter((r) => r.status === 'done' || r.endedAt).length,
+      },
+    });
+  }
+
+  /* An account an administrator has decided should not be able to sign in.
+     Their bookings and payments stay — money that moved is a fact, and the
+     mentors they paid stay paid. What goes is the door. */
+  if (path.startsWith('/api/admin/founders/') && req.method === 'DELETE') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrators only' });
+    const founderId = decodeURIComponent(path.slice('/api/admin/founders/'.length));
+    const who = founderById(founderId);
+    if (!who) return json(res, 404, { error: 'unknown founder' });
+    removeFounderCred(founderId);
+    await founders.remove(founderId);
+    console.log(`  admin ${s.sub} removed founder ${founderId} (${who.email})`);
+    return json(res, 200, { removed: founderId });
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     A mentor's real bookings.
+
+     The mentor console has never seen one. It seeds a single synthetic
+     booking into React state on load and reads nothing — so a founder could
+     book a mentor through the Experts app and that mentor's console would
+     show a made-up request instead, forever.
+
+     That is why two browsers could not meet. The founder's link came from the
+     Experts booking (`mt-x-<meetCode>`); the mentor's came from the demo row
+     (`mt-<mentorId>-b0`); two ids, two Jitsi rooms, two people alone in them.
+
+     The Experts feature holds the real bookings and does not know mentors have
+     a console. The console does not know the feature exists. The gateway is
+     the only thing that talks to both, so the join happens here.
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path === '/api/mentor/bookings' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
+    return json(res, 200, { bookings: await expertsBookingsFor(s.sub) });
+  }
+
+  /* ── the founder accepts a time the MENTOR proposed ─────────────────────
+     The one booking decision that is genuinely the founder's, and therefore
+     the one that needs a door of its own now that the direct route through
+     the proxy is closed.
+
+     Narrow on purpose, and every part of the narrowness is load-bearing:
+
+       • founder session only, and it must be THEIR booking;
+       • the booking must be in `rescheduled` — the only state where a time
+         exists that the mentor has offered and the founder has not agreed
+         to. A `pending` booking has no proposal to accept, and letting this
+         route confirm one would re-open exactly the hole it was written to
+         replace;
+       • the slot is read from the BOOKING, never from the request body. A
+         founder cannot accept a time nobody offered.
+
+     No money moves. They have already paid for a session; which hour it
+     lands in is not a second transaction. */
+  if (path.startsWith('/api/founder/bookings/') && path.endsWith('/accept-proposal') && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'founder') return json(res, s ? 403 : 401, { error: 'founders only' });
+    const bookingId = path.slice('/api/founder/bookings/'.length, -'/accept-proposal'.length);
+
+    const ownerId = await bookingOwner(bookingId);
+    if (!ownerId || ownerId !== s.sub) return json(res, 404, { error: 'unknown booking' });
+
+    const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
+    if (!port) return json(res, 502, { error: 'the Experts service is not configured' });
+
+    try {
+      const all = await fetch(`http://127.0.0.1:${port}/api/bookings`, { signal: AbortSignal.timeout(5000) })
+        .then((r) => (r.ok ? r.json() : []));
+      const b = Array.isArray(all) ? all.find((x) => x.id === bookingId) : null;
+      if (!b) return json(res, 404, { error: 'unknown booking' });
+      if (b.status !== 'rescheduled') {
+        return json(res, 409, {
+          error: 'nothing_proposed',
+          detail: b.status === 'confirmed'
+            ? 'This session is already confirmed.'
+            : 'Your mentor has not proposed a time for this booking yet.',
+        });
+      }
+
+      /* The slot the MENTOR named, off the booking. Not off the request. */
+      const slot = b.proposed ?? { date: b.date, utcHour: b.utcHour };
+      const r = await fetch(`http://127.0.0.1:${port}/api/bookings/${encodeURIComponent(bookingId)}/confirm`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slot }),
+        signal: AbortSignal.timeout(6000),
+      });
+      const out = await r.json().catch(() => ({}));
+
+      if (r.ok) {
+        /* Tell the mentor, in both directions — the live stream for a console
+           that is open, the bell for one that is not. The mentor made an
+           offer and is owed the answer to it. */
+        publish('booking-update', {
+          booking: out, bookingId, action: 'accepted-proposal',
+          status: 'confirmed', founderId: s.sub, at: Date.now(),
+        }, (c) => c.role === 'mentor' && c.sub === b.mentorId);
+        try {
+          const row = await notifications.push({
+            role: 'mentor', sub: b.mentorId, kind: 'booking-confirmed',
+            title: 'Your proposed time was accepted',
+            body: `${founderById(s.sub)?.name ?? 'The founder'} took ${slot.date}. The session is booked.`,
+            href: '/mentor', dedupeKey: `booking:${bookingId}:accepted`,
+          });
+          if (row) publish('notification', row, (c) => c.role === 'mentor' && c.sub === b.mentorId);
+        } catch (err) {
+          log.warn(`  [BOOKING] could not notify mentor of accepted proposal on ${bookingId} — ${err.message}`);
+        }
+        log.info(`  [BOOKING] proposal accepted · ${bookingId} · founder ${s.sub}`);
+      }
+      return json(res, r.status, out);
+    } catch (err) {
+      return json(res, 502, { error: 'the Experts service is not answering', detail: err.message });
+    }
+  }
+
+  /* ── the mentor's decision ──────────────────────────────────────────────
+     Accept, reschedule, decline or complete — written through to the store
+     the founder is reading, and then PUSHED to the founder's open tab.
+
+     The write-through has been here since the console's Accept button was
+     wired up. What was missing is the second half, and it is the half a
+     founder actually experiences: the founder's screen learned about the
+     decision on a sixty-second poll. A founder who has just paid and is
+     sitting on "Waiting on mentor" watching nothing happen has no way to
+     tell a confirmed booking from a broken product, and a minute of that is
+     a long time.
+
+     So every decision that changes what the founder sees publishes a
+     `booking-update` on the SSE stream they are already connected to for
+     messages and notifications. The founder's card repaints in the same
+     second the mentor clicks.
+
+     `reschedule` is new here. The console had a "Propose another time"
+     button that only ever changed local React state — the founder was never
+     told, and the mentor believed they had answered. It goes through the
+     same door as the rest now. */
+  if (path.startsWith('/api/mentor/bookings/') && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
+    const [bookingId, action] = path.slice('/api/mentor/bookings/'.length).split('/');
+    if (!['confirm', 'complete', 'cancel', 'reschedule'].includes(action)) {
+      return json(res, 404, { error: 'unknown action' });
+    }
+    /* Only this mentor's own bookings — the id alone is not authority. */
+    const mine = await expertsBookingsFor(s.sub);
+    const before = mine.find((b) => b.id === bookingId);
+    if (!before) return json(res, 404, { error: 'not one of your bookings' });
+
+    let body = {};
+    try { body = await readBody(req); } catch { /* confirm takes an optional slot */ }
+    const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
+    try {
+      const r = await fetch(`http://127.0.0.1:${port}/api/bookings/${encodeURIComponent(bookingId)}/${action}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body ?? {}),
+        signal: AbortSignal.timeout(6000),
+      });
+      const out = await r.json().catch(() => ({}));
+
+      if (r.ok) {
+        /* Re-read rather than trusting the feature's reply shape, so the
+           founder is pushed exactly the row they would have got from a poll
+           — same fields, same joins, no second idea of what a booking is. */
+        const after = (await expertsBookingsFor(s.sub)).find((b) => b.id === bookingId) ?? before;
+        const founderId = after.founderId || before.founderId;
+
+        if (founderId) {
+          publish('booking-update', {
+            booking: after,
+            bookingId,
+            action,
+            status: after.status,
+            mentorId: s.sub,
+            mentorName: mentors.find((m) => m.id === s.sub)?.name ?? '',
+            at: Date.now(),
+          }, (c) => c.role === 'founder' && c.sub === founderId);
+
+          /* And a durable notification, because the push only reaches a tab
+             that is open. A founder who closed the laptop after paying finds
+             out from the bell when they come back. */
+          const who = mentors.find((m) => m.id === s.sub)?.name || 'Your mentor';
+          const said = {
+            confirm: { kind: 'booking-confirmed', title: 'Your session is confirmed', body: `${who} accepted your slot. The Google Meet room is live.` },
+            reschedule: { kind: 'booking-rescheduled', title: 'A different time was proposed', body: `${who} is not free at the times you offered and has suggested another.` },
+            cancel: { kind: 'booking-cancelled', title: 'Your request was declined', body: `${who} could not take this session. Your payment is refunded in full.` },
+            complete: { kind: 'booking-confirmed', title: 'Session marked complete', body: `${who} marked your session complete.` },
+          }[action];
+          try {
+            const row = await notifications.push({
+              role: 'founder',
+              sub: founderId,
+              kind: said.kind,
+              title: said.title,
+              body: said.body,
+              href: '/f/experts/#/meetings',
+              /* One row per booking per decision, so a mentor who fumbles
+                 Accept twice does not leave two identical lines in the
+                 founder's bell. */
+              dedupeKey: `booking:${bookingId}:${action}`,
+            });
+            if (row) publish('notification', row, (c) => c.role === 'founder' && c.sub === founderId);
+          } catch (err) {
+            /* A notification that could not be stored must not turn a
+               successful confirmation into an error the mentor sees. */
+            log.warn(`  [BOOKING] could not notify founder of ${action} on ${bookingId} — ${err.message}`);
+          }
+        }
+
+        log.info(`  [BOOKING] ${action} · ${bookingId} · mentor ${s.sub} → founder ${founderId || '(unknown)'}`);
+      }
+
+      return json(res, r.status, out);
+    } catch (err) {
+      return json(res, 502, { error: 'the Experts service is not answering', detail: err.message });
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     Live events.
+
+     An instant meeting is the one flow in this product where the other person
+     is a stranger to your state. A founder walks into a mentor's room and,
+     until now, the mentor found out on a ten-second poll — if they happened
+     to be looking at the tab. "Available now" was a promise the product could
+     not keep, because nothing told the mentor the moment it was taken up.
+
+     Server-sent events rather than a socket: this is one-way, the browser
+     reconnects on its own, and it is a text stream over the HTTP server that
+     already exists. A WebSocket library would be the largest dependency in a
+     gateway that has none, to carry strictly less.
+     ══════════════════════════════════════════════════════════════════════ */
+  /* ══════════════════════════════════════════════════════════════════════
+     The inbox.
+
+     Founders and mentors talking to each other, one thread per pair. The
+     store and the reasoning are in threads.js; what lives here is the
+     authorisation, and it is the same shape on every route: resolve the
+     session, resolve the thread, ask threads.js which SIDE this session is
+     on, and refuse if the answer is neither.
+
+     Nothing in this block reads an identity out of a request body. A founder
+     posts as 'founder' because their session says so, and a thread id is
+     never a way into a conversation you are not part of.
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path === '/api/threads' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in' });
+    const list = chat.mine(s);
+    return json(res, 200, {
+      threads: list.map((t) => chat.publicThread(t, s)),
+      unread: chat.unreadTotal(s),
+    });
+  }
+
+  /* Open (or find) the conversation with somebody. A founder names a mentor;
+     a mentor names a founder. Idempotent on the pair, so pressing Message
+     twice does not produce two inboxes. */
+  if (path === '/api/threads' && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (!s || (s.role !== 'founder' && s.role !== 'mentor')) {
+      return json(res, s ? 403 : 401, { error: 'sign in as a founder or a mentor' });
+    }
+    let raw = {};
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+
+    let founderId; let mentorId;
+    if (s.role === 'founder') {
+      founderId = s.sub;
+      mentorId = String(raw?.mentorId ?? '');
+    } else {
+      mentorId = s.sub;
+      founderId = String(raw?.founderId ?? '');
+    }
+
+    /* Both people have to exist. A thread with a mentor who was never
+       verified — or a founder id somebody typed — is a conversation with
+       nobody, and it would sit in an inbox forever looking like a bug. */
+    const mentor = mentors.find((m) => m.id === mentorId);
+    if (!mentor) return json(res, 404, { error: 'unknown mentor' });
+    const founder = founderById(founderId);
+    if (!founder) return json(res, 404, { error: 'unknown founder' });
+
+    /* ── the conversation is part of the session ──────────────────────────
+       A mentor who charges is charging for their attention, and a founder's
+       question in an inbox is the same attention as a founder's question on
+       a call. So a paid mentor's thread opens once there is a paid session
+       with them, and never before.
+
+       It is checked on the OPEN rather than on every message on purpose: one
+       payment buys the relationship, not one reply. Ask a follow-up a month
+       later and nothing is charged again.
+
+       Only the founder's side is gated. A mentor may always start a
+       conversation with a founder — they are the one being paid, and reaching
+       out is theirs to do for free. Free mentors are not gated at all.
+
+       Threads that already exist are untouched: this is the create path, and
+       `chat.open` is idempotent on the pair, so a conversation opened before
+       the mentor started charging keeps working. Charging retroactively for
+       a thread somebody is already in would be the wrong kind of surprise. */
+    if (s.role === 'founder' && !chat.between(founderId, mentorId)) {
+      const q = await quoteFor(mentor);
+      if (q.isPaid && !(await hasPaidSessionWith(founderId, mentorId))) {
+        return json(res, 402, paymentRequired(q, mentorId, { chat: true }));
+      }
+    }
+
+    const t = chat.open({
+      founderId, mentorId,
+      founderName: founder.name || 'Founder',
+      mentorName: mentor.name || 'Mentor',
+      greeting: s.role === 'founder'
+        ? `${founder.name || 'A founder'} started a conversation.`
+        : `${mentor.name || 'A mentor'} started a conversation.`,
+    });
+    if (!t) return json(res, 507, { error: 'too many conversations on file' });
+
+    /* Tell the other side now rather than on their next poll. */
+    publish('thread-open', { threadId: t.id },
+      (c) => c.sub === t.founderId || c.sub === t.mentorId);
+    return json(res, 200, { thread: chat.publicThread(t, s) });
+  }
+
+  if (path.startsWith('/api/threads/')) {
+    const rest = path.slice('/api/threads/'.length).split('/');
+    const threadId = decodeURIComponent(rest[0] ?? '');
+    const action = rest[1] ?? '';
+
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in' });
+    const t = chat.byId(threadId);
+    /* 404 rather than 403 for a thread that exists but is not yours. Telling
+       a stranger that a conversation exists is already telling them
+       something. */
+    const side = t ? chat.sideOf(t, s) : null;
+    if (!t || !side) return json(res, 404, { error: 'no such conversation' });
+
+    if (!action && req.method === 'GET') {
+      return json(res, 200, { thread: chat.publicThread(t, s) });
+    }
+
+    if (action === 'messages' && req.method === 'POST') {
+      if (side === 'admin') return json(res, 403, { error: 'administrators can read a conversation, not write in one' });
+      let raw = {};
+      try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+      const msg = chat.post(t, side, raw?.text, raw?.files);
+      if (!msg) return json(res, 400, { error: 'a message needs some text or an attachment' });
+
+      /* The other side, live. Only the two of them — a thread is not
+         broadcast, and `matches` is the whole of that. */
+      publish('thread-message', { threadId: t.id, message: msg },
+        (c) => c.sub === t.founderId || c.sub === t.mentorId);
+
+      /* And in the bell, for whoever was not looking. Deduped on the THREAD,
+         not the message: three replies to a conversation nobody has opened is
+         one unread conversation. Without that key the panel fills with the
+         same person's name while the meeting request underneath it scrolls
+         out of sight.
+
+         Quiet — no tone. See KINDS in notifications.js: a product that makes
+         a noise for every message teaches people to mute it, and then the one
+         thing that genuinely needed a sound is silent too. */
+      const toFounder = side === 'mentor';
+      await notify({
+        role: toFounder ? 'founder' : 'mentor',
+        sub: toFounder ? t.founderId : t.mentorId,
+        kind: 'message',
+        title: `${(toFounder ? t.mentorName : t.founderName) || 'Somebody'} sent a message`,
+        body: (msg.text || '').slice(0, 160)
+          || (msg.files?.length ? `${msg.files.length} attachment${msg.files.length > 1 ? 's' : ''}` : ''),
+        href: toFounder ? `/app/messages/${t.mentorId}` : '/mentor',
+        meta: { threadId: t.id },
+        dedupeKey: `thread:${t.id}`,
+      });
+      return json(res, 201, { message: msg, thread: chat.publicThread(t, s) });
+    }
+
+    if (action === 'read' && req.method === 'POST') {
+      if (side === 'admin') return json(res, 200, { ok: true, thread: chat.publicThread(t, s) });
+      chat.markRead(t, side);
+      return json(res, 200, { ok: true, thread: chat.publicThread(t, s) });
+    }
+
+    return json(res, 405, { error: 'method not allowed' });
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     Support.
+
+     (whoIs is defined below, next to the other session helpers.)
+
+     The founder's Support widget and the mentor's both used to escalate into
+     nothing: an id minted in the browser, a transcript dropped on the floor,
+     and a promise that "a person will pick it up" made to no one. These are
+     the routes that make that promise true — one store, and one console an
+     administrator actually reads.
+
+       GET   /api/support            my tickets  (admin: everybody's)
+       POST  /api/support            open one, with the bot transcript attached
+       GET   /api/support/:id        one ticket
+       POST  /api/support/:id/reply  say something  (either side)
+       POST  /api/support/:id/status administrator only
+       POST  /api/support/:id/read   mark it seen
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path === '/api/support' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in' });
+    return json(res, 200, {
+      tickets: support.mine(s).map((t) => support.publicTicket(t, s)),
+      topics: support.TOPICS,
+      counts: s.role === 'admin' ? support.queueCounts() : undefined,
+    });
+  }
+
+  if (path === '/api/support' && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in to contact support' });
+    if (s.role === 'admin') {
+      return json(res, 403, { error: 'administrators answer tickets rather than opening them' });
+    }
+    let raw = {};
+    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+
+    /* The name and address on the ticket come from the account, not the body.
+       A support queue where the sender is self-declared is a support queue
+       that can be used to impersonate somebody. */
+    const t = support.open({
+      session: s,
+      subject: raw?.subject,
+      topic: raw?.topic,
+      text: raw?.text,
+      files: raw?.files,
+      transcript: raw?.transcript,
+      name: s.name || whoIs(s).name,
+      email: whoIs(s).email,
+    });
+    if (!t) return json(res, 400, { error: 'a ticket needs a question in it' });
+
+    console.log(`[SUPPORT] opened ${t.ref}  ${t.from.role}=${t.from.sub}  "${t.subject}"`);
+    /* Every administrator who has the console open, immediately. A support
+       queue that has to be refreshed to be noticed is a support queue that is
+       noticed late. */
+    publish('support-ticket', { ticket: support.publicTicket(t, { role: 'admin' }) },
+      (c) => c.role === 'admin');
+    return json(res, 201, { ticket: support.publicTicket(t, s) });
+  }
+
+  if (path.startsWith('/api/support/')) {
+    const rest = path.slice('/api/support/'.length).split('/');
+    const ticketId = decodeURIComponent(rest[0] ?? '');
+    const action = rest[1] ?? '';
+
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in' });
+    const t = support.byId(ticketId);
+    const side = t ? support.sideOf(t, s) : null;
+    /* 404 rather than 403, for the same reason threads do it. */
+    if (!t || !side) return json(res, 404, { error: 'no such ticket' });
+
+    if (!action && req.method === 'GET') {
+      return json(res, 200, { ticket: support.publicTicket(t, s) });
+    }
+
+    if (action === 'reply' && req.method === 'POST') {
+      let raw = {};
+      try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+      const msg = support.reply(t, side, raw?.text, raw?.files, s.name || s.sub);
+      if (!msg) return json(res, 400, { error: 'a reply needs some text or an attachment' });
+
+      /* The other side, live: the person who asked, and every administrator. */
+      publish('support-message', { ticketId: t.id, message: msg, status: t.status },
+        (c) => c.role === 'admin' || (c.sub === t.from.sub && c.role === t.from.role));
+      return json(res, 201, { message: msg, ticket: support.publicTicket(t, s) });
+    }
+
+    if (action === 'status' && req.method === 'POST') {
+      if (side !== 'admin') return json(res, 403, { error: 'only an administrator can change a ticket status' });
+      let raw = {};
+      try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+      if (!support.setStatus(t, raw?.status)) {
+        return json(res, 400, { error: `status must be one of ${support.STATUSES.join(', ')}` });
+      }
+      publish('support-status', { ticketId: t.id, status: t.status },
+        (c) => c.role === 'admin' || (c.sub === t.from.sub && c.role === t.from.role));
+      return json(res, 200, { ticket: support.publicTicket(t, s) });
+    }
+
+    if (action === 'read' && req.method === 'POST') {
+      support.markRead(t, side);
+      return json(res, 200, { ok: true, ticket: support.publicTicket(t, s) });
+    }
+
+    return json(res, 405, { error: 'method not allowed' });
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     Attachments.
+
+     Two routes and one rule. Upload stores bytes and hands back a reference;
+     the reference is then posted onto a message, into a meeting, or onto a
+     support ticket. Download asks whether THIS session is a party to a
+     conversation that references the file — not whether the id is valid.
+
+     The upload route deliberately does not ask which conversation the file is
+     for. It cannot: a founder attaches a deck before deciding to send it, and
+     an upload that must name its destination up front is an upload that fails
+     when they change their mind. A stored file nobody has referenced is
+     unreachable by everyone, including whoever uploaded it, which is a safe
+     place for it to sit.
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path === '/api/files' && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in to attach a file' });
+
+    let raw;
+    try {
+      /* base64 inflates by a third, and the JSON wrapper costs a little more.
+         38 MB of body for a 25 MB document, and the store refuses anything
+         past its own cap after decoding — this limit only stops the socket
+         from reading forever. */
+      raw = await readBody(req, 38 * 1024 * 1024);
+    } catch (err) {
+      return json(res, 413, {
+        error: err.message === 'body too large'
+          ? 'that file is too large to upload'
+          : err.message,
+      });
+    }
+
+    const list = Array.isArray(raw?.files) ? raw.files : [raw];
+    if (!list.length) return json(res, 400, { error: 'no file in that request' });
+    if (list.length > files.MAX_PER_MESSAGE) {
+      return json(res, 400, { error: `up to ${files.MAX_PER_MESSAGE} files at a time` });
+    }
+
+    const stored = [];
+    const failed = [];
+    for (const item of list) {
+      const out = files.put({ dataUrl: item?.dataUrl ?? item?.data, name: item?.name, by: s.sub });
+      if (out.ok) stored.push(out.file);
+      else failed.push({ name: String(item?.name ?? 'file').slice(0, 120), error: out.error });
+    }
+    /* Partial success is reported as such rather than collapsed into one
+       verdict: four files attached and one refused for being a renamed .exe is
+       a different message from "upload failed". */
+    if (!stored.length) return json(res, 400, { error: failed[0]?.error ?? 'nothing could be stored', failed });
+    return json(res, 201, { files: stored, failed });
+  }
+
+  if (path.startsWith('/api/files/') && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    const fileId = decodeURIComponent(path.slice('/api/files/'.length).split('/')[0] ?? '');
+    const q = new URL(req.url, 'http://x').searchParams;
+    /* Three ways to be entitled to a file, and a caller only needs one:
+       the conversation it was sent in, the meeting room it was dropped in, or
+       the support ticket it was attached to. */
+    const allowed = Boolean(fileId) && (
+      /* Whoever uploaded it, always — otherwise the preview in the composer's
+         own staging tray is a 404 for the person who just chose the image. */
+      files.uploadedBy(s, fileId)
+      || (s && chat.mayReadFile(s, fileId))
+      || meetingFileAllowed(s, fileId, q.get('meeting') ?? '')
+      || (s && support.mayReadFile(s, fileId))
+    );
+    /* One answer for "not signed in", "no such file" and "not yours". Telling
+       those apart is how a stranger finds out what other people have sent. */
+    if (!allowed) return json(res, 404, { error: 'no such file' });
+
+    const wantsInline = q.get('inline') === '1';
+    if (!files.send(res, fileId, { download: !wantsInline })) {
+      return json(res, 404, { error: 'no such file' });
+    }
+    return;
+  }
+
+  if (path === '/api/live') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in for live updates' });
+    res.writeHead(200, {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+      /* Nginx and friends buffer by default, which turns a live stream into a
+         batch delivered whenever the buffer happens to flush. */
+      'x-accel-buffering': 'no',
+    });
+    const client = { res, role: s.role, sub: s.sub, at: Date.now() };
+    liveClients.add(client);
+    res.write(`retry: 3000\nevent: ready\ndata: ${JSON.stringify({ role: s.role })}\n\n`);
+    req.on('close', () => liveClients.delete(client));
+    return;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     Instant meeting requests — the handshake.
+
+     A founder asks, the mentor answers, and on yes both are in the room
+     immediately. Payment happens here, at request time, so that "accept" has
+     nothing to wait for; a decline or an unanswered request refunds itself.
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path === '/api/instant/request' && req.method === 'POST') {
+    return startInstantMeeting(req, res);
+  }
+
+  /* Both of these are asked by both roles now, and the role is taken from the
+     session rather than from which URL was called. `inbox` is what you must
+     answer; `mine` is what you asked for and are waiting on. A mentor has both
+     — invitations they sent, and requests they were sent — and before this a
+     mentor calling /mine got "founders only" for their own outgoing invites. */
+  if (path === '/api/instant/inbox' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in first' });
+    await expireInstant();
+    return json(res, 200, { requests: await instant.incomingFor(s.role, s.sub) });
+  }
+
+  if (path === '/api/instant/mine' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in first' });
+    await expireInstant();
+    return json(res, 200, { requests: await instant.outgoingFor(s.role, s.sub) });
+  }
+
+  /* Both halves in one round trip, which is what a console opening actually
+     wants: what is ringing, and what it is still waiting on. */
+  if (path === '/api/instant/state' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in first' });
+    await expireInstant();
+    const [incoming, outgoing] = await Promise.all([
+      instant.incomingFor(s.role, s.sub),
+      instant.outgoingFor(s.role, s.sub),
+    ]);
+    return json(res, 200, { incoming, outgoing });
+  }
+
+  if (path.startsWith('/api/instant/') && req.method === 'POST') {
+    const [requestId, action] = path.slice('/api/instant/'.length).split('/');
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in first' });
+
+    if (action === 'cancel') {
+      /* Either role, because either role can be the one who asked. The guard
+         that matters is inside instant.cancel(), which matches on the ASKER's
+         id — so a mentor cannot withdraw a founder's request by knowing its
+         id, and neither of them can withdraw one addressed to them. Checking
+         the role here as well would only be a second, weaker copy of that. */
+      const cancelled = await instant.cancel(requestId, s.sub);
+      if (cancelled) {
+        await refundInstant(cancelled, 'the request was withdrawn');
+        const { recipientId, recipientRole } = instant.parties(cancelled);
+        publish('instant-cancelled', cancelled,
+          (c) => c.role === recipientRole && c.sub === recipientId);
+      }
+      return json(res, 200, { request: cancelled });
+    }
+
+    if (action === 'accept' || action === 'decline') {
+      let out;
+      try {
+        /* Also either role. instant.respond() matches on the RECIPIENT's id
+           and throws FORBIDDEN otherwise, which is the same check done once
+           in the place that has the row rather than twice in two places that
+           have to agree about who is who. */
+        out = await instant.respond(requestId, s.sub, action === 'accept' ? 'accepted' : 'declined');
+      } catch (err) {
+        return json(res, err.code === 'FORBIDDEN' ? 403 : 404, { error: err.message });
+      }
+      const r = out.request;
+
+      if (r.status === 'accepted') {
+        /* Build the room NOW, before answering, so the founder's client can
+           navigate straight into it on the event rather than asking for
+           something that does not exist yet. "Immediately" has to mean the
+           room is already there.
+
+           NOTHING here talks to Google. The space was created when the founder
+           asked, minutes or seconds ago, and its URL is sitting on the request
+           row. Accepting copies that string across; it cannot mint a second
+           room because there is no code path from here to one. That is the
+           structural version of "the mentor must never create a meeting" —
+           stronger than remembering not to. */
+        if (!meetings.some((m) => m.id === r.meetingId)) {
+          const meeting = shapeMeeting({
+            id: r.meetingId,
+            mentorId: r.mentorId,
+            mentorName: r.mentorName,
+            founderId: r.founderId,
+            founderName: r.founderName,
+            founderCompany: r.founderCompany,
+            topic: 'Instant meeting',
+            goal: r.goal,
+            durationMin: r.sessionMins,
+            priceInr: r.priceInr,
+            expertBookingId: r.expertBookingId ?? '',
+            /* The one room, carried from the request that reserved it. */
+            googleMeetUrl: r.meet?.state === 'ready' ? (r.meet.url || '') : '',
+            googleMeetSpaceId: r.meet?.spaceId ?? '',
+            status: 'live',
+            startedAt: Date.now(),
+          });
+          meetings.push(meeting);
+          saveMeetings();
+        }
+      } else {
+        /* No is free. */
+        await refundInstant(r, 'the request was declined');
+      }
+
+      /* The answer goes back to whoever asked — which is the mentor when the
+         mentor invited, and was hardcoded to the founder before there was
+         more than one direction. A mentor who invited somebody and got a yes
+         used to be told nothing at all. */
+      const { askerId, initiator } = instant.parties(r);
+      const askerRole = initiator;
+      publish('instant-update', r, (c) => c.role === askerRole && c.sub === askerId);
+      await notify({
+        role: askerRole, sub: askerId, kind: 'instant-answer',
+        title: r.status === 'accepted'
+          ? `${otherSideName(r, askerRole)} is joining now`
+          : `${otherSideName(r, askerRole)} can't make it`,
+        body: r.status === 'accepted'
+          ? 'The room is open — join when you are ready.'
+          : 'Nothing was charged. Book a time instead.',
+        href: r.status === 'accepted' ? joinPathFor(r, askerRole) : '',
+        meta: { requestId: r.id, status: r.status },
+        dedupeKey: `instant:${r.id}`,
+      });
+      return json(res, 200, { request: r, meetingId: r.status === 'accepted' ? r.meetingId : null });
+    }
+  }
+
+  /* ── the bell ────────────────────────────────────────────────────────────
+     One feed per person, both roles, read and marked read through the same
+     two routes. The session says who is asking; nothing is addressable by id
+     from outside, so there is no feed anybody can request but their own. */
+
+  if (path === '/api/notifications' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in first' });
+    const since = Number(url.searchParams.get('since') || 0) || 0;
+    const limit = Number(url.searchParams.get('limit') || 40) || 40;
+    return json(res, 200, await notifications.feedFor(s.role, s.sub, { since, limit }));
+  }
+
+  if (path === '/api/notifications/read' && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in first' });
+    let body = {};
+    try { body = await readBody(req); } catch { /* an empty body means all */ }
+    const target = body?.all || !body?.ids ? 'all' : body.ids;
+    return json(res, 200, await notifications.markRead(s.role, s.sub, target));
+  }
+
+  /* ── the people a mentor already knows ───────────────────────────────────
+     Who an instant invitation may be addressed to, and the answer is never
+     "anybody". A mentor cold-calling a stranger's screen is a notification
+     nobody consented to; a mentor calling somebody they have a booking or an
+     open conversation with is following up.
+
+     Assembled from the two records of a real relationship — the bookings the
+     Experts service holds and the message threads this gateway holds — so
+     there is no separate contact list to keep in step with either. */
+  if (path === '/api/mentor/contacts' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
+    return json(res, 200, { contacts: await contactsForMentor(s.sub) });
+  }
+
+  if (path === '/api/instant/invite' && req.method === 'POST') {
+    return inviteToInstantMeeting(req, res);
+  }
+
+  if (path === '/api/status') return json(res, 200, { services: snapshot() });
+  if (path.startsWith('/api/logs/')) {
+    return json(res, 200, { id: path.slice(10), lines: logs(path.slice(10)) });
+  }
+  if (path === '/api/health') return json(res, 200, await aggregateHealth());
+
+  /* ------------------------------------------- open a feature on its own */
+  if (path.startsWith('/go/')) {
+    const target = MODULES.find((m) => m.id === path.slice(4));
+    if (!target) return json(res, 404, { error: 'unknown module' });
+    /* Carries the idea, so a feature opened in its own tab behaves the same
+       as one opened in the shell. A path on this origin, not a loopback port —
+       the whole point of the proxy. */
+    res.writeHead(302, { location: moduleUrl(target) });
+    return res.end();
+  }
+
+  /* ------------------------------------------------------------- portals */
+  /* The product opens on the role picker, not on the landing page. Founder,
+     Mentor and Administrator are three different applications behind one
+     door, and which one you are is the first thing that gets decided.
+
+     Each portal is a standalone document with its own React off a CDN, so
+     they are served at clean paths rather than framed. Only the admin portal
+     asks for a password; the other two are role choices, not credentials. */
+  const portal = {
+    '/': 'sign-in.html',
+    '/sign-in': 'sign-in.html',
+    /* The founder door. Bookings, meetings and message threads all need an
+       owner — see the founder routes above. Clicking "Founder" on the role
+       picker lands here rather than straight in the app. */
+    '/founder': 'founder-auth.html',
+    '/mentor': 'mentor-portal.html',
+    /* The third door. An investor is an account on the mentor's terms — they
+       apply, they wait, an administrator decides — so their portal is the
+       mentor console's twin rather than a section of the founder app. */
+    '/investor': 'investor-portal.html',
+    /* The same document, entered from the founder's side. Two roles look at
+       one set of introduction records — the meeting room's rule, for the
+       meeting room's reason: give them two codebases and the two views drift
+       apart. Which half paints is decided by the session, not by the path. */
+    '/intros': 'investor-portal.html',
+    '/admin': 'admin-portal.html',
+    /* The meeting room is one document with two roles rather than one per
+       side. Both people are in the same meeting; giving them two codebases
+       to disagree in is how the two views drift apart. */
+    '/meeting': 'meeting-room.html',
+  }[path];
+  if (portal) {
+    if (await sendFile(res, join(SHELL, 'portals', portal))) return;
+    /* Say so rather than quietly falling through to the landing page — a
+       missing sign-in file must not read as "no gate today". */
+    res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+    return res.end(`Missing portal document: shell/portals/${portal}`);
+  }
+
+  /* -------------------------------------------------------------- the app */
+  /* The shell is one document. /app is the landing page; /app/:module swaps
+     the main pane for a framed feature. Same chrome either way — which is why
+     the sidebar is visible on the marketing page too. The shell checks for a
+     role of its own before it paints; this route does not gate, because the
+     check that matters is the one in the document. */
+  if (path === '/app' || path.startsWith('/app/')) {
+    /* This route used not to gate, because the check that mattered was the
+       one in the document: a founder was a role, and a role marker in
+       sessionStorage was the whole of it.
+
+       That stopped being enough once a founder owned things: paid bookings,
+       meeting rooms, private message threads with mentors. A marker in
+       storage is something the browser owns, and none of those may be
+       reachable by editing it. So the gate is here now, on the server, where
+       the session actually lives.
+
+       Mentors and administrators keep their own sessions and are let through
+       — there is no reason to bounce them out of the product they are part
+       of. */
+    const s = sessionFromReq(req);
+    if (!s) {
+      res.writeHead(302, { location: '/founder', 'cache-control': 'no-store' });
+      return res.end();
+    }
+    if (await sendFile(res, join(SHELL, 'index.html'))) return;
+  }
+
+  /* Browsers ask for /favicon.ico whether or not a page declares an icon, and
+     Google's crawler asks for it whether or not a browser did. Without this the
+     request 404s on every single page load and puts a red line in the console
+     of a product that otherwise has none — which is worse than it sounds,
+     because "there is always an error in the console" is how a real error stops
+     being noticed.
+
+     Both root paths are handled here rather than left to the static branch
+     below, because they must answer with the RIGHT BYTES rather than whatever
+     file happens to share the name. This route used to serve favicon.svg under
+     the .ico URL: browsers cope, since they sniff the content, but a crawler
+     that asked for an icon and was handed an SVG labelled image/x-icon is
+     entitled to discard it — and a discarded icon is a blank square next to
+     your result in Google.
+
+     So: a real multi-resolution .ico for /favicon.ico, a real 48×48 PNG for
+     /favicon.png, and the SVG only as the last resort for a deploy where the
+     rasters were not generated. `wanted` is checked first every time, which is
+     what makes this correct rather than lucky. */
+  if (path === '/favicon.ico' || path === '/favicon.png') {
+    const wanted = join(SHELL, path.slice(1));
+    for (const icon of [wanted, join(SHELL, 'assets', 'favicon.svg')]) {
+      if (existsSync(icon) && await sendFile(res, icon, { store: 'public, max-age=86400' })) return;
+    }
+    /* No icon file at all: 204 rather than 404. There is nothing here, that is
+       fine, and it is not a thing to log an error about. */
+    res.writeHead(204);
+    return res.end();
+  }
+
+  /* ------------------------------------------------------------- static */
+  const rel = normalize(path).replace(/^(\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
+  const file = join(SHELL, rel);
+  if (file.startsWith(SHELL) && existsSync(file)) {
+    /* `vendor/` is React, ReactDOM and the JSX compiler, pinned by version and
+       byte-identical forever. A year, and immutable, because a change to any
+       of them is a new filename rather than new bytes at the old one.
+       `assets/` is this product's own CSS and JS, which changes with a deploy
+       and gets a short cache instead. */
+    const store = rel.startsWith('vendor/')
+      ? 'public, max-age=31536000, immutable'
+      : rel.startsWith('assets/') ? 'public, max-age=60' : 'no-cache';
+    if (await sendFile(res, file, { store })) return;
+  }
+
+  res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+  res.end(`Not found: ${path}`);
+});
+
+/* ------------------------------------------------------------------ boot -- */
+
+/* ── surviving the things that are not bugs ──────────────────────────────
+   Installed before the listener, so a failure during startup is reported
+   rather than printed as a bare stack by Node's default handler.
+
+   The three this catches, in the order they actually happen on a hosted
+   deploy: a rejected promise from an upstream (Supabase, Razorpay, SMTP,
+   Google) taking down every other in-flight connection; an EPIPE from writing
+   to a log stream the platform detached during a rolling deploy; and a
+   client that hung up mid-response. None of those is a reason for the
+   gateway to stop serving, and until now all three were.
+
+   `onFatal` runs only for the case that IS fatal — an uncaught exception
+   that is not a stream error — and its one job is to take the four child
+   processes down with us rather than leave them orphaned on their ports for
+   the next boot to collide with. */
+installCrashHandlers({ onFatal: () => { try { stopAll(); } catch { /* nothing left to stop */ } } });
+
+log.banner('\n  ValWithProof\n  ─────────────────────────────────────────────');
+/* Make sure an administrator exists before anything can be dialed. No password
+   is ever compiled into the product; it comes from the environment, or is
+   generated once and printed just below. */
+const admin = await ensureAdminSeed();
+startAll();
+watch();
+/* The 15-minute meeting reminder. A no-op unless SMTP_HOST is configured, and
+   it says which it is in the banner below rather than failing silently — the
+   mentor portal has been promising these emails since it was written, and a
+   promise nobody can verify from the outside is how it went unkept.
+
+   `mentorById` is handed in because the verified-mentor registry lives in this
+   file; passing it keeps reminders.js from importing this module and this
+   module from importing it back. */
+startReminders({
+  mentorById: (id) => mentors.find((m) => m.id === id) ?? null,
+  /* The sweep stores its own notifications — it has to, so a console that was
+     closed still finds them — and hands each one back here to go out live.
+     `publish` lives in this file and the sweep is not going to import it: the
+     callback is what keeps reminders.js unaware that there is a socket. */
+  onNotify: (row) => {
+    if (row) publish('notification', row, (c) => c.role === row.role && c.sub === row.sub);
+  },
+});
+
+/* ── socket-level noise, and the one socket error that is not noise ──────
+   A malformed request line, a TLS handshake sent to a plaintext port, a
+   scanner probing the container: node emits `clientError` for all of them and
+   prints a stack if nobody is listening. They are not this product's problem
+   and they should not look like one in the log. Answer 400 and move on. */
+server.on('clientError', (err, socket) => {
+  log.debug(`  [HTTP] client error ${err?.code ?? err?.message ?? 'unknown'}`);
+  if (socket.writable && !socket.destroyed) {
+    try { socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); }
+    catch { socket.destroy(); }
+  } else socket.destroy();
+});
+
+/* The listener itself failing is the one that has to be readable. EADDRINUSE
+   in a container almost always means the previous instance has not finished
+   shutting down, and the default message ("listen EADDRINUSE") sends people
+   looking for a bug in their own code. */
+server.on('error', (err) => {
+  if (err?.code === 'EADDRINUSE') {
+    log.error(`\n  Port ${GATEWAY_PORT} is already in use.`);
+    log.error('  Another copy of the gateway is probably still shutting down.');
+    log.error('  Set GATEWAY_PORT (or PORT) to a free port, or stop the other one.\n');
+    process.exit(1);
+  }
+  if (err?.code === 'EACCES') {
+    log.error(`\n  Not allowed to bind ${HOST}:${GATEWAY_PORT}. Ports below 1024 need privileges.\n`);
+    process.exit(1);
+  }
+  log.error(`  [HTTP] server error — ${err?.message ?? err}`);
+});
+
+server.listen(GATEWAY_PORT, HOST, () => {
+  const shown = PUBLIC_URL || `http://localhost:${GATEWAY_PORT}`;
+  /* What it actually bound, not what it hoped to. Deployed, this is the line
+     that tells you whether the container is reachable at all: 0.0.0.0 accepts
+     from outside itself and 127.0.0.1 does not, and that difference is
+     otherwise invisible until the platform's health check fails. */
+  log.banner(`  Listening    ${HOST}:${GATEWAY_PORT}${HOST === '127.0.0.1' ? '   (loopback — local only)' : ''}`);
+  log.banner(`  Sign in      ${shown}`);
+  log.banner(`  App shell    ${shown}/app       (founder)`);
+  log.banner(`  Mentor       ${shown}/mentor`);
+  log.banner(`  Admin        ${shown}/admin     (username + password)`);
+  /* Two lines that answer the two questions a deploy log is actually asked.
+
+     "Why can I not see the line I am looking for" — the level. Printed
+     unconditionally, because a log that has been turned down without saying
+     so is indistinguishable from a process that has stopped working.
+
+     "Is this taking real money" — the provider. A simulated payment and a
+     live one look identical in every other line of output, and finding out
+     which one a deployment is on by making a booking is not a test anybody
+     should have to run. */
+  log.banner(`  Logging      ${log.levelName()}${log.levelName() === 'info' ? '   (VWP_LOG_LEVEL=debug for per-request tracing)' : ''}`);
+  log.banner(`  Payments     razorpay · ${paymentsMode()}`);
+  log.banner('  ─────────────────────────────────────────────');
+  if (admin.kind === 'generated') {
+    log.banner('  ADMINISTRATOR — no VWP_ADMIN_PASSWORD was set, so one account');
+    log.banner('  was created. This is shown ONCE. Save it now:');
+    log.banner(`\n      username   ${admin.user}`);
+    log.banner(`      password   ${admin.password}\n`);
+    log.banner('  Set VWP_ADMIN_PASSWORD in .env to choose your own instead.');
+    log.banner('  ─────────────────────────────────────────────');
+  } else if (admin.kind === 'env-list') {
+    log.banner(`  Admin        ${admin.users.map((u) => `'${u}'`).join(', ')} — from VWP_ADMIN_ACCOUNTS`);
+  } else if (admin.kind === 'builtin') {
+    /* The one line in this banner that is not information. These accounts are
+       known to anyone who has read the source, and an administrator can verify
+       any mentor, change the platform fee and release any payout — so a deploy
+       that reaches a public address on the shipped default has an open door on
+       it.
+
+       On a laptop that is a convenience worth having: `npm start` on a fresh
+       clone opens the admin console with no setup step. The warning below is
+       enough there, because the only person who can reach it is the person who
+       started it.
+
+       Anywhere that is not a laptop, a warning is not enough. A warning is a
+       thing that scrolls past in a deploy log. See the refusal below. */
+    log.banner(`  Admin        ${admin.users.map((u) => `'${u}'`).join(', ')} — BUILT-IN DEFAULT PASSWORDS`);
+    log.banner('  ─────────────────────────────────────────────');
+    log.banner('  ⚠  These administrator passwords ship with the product and');
+    log.banner('     are therefore public. An administrator can verify any');
+    log.banner('     mentor, change the platform fee and release any payout.');
+    log.banner('     Before this is reachable by anyone you have not met, set');
+    log.banner('     VWP_ADMIN_ACCOUNTS in .env to your own credentials:');
+    log.banner('');
+    log.banner('         VWP_ADMIN_ACCOUNTS=000001:<a long random password>');
+    log.banner('');
+
+    /* ── the refusal ────────────────────────────────────────────────────
+       Three independent signals that this process is not somebody's laptop.
+       Any one of them plus the shipped passwords is a public admin console,
+       and the right behaviour is to not come up at all.
+
+       Refusing rather than warning, because the failure this prevents is
+       silent: a deploy with a warning in the log looks exactly like a deploy
+       without one, right up until somebody else verifies themselves as a
+       mentor. A server that will not start is a five-minute problem. A server
+       that started with a public admin password is not.
+
+       VWP_ALLOW_DEFAULT_ADMIN=yes overrides it, deliberately spelled out and
+       deliberately ugly, for the case where somebody is demoing on a LAN and
+       means it. */
+    const bound = String(HOST) === '0.0.0.0' || String(HOST) === '::';
+    const isProd = String(process.env.NODE_ENV || '').toLowerCase() === 'production';
+    const isPublic = /^https:\/\//i.test(PUBLIC_URL);
+    const override = String(process.env.VWP_ALLOW_DEFAULT_ADMIN || '').toLowerCase() === 'yes';
+
+    if ((bound || isProd || isPublic) && !override) {
+      const why = [
+        bound && `it is bound to ${HOST}, which accepts connections from other machines`,
+        isProd && 'NODE_ENV=production',
+        isPublic && `PUBLIC_URL is ${PUBLIC_URL}`,
+      ].filter(Boolean);
+      log.banner('  ─────────────────────────────────────────────');
+      log.banner('  REFUSING TO START.');
+      log.banner('');
+      log.banner('  This process is not a laptop:');
+      for (const line of why) log.banner(`      · ${line}`);
+      log.banner('');
+      log.banner('  and it is using the administrator passwords that ship in the');
+      log.banner('  source. Those two facts together are a public admin console.');
+      log.banner('');
+      log.banner('  Set your own before starting again:');
+      log.banner('');
+      log.banner('      VWP_ADMIN_ACCOUNTS=000001:<a long random password>');
+      log.banner('');
+      log.banner('  Or, to have one generated and printed once instead:');
+      log.banner('');
+      log.banner('      VWP_ADMIN_BUILTIN=off');
+      log.banner('');
+      log.banner('  If you really mean it — a demo on a trusted network, say —');
+      log.banner('  VWP_ALLOW_DEFAULT_ADMIN=yes will let this through.');
+      log.banner('  ─────────────────────────────────────────────\n');
+      process.exit(1);
+    }
+  } else if (admin.kind === 'env') {
+    log.banner(`  Admin        '${admin.user}' — password from VWP_ADMIN_PASSWORD`);
+  } else {
+    log.banner(`  Admin        '${admin.user}' — using the stored credential`);
+  }
+  const waiting = mentors.filter((m) => m.status === 'pending').length;
+  log.banner(`  Mentors      ${mentors.length} application${mentors.length === 1 ? '' : 's'} on file`
+    + `, ${waiting} awaiting verification`);
+  /* SERVICE_IDS is null when nothing was switched off, which is the laptop
+     case and the sentence that was always printed. A deploy that ships only
+     the meeting system should not claim four features are on their way. */
+  if (SERVICE_IDS === null) {
+    log.banner('  Four features are booting. The shell shows each one as it');
+    log.banner('  comes up; Reports takes longest because of its index.\n');
+  } else if (SERVICE_IDS.length === 0) {
+    log.banner('  Features     none — VWP_SERVICES is set. The meeting system,');
+    log.banner('  the mentor portal and the admin console are all served from');
+    log.banner('  this process and do not need them.\n');
+  } else {
+    log.banner(`  Features     ${SERVICE_IDS.join(', ')} — the rest are off (VWP_SERVICES).\n`);
+  }
+});
+
+/* Vite talks to its dev client over a WebSocket. Without this the page still
+   works and the console fills with reconnect failures, which is the kind of
+   noise that sends people looking for a bug that is not there. */
+server.on('upgrade', (req, socket, head) => {
+  const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
+  const rule = proxyFor(url.pathname.replace(/\/{2,}/g, '/'));
+  if (!rule) { socket.destroy(); return; }
+
+  const upstream = httpRequest({
+    host: '127.0.0.1',
+    port: rule.port,
+    method: req.method,
+    path: upstreamPath(rule, url),
+    headers: { ...req.headers, host: `127.0.0.1:${rule.port}` },
+  });
+
+  upstream.on('upgrade', (upRes, upSocket, upHead) => {
+    socket.write(
+      `HTTP/1.1 101 Switching Protocols\r\n`
+      + Object.entries(upRes.headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')
+      + '\r\n\r\n',
+    );
+    if (upHead?.length) socket.unshift(upHead);
+    upSocket.pipe(socket);
+    socket.pipe(upSocket);
+    upSocket.on('error', () => socket.destroy());
+    socket.on('error', () => upSocket.destroy());
+  });
+  upstream.on('error', () => socket.destroy());
+  if (head?.length) upstream.write(head);
+  upstream.end();
+});
+
+let closing = false;
+function shutdown(signal) {
+  if (closing) return;
+  closing = true;
+  console.log(`\n  ${signal} — stopping four features and the gateway.`);
+  stopAll();
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 4000).unref();
+}
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('exit', () => stopAll());

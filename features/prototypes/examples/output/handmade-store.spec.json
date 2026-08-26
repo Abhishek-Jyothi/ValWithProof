@@ -1,0 +1,3605 @@
+{
+  "meta": {
+    "specVersion": "1.0.0",
+    "buildId": "1mnuojm",
+    "productName": "StoreBase",
+    "templateId": "ecommerce",
+    "templateLabel": "E-commerce",
+    "templateReasons": [
+      "industry:ecommerce",
+      "model:transaction",
+      "feature:cart",
+      "feature:checkout",
+      "feature:inventory-management",
+      "feature:order-management",
+      "feature:coupons-discounts",
+      "keyword:store",
+      "rule-boost:+120"
+    ],
+    "industry": "ecommerce",
+    "industryConfidence": 1,
+    "businessModel": "transaction",
+    "platform": [
+      "web",
+      "mobile"
+    ],
+    "device": "desktop",
+    "personas": [
+      {
+        "id": "shopper",
+        "label": "Shopper",
+        "role": "consumer",
+        "primary": true
+      },
+      {
+        "id": "artisan",
+        "label": "Artisan",
+        "role": "provider",
+        "primary": false
+      },
+      {
+        "id": "admin",
+        "label": "Admin",
+        "role": "internal",
+        "primary": false
+      }
+    ],
+    "features": [
+      "listings",
+      "cart",
+      "checkout",
+      "inventory-management",
+      "coupons-discounts",
+      "shipping-labels",
+      "payments",
+      "order-management",
+      "authentication",
+      "search"
+    ],
+    "featureSources": [
+      {
+        "id": "listings",
+        "source": "declared"
+      },
+      {
+        "id": "cart",
+        "source": "declared"
+      },
+      {
+        "id": "checkout",
+        "source": "declared"
+      },
+      {
+        "id": "inventory-management",
+        "source": "declared"
+      },
+      {
+        "id": "coupons-discounts",
+        "source": "declared"
+      },
+      {
+        "id": "shipping-labels",
+        "source": "declared"
+      },
+      {
+        "id": "payments",
+        "source": "business-model"
+      },
+      {
+        "id": "order-management",
+        "source": "business-model"
+      },
+      {
+        "id": "authentication",
+        "source": "implied"
+      },
+      {
+        "id": "search",
+        "source": "template-default:ecommerce"
+      }
+    ],
+    "vocabulary": {
+      "entity": "Product",
+      "entityPlural": "Products",
+      "provider": "Store",
+      "providerPlural": "Stores",
+      "consumer": "Shopper",
+      "consumerPlural": "Shoppers",
+      "catalogue": "Products",
+      "mainAction": "Shop now",
+      "primaryCta": "Shop now",
+      "secondaryCta": "How it works",
+      "mediaDensity": "normal"
+    },
+    "copy": {
+      "heroTitle": "Find the right Store, first time",
+      "heroSubtitle": "Search, compare and confirm in minutes instead of days.",
+      "ctaTitle": "Ready to Shop now?",
+      "supplyCtaTitle": "Are you a Store?",
+      "dashboardSubtitle": "Here's what needs you today.",
+      "confirmationBody": "Confirmed. You can track this from your dashboard.",
+      "emptyState": "No Products yet - create one to get started.",
+      "problemLine": "Today: Artisans sell through resellers and lose most of the margin."
+    },
+    "tags": [
+      "multi-persona",
+      "responsive",
+      "two-sided"
+    ],
+    "notes": [
+      "Every screen is emitted with both a desktop region map and a mobile stack order."
+    ],
+    "warnings": [],
+    "generatedFrom": {
+      "idea": "An online store for handmade home decor from local artisans.",
+      "problem": "Artisans sell through resellers and lose most of the margin.",
+      "industry": "ecommerce",
+      "users": [
+        "Shopper",
+        "Artisan"
+      ],
+      "platform": [
+        "web",
+        "mobile"
+      ],
+      "businessModel": "transaction",
+      "coreFeatures": [
+        "product catalog",
+        "cart",
+        "checkout",
+        "inventory",
+        "coupons",
+        "shipping"
+      ]
+    }
+  },
+  "theme": {
+    "id": "startup",
+    "label": "Startup",
+    "mode": "light",
+    "tokens": {
+      "color": {
+        "bg": "#fbfbfd",
+        "surface": "#ffffff",
+        "surfaceAlt": "#f1f0fb",
+        "border": "#e3e1f2",
+        "text": "#160f2e",
+        "muted": "#635b81",
+        "accent": "#6b3df5",
+        "accentText": "#ffffff",
+        "success": "#12a37a",
+        "warning": "#d98a00",
+        "danger": "#e0435a"
+      },
+      "type": {
+        "display": "'Plus Jakarta Sans', 'Inter Tight', system-ui, sans-serif",
+        "body": "'Inter', system-ui, sans-serif",
+        "mono": "ui-monospace, monospace",
+        "scale": 1.05
+      },
+      "shape": {
+        "radius": "14px",
+        "radiusLarge": "26px",
+        "border": "1px",
+        "shadow": "0 2px 4px rgba(22,15,46,.05), 0 18px 40px rgba(107,61,245,.10)"
+      },
+      "space": {
+        "unit": "8px",
+        "gutter": "28px",
+        "section": "88px"
+      }
+    },
+    "devices": {
+      "desktop": {
+        "width": 1280,
+        "contentMax": 1160,
+        "columns": 12,
+        "navStyle": "sidebar",
+        "typeScale": 1
+      },
+      "tablet": {
+        "width": 834,
+        "contentMax": 780,
+        "columns": 8,
+        "navStyle": "sidebar",
+        "typeScale": 0.98
+      },
+      "mobile": {
+        "width": 390,
+        "contentMax": 358,
+        "columns": 4,
+        "navStyle": "bottom-tabs",
+        "typeScale": 0.94
+      }
+    },
+    "cssVariables": {
+      "--pg-color-bg": "#fbfbfd",
+      "--pg-color-surface": "#ffffff",
+      "--pg-color-surface-alt": "#f1f0fb",
+      "--pg-color-border": "#e3e1f2",
+      "--pg-color-text": "#160f2e",
+      "--pg-color-muted": "#635b81",
+      "--pg-color-accent": "#6b3df5",
+      "--pg-color-accent-text": "#ffffff",
+      "--pg-color-success": "#12a37a",
+      "--pg-color-warning": "#d98a00",
+      "--pg-color-danger": "#e0435a",
+      "--pg-shape-radius": "14px",
+      "--pg-shape-radius-large": "26px",
+      "--pg-shape-border": "1px",
+      "--pg-shape-shadow": "0 2px 4px rgba(22,15,46,.05), 0 18px 40px rgba(107,61,245,.10)",
+      "--pg-space-unit": "8px",
+      "--pg-space-gutter": "28px",
+      "--pg-space-section": "88px",
+      "--pg-font-display": "'Plus Jakarta Sans', 'Inter Tight', system-ui, sans-serif",
+      "--pg-font-body": "'Inter', system-ui, sans-serif",
+      "--pg-font-mono": "ui-monospace, monospace",
+      "--pg-type-scale": "1.05"
+    }
+  },
+  "navigation": {
+    "header": {
+      "brand": "StoreBase",
+      "items": [
+        {
+          "id": "landing",
+          "label": "StoreBase",
+          "route": "/",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "shop",
+          "label": "Shop",
+          "route": "/shop",
+          "icon": "circle",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        },
+        {
+          "id": "help",
+          "label": "Help centre",
+          "route": "/help",
+          "icon": "life-buoy",
+          "persona": "all",
+          "group": "public",
+          "public": true
+        }
+      ],
+      "actions": [
+        {
+          "label": "Sign in",
+          "route": "/login",
+          "variant": "ghost"
+        },
+        {
+          "label": "Shop now",
+          "route": "/signup",
+          "variant": "primary"
+        }
+      ]
+    },
+    "primary": [
+      {
+        "id": "shop",
+        "label": "Shop",
+        "route": "/shop",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": true
+      },
+      {
+        "id": "cart",
+        "label": "Cart",
+        "route": "/cart",
+        "icon": "cart",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "orders",
+        "label": "Orders",
+        "route": "/app/orders",
+        "icon": "receipt",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "browse",
+        "label": "Browse",
+        "route": "/app/browse",
+        "icon": "grid",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "dashboard",
+        "label": "Dashboard",
+        "route": "/app",
+        "icon": "gauge",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      },
+      {
+        "id": "tracking",
+        "label": "Track",
+        "route": "/app/tracking",
+        "icon": "circle",
+        "persona": "all",
+        "group": "primary",
+        "public": false
+      }
+    ],
+    "secondary": [
+      {
+        "id": "notifications",
+        "label": "Notifications",
+        "route": "/app/notifications",
+        "icon": "bell",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "profile",
+        "label": "Profile",
+        "route": "/app/profile",
+        "icon": "user",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "route": "/app/settings",
+        "icon": "settings",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      },
+      {
+        "id": "offers",
+        "label": "Offers",
+        "route": "/app/offers",
+        "icon": "circle",
+        "persona": "all",
+        "group": "secondary",
+        "public": false
+      }
+    ],
+    "sidebar": [
+      {
+        "persona": "all",
+        "label": "Workspace",
+        "items": [
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "icon": "chart",
+            "persona": "all",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      },
+      {
+        "persona": "provider",
+        "label": "Artisan tools",
+        "items": [
+          {
+            "id": "provider-dashboard",
+            "label": "Store dashboard",
+            "route": "/app/store",
+            "icon": "gauge",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "inventory",
+            "label": "Inventory",
+            "route": "/app/inventory",
+            "icon": "circle",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "manage-listings",
+            "label": "Manage listings",
+            "route": "/app/manage-listings",
+            "icon": "circle",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "payouts",
+            "label": "Payouts",
+            "route": "/app/payouts",
+            "icon": "circle",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          },
+          {
+            "id": "shipments",
+            "label": "Shipments",
+            "route": "/app/shipments",
+            "icon": "circle",
+            "persona": "provider",
+            "group": "sidebar",
+            "public": false
+          }
+        ]
+      }
+    ],
+    "admin": [
+      {
+        "id": "admin",
+        "label": "Admin",
+        "route": "/admin",
+        "icon": "shield",
+        "persona": "internal",
+        "group": "admin",
+        "public": false
+      }
+    ],
+    "footer": [
+      {
+        "id": "landing",
+        "label": "StoreBase",
+        "route": "/",
+        "icon": "circle",
+        "persona": "all",
+        "group": null,
+        "public": true
+      },
+      {
+        "id": "help",
+        "label": "Help centre",
+        "route": "/help",
+        "icon": "life-buoy",
+        "persona": "all",
+        "group": null,
+        "public": true
+      }
+    ],
+    "mobile": {
+      "style": "bottom-tabs",
+      "items": [
+        {
+          "id": "shop",
+          "label": "Shop",
+          "route": "/shop",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": true
+        },
+        {
+          "id": "cart",
+          "label": "Cart",
+          "route": "/cart",
+          "icon": "cart",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "orders",
+          "label": "Orders",
+          "route": "/app/orders",
+          "icon": "receipt",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "browse",
+          "label": "Browse",
+          "route": "/app/browse",
+          "icon": "grid",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "more",
+          "label": "More",
+          "icon": "menu",
+          "route": "/app/more",
+          "overflow": [
+            "dashboard",
+            "tracking",
+            "notifications",
+            "profile",
+            "settings",
+            "offers"
+          ]
+        }
+      ],
+      "overflow": [
+        {
+          "id": "dashboard",
+          "label": "Dashboard",
+          "route": "/app",
+          "icon": "gauge",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "tracking",
+          "label": "Track",
+          "route": "/app/tracking",
+          "icon": "circle",
+          "persona": "all",
+          "group": "primary",
+          "public": false
+        },
+        {
+          "id": "notifications",
+          "label": "Notifications",
+          "route": "/app/notifications",
+          "icon": "bell",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "profile",
+          "label": "Profile",
+          "route": "/app/profile",
+          "icon": "user",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "settings",
+          "label": "Settings",
+          "route": "/app/settings",
+          "icon": "settings",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        },
+        {
+          "id": "offers",
+          "label": "Offers",
+          "route": "/app/offers",
+          "icon": "circle",
+          "persona": "all",
+          "group": "secondary",
+          "public": false
+        }
+      ]
+    },
+    "personaSwitcher": {
+      "label": "Viewing as",
+      "options": [
+        {
+          "id": "shopper",
+          "label": "Shopper",
+          "role": "consumer",
+          "home": "/shop"
+        },
+        {
+          "id": "artisan",
+          "label": "Artisan",
+          "role": "provider",
+          "home": "/app/store"
+        },
+        {
+          "id": "admin",
+          "label": "Admin",
+          "role": "internal",
+          "home": "/admin"
+        }
+      ]
+    }
+  },
+  "screens": [
+    {
+      "id": "landing",
+      "title": "StoreBase",
+      "route": "/",
+      "shape": "marketing",
+      "chrome": "public",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "footer"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "Navbar",
+            "props": {
+              "variant": "public",
+              "brand": "StoreBase",
+              "cta": "Shop now"
+            },
+            "key": "landing.header.0.0wxmjbd"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "landing.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Hero",
+            "props": {
+              "title": "Find the right Store, first time",
+              "subtitle": "Search, compare and confirm in minutes instead of days.",
+              "primaryCta": "Shop now",
+              "secondaryCta": "How it works"
+            },
+            "key": "landing.main.0.1tt49nv"
+          },
+          {
+            "type": "CategoryRail",
+            "props": {
+              "title": "Browse by category",
+              "items": 6
+            },
+            "key": "landing.main.1.1cmen1w"
+          },
+          {
+            "type": "CardGrid",
+            "props": {
+              "title": "Featured Products",
+              "cards": 6,
+              "columns": 3,
+              "itemLabel": "Product"
+            },
+            "key": "landing.main.2.0gbwzwz"
+          },
+          {
+            "type": "OfferStrip",
+            "props": {
+              "title": "Offers for you",
+              "items": 3
+            },
+            "key": "landing.main.3.1o13jam"
+          },
+          {
+            "type": "SocialProof",
+            "props": {
+              "title": "What early users say",
+              "items": 3
+            },
+            "key": "landing.main.4.1k7dr3s"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Questions people ask",
+              "items": 4
+            },
+            "key": "landing.main.5.1vk7toq"
+          },
+          {
+            "type": "CtaBanner",
+            "props": {
+              "title": "Ready to Shop now?",
+              "cta": "Shop now"
+            },
+            "key": "landing.main.6.04lto7b"
+          }
+        ],
+        "footer": [
+          {
+            "type": "Footer",
+            "props": {
+              "brand": "StoreBase"
+            },
+            "key": "landing.footer.0.0t8tscm"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Explain the problem and get the visitor to the first action.",
+        "sources": [
+          "template:ecommerce"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "login",
+      "title": "Sign in",
+      "route": "/login",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Sign in to StoreBase",
+              "submitLabel": "Sign in",
+              "footerLink": "Create an account",
+              "brand": "StoreBase"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Sign in"
+                },
+                "key": "login.main.0.0.0szpzat"
+              }
+            ],
+            "key": "login.main.0.0sco44b"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "login.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Return a known user to their work in one step.",
+        "sources": [
+          "template:ecommerce",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "signup",
+      "title": "Create your account",
+      "route": "/signup",
+      "shape": "auth",
+      "chrome": "bare",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "main"
+      ],
+      "mobileOrder": [
+        "main"
+      ],
+      "regions": {
+        "main": [
+          {
+            "type": "AuthCard",
+            "props": {
+              "title": "Create your account",
+              "submitLabel": "Create account",
+              "footerLink": "I already have an account",
+              "brand": "StoreBase"
+            },
+            "children": [
+              {
+                "type": "Form",
+                "props": {
+                  "fields": [
+                    "name",
+                    "email",
+                    "password"
+                  ],
+                  "compact": true,
+                  "submitLabel": "Create account"
+                },
+                "key": "signup.main.0.0.0szpzat"
+              }
+            ],
+            "key": "signup.main.0.0sco44b"
+          },
+          {
+            "type": "RoleSelector",
+            "props": {},
+            "injectedBy": "feature.onboarding.multipersona",
+            "key": "signup.main.1.15exdx7"
+          }
+        ],
+        "header": [
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "signup.header.0.14bsfc1"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Collect the minimum needed to start, defer everything else to onboarding.",
+        "sources": [
+          "template:ecommerce",
+          "feature:authentication"
+        ],
+        "feature": "authentication",
+        "injections": [
+          "RoleSelector->main (feature.onboarding.multipersona)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "route": "/app",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Dashboard",
+              "subtitle": "Here's what needs you today."
+            },
+            "key": "dashboard.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "dashboard.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ActiveOrders",
+            "props": {},
+            "key": "dashboard.main.0.0dish02"
+          },
+          {
+            "type": "SavedItems",
+            "props": {},
+            "key": "dashboard.main.1.0609dpn"
+          },
+          {
+            "type": "RecommendationRail",
+            "props": {},
+            "key": "dashboard.main.2.0nptj2w"
+          },
+          {
+            "type": "OfferCard",
+            "props": {},
+            "key": "dashboard.main.3.05kok3w"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Shop now"
+            },
+            "key": "dashboard.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Dashboard.",
+        "sources": [
+          "template:ecommerce",
+          "persona.consumer.dashboard"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "shop",
+      "title": "Shop",
+      "route": "/shop",
+      "shape": "grid",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Shop"
+            },
+            "key": "shop.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "shop.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "shop.toolbar.0.02gk2hk"
+          },
+          {
+            "type": "SearchBar",
+            "props": {},
+            "injectedBy": "feature:search",
+            "key": "shop.toolbar.1.0cxuudx"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 9,
+              "columns": 3,
+              "itemLabel": "Product"
+            },
+            "key": "shop.main.0.0gvw7ax"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Shop.",
+        "sources": [
+          "template:ecommerce"
+        ],
+        "feature": null,
+        "injections": [
+          "SearchBar->toolbar (feature:search)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "listing-detail",
+      "title": "Product",
+      "route": "/product/:id",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Product",
+              "showBack": true
+            },
+            "key": "listing-detail.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "listing-detail.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "MediaBlock",
+            "props": {
+              "ratio": "16:9"
+            },
+            "key": "listing-detail.main.0.0115pb8"
+          },
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 2
+            },
+            "key": "listing-detail.main.1.03iyyf1"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Shop now",
+              "secondary": "Save"
+            },
+            "key": "listing-detail.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Product.",
+        "sources": [
+          "template:ecommerce",
+          "feature:listings"
+        ],
+        "feature": "listings",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "onboarding",
+      "title": "Set up your account",
+      "route": "/app/onboarding",
+      "shape": "wizard",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Your role",
+                "Your goal",
+                "Ready"
+              ]
+            },
+            "key": "onboarding.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "onboarding.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "ChoiceGrid",
+            "props": {
+              "title": "What brings you here?",
+              "options": 3
+            },
+            "key": "onboarding.main.0.0x738t6"
+          }
+        ],
+        "aside": [
+          {
+            "type": "HelpCard",
+            "props": {
+              "title": "Why we ask",
+              "body": "This decides what you see first. You can change it later in settings."
+            },
+            "key": "onboarding.aside.0.0llj5mo"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Route each persona to the right home screen.",
+        "sources": [
+          "feature.onboarding.multipersona"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "cart",
+      "title": "Cart",
+      "route": "/cart",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Cart"
+            },
+            "key": "cart.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "cart.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "cart.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "List",
+            "props": {
+              "rows": 8,
+              "itemLabel": "Product",
+              "showMeta": true
+            },
+            "key": "cart.main.0.1jqkwub"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Cart.",
+        "sources": [
+          "template:ecommerce",
+          "feature:cart"
+        ],
+        "feature": "cart",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "checkout",
+      "title": "Checkout",
+      "route": "/checkout",
+      "shape": "checkout",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Details",
+                "Payment",
+                "Done"
+              ]
+            },
+            "key": "checkout.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "checkout.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PaymentWidget",
+            "props": {
+              "methods": [
+                "Card",
+                "UPI",
+                "Net banking"
+              ]
+            },
+            "key": "checkout.main.0.0rdtbyj"
+          },
+          {
+            "type": "CouponField",
+            "props": {},
+            "injectedBy": "feature:coupons-discounts",
+            "key": "checkout.main.1.03r5t1o"
+          }
+        ],
+        "aside": [
+          {
+            "type": "OrderSummary",
+            "props": {
+              "lines": 3
+            },
+            "key": "checkout.aside.0.1tz0fpv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Checkout.",
+        "sources": [
+          "template:ecommerce",
+          "feature:checkout"
+        ],
+        "feature": "checkout",
+        "injections": [
+          "CouponField->main (feature:coupons-discounts)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "confirmation",
+      "title": "Payment successful",
+      "route": "/app/confirmation",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "SuccessHeader",
+            "props": {
+              "title": "Payment successful",
+              "body": "Confirmed. You can track this from your dashboard."
+            },
+            "key": "confirmation.header.0.1s1965r"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "confirmation.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "SummaryCard",
+            "props": {
+              "title": "Details"
+            },
+            "key": "confirmation.main.0.0ivn28f"
+          },
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "In progress",
+                "Completed"
+              ],
+              "current": 0
+            },
+            "key": "confirmation.main.1.1b8r491"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Back to dashboard",
+              "secondary": "View details"
+            },
+            "key": "confirmation.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment successful.",
+        "sources": [
+          "feature.payments.confirmation"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "provider-dashboard",
+      "title": "Store dashboard",
+      "route": "/app/store",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Store dashboard",
+              "subtitle": "Here's what needs you today."
+            },
+            "key": "provider-dashboard.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "provider-dashboard.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "EarningsCard",
+            "props": {},
+            "key": "provider-dashboard.main.0.0bdwrkc"
+          },
+          {
+            "type": "RequestQueue",
+            "props": {},
+            "key": "provider-dashboard.main.1.0rdulyk"
+          },
+          {
+            "type": "RatingSummary",
+            "props": {},
+            "key": "provider-dashboard.main.2.1wdly1a"
+          },
+          {
+            "type": "AvailabilityCard",
+            "props": {},
+            "key": "provider-dashboard.main.3.119z3ud"
+          },
+          {
+            "type": "SalesCard",
+            "props": {},
+            "key": "provider-dashboard.main.4.1ar73vj"
+          },
+          {
+            "type": "OrderQueue",
+            "props": {},
+            "key": "provider-dashboard.main.5.0m8vb2p"
+          },
+          {
+            "type": "InventoryAlerts",
+            "props": {},
+            "key": "provider-dashboard.main.6.14jxwjm"
+          },
+          {
+            "type": "PayoutCard",
+            "props": {},
+            "key": "provider-dashboard.main.7.1hidrmu"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Quick actions",
+              "primary": "Shop now"
+            },
+            "key": "provider-dashboard.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Store dashboard.",
+        "sources": [
+          "template:ecommerce",
+          "persona.provider.dashboard",
+          "persona.seller"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "inventory",
+      "title": "Inventory",
+      "route": "/app/inventory",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Inventory"
+            },
+            "key": "inventory.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "inventory.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "inventory.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Product",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "inventory.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Inventory.",
+        "sources": [
+          "template:ecommerce",
+          "feature:inventory-management"
+        ],
+        "feature": "inventory-management",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "manage-listings",
+      "title": "Manage listings",
+      "route": "/app/manage-listings",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Manage listings"
+            },
+            "key": "manage-listings.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "manage-listings.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "manage-listings.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Product",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "manage-listings.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Manage listings.",
+        "sources": [
+          "persona.seller"
+        ],
+        "feature": "catalog-management",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "orders",
+      "title": "Orders",
+      "route": "/app/orders",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Orders"
+            },
+            "key": "orders.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "orders.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "orders.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Product",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "orders.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Orders.",
+        "sources": [
+          "template:ecommerce",
+          "feature:order-management",
+          "model.transaction",
+          "persona.seller"
+        ],
+        "feature": "order-management",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "payouts",
+      "title": "Payouts",
+      "route": "/app/payouts",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Payouts"
+            },
+            "key": "payouts.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "payouts.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "payouts.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Product",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "payouts.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payouts.",
+        "sources": [
+          "persona.seller"
+        ],
+        "feature": "payouts",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "tracking",
+      "title": "Track",
+      "route": "/app/tracking",
+      "shape": "tracker",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "DetailHeader",
+            "props": {
+              "title": "Track",
+              "showBack": true
+            },
+            "key": "tracking.header.0.1shmvir"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "tracking.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "Map",
+            "props": {
+              "pins": 2,
+              "route": true,
+              "fullBleed": true
+            },
+            "key": "tracking.main.0.0wkeier"
+          }
+        ],
+        "aside": [
+          {
+            "type": "Timeline",
+            "props": {
+              "steps": [
+                "Confirmed",
+                "Assigned",
+                "On the way",
+                "Completed"
+              ],
+              "current": 2
+            },
+            "key": "tracking.aside.0.1ayrik2"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Track.",
+        "sources": [
+          "feature.delivery.tracking"
+        ],
+        "feature": "delivery-tracking",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "browse",
+      "title": "Browse",
+      "route": "/app/browse",
+      "shape": "grid",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "primary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Browse"
+            },
+            "key": "browse.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "browse.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "browse.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 9,
+              "columns": 3,
+              "itemLabel": "Product"
+            },
+            "key": "browse.main.0.0gvw7ax"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Browse.",
+        "sources": [
+          "feature:listings"
+        ],
+        "feature": "listings",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "offers",
+      "title": "Offers",
+      "route": "/app/offers",
+      "shape": "grid",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Offers"
+            },
+            "key": "offers.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "offers.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Sort",
+                "Filter"
+              ]
+            },
+            "key": "offers.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 9,
+              "columns": 3,
+              "itemLabel": "Product"
+            },
+            "key": "offers.main.0.0gvw7ax"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Offers.",
+        "sources": [
+          "feature:coupons-discounts"
+        ],
+        "feature": "coupons-discounts",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "payment",
+      "title": "Payment",
+      "route": "/app/payment",
+      "shape": "checkout",
+      "chrome": "focus",
+      "persona": "all",
+      "nav": "none",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "StepIndicator",
+            "props": {
+              "steps": [
+                "Details",
+                "Payment",
+                "Done"
+              ]
+            },
+            "key": "payment.header.0.0hxn2v8"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "payment.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PaymentWidget",
+            "props": {
+              "methods": [
+                "Card",
+                "UPI",
+                "Net banking"
+              ]
+            },
+            "key": "payment.main.0.0rdtbyj"
+          }
+        ],
+        "aside": [
+          {
+            "type": "OrderSummary",
+            "props": {
+              "lines": 3
+            },
+            "key": "payment.aside.0.1tz0fpv"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Payment.",
+        "sources": [
+          "feature:payments"
+        ],
+        "feature": "payments",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "shipments",
+      "title": "Shipments",
+      "route": "/app/shipments",
+      "shape": "table",
+      "chrome": "app",
+      "persona": "provider",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Shipments"
+            },
+            "key": "shipments.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "shipments.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Filter",
+                "Export"
+              ]
+            },
+            "key": "shipments.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Reference",
+                "Product",
+                "Status",
+                "Updated"
+              ],
+              "rows": 8
+            },
+            "key": "shipments.main.0.1o0xp3x"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Shipments.",
+        "sources": [
+          "feature:shipping-labels"
+        ],
+        "feature": "shipping-labels",
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "profile",
+      "title": "Profile",
+      "route": "/app/profile",
+      "shape": "detail",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "ProfileHeader",
+            "props": {
+              "name": "Shopper name",
+              "showAvatar": true
+            },
+            "key": "profile.header.0.194x02l"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "profile.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "DescriptionBlock",
+            "props": {
+              "paragraphs": 1,
+              "title": "About"
+            },
+            "key": "profile.main.0.038zcq2"
+          },
+          {
+            "type": "List",
+            "props": {
+              "rows": 4,
+              "itemLabel": "Recent Product"
+            },
+            "key": "profile.main.1.1jglb5c"
+          }
+        ],
+        "aside": [
+          {
+            "type": "ActionCard",
+            "props": {
+              "primary": "Edit profile",
+              "secondary": "Share"
+            },
+            "key": "profile.aside.0.1sovje3"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Profile.",
+        "sources": [
+          "template:ecommerce"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "route": "/app/settings",
+      "shape": "settings",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Settings"
+            },
+            "key": "settings.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "settings.header.1.141stn2"
+          }
+        ],
+        "aside": [
+          {
+            "type": "SectionNav",
+            "props": {
+              "items": [
+                "Account",
+                "Notifications",
+                "Privacy",
+                "Billing"
+              ]
+            },
+            "key": "settings.aside.0.1hju5wb"
+          }
+        ],
+        "main": [
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Account",
+              "fields": [
+                "Name",
+                "Email",
+                "Phone"
+              ]
+            },
+            "key": "settings.main.0.12j3fcx"
+          },
+          {
+            "type": "SettingsGroup",
+            "props": {
+              "title": "Notifications",
+              "fields": [
+                "Email updates",
+                "Push alerts"
+              ]
+            },
+            "key": "settings.main.1.1293tny"
+          },
+          {
+            "type": "PaymentWidget",
+            "props": {},
+            "injectedBy": "feature:payments",
+            "key": "settings.main.2.0rxsjch"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Settings.",
+        "sources": [
+          "template:ecommerce"
+        ],
+        "feature": null,
+        "injections": [
+          "PaymentWidget->main (feature:payments)",
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "route": "/app/notifications",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "secondary",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Notifications"
+            },
+            "key": "notifications.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "notifications.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "All",
+                "Unread",
+                "Mark all read"
+              ]
+            },
+            "key": "notifications.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "NotificationPanel",
+            "props": {
+              "items": 7,
+              "grouped": true
+            },
+            "key": "notifications.main.0.084o8wc"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Notifications.",
+        "sources": [
+          "template:ecommerce",
+          "feature.notifications.default"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "route": "/app/analytics",
+      "shape": "report",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "sidebar",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Analytics"
+            },
+            "key": "analytics.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "analytics.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "Toolbar",
+            "props": {
+              "actions": [
+                "Last 30 days",
+                "Export"
+              ]
+            },
+            "key": "analytics.toolbar.0.02gk2hk"
+          }
+        ],
+        "main": [
+          {
+            "type": "AnalyticsCards",
+            "props": {
+              "count": 4,
+              "title": "Key numbers"
+            },
+            "key": "analytics.main.0.11pk18u"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "line",
+              "title": "Products over time"
+            },
+            "key": "analytics.main.1.0fxctv2"
+          },
+          {
+            "type": "Chart",
+            "props": {
+              "kind": "bar",
+              "title": "By Store"
+            },
+            "key": "analytics.main.2.0fnd863"
+          },
+          {
+            "type": "Table",
+            "props": {
+              "columns": [
+                "Store",
+                "Volume",
+                "Rating",
+                "Revenue"
+              ],
+              "rows": 5
+            },
+            "key": "analytics.main.3.1n6yw10"
+          }
+        ],
+        "aside": [
+          {
+            "type": "InsightCard",
+            "props": {
+              "title": "What changed"
+            },
+            "key": "analytics.aside.0.1s8nsyf"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Analytics.",
+        "sources": [
+          "template:ecommerce"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "help",
+      "title": "Help centre",
+      "route": "/help",
+      "shape": "list",
+      "chrome": "app",
+      "persona": "all",
+      "nav": "public",
+      "public": true,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "toolbar",
+        "main"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Help centre"
+            },
+            "key": "help.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "help.header.1.141stn2"
+          }
+        ],
+        "toolbar": [
+          {
+            "type": "SearchBar",
+            "props": {
+              "placeholder": "Search help articles"
+            },
+            "key": "help.toolbar.0.0cnv8oy"
+          }
+        ],
+        "main": [
+          {
+            "type": "CardGrid",
+            "props": {
+              "cards": 6,
+              "columns": 3,
+              "itemLabel": "Topic"
+            },
+            "key": "help.main.0.0gvw7ax"
+          },
+          {
+            "type": "FAQ",
+            "props": {
+              "title": "Common questions"
+            },
+            "key": "help.main.1.1ug9ewu"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Help centre.",
+        "sources": [
+          "template:ecommerce"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    },
+    {
+      "id": "admin",
+      "title": "Admin",
+      "route": "/admin",
+      "shape": "dashboard",
+      "chrome": "app",
+      "persona": "internal",
+      "nav": "admin",
+      "public": false,
+      "device": "all",
+      "regionOrder": [
+        "header",
+        "aside",
+        "main"
+      ],
+      "mobileOrder": [
+        "header",
+        "main",
+        "aside"
+      ],
+      "regions": {
+        "header": [
+          {
+            "type": "PageHeader",
+            "props": {
+              "title": "Operations console",
+              "subtitle": "Everything the team needs to keep the platform healthy."
+            },
+            "key": "admin.header.0.13l14f9"
+          },
+          {
+            "type": "NotificationBell",
+            "props": {},
+            "injectedBy": "feature.notifications.default",
+            "key": "admin.header.1.141stn2"
+          }
+        ],
+        "main": [
+          {
+            "type": "PlatformMetrics",
+            "props": {},
+            "key": "admin.main.0.1f1djul"
+          },
+          {
+            "type": "ModerationQueue",
+            "props": {},
+            "key": "admin.main.1.0x2hwb7"
+          },
+          {
+            "type": "IncidentList",
+            "props": {},
+            "key": "admin.main.2.1epiq7b"
+          }
+        ],
+        "aside": [
+          {
+            "type": "QuickActions",
+            "props": {
+              "title": "Operator actions",
+              "primary": "Review queue"
+            },
+            "key": "admin.aside.0.1xl1v5h"
+          }
+        ]
+      },
+      "meta": {
+        "goal": "Primary surface for Admin.",
+        "sources": [
+          "template:ecommerce",
+          "persona.internal.console",
+          "persona.internal.console"
+        ],
+        "feature": null,
+        "injections": [
+          "NotificationBell->header (feature.notifications.default)"
+        ]
+      }
+    }
+  ],
+  "flows": {
+    "flows": [
+      {
+        "id": "fulfilment",
+        "label": "Order to doorstep",
+        "persona": "all",
+        "source": "feature.delivery.tracking",
+        "steps": [
+          {
+            "screen": "browse",
+            "label": "Browse",
+            "route": "/app/browse"
+          },
+          {
+            "screen": "cart",
+            "label": "Cart",
+            "route": "/cart"
+          },
+          {
+            "screen": "checkout",
+            "label": "Checkout",
+            "route": "/checkout"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation"
+          },
+          {
+            "screen": "tracking",
+            "label": "Track",
+            "route": "/app/tracking"
+          }
+        ],
+        "entry": "browse",
+        "exit": "tracking"
+      },
+      {
+        "id": "purchase",
+        "label": "Browse to delivered",
+        "persona": "consumer",
+        "source": "template:ecommerce",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "StoreBase",
+            "route": "/"
+          },
+          {
+            "screen": "shop",
+            "label": "Shop",
+            "route": "/shop"
+          },
+          {
+            "screen": "listing-detail",
+            "label": "Product",
+            "route": "/product/:id"
+          },
+          {
+            "screen": "cart",
+            "label": "Cart",
+            "route": "/cart"
+          },
+          {
+            "screen": "checkout",
+            "label": "Checkout",
+            "route": "/checkout"
+          },
+          {
+            "screen": "payment",
+            "label": "Payment",
+            "route": "/app/payment"
+          },
+          {
+            "screen": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation"
+          },
+          {
+            "screen": "tracking",
+            "label": "Track",
+            "route": "/app/tracking"
+          }
+        ],
+        "entry": "landing",
+        "exit": "tracking"
+      },
+      {
+        "id": "restock",
+        "label": "Restock",
+        "persona": "provider",
+        "source": "template:ecommerce",
+        "steps": [
+          {
+            "screen": "provider-dashboard",
+            "label": "Store dashboard",
+            "route": "/app/store"
+          },
+          {
+            "screen": "inventory",
+            "label": "Inventory",
+            "route": "/app/inventory"
+          },
+          {
+            "screen": "manage-listings",
+            "label": "Manage listings",
+            "route": "/app/manage-listings"
+          }
+        ],
+        "entry": "provider-dashboard",
+        "exit": "manage-listings"
+      },
+      {
+        "id": "activation",
+        "label": "First run",
+        "persona": "all",
+        "source": "template:ecommerce",
+        "steps": [
+          {
+            "screen": "landing",
+            "label": "StoreBase",
+            "route": "/"
+          },
+          {
+            "screen": "signup",
+            "label": "Create your account",
+            "route": "/signup"
+          },
+          {
+            "screen": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "landing",
+        "exit": "dashboard"
+      },
+      {
+        "id": "return",
+        "label": "Returning user",
+        "persona": "all",
+        "source": "template:ecommerce",
+        "steps": [
+          {
+            "screen": "login",
+            "label": "Sign in",
+            "route": "/login"
+          },
+          {
+            "screen": "dashboard",
+            "label": "Dashboard",
+            "route": "/app"
+          }
+        ],
+        "entry": "login",
+        "exit": "dashboard"
+      }
+    ],
+    "dropped": [
+      {
+        "flow": "fulfilment",
+        "step": "reviews"
+      },
+      {
+        "flow": "purchase",
+        "step": "reviews"
+      },
+      {
+        "flow": "return",
+        "step": "main"
+      }
+    ],
+    "primary": "fulfilment"
+  },
+  "sitemap": {
+    "tree": [
+      {
+        "id": "public",
+        "label": "Public site",
+        "children": [
+          {
+            "id": "landing",
+            "label": "StoreBase",
+            "route": "/",
+            "shape": "marketing",
+            "persona": "all"
+          },
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "shop",
+            "label": "Shop",
+            "route": "/shop",
+            "shape": "grid",
+            "persona": "all"
+          },
+          {
+            "id": "listing-detail",
+            "label": "Product",
+            "route": "/product/:id",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "help",
+            "label": "Help centre",
+            "route": "/help",
+            "shape": "list",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "auth",
+        "label": "Access",
+        "children": [
+          {
+            "id": "login",
+            "label": "Sign in",
+            "route": "/login",
+            "shape": "auth",
+            "persona": "all"
+          },
+          {
+            "id": "signup",
+            "label": "Create your account",
+            "route": "/signup",
+            "shape": "auth",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "app",
+        "label": "Application",
+        "children": [
+          {
+            "id": "dashboard",
+            "label": "Dashboard",
+            "route": "/app",
+            "shape": "dashboard",
+            "persona": "all"
+          },
+          {
+            "id": "onboarding",
+            "label": "Set up your account",
+            "route": "/app/onboarding",
+            "shape": "wizard",
+            "persona": "all"
+          },
+          {
+            "id": "cart",
+            "label": "Cart",
+            "route": "/cart",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "checkout",
+            "label": "Checkout",
+            "route": "/checkout",
+            "shape": "checkout",
+            "persona": "all"
+          },
+          {
+            "id": "confirmation",
+            "label": "Payment successful",
+            "route": "/app/confirmation",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "provider-dashboard",
+            "label": "Store dashboard",
+            "route": "/app/store",
+            "shape": "dashboard",
+            "persona": "provider"
+          },
+          {
+            "id": "inventory",
+            "label": "Inventory",
+            "route": "/app/inventory",
+            "shape": "table",
+            "persona": "provider"
+          },
+          {
+            "id": "manage-listings",
+            "label": "Manage listings",
+            "route": "/app/manage-listings",
+            "shape": "table",
+            "persona": "provider"
+          },
+          {
+            "id": "orders",
+            "label": "Orders",
+            "route": "/app/orders",
+            "shape": "table",
+            "persona": "all"
+          },
+          {
+            "id": "payouts",
+            "label": "Payouts",
+            "route": "/app/payouts",
+            "shape": "table",
+            "persona": "provider"
+          },
+          {
+            "id": "tracking",
+            "label": "Track",
+            "route": "/app/tracking",
+            "shape": "tracker",
+            "persona": "all"
+          },
+          {
+            "id": "browse",
+            "label": "Browse",
+            "route": "/app/browse",
+            "shape": "grid",
+            "persona": "all"
+          },
+          {
+            "id": "offers",
+            "label": "Offers",
+            "route": "/app/offers",
+            "shape": "grid",
+            "persona": "all"
+          },
+          {
+            "id": "payment",
+            "label": "Payment",
+            "route": "/app/payment",
+            "shape": "checkout",
+            "persona": "all"
+          },
+          {
+            "id": "shipments",
+            "label": "Shipments",
+            "route": "/app/shipments",
+            "shape": "table",
+            "persona": "provider"
+          },
+          {
+            "id": "profile",
+            "label": "Profile",
+            "route": "/app/profile",
+            "shape": "detail",
+            "persona": "all"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "route": "/app/settings",
+            "shape": "settings",
+            "persona": "all"
+          },
+          {
+            "id": "notifications",
+            "label": "Notifications",
+            "route": "/app/notifications",
+            "shape": "list",
+            "persona": "all"
+          },
+          {
+            "id": "analytics",
+            "label": "Analytics",
+            "route": "/app/analytics",
+            "shape": "report",
+            "persona": "all"
+          }
+        ]
+      },
+      {
+        "id": "operations",
+        "label": "Operations",
+        "children": [
+          {
+            "id": "admin",
+            "label": "Admin",
+            "route": "/admin",
+            "shape": "dashboard",
+            "persona": "internal"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "route": "/",
+        "screen": "landing",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/login",
+        "screen": "login",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/signup",
+        "screen": "signup",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app",
+        "screen": "dashboard",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/shop",
+        "screen": "shop",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/product/:id",
+        "screen": "listing-detail",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/app/onboarding",
+        "screen": "onboarding",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/cart",
+        "screen": "cart",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/checkout",
+        "screen": "checkout",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/confirmation",
+        "screen": "confirmation",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/store",
+        "screen": "provider-dashboard",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/inventory",
+        "screen": "inventory",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/manage-listings",
+        "screen": "manage-listings",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/orders",
+        "screen": "orders",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/payouts",
+        "screen": "payouts",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/tracking",
+        "screen": "tracking",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/browse",
+        "screen": "browse",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/offers",
+        "screen": "offers",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/payment",
+        "screen": "payment",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/shipments",
+        "screen": "shipments",
+        "public": false,
+        "persona": "provider"
+      },
+      {
+        "route": "/app/profile",
+        "screen": "profile",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/settings",
+        "screen": "settings",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/notifications",
+        "screen": "notifications",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/app/analytics",
+        "screen": "analytics",
+        "public": false,
+        "persona": "all"
+      },
+      {
+        "route": "/help",
+        "screen": "help",
+        "public": true,
+        "persona": "all"
+      },
+      {
+        "route": "/admin",
+        "screen": "admin",
+        "public": false,
+        "persona": "internal"
+      }
+    ],
+    "counts": {
+      "total": 26,
+      "public": 6,
+      "operator": 1
+    },
+    "edges": [
+      {
+        "from": "dashboard",
+        "to": "shop",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "cart",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "orders",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "browse",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "tracking",
+        "kind": "primary-nav"
+      },
+      {
+        "from": "dashboard",
+        "to": "analytics",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "provider-dashboard",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "inventory",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "manage-listings",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "payouts",
+        "kind": "sidebar"
+      },
+      {
+        "from": "dashboard",
+        "to": "shipments",
+        "kind": "sidebar"
+      },
+      {
+        "from": "landing",
+        "to": "shop",
+        "kind": "header"
+      },
+      {
+        "from": "landing",
+        "to": "help",
+        "kind": "header"
+      }
+    ]
+  },
+  "entities": [
+    "Cart",
+    "CartItem",
+    "Coupon",
+    "Customer",
+    "Listing",
+    "Order",
+    "OrderItem",
+    "Payment",
+    "PaymentMethod",
+    "Product",
+    "Session",
+    "StockItem",
+    "User"
+  ],
+  "trace": [
+    {
+      "stage": "normalize",
+      "features": [
+        "listings",
+        "cart",
+        "checkout",
+        "inventory-management",
+        "coupons-discounts",
+        "shipping-labels",
+        "payments",
+        "order-management",
+        "authentication"
+      ],
+      "industry": "ecommerce"
+    },
+    {
+      "stage": "template",
+      "chosen": "ecommerce",
+      "reasons": [
+        "industry:ecommerce",
+        "model:transaction",
+        "feature:cart",
+        "feature:checkout",
+        "feature:inventory-management",
+        "feature:order-management",
+        "feature:coupons-discounts",
+        "keyword:store",
+        "rule-boost:+120"
+      ],
+      "ranking": [
+        {
+          "id": "ecommerce",
+          "score": 116,
+          "reasons": [
+            "industry:ecommerce",
+            "model:transaction",
+            "feature:cart",
+            "feature:checkout",
+            "feature:inventory-management",
+            "feature:order-management",
+            "feature:coupons-discounts",
+            "keyword:store",
+            "rule-boost:+120"
+          ],
+          "ruleBoost": 120,
+          "total": 236
+        },
+        {
+          "id": "food-delivery",
+          "score": 20,
+          "reasons": [
+            "model:transaction",
+            "feature:order-management"
+          ],
+          "ruleBoost": 0,
+          "total": 20
+        },
+        {
+          "id": "ai-tool",
+          "score": 12,
+          "reasons": [
+            "model:transaction"
+          ],
+          "ruleBoost": 0,
+          "total": 12
+        },
+        {
+          "id": "booking",
+          "score": 12,
+          "reasons": [
+            "model:transaction"
+          ],
+          "ruleBoost": 0,
+          "total": 12
+        },
+        {
+          "id": "education",
+          "score": 12,
+          "reasons": [
+            "model:transaction"
+          ],
+          "ruleBoost": 0,
+          "total": 12
+        }
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "theme.default",
+      "description": "Fallback theme when no industry rule set one.",
+      "priority": 5,
+      "matched": true,
+      "effects": [
+        "theme set to \"startup\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.single",
+      "description": "Single-persona product: skip role switching, keep navigation flat.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"multi-persona\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "platform.responsive",
+      "description": "Web plus mobile means one screen set rendered at two breakpoints.",
+      "priority": 60,
+      "matched": true,
+      "effects": [
+        "tagged \"responsive\"",
+        "note: Every screen is emitted with both a desktop region map and a mobile stack order."
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "model.transaction",
+      "description": "Pay-per-use products put the cart and order history front and centre.",
+      "priority": 65,
+      "matched": true,
+      "effects": [
+        "screens added: orders",
+        "vocabulary: primaryCta, secondaryCta"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.notifications.default",
+      "description": "Any product with async activity gets a notification centre.",
+      "priority": 68,
+      "matched": true,
+      "effects": [
+        "screens added: notifications",
+        "NotificationBell injected into @all:header"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.onboarding.multipersona",
+      "description": "Multi-persona products need a role choice during sign-up.",
+      "priority": 74,
+      "matched": true,
+      "effects": [
+        "RoleSelector injected into signup:main",
+        "screen \"onboarding\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.payments.confirmation",
+      "description": "Every payment flow ends on an explicit receipt screen.",
+      "priority": 80,
+      "matched": true,
+      "effects": [
+        "screen \"confirmation\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "feature.delivery.tracking",
+      "description": "Delivery plus orders produces a live tracking screen and a delivery flow.",
+      "priority": 85,
+      "matched": true,
+      "effects": [
+        "screens added: tracking",
+        "flow \"fulfilment\" added"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.consumer.dashboard",
+      "description": "Demand-side persona gets a home dashboard with its own activity.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"consumer\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.internal.console",
+      "description": "Operators always get an admin console, user management and audit trail.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"internal\"",
+        "screens added: admin, users"
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.provider.dashboard",
+      "description": "Any supply-side persona gets its own dashboard, listing manager and earnings view.",
+      "priority": 90,
+      "matched": true,
+      "effects": [
+        "dashboard for persona \"provider\"",
+        "nav item for \"provider-dashboard\" in sidebar",
+        "tagged \"two-sided\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "persona.seller",
+      "description": "Seller persona: catalogue manager, orders and payouts.",
+      "priority": 95,
+      "matched": true,
+      "effects": [
+        "screens added: manage-listings, orders, payouts",
+        "dashboard for persona \"provider\""
+      ]
+    },
+    {
+      "stage": "rule",
+      "rule": "industry.ecommerce",
+      "description": "Retail and D2C ideas use the e-commerce template.",
+      "priority": 100,
+      "matched": true,
+      "effects": [
+        "template candidate \"ecommerce\" (+120)",
+        "theme set to \"startup\"",
+        "vocabulary: entity, entityPlural, provider, providerPlural, consumer, consumerPlural, mainAction, catalogue",
+        "entities: Product, Order, Customer"
+      ]
+    },
+    {
+      "stage": "budget",
+      "dropped": [
+        "forgot-password",
+        "order-detail",
+        "search",
+        "users"
+      ]
+    },
+    {
+      "stage": "flows",
+      "dropped": [
+        {
+          "flow": "fulfilment",
+          "step": "reviews"
+        },
+        {
+          "flow": "purchase",
+          "step": "reviews"
+        },
+        {
+          "flow": "return",
+          "step": "main"
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "warnings": []
+  }
+}

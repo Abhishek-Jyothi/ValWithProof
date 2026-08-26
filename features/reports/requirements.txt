@@ -1,0 +1,35 @@
+# ============================================================================
+# SERVING dependencies. Render and local development install from here.
+#
+# VERCEL DOES NOT READ THIS FILE. It prefers pyproject.toml when one exists,
+# so the same runtime set is mirrored into [project].dependencies there. Change
+# one, change the other, or Vercel will deploy a function that cannot import.
+# To rebuild the index you also need requirements-build.txt.
+#
+# scikit-learn and scipy are deliberately absent. They are needed to BUILD the
+# index, not to serve it, and they are 158 MB of the 310 MB this file used to
+# install. vwp/serving.py reimplements the four things they did at request
+# time - tf-idf transform, SVD transform, L2 normalize, one sparse matvec - in
+# NumPy, and scripts/parity_check.py asserts the ranking is identical.
+#
+# Measured installed size of everything below: ~152 MB. Vercel's Python limit
+# is 500 MB uncompressed, so this is not tight; the bundle is unpacked on every
+# cold start, so smaller is simply faster.
+# ============================================================================
+
+pandas>=2.0
+numpy>=1.24
+reportlab>=4.0
+
+# API layer. uvicorn and gunicorn serve the app on Render and locally; Vercel
+# supplies its own ASGI server and ignores both.
+fastapi>=0.110
+uvicorn[standard]>=0.29
+gunicorn>=21.2
+
+# HTTP client. Used by scripts/fetch_index.py to pull the index into /tmp.
+httpx>=0.27
+
+# Reads .env in local development. Never overrides real environment variables,
+# so it does nothing in production.
+python-dotenv>=1.0

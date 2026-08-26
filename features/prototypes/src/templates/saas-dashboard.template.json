@@ -1,0 +1,184 @@
+{
+  "id": "saas-dashboard",
+  "label": "SaaS dashboard",
+  "extends": "base",
+  "match": {
+    "industries": [
+      "saas",
+      "legal",
+      "manufacturing",
+      "sustainability"
+    ],
+    "businessModels": [
+      "subscription",
+      "freemium",
+      "licensing"
+    ],
+    "keywords": [
+      "dashboard",
+      "workflow",
+      "b2b",
+      "internal tool",
+      "manage",
+      "track",
+      "crm",
+      "operations",
+      "automate"
+    ],
+    "features": [
+      "project-management",
+      "task-management",
+      "analytics-dashboard",
+      "team-accounts",
+      "integrations"
+    ],
+    "archetypes": [
+      "dashboard",
+      "aitool"
+    ]
+  },
+  "theme": "corporate",
+  "mainScreen": "projects",
+  "vocabulary": {
+    "entity": "Project",
+    "entityPlural": "Projects",
+    "provider": "Team",
+    "providerPlural": "Teams",
+    "consumer": "Member",
+    "consumerPlural": "Members",
+    "catalogue": "Projects",
+    "mainAction": "Create a project",
+    "primaryCta": "Start free trial",
+    "secondaryCta": "Book a demo"
+  },
+  "entities": [
+    "Workspace",
+    "Project",
+    "Member",
+    "Plan"
+  ],
+  "defaultFeatures": [
+    "team-accounts",
+    "analytics-dashboard",
+    "integrations",
+    "subscription-billing"
+  ],
+  "screens": [
+    {
+      "id": "projects",
+      "title": "Projects",
+      "shape": "grid",
+      "nav": "primary",
+      "route": "/app/projects",
+      "order": 11
+    },
+    {
+      "id": "project-detail",
+      "title": "Project",
+      "shape": "split",
+      "nav": "none",
+      "route": "/app/projects/:id",
+      "order": 12
+    },
+    {
+      "id": "team",
+      "title": "Team",
+      "shape": "table",
+      "nav": "sidebar",
+      "route": "/app/team",
+      "order": 40
+    },
+    {
+      "id": "billing",
+      "title": "Billing",
+      "shape": "settings",
+      "nav": "sidebar",
+      "route": "/app/billing",
+      "order": 42
+    },
+    {
+      "id": "integrations",
+      "title": "Integrations",
+      "shape": "grid",
+      "nav": "sidebar",
+      "route": "/app/integrations",
+      "order": 44
+    },
+    {
+      "id": "pricing",
+      "title": "Pricing",
+      "shape": "marketing",
+      "nav": "public",
+      "route": "/pricing",
+      "order": 4,
+      "public": true
+    }
+  ],
+  "screenOverrides": {
+    "landing": {
+      "sections": [
+        "Hero",
+        "ProductShot",
+        "ValueProps",
+        "IntegrationLogos",
+        "PricingTable",
+        "SocialProof",
+        "FAQ",
+        "CtaBanner"
+      ]
+    },
+    "dashboard": {
+      "widgets": [
+        "KpiRow",
+        "ActivityFeed",
+        "TaskList",
+        "UsageMeter"
+      ]
+    }
+  },
+  "navigation": {
+    "primary": [
+      "dashboard",
+      "projects",
+      "analytics"
+    ],
+    "sidebar": [
+      "team",
+      "integrations",
+      "billing",
+      "settings"
+    ],
+    "public": [
+      "landing",
+      "pricing",
+      "help"
+    ]
+  },
+  "flows": [
+    {
+      "id": "trial-to-paid",
+      "label": "Trial to paid",
+      "steps": [
+        "landing",
+        "signup",
+        "onboarding",
+        "dashboard",
+        "pricing",
+        "checkout",
+        "billing"
+      ],
+      "persona": "all"
+    },
+    {
+      "id": "core-loop",
+      "label": "Daily loop",
+      "steps": [
+        "dashboard",
+        "projects",
+        "project-detail",
+        "analytics"
+      ],
+      "persona": "all"
+    }
+  ]
+}

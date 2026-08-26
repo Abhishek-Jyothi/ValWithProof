@@ -1,0 +1,202 @@
+{
+  "id": "food-delivery",
+  "label": "Food delivery",
+  "extends": "base",
+  "match": {
+    "industries": [
+      "food"
+    ],
+    "businessModels": [
+      "commission",
+      "transaction"
+    ],
+    "keywords": [
+      "restaurant",
+      "food",
+      "delivery",
+      "menu",
+      "meal",
+      "kitchen",
+      "order food",
+      "dining",
+      "grocery"
+    ],
+    "features": [
+      "menu-management",
+      "delivery-tracking",
+      "order-management",
+      "dispatch"
+    ],
+    "archetypes": [
+      "storefront",
+      "ondemand",
+      "marketplace"
+    ]
+  },
+  "theme": "startup",
+  "mainScreen": "restaurants",
+  "vocabulary": {
+    "entity": "Order",
+    "entityPlural": "Orders",
+    "provider": "Restaurant",
+    "providerPlural": "Restaurants",
+    "consumer": "Customer",
+    "consumerPlural": "Customers",
+    "catalogue": "Restaurants",
+    "mainAction": "Order food",
+    "primaryCta": "Order now",
+    "secondaryCta": "Partner with us"
+  },
+  "entities": [
+    "Restaurant",
+    "MenuItem",
+    "Order",
+    "DeliveryPartner"
+  ],
+  "defaultFeatures": [
+    "listings",
+    "menu-management",
+    "cart",
+    "payments",
+    "delivery-tracking",
+    "reviews-ratings"
+  ],
+  "screens": [
+    {
+      "id": "restaurants",
+      "title": "{{vocab.providerPlural}} near you",
+      "shape": "list",
+      "nav": "primary",
+      "route": "/restaurants",
+      "order": 11,
+      "public": true
+    },
+    {
+      "id": "menu",
+      "title": "Menu",
+      "shape": "list",
+      "nav": "none",
+      "route": "/restaurant/:id",
+      "order": 12,
+      "public": true
+    },
+    {
+      "id": "cart",
+      "title": "Cart",
+      "shape": "list",
+      "nav": "primary",
+      "route": "/cart",
+      "order": 13
+    },
+    {
+      "id": "tracking",
+      "title": "Track order",
+      "shape": "tracker",
+      "nav": "primary",
+      "route": "/app/track/:id",
+      "order": 15
+    },
+    {
+      "id": "orders",
+      "title": "Orders",
+      "shape": "table",
+      "nav": "primary",
+      "route": "/app/orders",
+      "order": 20
+    },
+    {
+      "id": "kitchen",
+      "title": "Kitchen",
+      "shape": "board",
+      "nav": "sidebar",
+      "route": "/app/kitchen",
+      "order": 30,
+      "persona": "provider"
+    },
+    {
+      "id": "provider-dashboard",
+      "title": "Restaurant dashboard",
+      "shape": "dashboard",
+      "nav": "sidebar",
+      "route": "/app/restaurant",
+      "order": 29,
+      "persona": "provider"
+    },
+    {
+      "id": "dispatch",
+      "title": "Dispatch",
+      "shape": "board",
+      "nav": "admin",
+      "route": "/admin/dispatch",
+      "order": 91,
+      "persona": "internal"
+    }
+  ],
+  "screenOverrides": {
+    "landing": {
+      "sections": [
+        "Hero",
+        "LocationBlock",
+        "CuisineRail",
+        "FeaturedListings",
+        "OfferStrip",
+        "SocialProof",
+        "CtaBanner"
+      ]
+    },
+    "dashboard": {
+      "widgets": [
+        "LiveOrderCard",
+        "ReorderRail",
+        "OfferCard",
+        "AddressCard"
+      ]
+    }
+  },
+  "navigation": {
+    "primary": [
+      "restaurants",
+      "cart",
+      "orders",
+      "tracking"
+    ],
+    "sidebar": [
+      "provider-dashboard",
+      "menu",
+      "kitchen",
+      "analytics"
+    ],
+    "public": [
+      "landing",
+      "restaurants",
+      "help"
+    ]
+  },
+  "flows": [
+    {
+      "id": "order-food",
+      "label": "Hungry to delivered",
+      "steps": [
+        "landing",
+        "restaurants",
+        "menu",
+        "cart",
+        "checkout",
+        "payment",
+        "tracking",
+        "reviews"
+      ],
+      "persona": "consumer"
+    },
+    {
+      "id": "fulfil",
+      "label": "Kitchen to door",
+      "steps": [
+        "kitchen",
+        "dispatch",
+        "tracking"
+      ],
+      "persona": "provider"
+    }
+  ]
+}

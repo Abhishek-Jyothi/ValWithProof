@@ -1,0 +1,35 @@
+{
+  "name": "valwithproof-product",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ValWithProof — one product over four unmodified feature engines: Reports, Prototypes, APIs and Experts.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node gateway/server.js",
+    "dev": "node --watch gateway/server.js",
+    "setup": "node scripts/setup.js",
+    "verify": "node scripts/verify.js",
+    "test:money": "node scripts/test-money.js",
+    "google:doctor": "node scripts/google-doctor.js",
+    "test:meet": "node scripts/test-meet.js",
+    "build": "node scripts/build.js --check",
+    "build:clean": "node scripts/build.js --clean",
+    "preflight": "node scripts/preflight.js",
+    "deploy:check": "node scripts/build.js --check && node scripts/preflight.js --prod",
+    "start:prod": "node scripts/build.js --check && NODE_ENV=production node gateway/server.js",
+    "test:join": "node scripts/test-join-alert.js --boot",
+    "test:portals": "node scripts/check-portals.js",
+    "test:accounts": "node scripts/test-accounts.js --boot",
+    "test:ui": "node scripts/ui-investor-test.js && node scripts/ui-admin-test.js && node scripts/ui-supabase-test.js",
+    "test": "node scripts/check-portals.js && node scripts/test-join-alert.js --boot && node scripts/test-accounts.js --boot && node scripts/test-supabase.js && node scripts/test-store-supabase.js",
+    "test:supabase": "node scripts/test-supabase.js",
+    "test:store": "node scripts/test-store-supabase.js"
+  },
+  "license": "UNLICENSED",
+  "optionalDependencies": {
+    "playwright": "^1.62.1"
+  }
+}

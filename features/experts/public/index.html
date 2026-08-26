@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="description" content="ValwithProof — book verified business mentors. Free 45-minute meetings on Google Meet."/>
+<title>ValwithProof — Mentor Connect</title>
+<link rel="stylesheet" href="css/app.css"/>
+<!-- Attachments: picking, downscaling, uploading and how they are drawn.
+     Served by the product gateway, so these resolve when this app is framed
+     inside the product (which is the only place a founder has an account, and
+     therefore the only place there is anything to attach a file to). Opened
+     standalone on its own port they 404 and `window.VWPAttach` is absent —
+     every call site checks for it and the feature simply is not offered. -->
+<link rel="stylesheet" href="/assets/attach.css"/>
+<script src="/assets/attach.js"></script>
+<!-- The ValWithProof mark, the same drawing the shell uses. This used to be an
+     inline data-URI: a green rounded square with a letter V set in it, left
+     over from when this app was green and standalone. It was the one place in
+     the product still showing the old brand, and it showed it in the tab —
+     the most visible surface there is.
+
+     RELATIVE hrefs, not the shell's absolute ones. This app is served at its
+     own root on a laptop and under /f/experts/ behind the gateway, so a
+     leading slash would resolve to the shell's copy when framed and 404 when
+     not. Relative, the same three files are found either way. -->
+<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+<link rel="icon" href="favicon.png" type="image/png" sizes="48x48"/>
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48"/>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-in">
+    <button class="logo" id="logo" aria-label="ValwithProof home">
+      <span class="mark">V</span><span>ValwithProof<small>MENTOR CONNECT</small></span>
+    </button>
+    <div class="spacer"></div>
+    <!-- The bell. Left of the account menu because it is the thing you look
+         at, and the account menu is the thing you look for. Populated by
+         mountBell() in js/bell.js; removed entirely when this app is opened
+         standalone, where there is no gateway and nothing to notify about. -->
+    <div id="bell"></div>
+    <!-- The account menu. This was a `div.whoami` — the founder's name and
+         company printed in the corner and nothing else, so there was no way
+         to reach the profile from here and no way to sign out at all. It is a
+         button now, and everything that belongs to "you" is behind it.
+         Populated by paintChrome() in js/app.js. -->
+    <div class="acct" id="acct"></div>
+  </div></header>
+
+  <nav class="app" aria-label="Sections"><div class="tabs" id="tabs"></div></nav>
+
+  <main class="app" id="view" role="main">
+    <div class="loading"><span class="spin"></span> Loading your workspace…</div>
+  </main>
+
+  <button class="fab" id="support-open">💬 Support</button>
+  <div id="support-root"></div>
+  <div id="modal-root"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "valwithproof-api-engine",
+  "private": true,
+  "version": "1.0.0",
+  "description": "AI-powered API recommendation engine for ValWithProof",
+  "workspaces": [
+    "packages/shared",
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w @vwp/shared",
+    "dev": "npm run build:shared && concurrently -n server,web -c blue,magenta \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "npm run dev -w @vwp/server",
+    "dev:web": "npm run dev -w @vwp/web",
+    "build": "npm run build:shared && npm run build -w @vwp/server && npm run build -w @vwp/web",
+    "test": "npm run build:shared && npm run test -w @vwp/server",
+    "typecheck": "npm run build:shared && npm run typecheck -w @vwp/server && npm run typecheck -w @vwp/web",
+    "seed:sql": "npm run build:shared && npm run seed:sql -w @vwp/server",
+    "import:directory": "npm run build:shared && npm run import:directory -w @vwp/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.9.3"
+  }
+}
