@@ -6,20 +6,20 @@
   "framework": null,
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://valwithproof-0s6q.onrender.com/api/:path*"
+      "source": "/api/(.*)",
+      "destination": "https://valwithproof-0s6q.onrender.com/api/$1"
     },
     {
-      "source": "/f/:path*",
-      "destination": "https://valwithproof-0s6q.onrender.com/f/:path*"
+      "source": "/f/(.*)",
+      "destination": "https://valwithproof-0s6q.onrender.com/f/$1"
     },
     {
-      "source": "/go/:path*",
-      "destination": "https://valwithproof-0s6q.onrender.com/go/:path*"
+      "source": "/go/(.*)",
+      "destination": "https://valwithproof-0s6q.onrender.com/go/$1"
     },
     {
-      "source": "/app/:path*",
-      "destination": "https://valwithproof-0s6q.onrender.com/app/:path*"
+      "source": "/app/(.*)",
+      "destination": "https://valwithproof-0s6q.onrender.com/app/$1"
     },
     {
       "source": "/app",
