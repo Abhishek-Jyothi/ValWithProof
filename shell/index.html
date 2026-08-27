@@ -63,7 +63,12 @@
     var s = raw && JSON.parse(raw);
     if (s && ROLES[s.role]) return;
   } catch (e) { /* unreadable is the same as absent */ }
-  location.replace('/');
+  /* Never send a document back to itself. The front door is / and this
+     shell is served at /app, so / is normally the right place to go —
+     but if this document is ever served AT / (a stray index.html at a
+     CDN root will do it), replacing / with / is an infinite reload and
+     a blank page. Forward to the sign-in page by name instead. */
+  location.replace(location.pathname === '/' ? '/sign-in' : '/');
 })();
 </script>
 <!-- Loaded last, deliberately: the cross-product rules that should be the

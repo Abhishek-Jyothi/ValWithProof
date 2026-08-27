@@ -155,6 +155,23 @@ function copyStatic() {
      those at runtime. */
   const strayBabel = join(DIST, 'vendor', 'babel.min.js');
   if (existsSync(strayBabel)) rmSync(strayBabel);
+
+  /* The app shell is not a CDN document. On Vercel /app is proxied through to
+     the gateway on purpose (vercel.json says why), and the front door at / is
+     a rewrite to portals/sign-in.html. Rewrites are consulted only after the
+     filesystem, so an index.html sitting at the output root wins / outright:
+     the shell is served at the front door, its gate finds no session, and it
+     replaces / with / for as long as the tab is open. Nothing renders.
+
+     The gateway has its own copy of this document, so dropping it from the
+     CDN output costs the deployment nothing and removes the collision. */
+  if (process.env.VERCEL) {
+    const shellDoc = join(DIST, 'index.html');
+    if (existsSync(shellDoc)) {
+      rmSync(shellDoc);
+      say('index.html               dropped  · the shell is proxied to the gateway');
+    }
+  }
 }
 
 function main() {
