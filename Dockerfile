@@ -41,6 +41,13 @@ COPY scripts/ ./scripts/
 # See .dockerignore for why the other three do not.
 COPY features/experts/ ./features/experts/
 
+# The prototype generator. Zero dependencies and a node:http server, like
+# Experts — 5 MB once ml/ and examples/ are left behind (.dockerignore), and
+# it answers on 4010 the moment the supervisor starts it. Reports and APIs
+# still do not ship: Reports wants Python and a 209 MB index, and the APIs UI
+# is a Vite dev server.
+COPY features/prototypes/ ./features/prototypes/
+
 # Compile the portals' JSX ahead of time. In development each portal loads a
 # 2.8 MB compiler and compiles itself in the browser, which is a good way to
 # author a self-contained document and a bad way to serve one: the first thing
@@ -69,7 +76,7 @@ ENV VWP_DATA_DIR=/data
 #
 # Overridable at run time. `VWP_SERVICES=none` gives the meeting system alone,
 # which is a smaller thing to keep alive if that is all you need.
-ENV VWP_SERVICES=experts
+ENV VWP_SERVICES=experts,prototypes
 # Production, said out loud. Two things read it: the gateway refuses to boot on
 # the administrator passwords that ship in the source (see the refusal in
 # server.js — a container is never somebody's laptop), and npm skips dev

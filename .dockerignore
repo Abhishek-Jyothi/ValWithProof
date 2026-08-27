@@ -13,6 +13,18 @@
 # where a founder can hold a meeting but cannot arrange one.
 features/*
 !features/experts/
+
+# The prototype generator: a zero-dependency node:http server, so it ships
+# for the same reason Experts does. Only what app/server.js actually reaches
+# for — ml/ is 34 MB of training material and examples/ is 4 MB of fixtures,
+# and nothing at run time imports either.
+!features/prototypes/
+features/prototypes/ml/
+features/prototypes/examples/
+features/prototypes/docs/
+features/prototypes/tools/
+features/prototypes/node_modules/
+
 features/experts/node_modules/
 features/experts/**/__pycache__/
 
