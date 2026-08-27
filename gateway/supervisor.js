@@ -90,7 +90,20 @@ export function start(id) {
 
   const child = spawn(spec.cmd, spec.args, {
     cwd: spec.cwd,
-    env: { ...process.env, ...(spec.env || {}) },
+    /* Loopback, deliberately, and not inherited.
+
+       A feature is only ever reached through this process: the proxy dials
+       127.0.0.1 and the readiness probe tries 127.0.0.1, localhost and
+       [::1]. Nothing needs a feature on a public interface — and a platform
+       that picks a service's public port by scanning for open ones will
+       cheerfully promote a feature's port over the gateway's and route every
+       request into the wrong process. Render did exactly that the first time
+       a second engine shipped in the image.
+
+       The container sets HOST=0.0.0.0 for the gateway, which is right for the
+       gateway and wrong for everything it starts, so it is overridden here
+       rather than inherited. A spec that means it can still override back. */
+    env: { ...process.env, HOST: '127.0.0.1', ...(spec.env || {}) },
     stdio: ['ignore', 'pipe', 'pipe'],
     shell: process.platform === 'win32',
   });

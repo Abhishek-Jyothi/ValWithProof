@@ -27,6 +27,11 @@ import { exportProjectZip } from '../src/export/ProjectExporter.js';
 const here = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(here, 'public');
 const PORT = Number(process.env.PORT || 4000);
+/* Bound to every interface when this is run on its own, and to loopback when
+   the gateway starts it — see the note in gateway/supervisor.js. Listening
+   without a host is what let a hosting platform mistake this for the public
+   server and route the whole product into it. */
+const HOST = process.env.HOST || '0.0.0.0';
 const MAX_IDEA_LENGTH = 4000;
 const CACHE_LIMIT = 50;
 
@@ -336,7 +341,7 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   console.log(`\n  ValWithProof prototype generator`);
   console.log(`  http://localhost:${PORT}\n`);
 });
