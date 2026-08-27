@@ -306,11 +306,16 @@ const WORDS = {
   failed:   'not running',
   blocked:  'setup needed',
   stopped:  'stopped',
+  off:      'not deployed',
 };
 
 /** One module rolls up several processes; the weakest one wins. */
 function rollUp(services) {
   if (!services.length) return 'stopped';
+  /* A feature this image does not ship reports every service as `off`. It is
+     neither starting nor broken, and must not be painted as either — nothing
+     here will ever bring it up. See the VWP_SERVICES note in the Dockerfile. */
+  if (services.every((s) => s.status === 'off')) return 'off';
   if (services.some((s) => s.status === 'blocked')) return 'blocked';
   if (services.some((s) => s.status === 'failed')) return 'failed';
   if (services.every((s) => s.ready)) return 'running';
@@ -400,6 +405,18 @@ function paintFrame() {
       : `<p style="color:var(--text-3);font-size:13.5px">
           First boot takes a moment — dev servers bundle, and the Reports engine loads its index before it answers.
         </p>`}`;
+    return;
+  }
+
+  if (state === 'off') {
+    el.stateInner.innerHTML = `
+      <h3>${mod.name} is not part of this deployment</h3>
+      <p>${mod.blurb}</p>
+      <p style="margin-top:18px;color:var(--text-3);font-size:13.5px">
+        This image ships the meeting system and Experts; ${mod.name} is switched
+        off through VWP_SERVICES. Nothing here will start it — it runs in full on
+        a local install, or on an image built to include it.
+      </p>`;
     return;
   }
 
