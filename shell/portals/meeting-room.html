@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meeting — ValWithProof</title>
-<link rel="icon" href="/assets/favicon.svg">
+<!-- The mark, said three ways. A tab shows the SVG; anything that cannot
+     read one falls back to the .ico, which is multi-size and is also what a
+     search engine's crawler asks for at the origin root; iOS uses the 180px
+     PNG for a home-screen bookmark. Absolute paths on purpose: these pages
+     are served at "/" and at "/portals/…" depending on which host answers,
+     and a relative href resolves differently in the two. -->
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- React, ReactDOM and Babel are served from this origin rather than from a
