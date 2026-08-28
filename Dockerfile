@@ -63,6 +63,20 @@ FROM node:22-alpine
 # to fail a build if package.json ever grows one unnoticed.
 WORKDIR /app
 
+# The one thing in this image that is not JavaScript.
+#
+# The Experts engine ranks mentors by spawning features/experts/pipeline/run.py
+# per call — analyse the brief, score the mentors, apply the taxonomy. Without
+# an interpreter that spawn fails with `spawn python3 ENOENT`, and the failure
+# surfaces where it hurts most: a founder presses "Build my shortlist" and gets
+# an error, on a page that is otherwise running perfectly.
+#
+# The interpreter and nothing else. All 745 lines of that pipeline import only
+# json, os, re and sys — there is no requirements.txt in features/experts and
+# nothing here to pip install, which is why this is one apk line rather than a
+# second builder stage.
+RUN apk add --no-cache python3
+
 COPY package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 
