@@ -43,8 +43,8 @@ import log, { installCrashHandlers } from './log.js';
 import { createServer, request as httpRequest } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, extname, join, normalize } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, normalize, sep } from 'node:path';
 import { DATA_DIR, GATEWAY_PORT, HOST, INTERNAL_TOKEN, MODULES, PROXY, PUBLIC_URL, SERVICE_IDS, SHELL } from './config.js';
 import { logs, snapshot, startAll, stopAll, watch } from './supervisor.js';
 import {
@@ -73,6 +73,7 @@ import * as notifications from './notifications.js';
 import * as investors from './investors.js';
 import * as supabase from './supabase.js';
 import { startReminders } from './reminders.js';
+import { flush as flushState, mirror as mirrorState, schedulePush } from './state-sync.js';
 import { cancelBooking } from './money/experts.js';
 
 /* ── an unanswered question costs nothing ────────────────────────────────
@@ -228,6 +229,37 @@ async function sendFile(res, path, { store = 'no-cache' } = {}) {
   } catch {
     return false;
   }
+}
+
+/**
+ * A feature that was compiled ahead of time, served off the disk.
+ *
+ * The proxy below carries requests to a process. A built single-page app is
+ * not a process — it is an index.html and a hashed bundle — so a rule with
+ * `dir` is answered here instead, and the feature costs no port, no child and
+ * no readiness probe.
+ *
+ * Anything that is not a file on disk gets index.html back rather than a 404,
+ * because the app routes those paths itself. The hashed assets are immutable
+ * by construction and are told so; index.html never is, or a deploy would be
+ * invisible until somebody cleared their cache.
+ */
+async function serveBuiltFeature(rule, url, res) {
+  const rest = url.pathname.slice(rule.prefix.length).replace(/^\/+/, '');
+  const wanted = normalize(join(rule.dir, rest));
+  if (rest && wanted.startsWith(rule.dir)) {
+    let isFile = false;
+    try { isFile = statSync(wanted).isFile(); } catch { isFile = false; }
+    if (isFile) {
+      const store = wanted.includes(`${sep}assets${sep}`)
+        ? 'public, max-age=31536000, immutable'
+        : 'no-cache';
+      if (await sendFile(res, wanted, { store })) return;
+    }
+  }
+  if (await sendFile(res, join(rule.dir, 'index.html'))) return;
+  res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+  res.end('Not found\n');
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -611,6 +643,7 @@ function saveMentors() {
   try {
     mkdirSync(dirname(MENTORS_FILE), { recursive: true });
     writeFileSync(MENTORS_FILE, `${JSON.stringify(mentors, null, 2)}\n`);
+    schedulePush('mentors.json');
   } catch (err) {
     console.log(`  Could not write data/mentors.json: ${err.message}`);
   }
@@ -1041,6 +1074,7 @@ function saveMeetings() {
   try {
     mkdirSync(dirname(MEETINGS_FILE), { recursive: true });
     writeFileSync(MEETINGS_FILE, `${JSON.stringify(meetings, null, 2)}\n`);
+    schedulePush('meetings.json');
   } catch (err) {
     console.log(`  Could not write data/meetings.json: ${err.message}`);
   }
@@ -2017,6 +2051,9 @@ const server = createServer(async (req, res) => {
   /* First, because a feature's own paths must not be shadowed by anything
      this file serves. */
   const rule = proxyFor(path);
+  /* Files, not a process. Before the proxy, because a `dir` rule has no port
+     to dial and falling through would try to. */
+  if (rule?.dir) { await serveBuiltFeature(rule, url, res); return; }
   if (rule) {
     /* ── the meter ────────────────────────────────────────────────────────
        ONE paid action in the whole product: booking a mentor who charges.
@@ -4847,6 +4884,10 @@ log.banner('\n  ValWithProof\n  ────────────────
 const admin = await ensureAdminSeed();
 startAll();
 watch();
+/* The Experts engine writes its own store in its own process; this is what
+   carries those files to Supabase on a host with no disk. A no-op unless
+   VWP_STATE_SYNC is on. */
+mirrorState();
 /* The 15-minute meeting reminder. A no-op unless SMTP_HOST is configured, and
    it says which it is in the banner below rather than failing silently — the
    mentor portal has been promising these emails since it was written, and a
@@ -5031,7 +5072,8 @@ server.listen(GATEWAY_PORT, HOST, () => {
 server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
   const rule = proxyFor(url.pathname.replace(/\/{2,}/g, '/'));
-  if (!rule) { socket.destroy(); return; }
+  /* A compiled feature has no dev-client socket to upgrade to. */
+  if (!rule || rule.dir) { socket.destroy(); return; }
 
   const upstream = httpRequest({
     host: '127.0.0.1',
@@ -5064,8 +5106,13 @@ function shutdown(signal) {
   closing = true;
   console.log(`\n  ${signal} — stopping four features and the gateway.`);
   stopAll();
-  server.close(() => process.exit(0));
-  setTimeout(() => process.exit(0), 4000).unref();
+  /* The debounced state push, forced and waited on. Anything still sitting
+     in that timer leaves with the container, and on a deploy with no disk
+     that is somebody's account. Bounded by the sync's own 8s request
+     timeout, which is well inside any platform's grace period. */
+  const saved = flushState().catch(() => {});
+  saved.finally(() => server.close(() => process.exit(0)));
+  setTimeout(() => saved.finally(() => process.exit(0)), 4000).unref();
 }
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));

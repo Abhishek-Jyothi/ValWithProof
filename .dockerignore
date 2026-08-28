@@ -14,6 +14,22 @@
 features/*
 !features/experts/
 
+# The APIs engine. Its SOURCES are in the context because the builder stage
+# compiles them; none of them reach the final image, which takes only
+# server/dist, web/dist, packages/shared/dist and the pruned node_modules from
+# that stage. What is excluded here is what neither the build nor the runtime
+# reads: an installed node_modules from somebody's laptop, a local dist that
+# would shadow the one built here, the CSV the catalogue was generated from
+# (it is compiled into directoryCatalogue.ts), the SQL seed for the Supabase
+# path this deploy does not take, and a standalone prototype.
+!features/apis/
+features/apis/node_modules/
+features/apis/**/node_modules/
+features/apis/**/dist/
+features/apis/data/
+features/apis/db/
+features/apis/prototype/
+
 # The prototype generator: a zero-dependency node:http server, so it ships
 # for the same reason Experts does. Only what app/server.js actually reaches
 # for — ml/ is 34 MB of training material and examples/ is 4 MB of fixtures,

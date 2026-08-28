@@ -57,6 +57,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { DATA_DIR } from './config.js';
+import { schedulePush } from './state-sync.js';
 import { adoptFiles } from './files.js';
 
 const FILE = join(DATA_DIR, 'threads.json');
@@ -75,6 +76,7 @@ function save() {
   try {
     mkdirSync(dirname(FILE), { recursive: true });
     writeFileSync(FILE, `${JSON.stringify(threads, null, 2)}\n`);
+    schedulePush('threads.json');
   } catch (err) {
     console.log(`  Could not write data/threads.json: ${err.message}`);
   }

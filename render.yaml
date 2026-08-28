@@ -83,10 +83,27 @@ services:
       - key: NODE_ENV
         value: production
 
-      # The Experts engine is in the image (see .dockerignore). Reports,
-      # Prototypes and APIs are not, and report themselves as off.
+      # Experts, Prototypes and the compiled APIs server are in the image
+      # (see .dockerignore). Reports is its own service — it wants Python and
+      # a ~190 MB index — and reports itself as off here.
       - key: VWP_SERVICES
-        value: experts
+        value: experts,prototypes,apis-server
+
+      # ── the alternative to the disk ─────────────────────────────────────
+      #
+      # The disk above is still the right answer. Where there is none — a free
+      # plan, a preview environment — this mirrors the handful of documents
+      # that do not go through the store (credentials, sessions, the mentor
+      # registry, meetings, threads, support, and the Experts engine's own
+      # briefs and bookings) into the same Supabase table, pulling them back
+      # before the gateway starts. It REFUSES TO BOOT if it is on and cannot
+      # reach Supabase, which is the point: a gateway that comes up on an
+      # empty DATA_DIR looks exactly like one that has lost every account.
+      #
+      # Needs SUPABASE_SERVICE_ROLE_KEY below and the migration in
+      # supabase/migrations/0001_vwp_store.sql to have been run.
+      - key: VWP_STATE_SYNC
+        value: "on"
 
       - key: VWP_DATA_DIR
         value: /data

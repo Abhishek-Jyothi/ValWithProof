@@ -32,6 +32,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { DATA_DIR, PUBLIC_URL } from './config.js';
+/* These two files are the only state in the product that a restart on a
+   disk-less host would take with it. schedulePush is a no-op unless
+   Supabase is configured; see gateway/state-sync.js. */
+import { schedulePush } from './state-sync.js';
 import log from './log.js';
 
 const scrypt = promisify(_scrypt);
@@ -111,6 +115,7 @@ function saveCreds() {
   ensureDir();
   try {
     writeFileSync(CRED_FILE, `${JSON.stringify(creds, null, 2)}\n`);
+    schedulePush('credentials.json');
   } catch (err) {
     console.log(`  Could not write data/credentials.json: ${err.message}`);
   }
@@ -588,6 +593,7 @@ function saveSessions() {
   ensureDir();
   try {
     writeFileSync(SESS_FILE, `${JSON.stringify([...sessions.values()], null, 2)}\n`);
+    schedulePush('sessions.json');
   } catch (err) {
     console.log(`  Could not write data/sessions.json: ${err.message}`);
   }

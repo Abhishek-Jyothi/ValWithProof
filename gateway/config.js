@@ -176,6 +176,26 @@ export const PORTS = {
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
+/* ── the APIs engine, compiled or not ─────────────────────────────────────
+
+   On a laptop this feature is two Vite/tsx dev servers, and that is right: it
+   is what `npm run dev` in features/apis was built to be, and it reloads.
+
+   In the image it is neither. The Dockerfile compiles all three workspaces in
+   a builder stage and ships only the output — server/dist, packages/shared/
+   dist and web/dist — so the server is `node dist/index.js` and the UI is a
+   directory of files with no process behind it at all.
+
+   Same switch as SHELL_IS_BUILT above, and the same rule: if the build output
+   is there it wins, and nothing has to be configured to get the development
+   behaviour back. A dev server is a development tool; the reason APIs was
+   left out of the deployed image for so long is that shipping one is not a
+   deployment. */
+const APIS = join(FEATURES, 'apis');
+export const APIS_WEB_DIST = join(APIS, 'web', 'dist');
+export const APIS_SERVER_BUILT = existsSync(join(APIS, 'server', 'dist', 'index.js'));
+export const APIS_WEB_BUILT = existsSync(join(APIS_WEB_DIST, 'index.html'));
+
 /**
  * One entry per process the gateway supervises.
  *
@@ -240,9 +260,9 @@ export const SERVICES = [
     feature: 'apis',
     label: 'API engine',
     kind: 'api',
-    cwd: join(FEATURES, 'apis'),
-    cmd: npm,
-    args: ['run', 'dev:server'],
+    cwd: APIS,
+    cmd: APIS_SERVER_BUILT ? 'node' : npm,
+    args: APIS_SERVER_BUILT ? ['server/dist/index.js'] : ['run', 'dev:server'],
     /* NO LANGUAGE MODEL, ANYWHERE IN THIS PRODUCT.
 
        The API engine is the only one of the four that can use one: given a
@@ -267,11 +287,16 @@ export const SERVICES = [
     },
     port: PORTS.apisServer,
     health: '/health',
+    note: APIS_SERVER_BUILT
+      ? 'Compiled at image build time. 780 APIs across 12 categories, held in memory; no database, no key, nothing to reach.'
+      : null,
     /* packages/shared is the single source of wire types for both the server
        and its UI, and both import it from dist/. The project's own `dev`
        script builds it first; `dev:server` on its own does not, so the build
        is a precondition here rather than a silent module-not-found. */
-    needs: { file: 'packages/shared/dist/index.js', hint: 'npm run setup   (or: npm install && npm run build:shared, in features/apis)' },
+    needs: APIS_SERVER_BUILT
+      ? null
+      : { file: 'packages/shared/dist/index.js', hint: 'npm run setup   (or: npm install && npm run build:shared, in features/apis)' },
   },
   {
     id: 'apis-web',
@@ -306,12 +331,33 @@ export const SERVICES = [
     env: {
       PORT: String(PORTS.experts), HOST: '127.0.0.1', PYTHON, LOG: process.env.LOG || 'off',
       GATEWAY_PORT: String(GATEWAY_PORT), VWP_INTERNAL_TOKEN: INTERNAL_TOKEN,
+      /* WHERE THE VERIFIED MENTORS ARE.
+
+         registry.js resolves this from its own location — features/experts/
+         server/../../../data/mentors.json — which is the product root on a
+         laptop and is /app/data in the container, where nothing writes and
+         .dockerignore guaranteed nothing was copied. The gateway had been
+         writing verified mentors to /data all along. Two directories, one
+         file name, and a founder portal that showed 0 verified mentors while
+         the administrator was looking at a verified one.
+
+         Stated from DATA_DIR, which is the same path on a laptop and the
+         right one in a container. */
+      VWP_MENTOR_REGISTRY: join(DATA_DIR, 'mentors.json'),
+      /* And where the engine keeps its own briefs, bookings and threads.
+         Only where VWP_DATA_DIR says the filesystem is somebody's mounted
+         volume — a laptop keeps features/experts/data exactly as it was, so
+         nothing anybody has locally moves. */
+      ...(process.env.VWP_DATA_DIR ? { DATA_DIR_OVERRIDE: join(DATA_DIR, 'experts') } : {}),
     },
     port: PORTS.experts,
     health: '/api/health',
     note: 'Reads the live JSON store in features/experts/data — mentors, bookings, threads and pitches came across with it. Meetings are free; nothing here charges for anything.',
   },
-];
+  /* A compiled UI has no process, so there is nothing here to start, watch or
+     report on. It is served straight off the disk by the gateway — see the
+     `dir` rule in PROXY below. */
+].filter((spec) => !(spec.id === 'apis-web' && APIS_WEB_BUILT));
 
 /**
  * Every feature, behind one origin.
@@ -354,7 +400,13 @@ export const PROXY = [
   { prefix: '/f/reports',     port: PORTS.reportsWeb, strip: false, label: 'Reports UI' },
   { prefix: '/f/prototypes',  port: PORTS.prototypes, strip: true,  label: 'Prototypes' },
   { prefix: '/f/apis-api',    port: PORTS.apisServer, strip: true,  label: 'API engine' },
-  { prefix: '/f/apis',        port: PORTS.apisWeb,    strip: false, label: 'API engine UI' },
+  /* `dir` rather than `port`: the compiled UI is files, and the gateway serves
+     them itself rather than proxying to a dev server that is not running.
+     `strip` because the build was given --base=/f/apis/, so the browser asks
+     for /f/apis/assets/… and the file is assets/… inside dist. */
+  (APIS_WEB_BUILT
+    ? { prefix: '/f/apis',    dir: APIS_WEB_DIST,     strip: true,  label: 'API engine UI' }
+    : { prefix: '/f/apis',    port: PORTS.apisWeb,    strip: false, label: 'API engine UI' }),
   { prefix: '/f/experts',     port: PORTS.experts,    strip: true,  label: 'Experts' },
 ];
 
@@ -387,7 +439,7 @@ export const MODULES = [
     tagline: 'Find the APIs you need',
     blurb: 'Your idea, read for the capabilities it implies, matched against a catalogue of 76 APIs across 12 categories.',
     origin: '/f/apis',
-    services: ['apis-server', 'apis-web'],
+    services: APIS_WEB_BUILT ? ['apis-server'] : ['apis-server', 'apis-web'],
   },
   {
     id: 'experts',

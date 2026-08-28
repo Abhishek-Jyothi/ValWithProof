@@ -43,6 +43,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { DATA_DIR } from './config.js';
+import { schedulePush } from './state-sync.js';
 import { adoptFiles } from './files.js';
 
 const FILE = join(DATA_DIR, 'support.json');
@@ -72,6 +73,7 @@ function save() {
     const tmp = `${FILE}.${randomBytes(4).toString('hex')}.tmp`;
     writeFileSync(tmp, `${JSON.stringify(tickets, null, 2)}\n`);
     renameSync(tmp, FILE);
+    schedulePush('support.json');
   } catch (err) {
     console.log(`  Could not write data/support.json: ${err.message}`);
   }
