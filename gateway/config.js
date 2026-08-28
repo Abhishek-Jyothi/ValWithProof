@@ -284,6 +284,26 @@ export const SERVICES = [
       PORT: String(PORTS.apisServer),
       CORS_ORIGINS: '*',
       LLM_API_KEY: '', OPENAI_API_KEY: '', LLM_ENABLED: 'false',
+      /* AND NO DATABASE EITHER, for exactly the same reason.
+
+         This engine reads its catalogue from Postgres when it can see
+         SUPABASE_URL and a service key, and from the catalogue compiled into
+         its own source when it cannot. The gateway has both variables set —
+         it uses them for authentication and for state-sync — and a child
+         inherits its parent's environment, so the first deploy that started
+         this engine had it reach for tables that were never created and
+         refuse to start:
+
+             PGRST205: Could not find the table 'public.apis_with_capabilities'
+
+         The bundled catalogue is the intended path here regardless: 780 APIs
+         across 12 categories, deterministic, no round trip and nothing to
+         provision. Blanked rather than left to chance, because "unset" was a
+         property of the shell the gateway happened to be started in.
+
+         To use the Postgres catalogue instead, run the migrations and seed in
+         features/apis/db/ and delete these two lines. */
+      SUPABASE_URL: '', SUPABASE_SERVICE_ROLE_KEY: '',
     },
     port: PORTS.apisServer,
     health: '/health',
