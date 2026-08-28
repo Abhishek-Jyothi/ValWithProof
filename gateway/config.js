@@ -191,6 +191,24 @@ const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
    behaviour back. A dev server is a development tool; the reason APIs was
    left out of the deployed image for so long is that shipping one is not a
    deployment. */
+/* ── Reports, which is two different problems ─────────────────────────────
+
+   Its UI is a Vite React app with two dependencies, and builds to 170 kB of
+   static files. Its engine is Python holding a ~190 MB search index in
+   memory. Those belong in different places, and treating them as one feature
+   is why neither shipped: the whole of Reports was excluded from this image
+   because half of it could not fit.
+
+   So the UI is compiled into this image like the APIs one, and the engine is
+   somebody else's origin. VWP_REPORTS_ORIGIN names it — a Render service, a
+   machine on a LAN, a laptop over a tunnel; the gateway does not care, it
+   proxies and it probes. Unset, everything below is exactly as it was: the
+   local uvicorn process and the local dev server, which is what a laptop
+   with the index and the dependencies should still get. */
+export const REPORTS_ORIGIN = (process.env.VWP_REPORTS_ORIGIN || '').trim().replace(/\/+$/, '');
+export const REPORTS_WEB_DIST = join(FEATURES, 'reports', 'frontend', 'dist');
+export const REPORTS_WEB_BUILT = existsSync(join(REPORTS_WEB_DIST, 'index.html'));
+
 const APIS = join(FEATURES, 'apis');
 export const APIS_WEB_DIST = join(APIS, 'web', 'dist');
 export const APIS_SERVER_BUILT = existsSync(join(APIS, 'server', 'dist', 'index.js'));
@@ -210,6 +228,12 @@ export const SERVICES = [
     feature: 'reports',
     label: 'Reports engine',
     kind: 'api',
+    /* When this is set the engine is not ours to start: the supervisor probes
+       the URL instead of spawning anything, and the proxy dials it instead of
+       loopback. `cmd`, `args`, `cwd` and `needs` below are the local path and
+       are ignored while it is set — kept rather than branched away, because a
+       laptop with the index still runs exactly that. */
+    remote: REPORTS_ORIGIN || null,
     cwd: join(FEATURES, 'reports'),
     cmd: PYTHON,
     args: ['-m', 'uvicorn', 'api.main:app', '--host', '127.0.0.1', '--port', String(PORTS.reportsApi)],
@@ -377,7 +401,8 @@ export const SERVICES = [
   /* A compiled UI has no process, so there is nothing here to start, watch or
      report on. It is served straight off the disk by the gateway — see the
      `dir` rule in PROXY below. */
-].filter((spec) => !(spec.id === 'apis-web' && APIS_WEB_BUILT));
+].filter((spec) => !(spec.id === 'apis-web' && APIS_WEB_BUILT))
+ .filter((spec) => !(spec.id === 'reports-web' && REPORTS_WEB_BUILT));
 
 /**
  * Every feature, behind one origin.
@@ -415,9 +440,11 @@ export const PROXY = [
 
      It stays its own origin path rather than a /f/… one because that is the
      path ScorePanel.jsx builds, and that file is not ours to edit. */
-  { prefix: '/api/report',    port: PORTS.reportsApi, strip: false, label: 'Report PDF' },
-  { prefix: '/f/reports-api', port: PORTS.reportsApi, strip: true,  label: 'Reports engine' },
-  { prefix: '/f/reports',     port: PORTS.reportsWeb, strip: false, label: 'Reports UI' },
+  { prefix: '/api/report',    port: PORTS.reportsApi, remote: REPORTS_ORIGIN || null, strip: false, label: 'Report PDF' },
+  { prefix: '/f/reports-api', port: PORTS.reportsApi, remote: REPORTS_ORIGIN || null, strip: true,  label: 'Reports engine' },
+  (REPORTS_WEB_BUILT
+    ? { prefix: '/f/reports',  dir: REPORTS_WEB_DIST,  strip: true,  label: 'Reports UI' }
+    : { prefix: '/f/reports',  port: PORTS.reportsWeb, strip: false, label: 'Reports UI' }),
   { prefix: '/f/prototypes',  port: PORTS.prototypes, strip: true,  label: 'Prototypes' },
   { prefix: '/f/apis-api',    port: PORTS.apisServer, strip: true,  label: 'API engine' },
   /* `dir` rather than `port`: the compiled UI is files, and the gateway serves
@@ -443,7 +470,7 @@ export const MODULES = [
     tagline: 'Validate your startup idea',
     blurb: 'Evidence-backed scoring against 278,288 real records. Comparables, personas, pricing and a downloadable PDF.',
     origin: '/f/reports',
-    services: ['reports-api', 'reports-web'],
+    services: REPORTS_WEB_BUILT ? ['reports-api'] : ['reports-api', 'reports-web'],
   },
   {
     id: 'prototypes',

@@ -41,6 +41,7 @@ import './log-install.js';
 import log, { installCrashHandlers } from './log.js';
 
 import { createServer, request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -318,18 +319,32 @@ function proxyRequest(rule, req, res, url, opts = {}) {
     headers['content-length'] = String(body.length);
   }
 
-  const upstream = httpRequest(
+  /* Where this rule's feature actually is.
+     
+     Everything here used to be a port on loopback, because every feature was
+     a child of this process. One of them is not any more: Reports holds a
+     ~190 MB index in memory and runs as its own service, so a rule can now
+     carry an absolute origin instead. Same pipe, same headers, same error
+     handling — a different socket at the far end of it. */
+  const target = rule.remote ? new URL(rule.remote) : null;
+  const secure = target?.protocol === 'https:';
+  const dial = secure ? httpsRequest : httpRequest;
+
+  const upstream = dial(
     {
-      host: '127.0.0.1',
-      port: rule.port,
+      host: target ? target.hostname : '127.0.0.1',
+      port: target ? (target.port || (secure ? 443 : 80)) : rule.port,
+      /* TLS is verified against the NAME, and `host` above may be an address.
+         Without this a proxied HTTPS request fails the certificate check. */
+      ...(secure ? { servername: target.hostname } : {}),
       method: req.method,
       path: upstreamPath(rule, url),
       headers: {
         ...headers,
-        /* The feature answers as itself on loopback. Telling it the public
-           host would only tempt it into generating absolute URLs pointing at
-           a name it does not serve. */
-        host: `127.0.0.1:${rule.port}`,
+        /* The feature answers as itself — on loopback, or as the host its own
+           certificate is for. Telling it the public host would only tempt it
+           into generating absolute URLs pointing at a name it does not serve. */
+        host: target ? target.host : `127.0.0.1:${rule.port}`,
         'x-forwarded-host': req.headers.host ?? '',
         'x-forwarded-proto': (req.headers['x-forwarded-proto'] ?? 'http'),
         'x-forwarded-prefix': rule.prefix,
@@ -5072,8 +5087,10 @@ server.listen(GATEWAY_PORT, HOST, () => {
 server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
   const rule = proxyFor(url.pathname.replace(/\/{2,}/g, '/'));
-  /* A compiled feature has no dev-client socket to upgrade to. */
-  if (!rule || rule.dir) { socket.destroy(); return; }
+  /* A compiled feature has no dev-client socket to upgrade to, and a remote
+     one is a REST API with no socket either. This handler exists for Vite's
+     dev client and nothing else. */
+  if (!rule || rule.dir || rule.remote) { socket.destroy(); return; }
 
   const upstream = httpRequest({
     host: '127.0.0.1',

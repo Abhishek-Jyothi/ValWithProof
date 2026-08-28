@@ -30,6 +30,23 @@ features/apis/data/
 features/apis/db/
 features/apis/prototype/
 
+# Reports, of which exactly one directory is in this image: the frontend, so
+# a builder stage can compile it. The engine — Python, its dependencies, its
+# tests and the ~190 MB index under data/ — is deployed separately and none of
+# it belongs in a Node image.
+!features/reports/
+features/reports/api/
+features/reports/data/
+features/reports/docs/
+features/reports/reports/
+features/reports/scripts/
+features/reports/supabase/
+features/reports/tests/
+features/reports/vwp/
+features/reports/frontend/node_modules/
+features/reports/frontend/dist/
+features/reports/frontend/public/reports/
+
 # The prototype generator: a zero-dependency node:http server, so it ships
 # for the same reason Experts does. Only what app/server.js actually reaches
 # for — ml/ is 34 MB of training material and examples/ is 4 MB of fixtures,

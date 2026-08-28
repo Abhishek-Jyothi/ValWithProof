@@ -65,6 +65,9 @@ function push(entry, stream, chunk) {
 
 /** Preconditions a human can act on, checked before spawning. */
 function missingPrerequisite(spec) {
+  /* A remote service has no working directory here and nothing to install.
+     Whether it is up is a question for the probe, not for the filesystem. */
+  if (spec.remote) return null;
   if (!existsSync(spec.cwd)) return `${spec.cwd} does not exist`;
   if (!spec.needs) return null;
   const { dir, file, hint } = spec.needs;
@@ -78,6 +81,17 @@ export function start(id) {
   if (!spec) throw new Error(`unknown service ${id}`);
   const entry = record(spec);
   if (entry.child) return entry;
+
+  /* Nothing to start. Somebody else is running this one; all this process
+     does is ask, on the same interval as everything else, and report what it
+     hears. `starting` rather than `running` until it actually answers — a URL
+     in a variable is not evidence that anything is behind it. */
+  if (spec.remote) {
+    entry.status = 'starting';
+    entry.since = Date.now();
+    entry.exit = null;
+    return entry;
+  }
 
   const blocker = missingPrerequisite(spec);
   if (blocker) {
@@ -196,6 +210,31 @@ async function reachable(host, port, path) {
  */
 async function probe(entry) {
   const { spec } = entry;
+
+  /* A remote service is one URL, not three spellings of loopback. A free-tier
+     host can take the better part of a minute to wake, so a failed probe
+     leaves it `starting` rather than calling it dead. */
+  if (spec.remote) {
+    if (entry.status === 'off') return;
+    let ok = false;
+    try {
+      const res = await fetch(`${spec.remote}${spec.health}`, {
+        signal: AbortSignal.timeout(8000),
+        redirect: 'manual',
+      });
+      ok = res.status < 500;
+    } catch { ok = false; }
+    entry.ready = ok;
+    if (ok) {
+      if (entry.status !== 'running') { entry.status = 'running'; entry.since = Date.now(); }
+      entry.exit = null;
+    } else {
+      entry.status = 'starting';
+      entry.exit = `no answer from ${spec.remote}`;
+    }
+    return;
+  }
+
   if (!entry.child) return;
 
   /* Once a host is known good, keep using it; only re-scan if it stops answering. */
@@ -235,8 +274,8 @@ export function snapshot() {
       port: spec.port,
       status: entry.status,
       ready: entry.ready,
-      host: entry.host ?? null,
-      origin: entry.host ? `http://${entry.host}:${spec.port}` : null,
+      host: spec.remote ?? entry.host ?? null,
+      origin: spec.remote ?? (entry.host ? `http://${entry.host}:${spec.port}` : null),
       pid: entry.child?.pid ?? null,
       uptimeMs: entry.child ? Date.now() - entry.since : 0,
       startingMs: entry.child && !entry.ready ? Date.now() - entry.since : 0,

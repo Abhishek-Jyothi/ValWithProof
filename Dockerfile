@@ -54,7 +54,27 @@ RUN npm run build:shared \
  && npm prune --omit=dev
 
 # ──────────────────────────────────────────────────────────────────────────
-# Stage 2 — the product.
+# Stage 2 — the Reports UI, compiled.
+#
+# Reports is two things and only one of them is heavy. The engine is Python
+# holding a ~190 MB index in memory and runs as its own service; this is the
+# other half — a Vite React app with two dependencies that builds to 170 kB of
+# static files. There is no reason for that to be absent from a deployment,
+# and it was only ever absent because it shared a name with the engine.
+#
+# VITE_API_URL is baked in at build, like the APIs bundle: the UI calls
+# /f/reports-api, the gateway proxies that to VWP_REPORTS_ORIGIN, and the
+# browser never learns that the engine is on another host.
+# ──────────────────────────────────────────────────────────────────────────
+FROM node:22-alpine AS reports-build
+WORKDIR /build
+COPY features/reports/frontend/package.json features/reports/frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY features/reports/frontend/ ./
+RUN VITE_API_URL=/f/reports-api npm run build -- --base=/f/reports/
+
+# ──────────────────────────────────────────────────────────────────────────
+# Stage 3 — the product.
 # ──────────────────────────────────────────────────────────────────────────
 FROM node:22-alpine
 
@@ -112,6 +132,10 @@ COPY --from=apis-build /build/packages/shared/dist ./features/apis/packages/shar
 COPY --from=apis-build /build/server/package.json ./features/apis/server/package.json
 COPY --from=apis-build /build/server/dist ./features/apis/server/dist
 COPY --from=apis-build /build/web/dist ./features/apis/web/dist
+
+# The Reports UI. Static files and nothing else — no Python, no index, no
+# process. It reports itself as off until VWP_REPORTS_ORIGIN names an engine.
+COPY --from=reports-build /build/dist ./features/reports/frontend/dist
 
 # Compile the portals' JSX ahead of time. In development each portal loads a
 # 2.8 MB compiler and compiles itself in the browser, which is a good way to
