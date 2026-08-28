@@ -220,7 +220,7 @@ no code change.
 2. Settings → Webhooks → Add:
 
    ```
-   URL     https://your-domain.com/api/payments/razorpay/webhook
+   URL     https://your-domain.com/api/payments/webhook
    Events  payment.captured, payment.failed, refund.processed
    ```
 

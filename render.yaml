@@ -155,7 +155,7 @@ services:
       # The webhook secret is what makes a webhook trustworthy: the body is
       # signed, and an unsigned "payment succeeded" is a stranger telling you
       # they paid. Set it, and point Razorpay at
-      #   https://<your-domain>/api/payments/razorpay/webhook
+      #   https://<your-domain>/api/payments/webhook
       - key: RAZORPAY_KEY_ID
         sync: false
       - key: RAZORPAY_KEY_SECRET
