@@ -3758,6 +3758,36 @@ function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meet
     es.addEventListener('instant-cancelled',e=>{
       try{ const d=JSON.parse(e.data); setRequests(l=>l.filter(x=>x.id!==d.id)); }catch(err){}
     });
+    /* ── the answer to something THIS mentor asked for ────────────────────
+       The gateway publishes instant-update to the ASKER only, so a message
+       arriving here means this console did the ringing and the other side has
+       now answered.
+
+       A yes opens the room on both screens, which is the whole promise of the
+       word "instant": the person who answered is taken in by their own click,
+       and the person who rang was, until now, left on this page watching
+       nothing happen while somebody sat waiting for them in a call they had
+       started themselves. The room already exists by the time this event is
+       published — the gateway creates it before it answers the accept — so
+       there is nothing to wait for and no window where this navigates to a
+       room that is not there.
+
+       A no is said here rather than left to the bell, because the mentor is
+       looking at this screen right now and a silent nothing reads as a
+       product that did not send the invitation. */
+    es.addEventListener('instant-update',e=>{
+      try{
+        const d=JSON.parse(e.data);
+        setRequests(l=>l.filter(x=>x.id!==d.id));
+        if(d.status==='accepted'&&d.meetingId){
+          location.href='/meeting?id='+encodeURIComponent(d.meetingId)+'&role=mentor&home=/mentor';
+          return;
+        }
+        const them=String(d.founderName||'They').split(' ')[0];
+        if(d.status==='declined') notify(them+' can\u2019t join right now.');
+        else if(d.status==='expired') notify(them+' did not answer \u2014 the invitation expired.');
+      }catch(err){}
+    });
     /* The founder pressed Leave. Pull the meeting list again so the Join
        button on this side goes now rather than on the next ten-second poll —
        the whole point of hiding it is that it stops being usable the moment

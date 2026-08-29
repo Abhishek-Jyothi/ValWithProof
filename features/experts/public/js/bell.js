@@ -320,7 +320,34 @@ export function mountBell(host, {
       paint();
     };
     es.addEventListener('instant-cancelled', drop);
-    es.addEventListener('instant-update', drop);
+    /* ── the answer to something THIS founder asked for ──────────────────
+       `instant-update` is published to the ASKER alone, so one arriving here
+       means this founder did the ringing and the other side has answered.
+
+       It used to only `drop` the card, which is half the job and the wrong
+       half: the mentor who said yes is taken into the room by their own
+       click, and the founder who rang them was left on the profile page with
+       a toast that said "waiting for them to accept" and no idea it had been
+       accepted. Both sides go in now, which is what ringing somebody means.
+
+       Safe to navigate on: the gateway creates the room before it publishes
+       this, so there is no window where the id points at nothing. Only
+       `accepted` navigates — the same event carries a no and an expiry, and
+       those are said rather than followed. */
+    es.addEventListener('instant-update', (e) => {
+      let r = null;
+      try { r = JSON.parse(e.data); } catch { return; }
+      invites = invites.filter((x) => x.id !== r.id);
+      paint();
+      if (r.status === 'accepted' && r.meetingId) {
+        window.location.href = `/meeting?id=${encodeURIComponent(r.meetingId)}`
+          + '&role=founder&home=/app';
+        return;
+      }
+      const them = String(r.mentorName || 'They').split(' ')[0];
+      if (r.status === 'declined') toast(`${them} can’t join right now — nothing was charged.`);
+      else if (r.status === 'expired') toast(`${them} did not answer — nothing was charged.`);
+    });
   } catch { /* no EventSource — the poll below covers it, slower */ }
 
   const poll = setInterval(() => load({ quiet: true }), pollMs);
