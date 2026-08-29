@@ -1691,11 +1691,18 @@ async function inviteToInstantMeeting(req, res) {
   }
 
   /* Already talking? Then this press means "take me to it", the same as it
-     does on the founder's side of the button. */
+     does on the founder's side of the button.
+
+     `kind` is what tells the console which of the two "already" answers this
+     is. There is a second one below — a request for this pair that is still
+     ringing — and until this field existed the two came back the same shape,
+     so the console could not tell a room it should walk into from a question
+     nobody had answered yet. It walked into both. See the comment there. */
   const already = activeMeetingBetween(founderId, mentor.id);
   if (already) {
     return json(res, 200, {
       success: true, replayed: true, request: null,
+      kind: 'meeting',
       meeting: {
         id: already.id, mentorId: already.mentorId, founderId: already.founderId,
         googleMeetUrl: already.googleMeetUrl, joinUrl: joinUrlFor(already),
@@ -1716,10 +1723,26 @@ async function inviteToInstantMeeting(req, res) {
   });
 
   if (replayed) {
+    /* ── a request that is already ringing is NOT a room ──────────────────
+       `instant.create` dedupes on the founder–mentor PAIR, in either
+       direction, so this branch is reached when the mentor presses invite a
+       second time AND when the founder has already asked them. Either way
+       what exists is a pending request: it carries a meeting id, reserved up
+       front so both sides are handed the same room the instant somebody says
+       yes, and there is no meeting behind that id until somebody does.
+
+       This used to answer with `meeting: publicRequest(...)` — the same key
+       the branch above uses for a real room — and the console navigated to
+       it, landing the mentor on "This meeting could not be opened" for a call
+       that was still ringing. The `meeting` key is gone from this answer
+       rather than merely relabelled, so a console tab that was open before
+       this fix falls through to its waiting state instead of following a dead
+       id. What is returned is the request, which is what this is. */
     const settled = await instant.waitForMeet(request.id, 8000);
     return json(res, 200, {
       success: true, replayed: true,
-      request: settled ?? request, meeting: publicRequest(settled ?? request),
+      kind: 'request',
+      request: settled ?? request,
     });
   }
 

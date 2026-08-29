@@ -901,12 +901,27 @@ function InviteSheet({me,notify,onClose}){
       });
       const d=await r.json().catch(()=>({}));
       if(!r.ok) throw new Error(d.detail||d.error||('the gateway answered '+r.status));
-      /* Already talking to them? Then this press meant "take me to it". */
-      if(d.replayed && d.meeting?.id){
+      const who=contacts.find(c=>c.founderId===picked);
+      /* Already IN a meeting with them? Then this press meant "take me to
+         it". `kind` is the gateway saying which sort of "already" this is,
+         and reading it is the whole fix: the other sort is a request for this
+         pair that is still ringing, which carries a meeting id reserved for a
+         room nobody has opened yet. This used to navigate on either, so
+         pressing invite while a request was outstanding — including one the
+         founder had sent — dropped the mentor on "This meeting could not be
+         opened". */
+      if(d.replayed && d.kind==='meeting' && d.meeting?.id){
         location.href='/meeting?id='+encodeURIComponent(d.meeting.id)+'&role=mentor&home=/mentor';
         return;
       }
-      const who=contacts.find(c=>c.founderId===picked);
+      if(d.replayed){
+        /* Their own second press, or the founder got there first. Either way
+           somebody is waiting on an answer and nobody should be sent to a
+           room. */
+        notify('Already ringing '+(who?.founderName.split(' ')[0]||'them')+' — waiting for an answer.');
+        onClose();
+        return;
+      }
       notify('Ringing '+(who?.founderName.split(' ')[0]||'them')+' — they have three minutes to answer.');
       onClose();
     }catch(e){

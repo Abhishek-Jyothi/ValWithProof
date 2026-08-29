@@ -18,6 +18,12 @@
      the mentor accepts                   → confirmed, and only now scheduled
      a second request is declined         → refunded in full, hour freed
      a third is countered and turned down → refunded in full
+     a fourth is withdrawn                → refunded in full
+
+   and, because it shares this fixture and the same "what is a meeting"
+   question, the instant invitation that is still ringing: a pending request
+   carries a room id and no room, and must not be handed to a console as
+   something to walk into.
 
    Run:  node scripts/test-meeting-booking.js   (with the gateway up on :8080)
 
@@ -286,7 +292,42 @@ const wdConfirmed = await call('f1', 'POST', `/api/founder/bookings/${bookingA}/
 ok('a confirmed session cannot be withdrawn — that is a cancellation',
   wdConfirmed.status === 409, `status ${wdConfirmed.status}`);
 
-/* ── 7. the doors ───────────────────────────────────────────────────────── */
+/* ── 7. an invitation that is still ringing is not a room ───────────────── */
+
+head('INSTANT INVITE — a pending request is not a meeting');
+
+/* An instant invitation needs the mentor's own room, and a founder they have
+   already met — which f1 is, having just had a session confirmed with them. */
+await call('a', 'PATCH', `/api/mentors/${mentorId}`, { meetLink: 'https://meet.google.com/abc-defg-hij' });
+const founderId = (await call('m', 'GET', '/api/mentor/bookings')).data?.bookings
+  ?.find((b) => b.id === bookingA)?.founderId;
+ok('the mentor can see who booked them', Boolean(founderId), String(founderId));
+
+const inv1 = await call('m', 'POST', '/api/instant/invite', { founderId, goal: 'Ten minutes on pricing' });
+ok('the mentor invites them', done(inv1), `status ${inv1.status} ${JSON.stringify(inv1.data).slice(0, 140)}`);
+const ringing = inv1.data?.request?.meetingId ?? inv1.data?.meeting?.id;
+ok('a room id is reserved for it', Boolean(ringing), String(ringing));
+
+/* Nobody has answered, so there is no room behind that id yet. This is the
+   fact the console used to navigate straight past. */
+const notYet = await call('m', 'GET', `/api/meetings/${encodeURIComponent(ringing)}`);
+ok('and nothing is behind it until somebody accepts', notYet.status === 404, `status ${notYet.status}`);
+
+const inv2 = await call('m', 'POST', '/api/instant/invite', { founderId, goal: 'Same again' });
+ok('inviting again finds the request that is already ringing',
+  done(inv2) && inv2.data?.replayed === true, `status ${inv2.status} replayed=${inv2.data?.replayed}`);
+ok('and it is labelled a request, not a meeting', inv2.data?.kind === 'request', `kind=${inv2.data?.kind}`);
+ok('and hands back NO meeting to walk into — this is the whole bug',
+  inv2.data?.meeting === undefined,
+  JSON.stringify(inv2.data?.meeting ?? null).slice(0, 120));
+
+/* The other direction of the same dedupe: the founder asking first and the
+   mentor then pressing invite lands in exactly this branch too. */
+ok('the request is still the one that was already live',
+  inv2.data?.request?.meetingId === ringing,
+  `${inv2.data?.request?.meetingId} vs ${ringing}`);
+
+/* ── 8. the doors ───────────────────────────────────────────────────────── */
 
 head('THE DOORS — declining is not reachable around the gateway');
 
