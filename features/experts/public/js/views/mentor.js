@@ -9,6 +9,7 @@ import { stars, atOffset, upcomingDays, dateKey, dateLabel, DAY_NAMES,
 import { toast, openModal, closeModal } from '../ui.js';
 import { navigate, viewToken, isStale } from '../router.js';
 import { requestPayment, withPayment } from '../pay.js';
+import * as callLayer from '../ring.js';
 
 /* Which part of the founder's day an hour falls in. The boundaries are the
    ones people use when they say "morning" — not thirds of a clock.
@@ -1129,6 +1130,36 @@ export async function mentorView(root, id) {
       if (out.replayed && out.meeting?.joinUrl) {
         toast('You are already in a meeting with ' + m.name.split(' ')[0]);
         window.open(out.meeting.joinUrl, '_blank', 'noopener');
+        return;
+      }
+      /* ── the caller's half of the ring ────────────────────────────────
+         A toast that says "waiting for them to accept" scrolls away in four
+         seconds, and then a founder who has just paid is looking at a mentor
+         profile with no evidence that anything is happening. They are on a
+         call: give them the call.
+
+         The same card the person being rung sees, from the other end — who,
+         how long is left, and a way out. bell.js takes it down when the
+         answer arrives, because that is where the live stream is; this file
+         only puts it up. */
+      const req = out?.request;
+      if (req?.id) {
+        callLayer.showOutgoing({ ...req, withName: m.name }, {
+          onCancel: async (r) => {
+            try {
+              await fetch(`/api/instant/${encodeURIComponent(r.id)}/cancel`, {
+                method: 'POST', credentials: 'same-origin',
+              });
+              toast('Cancelled — nothing was charged.');
+            } catch {
+              toast('Could not cancel that — it will time out on its own.');
+            }
+          },
+          /* Three minutes with no answer. The gateway has already expired the
+             request and released the money by the time anybody looks; this is
+             the screen saying so rather than a card that sits there. */
+          onExpire: () => toast(`${m.name.split(' ')[0]} did not answer — nothing was charged.`),
+        });
         return;
       }
       toast(`Asked ${m.name.split(' ')[0]} — waiting for them to accept`);

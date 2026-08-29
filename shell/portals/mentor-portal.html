@@ -394,6 +394,49 @@ h3{font-size:13px;margin:0 0 8px}
    So this is dark where everything else is paper, it is the only surface on
    the page that moves, and it says the founder's name at heading size rather
    than in a sentence. */
+/* ── the caller's half of a ring ─────────────────────────────────────────
+   `.arrive` above is what the person BEING rung sees. This is what the person
+   who pressed Ring sees, and until it existed they saw a toast that scrolled
+   away and then a console that looked exactly as it had before — no evidence
+   the invitation had gone anywhere, and no way to take it back.
+
+   A sheet rather than another banner: ringing somebody is a thing you are
+   doing right now, not a thing on your list. */
+.ringwrap{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;
+  background:rgba(15,33,55,.55);backdrop-filter:blur(3px)}
+.ringsheet{width:100%;max-width:370px;background:var(--panel);border-radius:18px;
+  border:1px solid var(--line);padding:22px;box-shadow:0 24px 60px rgba(15,33,55,.28);
+  animation:ringpop .2s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes ringpop{from{transform:translateY(10px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.ringsheet-who{display:flex;gap:13px;align-items:center}
+.ringsheet-face{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-weight:800;font-size:17px;color:#fff;background:linear-gradient(135deg,var(--g500),var(--g700));
+  animation:ringpulse 1.6s ease-in-out infinite}
+@keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(17,148,136,.45)}70%{box-shadow:0 0 0 12px rgba(17,148,136,0)}}
+.ringsheet-name{font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.3px}
+.ringsheet-what{font-size:12.5px;color:var(--muted);margin-top:2px}
+.ringsheet-goal{margin:14px 0 0;padding:11px 12px;border-radius:11px;background:var(--bg);
+  border:1px solid var(--line2);font-size:12.5px;line-height:1.55;color:var(--ink2)}
+.ringsheet-meta{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
+  margin-top:14px;padding-top:13px;border-top:1px solid var(--line2)}
+.ringsheet-note{font-size:11.5px;color:var(--muted);line-height:1.5;flex:1}
+.ringsheet-clock{font-size:19px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.ringsheet-clock.urgent{color:var(--danger)}
+.ringsheet-act{display:flex;gap:9px;margin-top:16px;align-items:center}
+.ringsheet-wait{flex:1.5;display:flex;gap:8px;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:var(--g700);background:var(--g50);border:1px solid var(--g100);
+  border-radius:11px;padding:12px 14px}
+.ringsheet-dots{display:inline-flex;gap:3px}
+.ringsheet-dots i{width:5px;height:5px;border-radius:50%;background:var(--g600);
+  animation:ringdot 1.1s ease-in-out infinite}
+.ringsheet-dots i:nth-child(2){animation-delay:.15s}
+.ringsheet-dots i:nth-child(3){animation-delay:.3s}
+@keyframes ringdot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){
+  .ringsheet,.ringsheet-face,.ringsheet-dots i{animation:none}
+}
+@media (max-width:420px){.ringsheet-act{flex-direction:column-reverse}
+  .ringsheet-act>*{width:100%;flex:none}}
 .arrive{position:relative;display:flex;gap:16px;align-items:center;
   margin:0 0 16px;padding:18px 20px;border-radius:15px;
   background:linear-gradient(135deg,var(--g900) 0%,#0B4D46 100%);
@@ -867,7 +910,7 @@ const timeAgo=(ms)=>{
  * protected focus a sheet gives it. The note is optional and says what the
  * call is about, so the founder answering it knows before they join.
  */
-function InviteSheet({me,notify,onClose}){
+function InviteSheet({me,notify,onClose,onRinging}){
   const [contacts,setContacts]=useState(null);   // null = still asking
   const [picked,setPicked]=useState('');
   const [goal,setGoal]=useState('');
@@ -917,12 +960,16 @@ function InviteSheet({me,notify,onClose}){
       if(d.replayed){
         /* Their own second press, or the founder got there first. Either way
            somebody is waiting on an answer and nobody should be sent to a
-           room. */
-        notify('Already ringing '+(who?.founderName.split(' ')[0]||'them')+' — waiting for an answer.');
+           room — but they SHOULD see the call that is already running. */
+        onRinging&&onRinging({request:d.request,name:who?.founderName||'They',goal:goal.trim()});
         onClose();
         return;
       }
-      notify('Ringing '+(who?.founderName.split(' ')[0]||'them')+' — they have three minutes to answer.');
+      /* The call, on screen, for the person who started it. A toast said
+         "ringing them" and then vanished, leaving a console that looked
+         exactly as it had before the press — no evidence anything had been
+         sent, and no way to take it back. */
+      onRinging&&onRinging({request:d.request,name:who?.founderName||'They',goal:goal.trim()});
       onClose();
     }catch(e){
       notify(e.message);
@@ -3389,6 +3436,78 @@ function PayoutSetup({me,notify}){
    founders can see anyway. A mentor with no availability set gets told to
    set some rather than an empty grid — an empty grid reads as a bug.
 */
+/* ── the caller waiting for an answer ────────────────────────────────────
+   The other end of `.arrive`. A mentor who presses Ring is on a call from
+   that moment: three minutes, one other person, and a decision they are
+   waiting on. Before this, the press produced a toast and then nothing —
+   which is indistinguishable from the invitation never having been sent, and
+   is exactly what got reported as "nothing changes".
+
+   It does not answer anything or listen to anything. The console's own live
+   stream already hears the answer and takes both sides into the room; this
+   sheet only shows the wait and offers the way out of it. */
+function RingingSheet({call,onCancel,onDone}){
+  const [left,setLeft]=useState(Math.max(0,(call.request&&call.request.expiresAt||0)-Date.now()));
+  const [cancelling,setCancelling]=useState(false);
+
+  useEffect(()=>{
+    const t=setInterval(()=>{
+      const ms=Math.max(0,(call.request&&call.request.expiresAt||0)-Date.now());
+      setLeft(ms);
+      /* Rang out. The gateway has already expired the row and told the other
+         side; this is the screen catching up rather than a sheet that sits
+         there with 0:00 on it. */
+      if(ms<=0) onDone('No answer — the invitation expired.');
+    },500);
+    return ()=>clearInterval(t);
+  },[call.request&&call.request.id]);
+
+  const mmss=(ms)=>{const t=Math.max(0,Math.round(ms/1000));
+    return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+  const initials=String(call.name||'').trim().split(/\s+/).filter(Boolean).slice(0,2)
+    .map(w=>Array.from(w)[0]).join('').toUpperCase()||'·';
+
+  const cancel=async()=>{
+    if(cancelling) return;
+    setCancelling(true);
+    try{
+      await fetch('/api/instant/'+encodeURIComponent(call.request.id)+'/cancel',{method:'POST'});
+      onCancel('Cancelled — they have been told.');
+    }catch(e){
+      onCancel('Could not cancel that — it will time out on its own.');
+    }
+  };
+
+  return <div className="ringwrap" role="dialog" aria-modal="true">
+    <div className="ringsheet">
+      <div className="ringsheet-who">
+        <span className="ringsheet-face">{initials}</span>
+        <div style={{minWidth:0}}>
+          <div className="ringsheet-name">{call.name}</div>
+          <div className="ringsheet-what">is being rung right now</div>
+        </div>
+      </div>
+      {call.goal && <div className="ringsheet-goal">{call.goal}</div>}
+      <div className="ringsheet-meta">
+        <span className="ringsheet-note">
+          They see who is calling and what it is about. Nothing is charged —
+          you are offering the time.
+        </span>
+        <span className={'ringsheet-clock'+(left<45000?' urgent':'')}>{mmss(left)}</span>
+      </div>
+      <div className="ringsheet-act">
+        <button className="btn" onClick={cancel} disabled={cancelling}>
+          {cancelling?'Cancelling…':'Cancel'}
+        </button>
+        <div className="ringsheet-wait">
+          <span className="ringsheet-dots"><i/><i/><i/></span>
+          <span>Ringing…</span>
+        </div>
+      </div>
+    </div>
+  </div>;
+}
+
 function ProposeSheet({booking,me,onSend,onClose}){
   const [slot,setSlot]=useState(null);
   const [note,setNote]=useState('');
@@ -3457,6 +3576,10 @@ function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meet
   refreshMeetingState,setRoom,prefs,notify,acctIntent,setAcctIntent}){
   const t=tierOf(me);
   const [tab,setTab]=useState('requests');
+  /* The call this mentor has started and is waiting on. Null the rest of the
+     time. Cleared by the live stream below when the answer lands, by the
+     sheet's own clock when it rings out, and by Cancel. */
+  const [ringing,setRinging]=useState(null);
   const mine=bookings.filter(b=>b.mentorId===me.id);
   const reqs=mine.filter(b=>b.status==='pending');
   const conf=mine.filter(b=>['confirmed','rescheduled'].includes(b.status));
@@ -3779,6 +3902,7 @@ function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meet
       try{
         const d=JSON.parse(e.data);
         setRequests(l=>l.filter(x=>x.id!==d.id));
+        setRinging(c=>(c&&c.request&&c.request.id===d.id)?null:c);
         if(d.status==='accepted'&&d.meetingId){
           location.href='/meeting?id='+encodeURIComponent(d.meetingId)+'&role=mentor&home=/mentor';
           return;
@@ -4105,7 +4229,11 @@ function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meet
       </div>}
     </div>}
 
-    {inviting && <InviteSheet me={me} notify={notify} onClose={()=>setInviting(false)}/>}
+    {inviting && <InviteSheet me={me} notify={notify} onRinging={setRinging}
+      onClose={()=>setInviting(false)}/>}
+    {ringing && <RingingSheet call={ringing}
+      onCancel={m=>{setRinging(null);notify(m);}}
+      onDone={m=>{setRinging(null);notify(m);}}/>}
 
     {load.error && <div className="banner warn" style={{marginTop:14}}><span>⚠</span>
       <div><b>Not in touch with the gateway.</b> {load.error}. What you see below may be out of date,

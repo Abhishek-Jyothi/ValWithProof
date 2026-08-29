@@ -36,6 +36,11 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 import { el, svg, mount, clear } from './dom.js';
+/* Namespaced `callLayer`, not `ring`: mountBell already has a local `ring()`
+   — the chime and the bell swing — and inside that function it wins, so a
+   module imported under the same name would resolve to it and every call
+   here would be a TypeError at the one moment it matters. */
+import * as callLayer from './ring.js';
 import { toast } from './ui.js';
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -257,6 +262,11 @@ export function mountBell(host, {
       items = feed?.items ?? [];
       unread = feed?.unread ?? 0;
       invites = live?.incoming ?? [];
+      /* A tab opened, restored, or woken mid-call learns about it here rather
+         than from the stream, and it must take the screen the same way — the
+         whole point is that a ring is not something you have to go looking
+         for. Idempotent: offerCall does nothing if that call is already up. */
+      if (invites.length) offerCall(invites[0]);
       failed = null;
     } catch (err) {
       failed = err.message || 'Could not load notifications.';
@@ -310,6 +320,7 @@ export function mountBell(host, {
       invites = [r, ...invites.filter((x) => x.id !== r.id)];
       ring();
       paint();
+      offerCall(r);
     };
     es.addEventListener('instant-invite', onInvite);
     es.addEventListener('instant-request', onInvite);
@@ -317,6 +328,7 @@ export function mountBell(host, {
       let r = null;
       try { r = JSON.parse(e.data); } catch { return; }
       invites = invites.filter((x) => x.id !== r.id);
+      callLayer.hide(r.id);
       paint();
     };
     es.addEventListener('instant-cancelled', drop);
@@ -338,6 +350,7 @@ export function mountBell(host, {
       let r = null;
       try { r = JSON.parse(e.data); } catch { return; }
       invites = invites.filter((x) => x.id !== r.id);
+      callLayer.hide(r.id);
       paint();
       if (r.status === 'accepted' && r.meetingId) {
         window.location.href = `/meeting?id=${encodeURIComponent(r.meetingId)}`
@@ -463,6 +476,37 @@ export function mountBell(host, {
     }
   }
 
+  /* ── the call itself ─────────────────────────────────────────────────
+     A ring used to be a badge and a chime, and the card to answer it lived
+     inside a popover the founder had to think to open. Inside three minutes,
+     with the person on the other end watching a spinner, that is a call
+     nobody answers: the mentor rang, the founder saw a dot appear somewhere
+     in the corner, and both of them concluded the product had done nothing.
+
+     So the call takes the screen. The bell keeps its card — a request that is
+     hidden, or that arrived while the tab was in the background, is still
+     answerable from there — but the layer is what a person actually meets.
+
+     Idempotent on purpose: the same request arrives from the stream and from
+     the next poll, and putting it up twice would restart the clock and steal
+     focus back off the button somebody was reaching for. */
+  function offerCall(r) {
+    if (!r?.id || callLayer.showing(r.id)) return;
+    if ((r.expiresAt ?? 0) <= Date.now()) return;
+    callLayer.showIncoming(r, {
+      onAccept: (req) => answer(req, 'accept'),
+      onDecline: (req) => answer(req, 'decline'),
+      /* Nobody answered. The gateway has already expired the row and refunded
+         whoever paid — this is only the screen catching up, and it says so
+         rather than leaving a dead card up. */
+      onExpire: () => {
+        invites = invites.filter((x) => x.id !== r.id);
+        paint();
+        toast('The call rang out.');
+      },
+    });
+  }
+
   /* ── answering an instant request ───────────────────────────────────── */
 
   async function answer(r, how) {
@@ -471,6 +515,7 @@ export function mountBell(host, {
     try {
       const out = await post(`/api/instant/${encodeURIComponent(r.id)}/${how}`);
       invites = invites.filter((x) => x.id !== r.id);
+      callLayer.hide(r.id);
       if (how === 'accept' && out.meetingId) {
         const role = r.initiator === 'mentor' ? 'founder' : 'mentor';
         window.location.href = `/meeting?id=${encodeURIComponent(out.meetingId)}`
@@ -484,6 +529,10 @@ export function mountBell(host, {
          caught up. */
       toast('Declined — they have been told.');
     } catch (err) {
+      /* The answer did not land — the window closed, or the network went. The
+         card comes down either way: leaving a live-looking Join button over a
+         request the server has already refused is worse than saying so. */
+      callLayer.hide(r.id);
       toast(err.message);
     } finally {
       busy = null;
