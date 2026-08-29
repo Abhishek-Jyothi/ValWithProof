@@ -26,6 +26,7 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 import * as experts from './experts.js';
+import * as holds from './holds.js';
 
 /* ── the metered surface ─────────────────────────────────────────────────
    Expert bookings are the paid surface of the product, and the whole of it.
@@ -122,6 +123,34 @@ export async function gateExpertBooking({ req, res, session, forward, mentorFor 
         reason: `the Experts feature refused the booking (${status})`,
       }),
     });
+  }
+
+  /* ── hold the hours while they pay ────────────────────────────────────
+     This founder is about to be sent to a payment sheet for these specific
+     slots. Between here and the money landing, the Experts feature has no
+     booking to reserve them with — so for those few minutes the hours are
+     open to everybody, and two founders can pay for the same one.
+
+     Held here, by the founder, for fifteen minutes. The slot picker reads
+     these back (see the mentor transform in server.js) so the next founder
+     never sees the hour at all, and the hold releases itself when the real
+     booking appears or the clock runs out.
+
+     A slot somebody else already holds is refused with 409 rather than sold
+     twice — and refused BEFORE the 402, because taking a founder's money for
+     an hour that is already gone is exactly the failure this prevents. */
+  const wanted = Array.isArray(parsed.options) ? parsed.options : [];
+  if (wanted.length) {
+    const got = await holds.hold({ mentorId, founderId: session.sub, slots: wanted });
+    if (!got.ok) {
+      return json(res, 409, {
+        error: 'slot_taken',
+        detail: wanted.length === 1
+          ? 'Somebody is part-way through booking that time. Pick another — it frees up again if they do not finish.'
+          : 'Somebody is part-way through booking every time you offered. Reload the mentor and pick again.',
+        taken: got.taken,
+      });
+    }
   }
 
   return json(res, 402, paymentRequired(q, mentorId));

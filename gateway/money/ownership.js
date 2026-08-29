@@ -37,12 +37,28 @@ import { mutate, readJson } from './store.js';
 const OWNERS = 'booking_owners';
 const FALLBACK = { owners: {}, since: null };
 
-/** Record that this founder created this Experts booking. */
-export async function claim(bookingId, founderId) {
+/**
+ * Record that this founder created this Experts booking, and which payment
+ * bought it.
+ *
+ * `expertBookingId` is the `expert_bookings` row the meter spent to let this
+ * request through — the money side of the same event. It is recorded here for
+ * one reason: when the mentor declines, something has to know what to refund.
+ *
+ * Before this field existed the two halves had no link at all. The gateway
+ * spent a ticket, the Experts feature wrote a booking, and nothing anywhere
+ * connected them — so the mentor console's Decline button told the founder
+ * "your payment is refunded in full" and refunded nothing, because there was
+ * no way to find out what "it" was. The sentence was in the product for as
+ * long as the button was.
+ *
+ * Null for a free mentor's booking, which has no payment to point at.
+ */
+export async function claim(bookingId, founderId, expertBookingId = null) {
   if (!bookingId || !founderId) return null;
   return mutate(OWNERS, FALLBACK, (store) => {
     if (store.owners[bookingId]) return { value: undefined, out: store.owners[bookingId] };
-    const row = { founderId, at: Date.now() };
+    const row = { founderId, expertBookingId: expertBookingId || null, at: Date.now() };
     return {
       value: {
         ...store,
@@ -61,6 +77,19 @@ export async function claim(bookingId, founderId) {
 export async function ownerOf(bookingId) {
   const store = await readJson(OWNERS, FALLBACK);
   return store.owners[bookingId]?.founderId ?? null;
+}
+
+/**
+ * The payment behind an Experts booking, or null if it was free — or made
+ * before this was recorded.
+ *
+ * Null is answered honestly and the caller must treat it as "there is nothing
+ * to refund here", never as "refund failed". A free session and a legacy row
+ * look the same from here, and neither has money to send back.
+ */
+export async function paymentOf(bookingId) {
+  const store = await readJson(OWNERS, FALLBACK);
+  return store.owners[bookingId]?.expertBookingId ?? null;
 }
 
 /**

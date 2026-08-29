@@ -54,7 +54,19 @@ const PAYMENT_MOVES = {
 };
 
 const SESSION_MOVES = {
-  not_scheduled: ['scheduled', 'cancelled'],
+  /* `completed` is reachable from not_scheduled, and that is deliberate
+     rather than an oversight. Since payment stopped scheduling a session, a
+     paid booking sits here until somebody accepts it — and there are real
+     sessions that are delivered without ever passing through `scheduled`: an
+     instant meeting whose bookkeeping line failed to write, a ticket bought
+     and walked in on, an administrator closing out a session that happened.
+     Refusing to complete those would strand a delivered session and a
+     mentor's money in a state with no way out.
+
+     What guards the payout is `paymentStatus === 'paid'`, checked in
+     markCompleted, not the session status. That is the check that means
+     "somebody actually paid for this", and it is the one that matters. */
+  not_scheduled: ['scheduled', 'cancelled', 'completed'],
   scheduled:     ['completed', 'cancelled', 'no_show'],
   completed:     [],
   cancelled:     [],
@@ -247,9 +259,54 @@ export async function markPaid(bookingId, { paymentId, amountPaise }) {
       paymentStatus: 'paid',
       providerPaymentId: paymentId,
       paidAt: Date.now(),
-      sessionStatus: b.sessionStatus === 'not_scheduled' ? 'scheduled' : b.sessionStatus,
-      scheduledAt: b.scheduledAt ?? Date.now(),
+      /* ── payment does NOT schedule the session ─────────────────────────
+         This line used to read `sessionStatus: 'scheduled'`, and that was
+         the whole bug: a founder's card said the meeting was booked the
+         instant their card cleared, before the mentor had seen the request.
+         Paying buys a claim on somebody's hour. Only that person can agree
+         to give it, and `markScheduled` — called when the mentor accepts —
+         is now the only place that agreement is recorded.
+
+         A free session is still scheduled on creation, because there is
+         nothing to pay and `createBooking` sets it there directly. */
       events: [...b.events, { at: Date.now(), what: 'paid', detail: paymentId }],
+    };
+  });
+}
+
+/**
+ * The mentor said yes.
+ *
+ * The only thing that moves a paid booking from `not_scheduled` to
+ * `scheduled`, and therefore the only thing that makes it completable and
+ * eventually payable. Separate from `markPaid` on purpose: money arriving and
+ * a person agreeing are two facts, they happen minutes or hours apart, and
+ * collapsing them into one was what let a payment confirm a meeting.
+ *
+ * Idempotent — a mentor who double-clicks Accept, or an SSE retry, finds the
+ * booking already scheduled and gets it back unchanged rather than an
+ * ILLEGAL_TRANSITION.
+ */
+export async function markScheduled(bookingId, { slot = null } = {}) {
+  return patch(bookingId, (b) => {
+    if (b.sessionStatus === 'scheduled') {
+      /* Already agreed. A later slot change (the mentor proposed a different
+         time and the founder took it) still updates the slot, because that is
+         new information about the same agreement. */
+      return slot && JSON.stringify(slot) !== JSON.stringify(b.slot) ? { ...b, slot } : b;
+    }
+    if (b.paymentStatus !== 'paid') {
+      const err = new Error('this session has not been paid for');
+      err.code = 'NOT_PAID';
+      throw err;
+    }
+    assertMove(SESSION_MOVES, b.sessionStatus, 'scheduled', 'session');
+    return {
+      ...b,
+      sessionStatus: 'scheduled',
+      slot: slot ?? b.slot,
+      scheduledAt: Date.now(),
+      events: [...b.events, { at: Date.now(), what: 'scheduled', detail: 'the mentor accepted' }],
     };
   });
 }
@@ -473,7 +530,7 @@ export async function markCompleted(bookingId) {
  * The refund amount is computed from the snapshot on the booking and the
  * policy in the price list. The caller does not get to name an amount.
  */
-export async function cancelBooking(bookingId, { by = 'founder', reason = '' } = {}) {
+export async function cancelBooking(bookingId, { by = 'founder', reason = '', fullRefund = false } = {}) {
   const p = await pricing();
   return patch(bookingId, (b) => {
     assertMove(SESSION_MOVES, b.sessionStatus, 'cancelled', 'session');
@@ -481,17 +538,33 @@ export async function cancelBooking(bookingId, { by = 'founder', reason = '' } =
     let refundPaise = 0;
     let note = 'nothing to refund';
     if (b.paymentStatus === 'paid') {
-      const hoursOut = b.slot?.startsAt ? (b.slot.startsAt - Date.now()) / 3600000 : Infinity;
-      let pct;
-      if (by === 'mentor') pct = p.refundPolicy.mentorNoShowRefundPct;
-      else if (hoursOut >= p.refundPolicy.fullRefundHours) pct = 100;
-      else pct = p.refundPolicy.lateRefundPct;
+      /* ── a meeting that never existed is not a late cancellation ───────
+         `fullRefund` is set by the two paths where the founder paid for a
+         request that never became an agreement: the mentor declined it, or
+         the mentor proposed a different time and the founder could not make
+         it. Neither is somebody backing out of a meeting, so neither gets
+         the timing policy applied to it — and the platform fee comes back
+         too, because the platform delivered nothing to charge for.
 
-      const base = pct === 100 && p.refundPolicy.refundPlatformFee
-        ? b.founderTotalPaise
-        : b.expertBasePaise;
-      refundPaise = Math.round((base * pct) / 100);
-      note = `${pct}% of ${pct === 100 && p.refundPolicy.refundPlatformFee ? 'total' : 'expert fee'}`;
+         Deliberately not folded into the `by === 'mentor'` branch below:
+         that branch is about a mentor cancelling a session that WAS agreed,
+         which is a different event with a different reason for refunding. */
+      if (fullRefund) {
+        refundPaise = b.founderTotalPaise;
+        note = 'in full — the session was never agreed';
+      } else {
+        const hoursOut = b.slot?.startsAt ? (b.slot.startsAt - Date.now()) / 3600000 : Infinity;
+        let pct;
+        if (by === 'mentor') pct = p.refundPolicy.mentorNoShowRefundPct;
+        else if (hoursOut >= p.refundPolicy.fullRefundHours) pct = 100;
+        else pct = p.refundPolicy.lateRefundPct;
+
+        const base = pct === 100 && p.refundPolicy.refundPlatformFee
+          ? b.founderTotalPaise
+          : b.expertBasePaise;
+        refundPaise = Math.round((base * pct) / 100);
+        note = `${pct}% of ${pct === 100 && p.refundPolicy.refundPlatformFee ? 'total' : 'expert fee'}`;
+      }
     }
 
     const full = refundPaise >= b.founderTotalPaise;

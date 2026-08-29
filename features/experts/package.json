@@ -15,6 +15,7 @@
     "test": "npm run test:api && npm run test:ui && npm run test:pipeline",
     "test:api": "node scripts/test.js",
     "test:ui": "node scripts/ui-test.js",
+    "test:ui:booking": "node scripts/ui-booking-test.js",
     "test:pipeline": "python3 pipeline/run.py --selftest",
     "test:export": "node scripts/export-test.js"
   },

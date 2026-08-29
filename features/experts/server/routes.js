@@ -370,6 +370,62 @@ export function buildRouter() {
     return withMeet({ ...booking, _mentor: mentor });
   });
 
+  /* ── the mentor says no ──────────────────────────────────────────────
+     Distinct from `cancel`, and the distinction is the founder's experience
+     rather than tidiness. `cancelled` is a meeting that existed and was
+     called off — somebody had it in their calendar. `declined` is a request
+     that never became a meeting: nobody agreed to anything, nothing was in
+     anybody's diary, and the money goes back in full.
+
+     Collapsing the two, which is what this feature did until now, meant a
+     founder whose request was refused read "Cancelled" on a meeting they had
+     never been given — and the refund rules could not tell the two apart
+     either, so a decline was priced as a late cancellation.
+
+     The hour goes back on the market immediately: `declined` is not in
+     LIVE_BOOKING, so the slot the founder was holding stops being held the
+     moment the answer is no.
+
+     Reachable from `pending` and `rescheduled` only. A confirmed meeting is
+     cancelled, not declined — there is something to cancel. */
+  r.post('/api/bookings/:id/decline', async ({ params, body }) => {
+    let booking;
+    await store.update('bookings', list => list.map(b => {
+      if (b.id !== params.id) return b;
+      if (!['pending', 'rescheduled'].includes(b.status)) {
+        throw conflict(`Cannot decline a ${b.status} booking`);
+      }
+      booking = {
+        ...b,
+        status: 'declined',
+        declinedAt: now(),
+        declinedBy: body?.by === 'founder' ? 'founder' : 'mentor',
+        declineReason: String(body?.reason ?? '').slice(0, 240),
+      };
+      return booking;
+    }));
+    if (!booking) throw notFound('Booking not found');
+
+    const mentor = (await store.mentors()).find(m => m.id === booking.mentorId);
+    /* Said in the thread, because a refusal that appears only as a status
+       change on a card is a door closing with nobody in the room. The two
+       directions read differently on purpose: a mentor declining is turning
+       work down, a founder rejecting a proposed time is saying that hour does
+       not work — neither is the other. */
+    await store.update('threads', list => list.map(t => t.mentorId !== booking.mentorId ? t : {
+      ...t, unread: booking.declinedBy === 'mentor' ? t.unread + 1 : t.unread,
+      msgs: [...t.msgs, booking.declinedBy === 'mentor'
+        ? { id: uid(), who: 'them', at: now(),
+            t: "I can't take this one, sorry."
+              + (booking.declineReason ? ` ${booking.declineReason}` : '')
+              + ' Nothing has been charged.' }
+        : { id: uid(), who: 'me', at: now(),
+            t: "That time doesn't work for me either — I'll look again." }],
+    }));
+
+    return withMeet({ ...booking, _mentor: mentor });
+  });
+
   r.post('/api/bookings/:id/rate', async ({ params, body }) => {
     const overall = Number(body?.overall), analysis = Number(body?.analysis);
     if (!(overall >= 1 && overall <= 5)) throw badRequest('overall must be 1–5');

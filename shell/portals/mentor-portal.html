@@ -3524,9 +3524,18 @@ function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meet
     notify('Sent — the founder can accept it from their meetings page');
   };
 
-  const decline=b=>{pushDecision(b,'cancel',{});
+  /* Posts `decline`, not `cancel`. The two used to be the same route and
+     that is how this button came to promise a refund it could not deliver:
+     cancelling ran the timing policy over a session nobody had agreed to,
+     and — because nothing linked the founder's booking to the payment that
+     bought it — actually refunded nothing at all. `decline` is its own route
+     now, on both sides of the gateway, and it returns the whole amount
+     including the platform fee. The gateway still accepts `cancel` here and
+     treats it as a decline, so an old tab left open on a second screen does
+     not strand somebody's money. */
+  const decline=b=>{pushDecision(b,'decline',{});
     setBookings(x=>x.map(y=>y.id===b.id?{...y,status:'declined'}:y));
-    notify('Declined before confirming — no penalty')};
+    notify('Declined — no penalty, and the founder is refunded in full')};
 
   const cancelConfirmed=b=>{
     const fee=Math.round(priceOf(b)*CANCEL_COMMISSION);
@@ -3801,7 +3810,7 @@ function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meet
      before the booking list is polled again. */
   const overFor=b=>{
     if(!b) return false;
-    if(b.ended===true||b.status==='done'||b.status==='cancelled') return true;
+    if(b.ended===true||b.status==='done'||b.status==='cancelled'||b.status==='declined') return true;
     const mt=meetingFor(b);
     return Boolean(mt&&(mt.status==='done'||mt.status==='cancelled'||mt.endedAt));
   };

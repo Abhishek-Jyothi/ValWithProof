@@ -105,6 +105,22 @@ export const api = {
      `acceptProposed` below is the one booking decision a founder does make,
      and it goes through the gateway with their session on it. */
   acceptProposed: id => rootPost(`/api/founder/bookings/${encodeURIComponent(id)}/accept-proposal`, {}),
+  /* The other answer to a proposed time, and the one with money in it. A
+     founder who cannot make the hour their mentor countered with was, until
+     this existed, stuck: the booking sat in `rescheduled` forever, the slot
+     stayed off the mentor's calendar, and the only way to get the payment
+     back was to ask a person. The gateway refunds it in full — nobody ever
+     agreed to a meeting, so nothing about this is a late cancellation. */
+  rejectProposed: (id, reason) => rootPost(`/api/founder/bookings/${encodeURIComponent(id)}/reject-proposal`, { reason: reason ?? '' }),
+  /* Taking back a request nobody has answered yet. It used to call this
+     app's own /api/bookings/:id/cancel, which the gateway refuses for a
+     founder — accepting, completing and declining are the mentor's, and the
+     proxy cannot tell "I am taking my request back" apart from "I am
+     declining this booking" by the URL. So the founder's Withdraw button
+     answered 403 and a founder who had paid could not get out of a request
+     the mentor had not looked at. Its own door, on the gateway, with their
+     session on it and the refund attached. */
+  withdraw: (id, reason) => rootPost(`/api/founder/bookings/${encodeURIComponent(id)}/withdraw`, { reason: reason ?? '' }),
   complete: id => post(`/api/bookings/${id}/complete`),
   cancel: id => post(`/api/bookings/${id}/cancel`),
   rate: (id, r) => post(`/api/bookings/${id}/rate`, r),

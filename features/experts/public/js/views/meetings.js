@@ -189,7 +189,7 @@ export function meetingsView(root) {
       if (sb === null) return -1;
       return sa - sb;
     });
-  const past = state.bookings.filter(b => ['done', 'cancelled'].includes(b.status));
+  const past = state.bookings.filter(b => ['done', 'cancelled', 'declined'].includes(b.status));
 
   mount(root,
     el('h1', 'My meetings'),
@@ -282,6 +282,7 @@ export function meetingsView(root) {
     const m = mentorById(b.mentorId);
     const confirmed = b.status === 'confirmed';
     const proposed = b.status === 'rescheduled';
+    const declined = b.status === 'declined';
     const mine = atOffset(b.utcHour, account.tzOff ?? 5.5);
     const theirs = m ? atOffset(b.utcHour, m.tzOff ?? 0) : null;
 
@@ -352,11 +353,21 @@ export function meetingsView(root) {
            `rescheduled` was being treated as confirmed. */
         el('div.row.wrap', { style: { gap: '6px', marginTop: '6px' } },
           el('span.tag.g', '📹 Google Meet · 45 min'),
-          confirmed
-            ? el('span.tag.g', '✓ Accepted')
-            : proposed
-              ? el('span.tag.w', '↻ New time proposed')
-              : el('span.tag.w', '⏳ Request pending'),
+          /* Five states, and the split inside `confirmed` is the one worth
+             explaining. The mentor saying yes and the room being ready are
+             two different moments: a mentor who has not put their Google Meet
+             link on their profile can still accept the slot, and until they
+             add it there is a booked hour with nothing to click. Calling that
+             "Confirmed" beside a dead Join button is the half-truth a founder
+             discovers at the start of the session, so it says Accepted, and
+             becomes Confirmed the moment there is a room. */
+          declined
+            ? el('span.tag.d', '✕ Declined')
+            : confirmed
+              ? (b.meetUrl ? el('span.tag.g', '✓ Confirmed') : el('span.tag.g', '✓ Accepted'))
+              : proposed
+                ? el('span.tag.w', '↻ Alternative slot')
+                : el('span.tag.w', '⏳ Pending'),
           /* Said on every state, because it is the fact a waiting founder is
              least sure of and the one they can least afford to be wrong
              about. */
@@ -397,6 +408,14 @@ export function meetingsView(root) {
              session. */
           proposed ? action('Accept this time', () => api.acceptProposed(b.id),
             'Accepted — the Google Meet room is live') : null,
+          /* The other answer, and the one a founder had no way to give. A
+             proposed time you cannot make used to leave the booking parked
+             in `rescheduled` with the money still held and the only exit a
+             message to a person. This is that exit, and it refunds in
+             full — nobody agreed to a meeting, so nothing here is a late
+             cancellation. */
+          proposed ? action("Can't make it", () => api.rejectProposed(b.id),
+            'Turned down · refunded in full', null, 'dg') : null,
           /* Only while the meeting has NOT ended. Once it has, the strip
              above carries this as its primary action — two identical buttons
              on one card is the founder choosing between the same thing
@@ -411,8 +430,9 @@ export function meetingsView(root) {
              mentor's calendar. Same call, honest label. */
           confirmed
             ? action('Cancel', () => api.cancel(b.id), 'Meeting cancelled', null, 'dg')
-            : action('Withdraw request', () => api.cancel(b.id),
-                'Request withdrawn · the times you offered are free again', null, 'dg'))));
+            : action('Withdraw request', () => api.withdraw(b.id),
+                'Request withdrawn · refunded in full, and the times you offered are free again',
+                null, 'dg'))));
   }
 
   /**
@@ -523,7 +543,8 @@ export function meetingsView(root) {
         el('p.help', { style: { margin: '9px 0 0' } },
           ['Your payment still stands \u2014 accepting this time books the session you have already paid for. ',
            'If it does not work, message ', el('b', first),
-           ' or cancel the request and you are refunded in full.'])));
+           ' about another time, or press ', el('b', "Can't make it"),
+           ' and you are refunded in full.'])));
   }
 
   function waitingPanel(b, m) {
@@ -588,7 +609,8 @@ export function meetingsView(root) {
       m ? portrait(m, { size: 40 }) : null,
       el('div.grow',
         el('div.ttl', m?.name ?? 'Mentor'),
-        el('div.meta', b.status === 'cancelled' ? 'Cancelled' : 'Completed',
+        el('div.meta', b.status === 'declined' ? 'Declined · refunded in full'
+          : b.status === 'cancelled' ? 'Cancelled' : 'Completed',
           b.rated ? ` · rated ${b.myRating}★` : '')),
       b.status === 'done' && !b.rated
         ? el('button.btn.p.sm', { onclick: () => openRating(b) }, 'Rate') : null);

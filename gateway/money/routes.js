@@ -53,6 +53,8 @@
 
 import * as experts from './experts.js';
 import * as rzp from './razorpay.js';
+import { cancelAndRefund } from './refunds.js';
+import * as holds from './holds.js';
 import { pricing, invalidatePricing, ADMIN_EDITABLE, formatInr } from './config.js';
 import { mutate, readJson, id } from './store.js';
 import log from '../log.js';
@@ -330,7 +332,13 @@ export async function handleMoney(req, res, url, path, ctx) {
       if (booking.founderId !== session.sub) { json(res, 404, { error: 'unknown booking' }); return true; }
       const body = await readBody(req).catch(() => ({}));
       try {
-        json(res, 200, { booking: await experts.markPaymentCancelled(bookingId, { by: 'founder', reason: body?.reason ?? 'the founder closed it' }) });
+        const next = await experts.markPaymentCancelled(bookingId, { by: 'founder', reason: body?.reason ?? 'the founder closed it' });
+        /* They walked away, so the hours they were holding go back on the
+           market now rather than in fifteen minutes. A mentor's Tuesday
+           morning should not stay dark because somebody closed a tab. */
+        await holds.release({ mentorId: booking.mentorId, founderId: session.sub })
+          .catch(() => { /* it expires on its own */ });
+        json(res, 200, { booking: next });
       } catch (err) {
         json(res, 409, { error: err.code ?? 'conflict', detail: err.message });
       }
@@ -361,58 +369,18 @@ export async function handleMoney(req, res, url, path, ctx) {
       }
       const body = await readBody(req).catch(() => ({}));
       try {
-        let next = await experts.cancelBooking(bookingId, {
+        /* Deciding what is owed and actually sending it are one call now —
+           see money/refunds.js for why they must not come apart. */
+        const { booking: next, refunded, refundStatus, refundError } = await cancelAndRefund(bookingId, {
           by: session.role === 'admin' ? (body?.by ?? 'admin') : session.role,
           reason: body?.reason,
         });
 
-        /* ── and now actually send the money back ────────────────────────
-           `cancelBooking` decides what the policy owes and writes it down.
-           Writing it down is not sending it. Until this block existed, a
-           cancelled booking said "refunded ₹1,200" in the founder's history
-           and in the admin console while Razorpay had returned nothing — two
-           internally consistent records that disagreed with a bank statement,
-           which is the worst way for a money bug to present.
-
-           Deliberately OUTSIDE the store's critical section: `cancelBooking`
-           has already committed, and holding a per-collection lock across a
-           network call to a payment provider would stall every other booking
-           behind whatever timeout Razorpay is having.
-
-           A provider failure here does not fail the cancellation — the
-           session IS cancelled, that part is done and is not in doubt. It
-           marks the refund failed so it shows up as owed rather than sent,
-           and says so in the response. */
-        let refundError = null;
-        if (rzp.isLive() && next.refundedPaise > 0 && next.providerPaymentId) {
-          try {
-            const refund = await rzp.createRefund({
-              paymentId: next.providerPaymentId,
-              amountPaise: next.refundedPaise,
-              notes: { bookingId: next.id, reason: String(body?.reason ?? 'cancelled').slice(0, 200) },
-            });
-            /* Razorpay queues most refunds: 'processed' means settled,
-               'pending' means accepted and on its way. Recorded as it is
-               rather than assumed complete — the refund webhook confirms it. */
-            next = await experts.recordRefund(next.id, {
-              refundId: refund?.id,
-              amountPaise: next.refundedPaise,
-              status: refund?.status === 'processed' ? 'processed' : 'pending',
-            });
-          } catch (err) {
-            refundError = err.message;
-            log.error(`  [PAYMENT] refund failed for booking ${next.id} — ${err.message}`);
-            next = await experts.recordRefund(next.id, {
-              refundId: null, amountPaise: next.refundedPaise, status: 'failed',
-            });
-          }
-        }
-
         json(res, 200, {
           booking: next,
-          refunded: formatInr(next.refundedPaise),
-          refundStatus: next.refundStatus,
-          ...(refundError ? { refundError: 'The refund could not be sent — an administrator has to release it.' } : {}),
+          refunded,
+          refundStatus,
+          ...(refundError ? { refundError } : {}),
         });
       } catch (err) {
         json(res, 409, { error: err.code ?? 'conflict', detail: err.message });

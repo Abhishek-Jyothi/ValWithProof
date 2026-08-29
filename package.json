@@ -13,6 +13,7 @@
     "setup": "node scripts/setup.js",
     "verify": "node scripts/verify.js",
     "test:money": "node scripts/test-money.js",
+    "test:booking": "node scripts/test-meeting-booking.js",
     "google:doctor": "node scripts/google-doctor.js",
     "test:meet": "node scripts/test-meet.js",
     "build": "node scripts/build.js --check",

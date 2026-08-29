@@ -130,6 +130,20 @@ export async function mentorView(root, id) {
      throws on the property access itself, and a founder who has locked their
      browser down should still get a slot picker. */
   let view = readView();
+  /* ── which of the three ways to meet ─────────────────────────────────
+     'scheduled' is a time picked off the calendar; 'instant' is now. Which
+     of the two the founder is asking for changes what the Request button
+     does and whether it needs a slot, and it is state of THIS visit rather
+     than a preference — a founder who wanted an instant meeting yesterday
+     is not asking for one today — so unlike `view` it is not persisted.
+
+     There is no third value. "Paid" and "Free" are not choices a founder
+     makes: the mentor sets their own price, and both of those options
+     resolve to a scheduled meeting that either costs money or does not.
+     Showing them as separate rows is honest about what the founder is
+     buying; storing them as separate states would be pretending the founder
+     picks the price. */
+  let meetKind = 'scheduled';
   let topic = m.expertise?.[0] ?? 'Advisory';
   let goal = state.brief?.idea ?? '';
 
@@ -793,11 +807,20 @@ export async function mentorView(root, id) {
   }
 
   function bookingCard() {
-    requestBtn = el('button.btn.p', { onclick: reviewAndBook }, 'Request meeting');
-    bar = el('div', { style: { flex: 1, fontSize: '12px', color: 'var(--muted)' } });
-
     const mins = m.sessionMins ?? 45;
     const paid = m.priceMode === 'paid' && Number(m.sessionPriceInr) > 0;
+
+    /* One button, two errands. Which one it runs is the option selected
+       above it, and the label says which — a founder who picked Instant and
+       then reads "Request meeting" has been given no way to tell that the
+       button will open a room rather than a calendar. */
+    const instantKind = meetKind === 'instant';
+    requestBtn = el('button.btn.p', {
+      onclick: () => (instantKind ? startInstant() : reviewAndBook()),
+    }, instantKind
+      ? (paid ? 'Request & pay now' : 'Request instant meeting')
+      : (paid ? 'Request & pay' : 'Request meeting'));
+    bar = el('div', { style: { flex: 1, fontSize: '12px', color: 'var(--muted)' } });
 
     /* The fee breakdown, filled in by loadQuote once the server answers.
        Declared HERE, inside the only function that uses it, and before the
@@ -821,55 +844,102 @@ export async function mentorView(root, id) {
         ? 'Loading the full price…'
         : 'Pick a time and send the request. Nothing to pay, nothing to set up.');
 
-    /* Start now. Only rendered while the mentor's own availability window is
-       open — an instant-meeting button for somebody who is not there is a
-       button that fails. A paid mentor's room asks for payment first; that
-       happens at the gateway, not here. */
-    /* Starting a meeting with a stranger is a decision, and the button used
-       to say nothing about what would happen after it. Three questions a
-       founder actually has, answered before the click rather than after:
+    /* ── the three ways to meet ──────────────────────────────────────────
+       Every option this mentor offers, in one list, with its real price on
+       it — and the ones they do not offer drawn OFF with the reason rather
+       than left out. A founder who cannot see why an option is missing
+       concludes the product is broken; one who reads "this mentor charges
+       for their time" has learned something true in the same glance.
 
-         is anyone there?     the live state, with how long it holds for
-         what happens next?   a room opens and they are alerted immediately
-         what does it cost?   the total, on the button itself when it is paid
+       Only one of Paid and Free is ever live, because the mentor decides
+       which. Presenting them as two buttons a founder chooses between would
+       be the thing this codebase already refuses to do elsewhere: a button
+       that looks free and then opens a payment sheet. */
+    const typePrice = { paid: null, instant: null };   // filled by loadQuote
 
-       The minutes remaining matter: "available now" with four minutes left
-       is a different offer from one with an hour, and hiding that is how a
-       founder ends up alone in a room. */
-    /* When nobody is free, this used to render NOTHING — so a founder had no
-       way to learn the capability exists, and no way to find out what makes
-       it appear. "Where is the instant meeting option?" is the predictable
-       result of hiding a feature behind a state its user cannot see or set.
+    function typeRow({ kind, key, name, price, note, live, on, off, reason }) {
+      if (off) {
+        return el('div.mtype.off', { title: reason },
+          el('span.mtype-dot'),
+          el('div.mtype-main',
+            el('div.mtype-top',
+              el('span.mtype-name', name),
+              el('span.mtype-price', '—')),
+            el('div.mtype-note', reason)));
+      }
+      const priceEl = el('span.mtype-price', price);
+      if (key) typePrice[key] = priceEl;
+      return el('button.mtype' + (on ? '.on' : ''), {
+        type: 'button',
+        'aria-pressed': on ? 'true' : 'false',
+        onclick: () => { if (meetKind !== kind) { meetKind = kind; render(); } },
+      },
+        el('span.mtype-dot'),
+        el('div.mtype-main',
+          el('div.mtype-top',
+            el('span.mtype-name', name),
+            priceEl),
+          el('div.mtype-note', note),
+          live
+            ? el('div.mtype-live', el('span.livedot'),
+                `${m.name.split(' ')[0]} is free right now · ${minutesLeft()} min left`)
+            : null));
+    }
 
-       Absent is now off rather than gone: the row still says what it is and
-       what has to be true for it to work. */
-    const instantRow = !availableNow()
-      ? el('div.instant-off', { style: { marginTop: '12px' } },
-          el('div.row', { style: { gap: '7px', alignItems: 'center', marginBottom: '5px' } },
-            el('span', { style: { width: '7px', height: '7px', borderRadius: '50%',
-                                  background: 'var(--line2)', flex: 'none' } }),
-            el('span', { style: { fontSize: '12.5px', fontWeight: 700, color: 'var(--muted)' } },
-              'Instant meeting unavailable')),
-          el('div.help', { style: { lineHeight: '1.55' } },
-            `${m.name.split(' ')[0]} is not marked free right now. Pick a time below and send a `
-            + 'request — or check back: mentors switch this on when they have a spare half hour.'),
-          el('div.divider', { style: { margin: '13px 0' } }))
-      : el('div.instant', { style: { marginTop: '12px' } },
-          el('div.row', { style: { gap: '7px', alignItems: 'center', marginBottom: '7px' } },
-            el('span.livedot'),
-            el('span', { style: { fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)' } },
-              `${m.name.split(' ')[0]} is free right now`),
-            el('span', { style: { fontSize: '11.5px', color: 'var(--muted)' } },
-              `· ${minutesLeft()} min left`)),
-          el('button.btn.p', {
-            style: { width: '100%' },
-            onclick: startInstant,
-          }, paid ? 'Request & pay now' : 'Request instant meeting'),
-          el('div.help', { style: { marginTop: '7px', lineHeight: '1.55' } },
-            paid
-              ? 'They see your request straight away and have three minutes to accept. Accept and you are both in the room immediately — decline or no answer and you are refunded in full.'
-              : 'They see your request straight away and have three minutes to accept. Accept and you are both in the room immediately.'),
-          el('div.divider', { style: { margin: '13px 0' } }));
+    const typeChooser = el('div.mtypes',
+      typeRow({
+        kind: 'scheduled', key: 'paid', name: 'Paid meeting',
+        price: paid ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}` : '—',
+        note: `Pick a time below · ${mins} min on video. `
+          + 'You pay when you send the request, and it stays a request until they accept it.',
+        on: paid && meetKind === 'scheduled',
+        off: !paid,
+        reason: `${m.name.split(' ')[0]} does not charge for sessions — yours is free. Choose Free meeting below.`,
+      }),
+      typeRow({
+        kind: 'instant', key: 'instant', name: 'Instant meeting',
+        price: paid ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}` : 'Free',
+        note: paid
+          ? 'Right now, no calendar. You pay to ask; they have three minutes to accept, '
+            + 'and a no or no answer refunds you in full.'
+          : 'Right now, no calendar. They have three minutes to accept.',
+        live: true,
+        on: meetKind === 'instant',
+        off: !availableNow(),
+        reason: `${m.name.split(' ')[0]} is not marked free right now. Pick a time below and send a `
+          + 'request — or check back: mentors switch this on when they have a spare half hour.',
+      }),
+      typeRow({
+        kind: 'scheduled', name: 'Free meeting',
+        price: 'Free',
+        note: `Pick a time below · ${mins} min on video. Nothing to pay — it stays a request `
+          + 'until they accept it.',
+        on: !paid && meetKind === 'scheduled',
+        off: paid,
+        reason: `${m.name.split(' ')[0]} charges for their time. The price is above.`,
+      }));
+
+    /* ── the thing a founder must not get wrong ──────────────────────────
+       Paying is not booking. Said here, on the option, before anything is
+       clicked — the payment sheet says it again and so does the confirmation,
+       because a founder who assumes they are booked and clears their morning
+       for a meeting the mentor never accepted has lost an hour and a good
+       deal of trust. Three times is not too many for the one sentence that
+       carries the whole flow. */
+    const gate = paid
+      ? el('div.mtype-gate',
+          el('b', 'Paying sends the request — it does not book the meeting. '),
+          `${m.name.split(' ')[0]} accepts your time or offers another one, and only then is it `
+          + 'confirmed. If they decline, or you cannot make the time they suggest, you are '
+          + 'refunded in full.')
+      : el('div.mtype-gate',
+          el('b', 'Sending is not booking. '),
+          `${m.name.split(' ')[0]} accepts your time or offers another one, and only then is it confirmed.`);
+
+    const instantRow = el('div', { style: { marginTop: '4px' } },
+      typeChooser,
+      gate,
+      el('div.divider', { style: { margin: '13px 0' } }));
 
     const card = el('div.card',
       el('div.pad',
@@ -909,7 +979,7 @@ export async function mentorView(root, id) {
               el('span', i), el('span', { style: { color: 'var(--ink2)' } }, t))))),
       el('div.buybar', bar, requestBtn));
 
-    if (paid) loadQuote(priceBig, priceNote, breakdown);
+    if (paid) loadQuote(priceBig, priceNote, breakdown, typePrice);
     updateBar();
     return card;
   }
@@ -941,7 +1011,7 @@ export async function mentorView(root, id) {
    * they commit to anything — a price that grows at the checkout is the one
    * thing a marketplace must never do.
    */
-  async function loadQuote(bigEl, noteEl, breakdown) {
+  async function loadQuote(bigEl, noteEl, breakdown, typePrice = {}) {
     try {
       const res = await fetch(`/api/expert/quote?mentorId=${encodeURIComponent(m.id)}&mins=${m.sessionMins ?? 45}`,
         { cache: 'no-store', credentials: 'same-origin' });
@@ -951,6 +1021,15 @@ export async function mentorView(root, id) {
 
       bigEl.textContent = quote.display.total;
       noteEl.textContent = 'Total you pay, in rupees. The mentor sets their price; the platform fee is added on top of it.';
+
+      /* The option rows carry the mentor's own rate until the server answers,
+         because that is the one number this browser is allowed to know. It is
+         never the larger of the two, so nobody is ever shown a price that
+         then grows — but it is not what they pay either, so it is corrected
+         the moment the real total arrives. */
+      for (const key of ['paid', 'instant']) {
+        if (typePrice[key]) typePrice[key].textContent = quote.display.total;
+      }
 
       const row = (label, value, strong) => el('div.row', {
         style: { justifyContent: 'space-between', gap: '12px', fontSize: '12.5px',
@@ -1061,10 +1140,22 @@ export async function mentorView(root, id) {
 
   function updateBar() {
     if (!bar) return;
+    /* An instant meeting has no slots to select, and telling somebody who
+       asked for one to "select at least one time above" is the product
+       arguing with the choice it just offered them. It needs a goal and
+       nothing else. */
+    if (meetKind === 'instant') {
+      bar.textContent = goal.trim()
+        ? 'Starts as soon as they accept'
+        : 'Say what you want to cover';
+      bar.style.color = goal.trim() ? 'var(--ink)' : 'var(--muted)';
+      requestBtn.disabled = !goal.trim();
+      return;
+    }
     bar.textContent = picks.size
       ? `${picks.size} time option${picks.size > 1 ? 's' : ''} selected`
       : 'Select at least one time above';
-    if (picks.size) bar.style.color = 'var(--ink)';
+    bar.style.color = picks.size ? 'var(--ink)' : 'var(--muted)';
     requestBtn.disabled = !picks.size || !goal.trim();
   }
 
@@ -1163,6 +1254,11 @@ export async function mentorView(root, id) {
   }
 
   async function book() {
+    /* The label to put back on failure. Read before it is overwritten rather
+       than hardcoded to 'Request meeting', which is what it said before —
+       so a paid mentor's button silently lost its "& pay" the first time
+       anything went wrong, and the founder's second attempt looked free. */
+    const restore = requestBtn.textContent;
     requestBtn.disabled = true;
     requestBtn.textContent = 'Requesting…';
     const options = chosenOptions();
@@ -1175,16 +1271,21 @@ export async function mentorView(root, id) {
       if (out?.cancelled) {
         toast('Nothing was charged, and no request was sent.');
         requestBtn.disabled = false;
-        requestBtn.textContent = 'Request meeting';
+        requestBtn.textContent = restore;
         return;
       }
       await refresh();
-      toast(`Request sent to ${m.name}`);
+      toast(m.priceMode === 'paid'
+        ? `Request sent to ${m.name} — paid, and waiting on them to accept`
+        : `Request sent to ${m.name}`);
       navigate('/meetings');
     } catch (err) {
-      toast(err.message);
+      /* `detail` first. An error body carries a machine token in `error` and
+         the sentence for a person in `detail`, and showing the token — which
+         is what this did — put "slot_taken" in front of a founder. */
+      toast(err.detail || err.message);
       requestBtn.disabled = false;
-      requestBtn.textContent = 'Request meeting';
+      requestBtn.textContent = restore;
     }
   }
 

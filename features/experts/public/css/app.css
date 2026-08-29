@@ -1060,3 +1060,68 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 @keyframes when-pulse{0%,100%{opacity:1}50%{opacity:.35}}
 
 @media (prefers-reduced-motion:reduce){ .when-dot{animation:none} }
+
+/* ── how you want to meet ────────────────────────────────────────────────
+   Three options on a mentor's profile: a scheduled session, an instant one,
+   and — on a mentor who does not charge — a free one. They are drawn as a
+   list of radio rows rather than three cards side by side, because on a
+   phone three cards become three stacked cards that push the actual Request
+   button below the fold, and the choice is not weighty enough to earn a
+   screen of its own.
+
+   An option that is not available is drawn OFF rather than hidden, with the
+   reason on it. A founder who cannot see why an option is missing assumes
+   the product is broken; one who reads "this mentor charges for sessions"
+   has learned something true in the same glance.
+
+   Colours come from the tokens above — no new palette, and the selected row
+   is the same teal every other selected thing in this app is. */
+.mtypes{display:flex;flex-direction:column;gap:7px;margin-top:11px}
+.mtype{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;
+  padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);
+  cursor:pointer;transition:border-color .13s,background .13s,box-shadow .13s}
+.mtype:hover:not(.off){border-color:var(--g500)}
+.mtype:focus-visible{outline:2px solid var(--g600);outline-offset:2px}
+.mtype.on{border-color:var(--g600);background:var(--g50);box-shadow:0 0 0 1px var(--g600) inset}
+.mtype.off{cursor:not-allowed;background:var(--bg);border-style:dashed;opacity:.85}
+
+/* The radio. A real circle rather than a checkmark, because these are
+   mutually exclusive and a tick reads as "also this one". */
+.mtype-dot{width:15px;height:15px;border-radius:50%;border:2px solid var(--line);
+  flex:none;margin-top:2px;position:relative;transition:border-color .13s}
+.mtype.on .mtype-dot{border-color:var(--g600)}
+.mtype.on .mtype-dot::after{content:'';position:absolute;inset:2.5px;border-radius:50%;
+  background:var(--g600)}
+.mtype.off .mtype-dot{border-style:dashed}
+
+.mtype-main{flex:1;min-width:0}
+.mtype-top{display:flex;gap:9px;align-items:baseline;justify-content:space-between}
+.mtype-name{font-size:13.5px;font-weight:700;color:var(--ink)}
+.mtype.off .mtype-name{color:var(--muted)}
+.mtype-price{font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap}
+.mtype.off .mtype-price{color:var(--muted);font-weight:600}
+.mtype-note{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:3px}
+
+/* "free right now", on the instant row only, and only while it is true. */
+.mtype-live{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;
+  color:var(--g700);margin-top:4px}
+.mtype-live .livedot{width:6px;height:6px;border-radius:50%;background:var(--g600);
+  flex:none;animation:mtpulse 2s ease-in-out infinite}
+@keyframes mtpulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.mtype-live .livedot{animation:none}}
+
+/* ── the sentence that has to be on the payment step ─────────────────────
+   Paying does not book the meeting. That is the single most important thing
+   a founder can misunderstand here, and it is said on the option, again on
+   the payment sheet, and again on the confirmation — three times, because
+   somebody who assumes they are booked and does not turn up has lost an hour
+   and trusts the product less. */
+.mtype-gate{margin-top:8px;padding:8px 10px;border-radius:9px;background:var(--warn-soft);
+  border:1px solid rgba(251,191,36,.32);font-size:11.5px;line-height:1.5;color:var(--ink2)}
+.mtype-gate b{color:var(--ink)}
+
+@media (max-width:560px){
+  .mtype{padding:10px}
+  .mtype-top{flex-wrap:wrap;gap:4px}
+  .mtype-price{width:100%}
+}

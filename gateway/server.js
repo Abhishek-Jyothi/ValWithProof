@@ -68,14 +68,16 @@ import { handleMoney } from './money/routes.js';
 import { gateExpertBooking, isExpertBooking, paymentRequired } from './money/meter.js';
 import { claimPaidBooking, hasPaidSessionWith, listBookings, quote as quoteFor } from './money/experts.js';
 import { paymentsMode } from './money/razorpay.js';
-import { claim as claimBooking, filterBookings, ownerOf as bookingOwner } from './money/ownership.js';
+import { claim as claimBooking, filterBookings, ownerOf as bookingOwner, paymentOf as bookingPayment } from './money/ownership.js';
+import { cancelAndRefund } from './money/refunds.js';
+import * as slotHolds from './money/holds.js';
 import * as instant from './instant.js';
 import * as notifications from './notifications.js';
 import * as investors from './investors.js';
 import * as supabase from './supabase.js';
 import { startReminders } from './reminders.js';
 import { flush as flushState, mirror as mirrorState, schedulePush } from './state-sync.js';
-import { cancelBooking } from './money/experts.js';
+import { cancelBooking, markScheduled } from './money/experts.js';
 
 /* ── an unanswered question costs nothing ────────────────────────────────
    A founder pays when they request, so acceptance is instant. The other side
@@ -86,7 +88,12 @@ import { cancelBooking } from './money/experts.js';
 async function refundInstant(request, why) {
   if (!request?.expertBookingId) return null;
   try {
-    return await cancelBooking(request.expertBookingId, { by: 'mentor', reason: why });
+    /* `fullRefund` rather than the mentor-cancellation percentage. Both come
+       to 100% today, but they say different things and only one of them is
+       true here: nobody cancelled a session, because there was never a
+       session — there was a request that was refused or ran out of time. If
+       the no-show percentage is ever tuned down, this must not follow it. */
+    return await cancelBooking(request.expertBookingId, { by: 'mentor', reason: why, fullRefund: true });
   } catch (err) {
     /* A booking already cancelled, or already completed, is not a failure
        worth failing the response over — but it IS worth saying, because a
@@ -879,7 +886,7 @@ function publicMeeting(m) {
 function scrubEndedBooking(b) {
   if (!b || typeof b !== 'object') return b;
   const room = meetings.find((m) => m.id === roomIdForBooking(b));
-  const over = b.status === 'done' || b.status === 'cancelled'
+  const over = b.status === 'done' || b.status === 'cancelled' || b.status === 'declined'
     || (room && (MEETING_OVER.has(room.status) || Boolean(room.endedAt)));
   if (!over) return b;
   return { ...b, meetUrl: null, calendarUrl: null, ended: true, endedAt: room?.endedAt ?? null };
@@ -1146,6 +1153,27 @@ const roomIdForBooking = (booking) =>
   (booking?.meet ? `mt-x-${booking.meet}` : `mt-${booking?.mentorId ?? 'x'}-${booking?.id ?? ''}`.slice(0, 40));
 
 /**
+ * When an Experts booking actually starts, as milliseconds.
+ *
+ * The Experts feature stores a slot as a UTC date string and a UTC hour; the
+ * money layer's refund policy asks "how many hours from now does this start".
+ * This is the one place the two are converted, so a cancellation fee can
+ * never be computed from a date string somebody parsed a second way.
+ *
+ * Null when there is no usable slot — and null is honest: `cancelBooking`
+ * reads a missing `startsAt` as "no timing information", which makes the
+ * refund full rather than late. Guessing a time here would be guessing
+ * somebody's money.
+ */
+function slotStartMs(booking) {
+  const date = booking?.date;
+  const hour = Number(booking?.utcHour);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date ?? '')) || !Number.isFinite(hour)) return null;
+  const midnight = Date.parse(`${date}T00:00:00Z`);
+  return Number.isFinite(midnight) ? midnight + hour * 3600000 : null;
+}
+
+/**
  * One mentor's real bookings, read from the Experts feature and stamped with
  * the room id and the founder who actually booked, where the ownership ledger
  * knows it.
@@ -1169,7 +1197,7 @@ async function expertsBookingsFor(mentorId) {
     const owner = ownerId ? founderById(ownerId) : null;
     const roomId = roomIdForBooking(b);
     const room = meetings.find((m) => m.id === roomId);
-    const over = b.status === 'done' || b.status === 'cancelled'
+    const over = b.status === 'done' || b.status === 'cancelled' || b.status === 'declined'
       || Boolean(room && (MEETING_OVER.has(room.status) || room.endedAt));
     return {
       ...b,
@@ -2099,7 +2127,14 @@ const server = createServer(async (req, res) => {
        /api/mentor/bookings/:id/*. A founder accepting a time the MENTOR
        proposed is a real founder action and also has its own door, below —
        it is not this one. */
-    const DECISION = /^\/f\/experts\/api\/bookings\/[^/]+\/(confirm|complete|cancel|reschedule)$/;
+    /* `decline` is on this list for the same reason the rest are, and it is
+       the one with money behind it: reached directly, it would move a booking
+       to `declined` without the refund that the gateway route pairs with it —
+       a founder cancelling their own payment out of existence, or a founder
+       refusing somebody else's booking. It has two proper doors, one per side
+       (/api/mentor/bookings/:id/decline and
+       /api/founder/bookings/:id/reject-proposal), and both of them refund. */
+    const DECISION = /^\/f\/experts\/api\/bookings\/[^/]+\/(confirm|complete|cancel|reschedule|decline)$/;
     if (req.method === 'POST' && DECISION.test(path)) {
       const s = sessionFromReq(req);
       if (s?.role !== 'admin') {
@@ -2134,7 +2169,20 @@ const server = createServer(async (req, res) => {
             if (s?.role !== 'founder') return null;
             try {
               const created = JSON.parse(buf.toString('utf8'));
-              if (created?.id) await claimBooking(created.id, s.sub);
+              /* The ticket the meter spent to get this request through, so
+                 the ownership ledger can hold the link between the booking
+                 the founder sees and the payment that bought it. Without it
+                 a decline has nothing to refund. */
+              const paidTicket = opts?.headers?.['x-vwp-expert-booking'] ?? null;
+              if (created?.id) await claimBooking(created.id, s.sub, paidTicket);
+              /* The booking reserves its own hours now, the way every other
+                 booking in the feature does. The checkout hold has done its
+                 job and holding it any longer would take the mentor's other
+                 offered times off the market for nothing. */
+              if (created?.mentorId) {
+                await slotHolds.release({ mentorId: String(created.mentorId), founderId: s.sub })
+                  .catch(() => { /* it expires on its own; never fail a booking over it */ });
+              }
               /* Open the conversation on the booking, not on the first
                  message. A mentor who has just been asked for an hour has
                  something to reply to, and making them wait for the founder
@@ -2164,6 +2212,41 @@ const server = createServer(async (req, res) => {
        it is a privacy bug now that founders are accounts. Filtered here on
        the way back, so the feature keeps its shared store and nobody is
        handed somebody else's rows out of it. */
+    /* ── hours somebody else is part-way through paying for ──────────────
+       The feature computes `taken` from its own bookings, which is every
+       hour that is spoken for EXCEPT the ones sitting in another founder's
+       checkout — it has no booking for those yet and cannot know about them.
+       The gateway does, because it placed the holds. Merged on the way back,
+       so the slot picker greys them out and the founder never picks an hour
+       that will be refused after they have paid for it.
+
+       Their own holds are not merged in: a founder must not be shown their
+       own pending choice as unavailable, which would make a reload look like
+       somebody had stolen their slot. */
+    if (req.method === 'GET' && /^\/f\/experts\/api\/mentors\/[^/]+$/.test(path)) {
+      const s = sessionFromReq(req);
+      const mentorId = decodeURIComponent(path.slice('/f/experts/api/mentors/'.length));
+      return proxyRequest(rule, req, res, url, {
+        transform: async (buf, status) => {
+          if (status >= 400) return null;
+          try {
+            const held = await slotHolds.takenBy(mentorId, s?.role === 'founder' ? s.sub : null);
+            if (!held.length) return null;
+            const data = JSON.parse(buf.toString('utf8'));
+            if (!data || typeof data !== 'object') return null;
+            data.taken = [...new Set([...(data.taken ?? []), ...held])];
+            return Buffer.from(JSON.stringify(data));
+          } catch {
+            /* A hold store that could not be read must not take a mentor
+               profile down. The worst case is the old behaviour: a founder
+               can pick an hour somebody else is paying for, and finds out at
+               the checkout instead of before it. */
+            return null;
+          }
+        },
+      });
+    }
+
     if (req.method === 'GET' && EXPERTS_SCOPED.has(path)) {
       const s = sessionFromReq(req);
       if (s?.role === 'founder') {
@@ -4055,6 +4138,21 @@ const server = createServer(async (req, res) => {
       const out = await r.json().catch(() => ({}));
 
       if (r.ok) {
+        /* The founder taking the mentor's time is the agreement, arriving
+           from the other side of the table. Same money transition as the
+           mentor's own Accept, for the same reason: this is the moment two
+           people agreed, and until it is recorded the paid booking is not
+           completable and the mentor will never be paid for it. */
+        const paidWith = await bookingPayment(bookingId).catch(() => null);
+        if (paidWith) {
+          try {
+            const startsAt = slotStartMs({ date: slot.date, utcHour: slot.utcHour });
+            await markScheduled(paidWith, startsAt ? { slot: { startsAt } } : {});
+          } catch (err) {
+            log.warn(`  [BOOKING] could not mark ${paidWith} scheduled after proposal accept on ${bookingId} — ${err.message}`);
+          }
+        }
+
         /* Tell the mentor, in both directions — the live stream for a console
            that is open, the bell for one that is not. The mentor made an
            offer and is owed the answer to it. */
@@ -4076,6 +4174,137 @@ const server = createServer(async (req, res) => {
         log.info(`  [BOOKING] proposal accepted · ${bookingId} · founder ${s.sub}`);
       }
       return json(res, r.status, out);
+    } catch (err) {
+      return json(res, 502, { error: 'the Experts service is not answering', detail: err.message });
+    }
+  }
+
+  /* ── the founder cannot make the time the mentor proposed ───────────────
+     The other half of `accept-proposal`, and the half that has money in it.
+
+     A founder who paid, was offered a different hour, and cannot make it is
+     holding a session they will never get. Until this route existed there was
+     nothing they could press: the booking sat in `rescheduled` forever, the
+     slot stayed reserved against the mentor's calendar, and getting the money
+     back meant an email to somebody.
+
+     Refunded in full, and `fullRefund` rather than the timing policy is the
+     whole point — this founder is not cancelling a meeting late, they are
+     declining an offer they never accepted. Applying the 50% late fee to
+     somebody for failing to accept a time they never asked for would be the
+     platform charging them for the mentor's unavailability. */
+  /* ── and the founder taking their own request back ───────────────────
+     Same door, because it is the same event with a different sentence on it:
+     a founder who paid is ending a request that never became a meeting, and
+     the money comes back in full either way.
+
+     `withdraw` is reachable from `pending` too, which is the case
+     `reject-proposal` cannot cover and which had no route at all. The
+     founder UI has had a "Withdraw request" button since it was written and
+     it posted to the Experts feature directly — where the gateway refuses
+     any founder-made booking decision, so it answered 403 and the founder
+     sat on a paid request they could not take back. */
+  if (path.startsWith('/api/founder/bookings/')
+      && (path.endsWith('/reject-proposal') || path.endsWith('/withdraw'))
+      && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'founder') return json(res, s ? 403 : 401, { error: 'founders only' });
+    const withdrawing = path.endsWith('/withdraw');
+    const bookingId = path.slice('/api/founder/bookings/'.length,
+      withdrawing ? -'/withdraw'.length : -'/reject-proposal'.length);
+
+    const ownerId = await bookingOwner(bookingId);
+    if (!ownerId || ownerId !== s.sub) return json(res, 404, { error: 'unknown booking' });
+
+    const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
+    if (!port) return json(res, 502, { error: 'the Experts service is not configured' });
+
+    let body = {};
+    try { body = await readBody(req); } catch { /* a reason is optional */ }
+
+    try {
+      const all = await fetch(`http://127.0.0.1:${port}/api/bookings`, { signal: AbortSignal.timeout(5000) })
+        .then((r) => (r.ok ? r.json() : []));
+      const b = Array.isArray(all) ? all.find((x) => x.id === bookingId) : null;
+      if (!b) return json(res, 404, { error: 'unknown booking' });
+      /* Withdrawing works on anything nobody has confirmed. Rejecting needs
+         a live proposal to reject — a `pending` booking has nothing to turn
+         down, and offering to would be the founder answering a question
+         their mentor has not asked yet. A confirmed session is cancelled
+         rather than either, through a different door with the timing policy
+         behind it: that one IS a meeting somebody put in their calendar. */
+      const allowed = withdrawing ? ['pending', 'rescheduled'] : ['rescheduled'];
+      if (!allowed.includes(b.status)) {
+        return json(res, 409, {
+          error: withdrawing ? 'not_withdrawable' : 'nothing_proposed',
+          detail: b.status === 'confirmed'
+            ? 'This session is confirmed. Cancel it instead if you cannot make it.'
+            : withdrawing
+              ? `This request is ${b.status} — there is nothing left to withdraw.`
+              : 'There is no proposed time on this booking to turn down.',
+        });
+      }
+
+      const r = await fetch(`http://127.0.0.1:${port}/api/bookings/${encodeURIComponent(bookingId)}/decline`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ by: 'founder', reason: String(body?.reason ?? '').slice(0, 240) }),
+        signal: AbortSignal.timeout(6000),
+      });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) return json(res, r.status, out);
+      /* Whatever hours this founder was holding with this mentor go back on
+         the market now. The booking itself stops reserving them the moment it
+         is `declined`; this catches a checkout hold from a second attempt
+         that never became a booking. */
+      await slotHolds.release({ mentorId: b.mentorId, founderId: s.sub })
+        .catch(() => { /* it expires on its own */ });
+
+      /* The money, in full. A failure here does not unwind the rejection —
+         the founder has said no and that stands — but it is reported, so
+         nobody is told they have been refunded when they have not. */
+      let refundError = null;
+      const paidWith = await bookingPayment(bookingId).catch(() => null);
+      if (paidWith) {
+        try {
+          ({ refundError } = await cancelAndRefund(paidWith, {
+            by: 'founder',
+            reason: withdrawing
+            ? 'the founder withdrew the request before it was accepted'
+            : 'the founder could not make the time the mentor proposed',
+            fullRefund: true,
+          }));
+        } catch (err) {
+          log.warn(`  [BOOKING] could not refund ${paidWith} after proposal reject on ${bookingId} — ${err.message}`);
+          refundError = 'The refund could not be sent — an administrator has to release it.';
+        }
+      }
+
+      /* The mentor made an offer and is owed the answer, the same way they
+         are owed a yes. Their hour goes back on the market either way — the
+         Experts feature stops counting a `declined` booking as taken. */
+      publish('booking-update', {
+        booking: out, bookingId, action: withdrawing ? 'withdrawn' : 'rejected-proposal',
+        status: 'declined', founderId: s.sub, at: Date.now(),
+      }, (c) => c.role === 'mentor' && c.sub === b.mentorId);
+      try {
+        const whoElse = founderById(s.sub)?.name ?? 'The founder';
+        const row = await notifications.push({
+          role: 'mentor', sub: b.mentorId, kind: 'booking-cancelled',
+          title: withdrawing ? 'A request was withdrawn' : 'Your proposed time was turned down',
+          body: withdrawing
+            ? `${whoElse} took their request back before you answered. `
+              + 'The hours they offered are free again.'
+            : `${whoElse} could not make it. The hour is free again and they have been refunded.`,
+          href: '/mentor', dedupeKey: `booking:${bookingId}:${withdrawing ? 'withdrawn' : 'rejected'}`,
+        });
+        if (row) publish('notification', row, (c) => c.role === 'mentor' && c.sub === b.mentorId);
+      } catch (err) {
+        log.warn(`  [BOOKING] could not notify mentor of rejected proposal on ${bookingId} — ${err.message}`);
+      }
+      log.info(`  [BOOKING] ${withdrawing ? 'withdrawn' : 'proposal rejected'} · ${bookingId} · founder ${s.sub}`);
+
+      return json(res, 200, { ...out, refunded: !refundError && Boolean(paidWith), ...(refundError ? { refundError } : {}) });
     } catch (err) {
       return json(res, 502, { error: 'the Experts service is not answering', detail: err.message });
     }
@@ -4106,7 +4335,7 @@ const server = createServer(async (req, res) => {
     const s = sessionFromReq(req);
     if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
     const [bookingId, action] = path.slice('/api/mentor/bookings/'.length).split('/');
-    if (!['confirm', 'complete', 'cancel', 'reschedule'].includes(action)) {
+    if (!['confirm', 'complete', 'cancel', 'reschedule', 'decline'].includes(action)) {
       return json(res, 404, { error: 'unknown action' });
     }
     /* Only this mentor's own bookings — the id alone is not authority. */
@@ -4116,9 +4345,24 @@ const server = createServer(async (req, res) => {
 
     let body = {};
     try { body = await readBody(req); } catch { /* confirm takes an optional slot */ }
+
+    /* ── the console's Decline button has always posted `cancel` ──────────
+       On a booking nobody ever confirmed, cancel IS decline: there is no
+       meeting to call off, only a request to refuse. The two were the same
+       route until now, which is how the console came to promise "your
+       payment is refunded in full" over a route that refunded nothing and
+       priced the refusal as a late cancellation if it ever had.
+
+       Mapped here rather than only fixed in the console, because an old tab
+       left open on a mentor's second screen will keep posting `cancel` for
+       weeks and that founder should still get their money back. */
+    const effective = (action === 'cancel' && ['pending', 'rescheduled'].includes(before.status))
+      ? 'decline'
+      : action;
+
     const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
     try {
-      const r = await fetch(`http://127.0.0.1:${port}/api/bookings/${encodeURIComponent(bookingId)}/${action}`, {
+      const r = await fetch(`http://127.0.0.1:${port}/api/bookings/${encodeURIComponent(bookingId)}/${effective}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body ?? {}),
@@ -4133,14 +4377,55 @@ const server = createServer(async (req, res) => {
         const after = (await expertsBookingsFor(s.sub)).find((b) => b.id === bookingId) ?? before;
         const founderId = after.founderId || before.founderId;
 
+        /* ── and now the money ────────────────────────────────────────────
+           The two decisions that move it, in the one place that knows both
+           halves of the booking. Everything above this line changed a status
+           the founder can read; without what is below, that status and the
+           founder's bank would disagree.
+
+           `paymentOf` is null for a free mentor's booking and for anything
+           booked before the link was recorded, and both mean the same thing
+           here: there is nothing to send back. */
+        const paidWith = await bookingPayment(bookingId).catch(() => null);
+        let refundNote = null;
+        if (paidWith && effective === 'decline') {
+          try {
+            const { refundError } = await cancelAndRefund(paidWith, {
+              by: 'mentor',
+              reason: 'the mentor declined the request',
+              /* Never the timing policy. Nobody agreed to a meeting, so
+                 nobody is cancelling one late. */
+              fullRefund: true,
+            });
+            refundNote = refundError;
+          } catch (err) {
+            /* Already cancelled, or already completed. Worth a line, not
+               worth failing a decline the mentor has already made. */
+            log.warn(`  [BOOKING] could not refund ${paidWith} after decline of ${bookingId} — ${err.message}`);
+          }
+        }
+        if (paidWith && effective === 'confirm') {
+          /* The session is agreed. This is the only thing that moves a paid
+             booking to `scheduled`, and therefore the only thing that makes
+             it completable and eventually payable to the mentor. Paying did
+             not do it, deliberately. */
+          try {
+            const startsAt = slotStartMs(after);
+            await markScheduled(paidWith, startsAt ? { slot: { startsAt } } : {});
+          } catch (err) {
+            log.warn(`  [BOOKING] could not mark ${paidWith} scheduled after ${bookingId} — ${err.message}`);
+          }
+        }
+
         if (founderId) {
           publish('booking-update', {
             booking: after,
             bookingId,
-            action,
+            action: effective,
             status: after.status,
             mentorId: s.sub,
             mentorName: mentors.find((m) => m.id === s.sub)?.name ?? '',
+            refundError: refundNote ?? undefined,
             at: Date.now(),
           }, (c) => c.role === 'founder' && c.sub === founderId);
 
@@ -4148,12 +4433,23 @@ const server = createServer(async (req, res) => {
              that is open. A founder who closed the laptop after paying finds
              out from the bell when they come back. */
           const who = mentors.find((m) => m.id === s.sub)?.name || 'Your mentor';
+          /* What the founder is actually told. The decline line used to
+             promise a refund unconditionally; it now says what happened,
+             which is different when there was nothing to refund (a free
+             mentor) or when the provider refused it. Saying "refunded in
+             full" to somebody who was not is worse than saying nothing. */
+          const declineBody = !paidWith
+            ? `${who} could not take this session. Nothing was charged.`
+            : refundNote
+              ? `${who} could not take this session. Your refund is being released — we will confirm it shortly.`
+              : `${who} could not take this session. Your payment has been refunded in full.`;
           const said = {
             confirm: { kind: 'booking-confirmed', title: 'Your session is confirmed', body: `${who} accepted your slot. The Google Meet room is live.` },
             reschedule: { kind: 'booking-rescheduled', title: 'A different time was proposed', body: `${who} is not free at the times you offered and has suggested another.` },
-            cancel: { kind: 'booking-cancelled', title: 'Your request was declined', body: `${who} could not take this session. Your payment is refunded in full.` },
+            decline: { kind: 'booking-cancelled', title: 'Your request was declined', body: declineBody },
+            cancel: { kind: 'booking-cancelled', title: 'Your session was cancelled', body: `${who} cancelled this session.` },
             complete: { kind: 'booking-confirmed', title: 'Session marked complete', body: `${who} marked your session complete.` },
-          }[action];
+          }[effective];
           try {
             const row = await notifications.push({
               role: 'founder',
@@ -4165,17 +4461,17 @@ const server = createServer(async (req, res) => {
               /* One row per booking per decision, so a mentor who fumbles
                  Accept twice does not leave two identical lines in the
                  founder's bell. */
-              dedupeKey: `booking:${bookingId}:${action}`,
+              dedupeKey: `booking:${bookingId}:${effective}`,
             });
             if (row) publish('notification', row, (c) => c.role === 'founder' && c.sub === founderId);
           } catch (err) {
             /* A notification that could not be stored must not turn a
                successful confirmation into an error the mentor sees. */
-            log.warn(`  [BOOKING] could not notify founder of ${action} on ${bookingId} — ${err.message}`);
+            log.warn(`  [BOOKING] could not notify founder of ${effective} on ${bookingId} — ${err.message}`);
           }
         }
 
-        log.info(`  [BOOKING] ${action} · ${bookingId} · mentor ${s.sub} → founder ${founderId || '(unknown)'}`);
+        log.info(`  [BOOKING] ${effective} · ${bookingId} · mentor ${s.sub} → founder ${founderId || '(unknown)'}`);
       }
 
       return json(res, r.status, out);
@@ -4670,6 +4966,21 @@ const server = createServer(async (req, res) => {
           });
           meetings.push(meeting);
           saveMeetings();
+        }
+        /* The session is agreed. Paying for an instant request bought a claim
+           on the next half hour; this is the moment somebody agreed to give
+           it, and until it is recorded the booking is paid-for and
+           not_scheduled — which is what `markCompleted` refuses to complete
+           and what the payout clock will never start from. Swallowed rather
+           than failed: the two people are in the room either way, and a
+           bookkeeping line that did not write is not a reason to keep them
+           out of it. */
+        if (r.expertBookingId) {
+          try {
+            await markScheduled(r.expertBookingId);
+          } catch (err) {
+            log.warn(`  [INSTANT] could not mark ${r.expertBookingId} scheduled — ${err.message}`);
+          }
         }
       } else {
         /* No is free. */
