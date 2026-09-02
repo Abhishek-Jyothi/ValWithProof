@@ -166,7 +166,7 @@ export function matchView(root) {
     return el('div.nowrail',
       el('div.nowrail-hd',
         el('span.livedot'),
-        el('h2', `${live.length} mentor${live.length === 1 ? '' : 's'} free right now`),
+        el('h2', `${live.length} mentor${live.length === 1 ? '' : 's'} at their desk right now`),
         el('span.help', { style: { marginTop: 0 } }, 'No slot to pick — walk in')),
       el('div.nowrail-scroll', live.slice(0, 10).map(m => el('div.nowcard',
         el('div.row', { style: { gap: '9px', alignItems: 'center' } },

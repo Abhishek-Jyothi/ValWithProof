@@ -883,7 +883,13 @@ export async function mentorView(root, id) {
           el('div.mtype-note', note),
           live
             ? el('div.mtype-live', el('span.livedot'),
-                `${m.name.split(' ')[0]} is free right now · ${minutesLeft()} min left`)
+                /* "At their desk", not "free for N minutes". The window behind
+                   this number is a presence heartbeat that renews itself while
+                   the mentor's console is open — so counting it down reads as
+                   a deadline that does not exist, and a founder who sees "4 min
+                   left" hurries or gives up for no reason. What the dot
+                   actually means is: their console is open and it will ring. */
+                `${m.name.split(' ')[0]} is at their desk — this rings on their screen`)
             : null));
     }
 
@@ -907,8 +913,16 @@ export async function mentorView(root, id) {
         live: true,
         on: meetKind === 'instant',
         off: !availableNow(),
-        reason: `${m.name.split(' ')[0]} is not marked free right now. Pick a time below and send a `
-          + 'request — or check back: mentors switch this on when they have a spare half hour.',
+        /* Why they cannot be rung, said as a fact about the world rather than
+           about a setting. "Not marked available" described a checkbox the
+           founder cannot see and made the product sound like it was withholding
+           something; the truth is simpler and more useful — nobody is at the
+           other end, so a ring would run its three minutes against an empty
+           room. Booking is the thing that works when somebody is away, so that
+           is what the sentence points at. */
+        reason: `${m.name.split(' ')[0]} is not at their desk right now, so there is nothing to ring. `
+          + 'Pick a time below and send a request — or check back: this turns on by itself whenever '
+          + 'they have their console open.',
       }),
       typeRow({
         kind: 'scheduled', name: 'Free meeting',
@@ -994,13 +1008,6 @@ export async function mentorView(root, id) {
      for has to be hoisted. The same reason startInstant and loadQuote
      below are both `function` too. */
   function availableNow() { return (m.availableUntil ?? 0) > Date.now(); }
-
-  /* How much of the mentor's own window is left. A founder deciding whether
-     to walk in needs to know whether they are walking into four minutes or
-     an hour. */
-  function minutesLeft() {
-    return Math.max(1, Math.ceil(((m.availableUntil ?? 0) - Date.now()) / 60000));
-  }
 
   /**
    * Ask the gateway what this session actually costs.

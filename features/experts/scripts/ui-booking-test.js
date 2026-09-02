@@ -188,7 +188,12 @@ try {
   const instantRow2 = option('Instant meeting');
   check('instant is live while their window is open',
     instantRow2?.classList.contains('off') === false, instantRow2?.className);
-  check('and says they are free right now', /free right now/.test(instantRow2?.textContent ?? ''),
+  /* The live line says the mentor is reachable, not that a countdown is
+     running. Availability is a presence heartbeat that renews itself while
+     their console is open, so a founder is told what the dot means — this
+     rings on a screen somebody is sitting at — rather than a number of
+     minutes that is about to be extended anyway. */
+  check('and says they are at their desk', /at their desk/.test(instantRow2?.textContent ?? ''),
     instantRow2?.textContent?.slice(0, 90));
 
   /* Choosing it has to change what the button will do — the whole point of

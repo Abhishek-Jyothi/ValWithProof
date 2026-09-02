@@ -640,8 +640,23 @@ function shapeMentor(raw, prev = {}) {
     meetLink: meetLinkOf(s.meetLink),
     /* "I am at my desk now." A timestamp rather than a flag, because a mentor
        who closes the tab cannot tell us they left — so the claim expires on its
-       own and a stale one never shows a founder a door that is not there. */
+       own and a stale one never shows a founder a door that is not there.
+
+       Almost never set by hand any more. It is kept alive by the mentor
+       console's heartbeat — see markMentorPresence() below — because a mentor
+       remembering to press a button before every spare half hour is a promise
+       nobody keeps, and the field spent its whole life at 0 as a result. */
     availableUntil: num(s.availableUntil),
+    /* The mentor's standing answer to "may founders ring me?".
+       
+       Stored as the NEGATIVE deliberately. Instant meetings are on for anybody
+       who has a room to open, and a mentor who wants to be left alone opts out
+       — so an existing record with no opinion on file, and a mentor who has
+       never seen this switch, both mean "yes, when I am at my desk". Defaulting
+       the other way would have shipped the feature switched off for all thirty
+       mentors already in the registry, which is exactly the state it was being
+       rescued from. */
+    instantOff: bool(s.instantOff),
     resume: text(s.resume, 4000),
     bio: text(s.bio, 1000),
     wins: arr(s.wins, 12, 300),
@@ -669,6 +684,139 @@ function saveMentors() {
   } catch (err) {
     console.log(`  Could not write data/mentors.json: ${err.message}`);
   }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Is this mentor actually at a screen?
+
+   `availableUntil` was a button. A mentor pressed "30 min" and founders could
+   ring them for half an hour. Two things were wrong with that, and together
+   they took the whole feature down:
+
+     NOBODY PRESSED IT. Every mentor in the registry sat at availableUntil: 0,
+     so the Instant option was greyed out on every profile in the product,
+     permanently. A feature reachable only through a button that is not on the
+     path anyone walks is a feature that does not exist.
+
+     AND WHEN SOMEBODY DID, IT LIED. The ring lands on an open console — that
+     is the whole mechanism. A mentor who pressed "30 min" and then closed the
+     laptop stayed listed as free, and the founder who rang them watched a
+     three-minute clock run out against a browser tab that was not there.
+
+   So availability is no longer a claim; it is an observation. The console
+   sends a beat while it is open, and that beat is what makes the mentor
+   reachable — which is true by construction, because the beat and the ring
+   travel to the same open tab. The mentor's own intent is still theirs
+   (`instantOff`), and so is the room (`meetLink`); presence only answers the
+   question neither of those can: are they here right now.
+
+   ── why the window is minutes and the beat is a minute ────────────────────
+
+   A beat is worth PRESENCE_WINDOW_MS, and the console sends one every
+   PRESENCE_BEAT_MS, so three beats have to go missing before a mentor drops
+   off the board. That slack is deliberate: a tab that is throttled in the
+   background, a laptop lid closed for a moment, a wifi hiccup — none of those
+   mean somebody left, and flickering a mentor on and off the founder's list
+   is worse than being a couple of minutes stale. The cost of being stale is
+   bounded and already paid for: a ring to somebody who has gone expires on
+   its own in three minutes and refunds itself.
+
+   ── and why this writes to disk as rarely as it can ───────────────────────
+
+   The Experts engine reads mentors.json off the filesystem, so the founder's
+   browse list only learns about presence when the file is written. But a beat
+   a minute per online mentor is a file write a minute per online mentor, plus
+   a Supabase push behind each one, for a number that mostly did not change.
+   So a beat only writes when it changes something a founder could see: when
+   the mentor comes on or goes off the board, or when the window has burned
+   past half and needs extending. In the steady state that is one write every
+   couple of minutes, not one every beat.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** How long one heartbeat keeps a mentor on the board. */
+const PRESENCE_WINDOW_MS = Math.max(60000, Number(process.env.VWP_PRESENCE_WINDOW_MS || 4 * 60 * 1000));
+/** How often the console is asked to beat. Published to it, not assumed by it. */
+const PRESENCE_BEAT_MS = Math.max(15000, Math.round(PRESENCE_WINDOW_MS / 4));
+
+/* Last beat per mentor, in memory only. A restart forgetting who was at their
+   desk is correct — after a restart nobody's console is connected either. */
+const mentorBeats = new Map();
+
+/**
+ * Everything that has to be true before a founder may ring this mentor.
+ *
+ * All three, and the order is the order the mentor console explains them in:
+ * an approved profile, a room to open, and a standing yes. Presence is asked
+ * separately by the caller, because these three are things the mentor can fix
+ * and presence is not.
+ */
+const instantEligible = (m) => Boolean(m)
+  && m.status === 'active'
+  && Boolean(m.meetLink)
+  && !m.instantOff;
+
+/** Why this mentor cannot be rung, in the words the console shows. Null when
+ *  there is no reason — which is the only answer that means "you are live". */
+function instantBlocker(m) {
+  if (!m) return 'unknown';
+  if (m.status !== 'active') return 'pending';
+  if (!m.meetLink) return 'no_link';
+  if (m.instantOff) return 'off';
+  return null;
+}
+
+/**
+ * The mentor console just said it is open.
+ *
+ * Returns what the console needs to draw its own status, whether or not
+ * anything was written — so a beat that changed nothing still answers with the
+ * truth rather than an empty 200.
+ */
+function markMentorPresence(mentorId, { leaving = false } = {}) {
+  const i = mentors.findIndex((m) => m.id === mentorId);
+  if (i < 0) return null;
+  const now = Date.now();
+  const before = mentors[i];
+  const wasAvailable = (before.availableUntil ?? 0) > now;
+
+  if (leaving) mentorBeats.delete(mentorId); else mentorBeats.set(mentorId, now);
+
+  const blocker = instantBlocker(before);
+  const live = !leaving && !blocker;
+  const target = live ? now + PRESENCE_WINDOW_MS : 0;
+
+  /* Write only when a founder could tell the difference: coming on, going off,
+     or a window burned past half. Everything else is the same board. */
+  const current = before.availableUntil ?? 0;
+  const worthWriting = live
+    ? current - now < PRESENCE_WINDOW_MS / 2
+    : current > now;
+
+  if (worthWriting) {
+    mentors[i] = { ...before, availableUntil: target };
+    saveMentors();
+    const nowAvailable = target > now;
+    if (wasAvailable !== nowAvailable) {
+      /* The same event the manual button published, so the founder's browse
+         list moves without a reload exactly as it always did. */
+      publish('availability', {
+        mentorId: before.id,
+        name: before.name,
+        available: nowAvailable,
+        until: target,
+        sessionMins: before.sessionMins,
+      }, (c) => c.role === 'founder');
+      console.log(`  [PRESENCE] ${before.name} (${before.id}) is ${nowAvailable ? 'on' : 'off'} the instant board`);
+    }
+  }
+
+  return {
+    live,
+    blocker,
+    availableUntil: mentors[i].availableUntil ?? 0,
+    beatMs: PRESENCE_BEAT_MS,
+    windowMs: PRESENCE_WINDOW_MS,
+  };
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -2057,11 +2205,26 @@ async function announceArrival(before, after) {
 /**
  * Founders this mentor has an actual relationship with.
  *
- * Two sources, because a relationship shows up in either one first: a booking
- * that exists before anybody has typed a word, and a conversation that
- * happens before anybody has booked. Merged on founderId, newest contact
- * first, with a line saying WHY each person is on the list — a picker that
- * shows five names and no context makes the mentor guess which Priya.
+ * Three sources, because a relationship shows up in whichever one happens
+ * first: a booking that exists before anybody has typed a word, a conversation
+ * that happens before anybody has booked, and a meeting that happened without
+ * either — which is exactly what an instant meeting is.
+ *
+ * That third source is not a nicety. An instant session with a mentor who does
+ * not charge writes NO booking (there is no ticket to claim when nothing is
+ * paid) and NO thread (nobody had to message to set it up). So two people who
+ * had spent half an hour on video together were, to this function, strangers:
+ * the mentor pressing "invite them back" got `unknown founder`, and the one
+ * direction that instant meetings exist to serve — a mentor with ten spare
+ * minutes and somebody they said they would follow up with — was unreachable
+ * for precisely the people they had most recently met.
+ *
+ * A meeting that was held is the strongest evidence of a relationship this
+ * product has. It ranks accordingly.
+ *
+ * Merged on founderId, newest contact first, with a line saying WHY each
+ * person is on the list — a picker that shows five names and no context makes
+ * the mentor guess which Priya.
  *
  * Derived on read rather than maintained as its own list. A contact list that
  * is written to at booking time is a third record of the same fact and the one
@@ -2111,6 +2274,28 @@ async function contactsForMentor(mentorId) {
       });
     }
   } catch { /* Experts is not running in this deploy — threads alone still work */ }
+
+  /* ── people this mentor has actually sat in a room with ──────────────────
+     Read from the meeting records, which is the one place an instant session
+     leaves a mark. `founderId` is only set on meetings booked or rung by a
+     signed-in founder — a guest who joined on a forwarded link has no account
+     to address a ring to — so rows without one are skipped rather than
+     guessed at.
+
+     `at` is the last moment the meeting was real: when it ended, or when it
+     started, or when it was written. Newest wins in the merge above, so a
+     founder met an hour ago outranks one whose booking was made last month,
+     which is the order a mentor scanning the picker actually wants. */
+  for (const mt of meetings) {
+    if (mt.mentorId !== mentorId || !mt.founderId) continue;
+    const when = num(mt.endedAt) || num(mt.startedAt) || num(mt.createdAt) || 0;
+    add(mt.founderId, {
+      founderName: mt.founderName || '',
+      founderCompany: mt.founderCompany || '',
+      at: when,
+      why: mt.status === 'live' ? 'In a meeting now' : 'Met before',
+    });
+  }
 
   /* A name is the whole point of a picker, so anybody the records could not
      name gets one from the credential store before being shown. */
@@ -5087,6 +5272,25 @@ const server = createServer(async (req, res) => {
     const s = sessionFromReq(req);
     if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
     return json(res, 200, { contacts: await contactsForMentor(s.sub) });
+  }
+
+  /* ── "I am here" ─────────────────────────────────────────────────────────
+     The mentor console beats on this while it is open, and sends one last
+     beat with `leaving` on the way out. That is what puts the mentor on the
+     founder's instant board and takes them off it — see markMentorPresence().
+
+     A POST rather than a GET because it changes something, and it answers
+     with the console's whole status (live or not, why not, and how often to
+     beat) so the switch, the banner and the timer all read from one place
+     rather than three that can disagree. */
+  if (path === '/api/mentor/presence' && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
+    let body = {};
+    try { body = await readBody(req); } catch { /* a bare beat is the common case */ }
+    const state = markMentorPresence(s.sub, { leaving: Boolean(body?.leaving) });
+    if (!state) return json(res, 404, { error: 'unknown mentor' });
+    return json(res, 200, state);
   }
 
   if (path === '/api/instant/invite' && req.method === 'POST') {

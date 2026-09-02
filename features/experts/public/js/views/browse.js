@@ -126,7 +126,7 @@ export function browseView(root) {
     const card = (m) => {
       const now = isAvailableNow(m);
       return el('div.card.mcard.browse-card',
-        now ? el('div.livebar', el('span.livedot'), 'Available now — start a meeting without booking') : null,
+        now ? el('div.livebar', el('span.livedot'), 'At their desk now — ring them instead of booking') : null,
         el('div.pad',
           el('div.row', { style: { alignItems: 'flex-start', gap: '13px' } },
             portrait(m, { size: 54, round: true }),
@@ -177,7 +177,7 @@ export function browseView(root) {
         el('div.xstats',
           el('div.xstat', el('b', all.length), el('span', 'Verified')),
           nowCount
-            ? el('div.xstat.live', el('b', nowCount), el('span', 'Free right now'))
+            ? el('div.xstat.live', el('b', nowCount), el('span', 'At their desk'))
             : null,
           freeCount ? el('div.xstat', el('b', freeCount), el('span', 'Meet for free')) : null,
           paidCount ? el('div.xstat', el('b', paidCount), el('span', 'Set their own price')) : null),
@@ -185,7 +185,7 @@ export function browseView(root) {
           nowCount
             ? el('button.btn.p', {
                 onclick: () => { view.onlyNow = true; paint(); },
-              }, `⚡ Show the ${nowCount} free right now`)
+              }, `⚡ Show the ${nowCount} at their desk now`)
             : null,
           el('button.btn', { onclick: () => navigate('/match') }, 'Rank them against my brief')))),
 
@@ -213,7 +213,7 @@ export function browseView(root) {
           el('button', {
             class: `chip${view.onlyNow ? ' on' : ''}`,
             onclick: () => { view.onlyNow = !view.onlyNow; paint(); },
-          }, '⚡ Available now')),
+          }, '⚡ At their desk')),
         (view.q || view.domain || view.topic || view.onlyNow)
           ? el('div.row', { style: { marginTop: '10px' } },
               el('span.help', { style: { marginTop: '0' } },

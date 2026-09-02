@@ -686,7 +686,17 @@ async function run() {
     /* The mentor sees it. */
     const inbox = await mentorC.go('/api/instant/inbox');
     check('the mentor sees the request', (inbox.body?.requests ?? []).some((r) => r.id === asked.body.request.id));
-    check('a founder cannot read a mentor inbox', (await founder.go('/api/instant/inbox')).status === 403);
+    /* A founder HAS an inbox now — mentors can ring founders too, and that is
+       what lands in it. So the property worth asserting is no longer "founders
+       are refused" but the one that actually protects anybody: the inbox is
+       your own. It is keyed off the session, there is no id to pass, and a
+       founder asking for theirs never sees a request addressed to a mentor —
+       including the one this founder just sent. */
+    const founderInbox = await founder.go('/api/instant/inbox');
+    check('a founder gets their own inbox, not the mentor\'s',
+      founderInbox.status === 200
+      && !(founderInbox.body?.requests ?? []).some((r) => r.id === asked.body.request.id),
+      `${founderInbox.status} · ${(founderInbox.body?.requests ?? []).length} rows`);
 
     /* Only the mentor it was addressed to may answer. */
     const otherMentor = new Client();

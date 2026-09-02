@@ -28,7 +28,8 @@
     "test:console": "node scripts/ui-console-test.js",
     "test": "node scripts/check-portals.js && node scripts/test-join-alert.js --boot && node scripts/test-accounts.js --boot && node scripts/test-supabase.js && node scripts/test-store-supabase.js",
     "test:supabase": "node scripts/test-supabase.js",
-    "test:store": "node scripts/test-store-supabase.js"
+    "test:store": "node scripts/test-store-supabase.js",
+    "test:instant": "node scripts/test-instant.js && node scripts/test-instant-e2e.js"
   },
   "license": "UNLICENSED",
   "optionalDependencies": {

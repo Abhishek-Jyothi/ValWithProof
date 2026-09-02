@@ -3903,17 +3903,88 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
   /* ═══════════════ AVAILABLE NOW ═══════════════
      A booked slot is a promise about next Tuesday. This is the other thing a
-     mentor has: fifteen spare minutes, right now. It is stored as an expiry
-     rather than a flag, because the one thing a mentor will never do is come
-     back and turn it off — they close the tab. An expiry says the true thing
-     on its own once the window passes. */
-  const NOW_WINDOWS=[30,60,120];
+     mentor has: fifteen spare minutes, right now.
+
+     This used to be three buttons — 30 / 60 / 120 minutes — and the honest
+     verdict on them is the registry: every mentor in it sat at
+     availableUntil: 0. Nobody ever pressed them, so the Instant option was
+     greyed out on every profile in the product, and the half of the feature
+     that founders can see never once ran.
+
+     And the times somebody did press one, it could still lie. The ring lands
+     on THIS console; a mentor who said "120 minutes" and then closed the
+     laptop stayed listed as free while a founder watched a three-minute clock
+     run down against a tab that was not open.
+
+     So availability is no longer something a mentor claims, it is something
+     this console observes. While it is open it beats; the beat is what puts
+     the mentor on the founder's board, which is true by construction because
+     the beat and the ring arrive at the same open tab. What is left for the
+     mentor to decide is the part only they know — whether they want to be
+     rung at all — and that is one switch that stays where they left it. */
   const availableNow = (me.availableUntil||0) > now;
-  const goAvailable=mins=>{
-    patchMentor(me.id,{availableUntil:Date.now()+mins*60000});
-    notify(`Founders can start a meeting with you for the next ${mins} minutes`);
+  const instantOn = !me.instantOff;
+
+  /* What the server says about this console, refreshed by every beat: whether
+     it is live, and if not, which of the three fixable things is missing.
+     Null until the first beat lands — drawn as "checking", never as "off",
+     because guessing wrong here tells a mentor they are invisible when they
+     are not. */
+  const [presence,setPresence]=useState(null);
+  const beatMs=useRef(60000);
+
+  useEffect(()=>{
+    if(!me || me.status!=='active') return;
+    let alive=true;
+    const beat=async(leaving)=>{
+      try{
+        const r=await fetch('/api/mentor/presence',{
+          method:'POST',
+          headers:{'content-type':'application/json'},
+          body:JSON.stringify({leaving:!!leaving}),
+          /* So the last beat survives the page going away. Without it the
+             browser is free to drop the request mid-unload and the mentor
+             stays on the board until the window expires on its own. */
+          keepalive:!!leaving,
+        });
+        if(!r.ok||leaving) return;
+        const d=await r.json();
+        if(!alive) return;
+        if(Number.isFinite(d.beatMs)) beatMs.current=Math.max(15000,d.beatMs);
+        setPresence(d);
+        /* The record in this console holds availableUntil too, and the poll
+           that would refresh it is a minute away. Move it now so the card and
+           the founder's board agree about the same second. */
+        if(Number.isFinite(d.availableUntil)) {
+          setMentors(ms=>ms.map(x=>x.id===me.id?{...x,availableUntil:d.availableUntil}:x));
+        }
+      }catch(e){ /* offline; the window expires on its own, which is correct */ }
+    };
+    beat(false);
+    /* Deliberately NOT paused when the tab is hidden. A backgrounded console
+       still receives the stream, still flashes its title and still plays the
+       tone — a mentor reading email in another tab is reachable, and dropping
+       them off the board would make the product wrong about the commonest
+       case there is. */
+    const t=setInterval(()=>beat(false),beatMs.current);
+    const bye=()=>beat(true);
+    window.addEventListener('pagehide',bye);
+    return ()=>{ alive=false; clearInterval(t); window.removeEventListener('pagehide',bye); beat(true); };
+  },[me&&me.id,me&&me.status,me&&me.instantOff,me&&me.meetLink]);
+
+  /* Why this console is not live, in one word. Trust the server's answer where
+     there is one — it is the same function the ring itself is gated on — and
+     fall back to the record while the first beat is in flight. */
+  const blocker = presence ? presence.blocker
+    : (me.status!=='active' ? 'pending' : !me.meetLink ? 'no_link' : me.instantOff ? 'off' : null);
+
+  const toggleInstant=async()=>{
+    const next=!me.instantOff;
+    await patchMentor(me.id,{instantOff:next});
+    notify(next
+      ? 'Instant meetings off — bookings are unaffected'
+      : 'Instant meetings on — founders can ring you while this tab is open');
   };
-  const stopAvailable=()=>{ patchMentor(me.id,{availableUntil:0}); notify('No longer available for instant meetings') };
 
   /* One meeting record per booking, with a deterministic id so opening the
      room twice reuses it rather than starting a second meeting alongside the
@@ -4318,27 +4389,41 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         weight, both about the next fifteen minutes — a mentor had to read
         both to find out they do different things.
 
-        One card. The state is the headline, the window buttons are the
-        primary action, and opening a room to send is a text link underneath,
-        because it is the rarer of the two and should not compete. */}
+        One card, and it no longer asks the mentor to declare anything. It
+        REPORTS: you are on the board, or here is the one thing standing
+        between you and being on it. A status a mentor can read in a second
+        beats a control they have to remember to use — the three minute-window
+        buttons that used to live here were pressed by nobody, ever, and the
+        Instant option was greyed out across the whole product as a result. */}
     {me.status==='active' && <div className={'now-card'+(availableNow?' on':'')}>
       <div className="now-head">
         <span className="now-dot"/>
-        <span className="now-title">{availableNow?'You are available now':'Free right now?'}</span>
+        <span className="now-title">{
+          availableNow ? 'Founders can ring you now'
+          : blocker==='no_link' ? 'One step from going live'
+          : blocker==='off' ? 'Instant meetings are off'
+          : 'Checking this console…'}</span>
       </div>
       <div className="now-sub">
         {availableNow
-          ? <>Founders browsing mentors can start a meeting with you without booking, for
-             another <b>{Math.max(0,Math.ceil(((me.availableUntil||0)-now)/60000))} min</b>.
-             You will be alerted here the moment somebody does.</>
-          : <>Say so, and founders browsing mentors can start a meeting immediately instead
-             of booking a slot for next week.</>}
+          ? <>You are on the instant board for as long as this tab stays open. A founder
+             browsing mentors can start a meeting with you without booking — it rings here,
+             and you can decline. Nothing is charged unless you accept.</>
+          : blocker==='no_link'
+            ? <>An instant meeting opens <b>your</b> Google Meet room, so there is nothing to
+               open until the link is set. Add it and you are live immediately — no other
+               switch to find.</>
+          : blocker==='off'
+            ? <>Founders cannot ring you. Scheduled bookings are unaffected — this only
+               covers people asking to meet right now.</>
+            : <>Working out whether founders can reach this console.</>}
       </div>
       <div className="now-actions">
-        {availableNow
-          ? <button className="btn sm" onClick={stopAvailable}>End availability</button>
-          : NOW_WINDOWS.map(mins=>
-              <button key={mins} className="btn sm p" onClick={()=>goAvailable(mins)}>{mins} min</button>)}
+        {blocker==='no_link'
+          ? <button className="btn sm p" onClick={()=>setTab('setup')}>Add your meeting link</button>
+          : <button className={'btn sm'+(instantOn?'':' p')} onClick={toggleInstant}>
+              {instantOn?'Turn off':'Turn on'}
+            </button>}
         <span className="now-or">or</span>
         <button className="now-link" onClick={startInstantRoom}>open a room and send a link</button>
       </div>
