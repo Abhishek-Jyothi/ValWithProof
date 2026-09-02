@@ -190,8 +190,15 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(17,148,136,.18)}
       </div>
       <div class="field">
         <label for="password" id="pwLabel">Password</label>
-        <input id="password" name="password" type="password" required
-               autocomplete="current-password" placeholder="At least 8 characters">
+        <!-- The eye. A founder typing a password on a phone keyboard cannot
+             tell a typo from a wrong password, and the product answers both
+             with the same sentence. See polish.css for the two class names. -->
+        <span class="pwwrap">
+          <input id="password" name="password" type="password" required
+                 autocomplete="current-password" placeholder="At least 8 characters">
+          <button type="button" class="pwreveal" id="pwReveal" aria-pressed="false"
+            aria-controls="password" aria-label="Show password" title="Show password"><svg class="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 12S5.8 5.5 12 5.5 21.8 12 21.8 12 18.2 18.5 12 18.5 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="i-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c6.2 0 9.8 6 9.8 6a17.3 17.3 0 0 1-2.9 3.6"/><path d="M6.4 7.7A17.3 17.3 0 0 0 2.2 12s3.6 6 9.8 6a9.4 9.4 0 0 0 3.7-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3.5 3.5 17 17"/></svg></button>
+        </span>
         <p class="hint" id="pwHint">At least 8 characters.</p>
       </div>
       <button class="go" id="go" type="submit">Create account</button>
@@ -269,6 +276,7 @@ var el = {
   name: document.getElementById('name'),
   email: document.getElementById('email'),
   pw: document.getElementById('password'),
+  pwReveal: document.getElementById('pwReveal'),
   go: document.getElementById('go'),
   err: document.getElementById('err'),
   nameField: document.getElementById('nameField'),
@@ -283,6 +291,38 @@ var el = {
   ok: document.getElementById('ok'),
   forgot: document.getElementById('forgot')
 };
+
+/* ── show the password ────────────────────────────────────────────────────
+   One attribute is the state (`aria-pressed`), the icon follows it in CSS,
+   and the field's `type` follows it here. Nothing else has to be kept in
+   step, which is the whole reason the state lives on the button.
+
+   The caret is put back where it was: flipping `type` moves it to the end in
+   every browser, and a person who was fixing the third character of their
+   password has just lost their place. */
+el.pwReveal.addEventListener('click', function () {
+  var shown = el.pw.type === 'text';
+  var at = el.pw.selectionStart;
+  var to = el.pw.selectionEnd;
+  el.pw.type = shown ? 'password' : 'text';
+  el.pwReveal.setAttribute('aria-pressed', String(!shown));
+  var label = shown ? 'Show password' : 'Hide password';
+  el.pwReveal.setAttribute('aria-label', label);
+  el.pwReveal.title = label;
+  el.pw.focus();
+  try { el.pw.setSelectionRange(at, to); } catch (e) { /* type change raced it */ }
+});
+
+/* Never leave a password on screen across a mode change — Sign up, Sign in
+   and "choose a new password" are three different forms wearing one field,
+   and a value revealed on one of them is not consented to on the next. */
+function hidePassword() {
+  el.pw.type = 'password';
+  el.pwReveal.setAttribute('aria-pressed', 'false');
+  el.pwReveal.setAttribute('aria-label', 'Show password');
+  el.pwReveal.title = 'Show password';
+}
+
 
 /* Three modes now, not two. `reset` is the one you arrive in by following a
    link, and it is decided by the URL rather than by a click — so the page is
@@ -308,6 +348,7 @@ function setMode(next) {
   el.pwLabel.textContent = reset ? 'New password' : 'Password';
   el.pw.setAttribute('autocomplete', up || reset ? 'new-password' : 'current-password');
   el.pwHint.style.display = up || reset ? '' : 'none';
+  hidePassword();
   el.err.className = 'err';
   if (!reset) el.ok.className = 'ok';
   /* Changing mode always leaves the form usable. Only an in-flight request

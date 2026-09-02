@@ -418,6 +418,50 @@ function SupabaseWays({role, onIn, onError}){
   </div>;
 }
 
+
+/* ── show / hide a password ───────────────────────────────────────────────
+   Every password field in this product wears this. It owns its own visible
+   state so no form has to carry a `showPassword` flag it will forget to
+   reset, and it renders the two class names polish.css styles — `pwwrap` on
+   the wrapper, `pwreveal` on the button — so the control looks the same in
+   all four portals.
+
+   `aria-pressed` is the state. The icon follows it in CSS rather than in a
+   ternary here, which is what keeps the button one element instead of two
+   that have to agree. */
+function PwReveal({shown, onToggle}){
+  const label = shown ? 'Hide password' : 'Show password';
+  return <button type="button" className="pwreveal" aria-pressed={shown}
+    aria-label={label} title={label} onClick={onToggle}>
+    <svg className="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2.2 12S5.8 5.5 12 5.5 21.8 12 21.8 12 18.2 18.5 12 18.5 2.2 12 2.2 12Z"/>
+      <circle cx="12" cy="12" r="3"/></svg>
+    <svg className="i-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c6.2 0 9.8 6 9.8 6a17.3 17.3 0 0 1-2.9 3.6"/>
+      <path d="M6.4 7.7A17.3 17.3 0 0 0 2.2 12s3.6 6 9.8 6a9.4 9.4 0 0 0 3.7-.8"/>
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3.5 3.5 17 17"/></svg>
+  </button>;
+}
+
+/* A password field and its eye, as one thing. Takes everything an <input>
+   takes; `type` is the one prop it owns. */
+function PwInput(props){
+  const [shown,setShown] = useState(false);
+  /* Everything else goes straight to the <input>. `wrapStyle` is the one
+     prop this component keeps: a password field inside a flex row needs the
+     WRAPPER to be the flex item, not the input inside it. */
+  const rest = Object.assign({}, props);
+  const wrapStyle = rest.wrapStyle;
+  delete rest.wrapStyle;
+  rest.type = shown ? 'text' : 'password';
+  return <span className="pwwrap" style={wrapStyle}>
+    <input {...rest}/>
+    <PwReveal shown={shown} onToggle={()=>setShown(v=>!v)}/>
+  </span>;
+}
+
 /* ══════════════════════════════════════════════════════════ the gate ══ */
 
 function Gate({onIn}){
@@ -478,7 +522,7 @@ function Gate({onIn}){
       </div>
       <div className="field">
         <label htmlFor="iv-pw">Password</label>
-        <input id="iv-pw" type="password" required minLength={8}
+        <PwInput id="iv-pw" required minLength={8}
           autoComplete={mode==='in'?'current-password':'new-password'}
           value={f.password} onChange={e=>set('password', e.target.value)}/>
         {mode==='up' && <div className="hint">At least 8 characters.</div>}

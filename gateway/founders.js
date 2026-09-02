@@ -103,6 +103,40 @@ export const TAXONOMY = {
 
 const str = (v, max) => String(v ?? '').trim().slice(0, max);
 
+/* ── the photograph ──────────────────────────────────────────────────────
+   A founder had initials and a mentor had a face, and the asymmetry ran the
+   wrong way: the mentor is the one deciding whether to give an hour to a
+   stranger. So a founder gets a photograph on the same terms a mentor does,
+   and deliberately by the same rules rather than by a second opinion about
+   them — data URL on the record, raster only, half a megabyte, never SVG.
+
+   Never SVG: an SVG is a document that can carry script, and this string is
+   rendered back into the shell's chrome and into a mentor's console.
+
+   The three states are the reason this takes `prev`:
+
+     undefined   this PATCH did not mention a photo — keep the one on file.
+                 The wizard saves a step at a time and posts the whole
+                 profile object, so "absent" has to mean "unchanged".
+     '' or null  an explicit removal.
+     a data URL  a new one, if it passes.
+
+   A string that fails the test falls back to `prev` rather than clearing:
+   losing the photograph you already had because the new one was the wrong
+   type is a second failure on top of the first. */
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_PHOTO_BYTES = 512 * 1024;
+
+export function photoOf(v, prev = '') {
+  if (v === null || v === '') return '';
+  if (v === undefined) return prev;
+  const m = /^data:([a-z/+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(String(v));
+  if (!m || !PHOTO_TYPES.includes(m[1])) return prev;
+  /* base64 inflates by 4/3; measure the decoded size, not the string. */
+  if (Math.floor((m[2].length * 3) / 4) > MAX_PHOTO_BYTES) return prev;
+  return String(v);
+}
+
 const list = (v, { max, each }) => (Array.isArray(v) ? v : [])
   .map((x) => str(x, each))
   .filter(Boolean)
@@ -120,6 +154,10 @@ const COMPLETENESS = [
   ['challenges', (p) => p.challenges.length > 0],
   ['askingFor', (p) => p.askingFor.length >= 20],
   ['link', (p) => Boolean(p.website || p.linkedin)],
+  /* A face. Last in the list because it is the one item that is not an
+     answer to a question — but it is the first thing a mentor looks at, and
+     a profile without one is a profile that is missing something. */
+  ['photo', (p) => Boolean(p.photo)],
 ];
 
 /** Normalise anything into a stored profile. Never trusts a caller's shape. */
@@ -128,6 +166,12 @@ function shape(incoming = {}, previous = {}) {
   const p = {};
   for (const [key, max] of Object.entries(TEXT)) p[key] = str(merged[key], max);
   for (const [key, rule] of Object.entries(LISTS)) p[key] = list(merged[key], rule);
+
+  /* Read from `incoming` rather than the merged object, so an explicit null
+     clears the photograph. Merged, a null is indistinguishable from "this
+     PATCH did not mention it" — and the wizard posts the whole profile on
+     every step, so it mentions it constantly. */
+  p.photo = photoOf(incoming.photo, previous.photo || '');
 
   /* A link somebody typed without a scheme is a link. One with a scheme that
      is not http(s) is not going in an href. */
@@ -180,6 +224,9 @@ export function publicProfile(profile, { name, email } = {}) {
   const { pct, done } = completeness(profile);
   return {
     name: name ?? null,
+    /* The face, on the same footing as the name. Everything a mentor is shown
+       about a founder is on this object by design — see the note above. */
+    photo: profile.photo || '',
     /* The email is on the account, not the profile, and it goes to a mentor
        only where the gateway already sends it — on a confirmed booking. Not
        here. */

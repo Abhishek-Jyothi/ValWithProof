@@ -279,7 +279,7 @@ export function messagesView(root, mentorId) {
               : joinable
                 ? b.meetUrl.replace(/^https:\/\//, '')
                 : confirmed ? 'Waiting on their Google Meet link' : 'Awaiting confirmation')),
-          confirmed ? el('a.btn.sm', { href: b.roomUrl }, ended ? 'Notes & files' : 'Workspace') : null,
+          confirmed ? el('a.btn.sm', { href: b.roomUrl, target: '_top' }, ended ? 'Notes & files' : 'Workspace') : null,
           joinable
             ? el('a.btn.sm.meet', { href: b.meetUrl, target: '_blank', rel: 'noopener noreferrer' },
                 'Join Google Meet ↗')

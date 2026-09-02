@@ -284,3 +284,38 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
 .fp-link:hover{background:rgba(14,124,112,.10);border-color:rgba(11,106,97,.42)}
 .fp-link-k{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
   color:var(--muted,#5F727C)}
+
+/* ── the photograph ───────────────────────────────────────────────────────
+   First field on the first step. A founder is asking a mentor to give an hour
+   to a stranger, and a coloured disc with two letters in it is what a row in
+   a database looks like — the mentor console has had a face on its side of
+   this since the day mentors could apply.
+
+   The disc is the same shape and size whether it holds a photograph or the
+   initials, so nothing on the panel moves when one appears. */
+.fp-photo { margin-bottom: 18px; }
+.fp-photo-row { display: flex; gap: 16px; align-items: flex-start; }
+@media (max-width: 560px) { .fp-photo-row { flex-direction: column; } }
+
+.fp-face {
+  width: 84px; height: 84px; flex: none;
+  border-radius: var(--r-lg, 16px);
+  overflow: hidden;
+  display: grid; place-items: center;
+  background: var(--grad);
+  color: #fff; font-size: 24px; font-weight: 800; letter-spacing: .02em;
+  border: 1px solid var(--line);
+}
+.fp-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.fp-photo-side { flex: 1; min-width: 0; }
+.fp-photo-help { margin: 0 0 10px; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
+.fp-photo-help.bad { color: #B4241A; font-weight: 600; }
+.fp-photo-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.fp-btn.quiet { background: transparent; border-color: transparent; color: var(--text-3); }
+.fp-btn.quiet:hover:not(:disabled) { color: #B4241A; background: rgba(180, 36, 26, .07); }
+.fp-photo-note { margin: 9px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--text-3); }
+
+/* The face on the summary card, when there is one. */
+.fp-card .fp-av.has-photo { overflow: hidden; background: none; border: 1px solid var(--line); }
+.fp-card .fp-av img { width: 100%; height: 100%; object-fit: cover; display: block; }

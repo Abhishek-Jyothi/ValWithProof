@@ -604,6 +604,17 @@ textarea.inp{resize:vertical;min-height:76px}
 .slot.pick{border-color:var(--g600);background:var(--g600);color:#fff;box-shadow:0 2px 7px rgba(14, 124, 112,.32)}
 .slot.pick small{color:#CDECE9}
 .slot.mine{border-color:var(--g500);background:var(--g100);color:var(--g700)}
+/* An hour has to look like something you can press. It had no hover state and
+   no cursor of its own, so a grid where a click appeared to do nothing gave a
+   mentor no evidence they had even hit the target. */
+.slot{cursor:pointer;transition:border-color .12s,background .12s,transform .06s}
+.slot:hover{border-color:var(--g500);background:var(--g50)}
+.slot.mine:hover{background:#BFEDE6}
+.slot:active{transform:scale(.97)}
+.slot:focus-visible{outline:2px solid var(--g600);outline-offset:1px}
+/* While a drag is painting, the whole grid is one gesture: no text selection
+   anywhere in it, and the cursor says so over every cell it crosses. */
+.availgrid.painting,.availgrid.painting *{cursor:crosshair!important;user-select:none}
 .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin-top:9px;flex-wrap:wrap}
 .dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
 
@@ -807,6 +818,50 @@ tr:last-child td{border-bottom:0}
 <div id="root"></div>
 <script type="text/babel">
 const {useState,useMemo,useRef,useEffect,Fragment} = React;
+
+/* ── show / hide a password ───────────────────────────────────────────────
+   Every password field in this product wears this. It owns its own visible
+   state so no form has to carry a `showPassword` flag it will forget to
+   reset, and it renders the two class names polish.css styles — `pwwrap` on
+   the wrapper, `pwreveal` on the button — so the control looks the same in
+   all four portals.
+
+   `aria-pressed` is the state. The icon follows it in CSS rather than in a
+   ternary here, which is what keeps the button one element instead of two
+   that have to agree. */
+function PwReveal({shown, onToggle}){
+  const label = shown ? 'Hide password' : 'Show password';
+  return <button type="button" className="pwreveal" aria-pressed={shown}
+    aria-label={label} title={label} onClick={onToggle}>
+    <svg className="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2.2 12S5.8 5.5 12 5.5 21.8 12 21.8 12 18.2 18.5 12 18.5 2.2 12 2.2 12Z"/>
+      <circle cx="12" cy="12" r="3"/></svg>
+    <svg className="i-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c6.2 0 9.8 6 9.8 6a17.3 17.3 0 0 1-2.9 3.6"/>
+      <path d="M6.4 7.7A17.3 17.3 0 0 0 2.2 12s3.6 6 9.8 6a9.4 9.4 0 0 0 3.7-.8"/>
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3.5 3.5 17 17"/></svg>
+  </button>;
+}
+
+/* A password field and its eye, as one thing. Takes everything an <input>
+   takes; `type` is the one prop it owns. */
+function PwInput(props){
+  const [shown,setShown] = useState(false);
+  /* Everything else goes straight to the <input>. `wrapStyle` is the one
+     prop this component keeps: a password field inside a flex row needs the
+     WRAPPER to be the flex item, not the input inside it. */
+  const rest = Object.assign({}, props);
+  const wrapStyle = rest.wrapStyle;
+  delete rest.wrapStyle;
+  rest.type = shown ? 'text' : 'password';
+  return <span className="pwwrap" style={wrapStyle}>
+    <input {...rest}/>
+    <PwReveal shown={shown} onToggle={()=>setShown(v=>!v)}/>
+  </span>;
+}
+
 
 /* ══════════════════════════════════════════════════════════════════════════
    The sound this console makes, and there is exactly one of it.
@@ -1656,6 +1711,15 @@ function App(){
   },[session,support]);
 
   const wroteAt=useRef(0);
+  /* A gesture that is still happening. The five-second profile poll below
+     replaces this mentor's whole record with the server's copy, and a drag
+     across the availability grid is one edit that takes longer than the
+     two-second grace `wroteAt` gives a finished one — so a poll landing
+     mid-drag would wipe the hours painted so far and the mouse-up would then
+     save the wiped version. Held open for the length of the gesture instead.
+     See the availability engine in MentorConsole. */
+  const holdRefresh=useRef(false);
+  const pauseRefresh=on=>{ holdRefresh.current=Boolean(on) };
 
   /* The profile is re-read every few seconds because the decision that matters
      to it — verified or not — is made by an administrator in a different
@@ -1666,7 +1730,7 @@ function App(){
       const who=await api.me();
       /* A self-edit just happened; let the optimistic paint stand for a beat
          rather than overwriting it with a read that raced it. */
-      if(Date.now()-wroteAt.current < 2000){ setLoad({ready:true,error:''}); return; }
+      if(holdRefresh.current || Date.now()-wroteAt.current < 2000){ setLoad({ready:true,error:''}); return; }
       if(who && who.role==='mentor' && who.mentor){
         const me=who.mentor;
         setMentors(ms=>{ const others=ms.filter(x=>x.id!==me.id); return [...others,me]; });
@@ -1782,7 +1846,7 @@ function App(){
      editor already open. Null means nothing is pending. */
   const [acctIntent,setAcctIntent]=useState(null);
 
-  const ctx={mentors,setMentors,patchMentor,adoptMentor,load,session,setSession,bookings,setBookings,meetings,
+  const ctx={mentors,setMentors,patchMentor,pauseRefresh,adoptMentor,load,session,setSession,bookings,setBookings,meetings,
     refreshMeetingState,setRoom,prefs,setPrefs,support,setSupport,notify,
     acctIntent,setAcctIntent};
 
@@ -2389,7 +2453,8 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
         : 'Checking your link…'}</p></div>
     <div className="card pad">
       <label className="f">New password</label>
-      <input className="inp" type="password" value={newPw} autoFocus
+      <PwInput className="inp" value={newPw} autoFocus
+        autoComplete="new-password"
         placeholder="At least 8 characters"
         onChange={e=>{setNewPw(e.target.value);setRtErr('')}}
         onKeyDown={e=>{if(e.key==='Enter'&&rtFor)doReset()}}/>
@@ -2424,7 +2489,8 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
             <input className="inp" value={f.phone} onChange={e=>set('phone',e.target.value)} placeholder="+65 8123 4455"/></div>
         </div>
         <div style={{marginTop:12}}><label className="f">Password</label>
-          <input className="inp" type="password" value={f.pw} onChange={e=>set('pw',e.target.value)} placeholder="At least 6 characters"/></div>
+          <PwInput className="inp" autoComplete="new-password" value={f.pw}
+            onChange={e=>set('pw',e.target.value)} placeholder="At least 6 characters"/></div>
         <button className="btn p blk" style={{marginTop:16}} disabled={!okA} onClick={()=>setStep(2)}>Continue</button>
       </>}
 
@@ -2532,7 +2598,8 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
       <div className="row" style={{gap:8}}>
         <input className="inp" style={{flex:1}} placeholder="you@company.com" value={backEmail}
           onChange={e=>{setBackEmail(e.target.value);setBackErr('')}}/>
-        <input className="inp" style={{flex:1}} type="password" placeholder="Password" value={backPw}
+        <PwInput className="inp" wrapStyle={{flex:1}} autoComplete="current-password"
+          placeholder="Password" value={backPw}
           onChange={e=>{setBackPw(e.target.value);setBackErr('')}}
           onKeyDown={e=>{if(e.key==='Enter')resume()}}/>
         <button className="btn" disabled={!backEmail.trim()||!backPw||backBusy} onClick={resume}>
@@ -3572,7 +3639,7 @@ function ProposeSheet({booking,me,onSend,onClose}){
   </div>;
 }
 
-function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meetings,
+function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setSession,bookings,setBookings,meetings,
   refreshMeetingState,setRoom,prefs,notify,acctIntent,setAcctIntent}){
   const t=tierOf(me);
   const [tab,setTab]=useState('requests');
@@ -3692,50 +3759,124 @@ function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meet
      range, copy a day across the others, clear a day, and set a repeating
      weekly pattern that fills every matching weekday at once. */
 
-  const setAvail=next=>patchMentor(me.id,{avail:next});
+  /* ── why this does not PATCH once per cell ──────────────────────────────
+
+     It used to, and two separate complaints came out of that one line.
+
+     "I select a slot and it does not select."  A click is a mousedown AND a
+     click. `onMouseDown` opened the hour; the window `mouseup` listener then
+     cleared the drag flag; and the `click` that followed found the flag
+     already null, decided no drag had happened, and toggled the same hour
+     straight back. Two handlers, one gesture, net zero — the cell flickered
+     on and off faster than anybody could see, so the grid looked dead.
+
+     A five-hour drag saved two of them.  Every painted cell built its next
+     availability from `me.avail` as of the last render and sent it, so five
+     requests raced with five slightly different maps and whichever answer
+     came back last won.
+
+     Both are the same missing thing: the grid had no single copy of what it
+     was drawing. It has one now.
+
+       availRef      the truth while a gesture is in flight. Updated
+                     synchronously, so the second cell of a drag reads the
+                     first cell's result rather than the last render's.
+       showAvail     paint, locally and immediately.
+       commitAvail   ONE write, when the gesture is finished.
+
+     A poll landing mid-drag must not pull the grid out from under the hand,
+     which is what `savingAvail` guards. */
+
+  const availRef=useRef(me.avail||{});
+  const savingAvail=useRef(false);
+  useEffect(()=>{ if(!savingAvail.current) availRef.current=me.avail||{} },[me.avail]);
+
+  const showAvail=next=>{
+    availRef.current=next;
+    setMentors(ms=>ms.map(m=>m.id===me.id?{...m,avail:next}:m));
+  };
+  const commitAvail=async()=>{
+    savingAvail.current=true;
+    try{ await patchMentor(me.id,{avail:availRef.current}) }
+    finally{ savingAvail.current=false }
+  };
+  /* Paint and save, for the edits that are one gesture on their own — Clear,
+     Copy, the weekly pattern, and a single tap or keypress on a cell. */
+  const setAvail=next=>{ showAvail(next); commitAvail() };
 
   const toggleSlot=(dk,h)=>{
-    const cur=me.avail[dk]||[];
-    setAvail({...me.avail,[dk]:cur.includes(h)?cur.filter(x=>x!==h):[...cur,h].sort((a,b)=>a-b)});
+    const cur=availRef.current[dk]||[];
+    setAvail({...availRef.current,[dk]:cur.includes(h)?cur.filter(x=>x!==h):[...cur,h].sort((a,b)=>a-b)});
   };
 
   /* Drag paints. Whether it opens or closes is decided by the hour you started
      on, so one gesture never does both — the thing you meant is the thing the
      first cell did. */
-  const [paint,setPaint]=useState(null);   // {open:boolean} while the mouse is down
+  const paint=useRef(null);                // {open} while a mouse button is down
+  const [painting,setPainting]=useState(false);
   const dragged=useRef(new Set());
+  /* A mouse gesture has already done its work by the time `click` arrives, so
+     that click is swallowed. Touch is the opposite: a finger landing on a cell
+     is usually the start of a scroll, and only the browser knows whether it
+     turned out to be a tap — which is exactly what a `click` means. Keyboard
+     arrives as a click with nothing pointing at all.
+
+     So mouse is handled on pointerdown, everything else on click. The flag is
+     cleared on a timer rather than in pointerup, because the click is
+     dispatched between the two and clearing it earlier would swallow it. */
+  const mouseHandled=useRef(false);
 
   const paintSlot=(dk,h,open)=>{
-    const cur=me.avail[dk]||[];
+    const cur=availRef.current[dk]||[];
     const has=cur.includes(h);
     if(open===has) return;
-    setAvail({...me.avail,[dk]:open?[...cur,h].sort((a,b)=>a-b):cur.filter(x=>x!==h)});
+    showAvail({...availRef.current,[dk]:open?[...cur,h].sort((a,b)=>a-b):cur.filter(x=>x!==h)});
   };
 
   const startPaint=(dk,h)=>{
-    const open=!(me.avail[dk]||[]).includes(h);
+    const open=!(availRef.current[dk]||[]).includes(h);
     dragged.current=new Set([dk+':'+h]);
-    setPaint({open});
+    paint.current={open};
+    mouseHandled.current=true;
+    pauseRefresh(true);
+    setPainting(true);
     paintSlot(dk,h,open);
   };
   const overPaint=(dk,h)=>{
-    if(!paint) return;
+    const p=paint.current;
+    if(!p) return;
     const k=dk+':'+h;
     if(dragged.current.has(k)) return;
     dragged.current.add(k);
-    paintSlot(dk,h,paint.open);
+    paintSlot(dk,h,p.open);
+  };
+  const endPaint=()=>{
+    if(!paint.current) return;
+    paint.current=null;
+    setPainting(false);
+    setTimeout(()=>{ mouseHandled.current=false },0);
+    /* Let the poll back in only once the write has landed — releasing it
+       first re-opens the exact window this was closed to prevent. */
+    commitAvail().finally(()=>pauseRefresh(false));
   };
   useEffect(()=>{
-    if(!paint) return;
-    const stop=()=>setPaint(null);
-    window.addEventListener('mouseup',stop);
-    return ()=>window.removeEventListener('mouseup',stop);
-  },[paint]);
+    if(!painting) return;
+    /* `blur` as well, for the mouse released outside the window: without it
+       the grid stays in painting mode and the next click is swallowed. */
+    window.addEventListener('pointerup',endPaint);
+    window.addEventListener('pointercancel',endPaint);
+    window.addEventListener('blur',endPaint);
+    return ()=>{
+      window.removeEventListener('pointerup',endPaint);
+      window.removeEventListener('pointercancel',endPaint);
+      window.removeEventListener('blur',endPaint);
+    };
+  },[painting]);
 
-  const clearDay=dk=>setAvail({...me.avail,[dk]:[]});
+  const clearDay=dk=>setAvail({...availRef.current,[dk]:[]});
   const copyDayToWeek=dk=>{
-    const hours=[...(me.avail[dk]||[])];
-    const next={...me.avail};
+    const hours=[...(availRef.current[dk]||[])];
+    const next={...availRef.current};
     DAYS.forEach(d=>{ next[key(d)]=[...hours] });
     setAvail(next);
     notify(hours.length?`Copied ${hours.length} hour${hours.length===1?'':'s'} to every day`:'Cleared the week');
@@ -3749,7 +3890,7 @@ function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meet
     const local=[]; for(let h=from;h<to;h++) local.push(h);
     /* The pattern is written in the mentor's own hours; the store is UTC. */
     const utc=local.map(h=>((h-me.tzOff)%24+24)%24).map(Math.round);
-    const next={...me.avail};
+    const next={...availRef.current};
     DAYS.forEach(d=>{
       if(!pat.days.includes(d.getUTCDay())) return;
       next[key(d)]=[...new Set([...(next[key(d)]||[]),...utc])].sort((a,b)=>a-b);
@@ -4445,9 +4586,9 @@ function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meet
     {tab==='sched' && <div className="card pad">
       <h2>Weekly availability</h2>
       <p className="help" style={{marginBottom:12}}>Times are yours ({me.tzLabel}); the founder's time is
-        under each one. Drag across a column to open or close a run of hours in one gesture — whether you
-        are opening or closing is decided by the hour you start on. Founders only ever see hours you have
-        opened, and only ones nobody has taken.</p>
+        under each one. Click an hour to open or close it, or drag across a column to change a run of them
+        in one gesture — whether you are opening or closing is decided by the hour you start on. On a phone,
+        tap. Founders only ever see hours you have opened, and only ones nobody has taken.</p>
 
       {/* ── the weekly pattern ──────────────────────────────────────────
           Nobody thinks in dated cells. They think "weekdays, 6 to 9" — so
@@ -4479,8 +4620,8 @@ function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meet
           <b> Clear</b> for that.</div>
       </div>
 
-      <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:6}}
-        onMouseLeave={()=>setPaint(null)}>
+      <div className={'availgrid'+(painting?' painting':'')}
+        style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:6}}>
         {DAYS.map(d=>{const dk=key(d),open=me.avail[dk]||[];
           const hours=Array.from({length:24},(_,h)=>h);
           return <div className="daycol" key={dk}>
@@ -4494,10 +4635,22 @@ function MentorConsole({me,patchMentor,load,setSession,bookings,setBookings,meet
             </div>
             <div className="dayscroll">
               {hours.map(h=>{const th=fmtH(h,me.tzOff),fo=fmtH(h,FOUNDER.tzOff);
-                return <button key={h} className={'slot '+(open.includes(h)?'mine':'')}
-                  onMouseDown={e=>{e.preventDefault();startPaint(dk,h)}}
-                  onMouseEnter={()=>overPaint(dk,h)}
-                  onClick={()=>{ if(!paint) toggleSlot(dk,h) }}>
+                const on=open.includes(h);
+                return <button key={h} type="button" className={'slot '+(on?'mine':'')}
+                  aria-pressed={on}
+                  title={(on?'Open':'Closed')+' · '+th.t+' your time — click to '+(on?'close':'open')
+                    +'. Drag to change a run of hours.'}
+                  onPointerDown={e=>{
+                    /* Mouse only. A finger here is usually starting a scroll,
+                       and a pen is somewhere in between — both are answered on
+                       `click`, once the browser has decided what the gesture
+                       actually was. */
+                    if(e.pointerType!=='mouse'||e.button!==0) return;
+                    e.preventDefault();
+                    startPaint(dk,h);
+                  }}
+                  onPointerEnter={e=>{ if(e.pointerType==='mouse') overPaint(dk,h) }}
+                  onClick={()=>{ if(!mouseHandled.current) toggleSlot(dk,h) }}>
                   {th.t}<small>{fo.t} IST</small></button>;})}
             </div>
           </div>;})}

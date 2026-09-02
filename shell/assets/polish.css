@@ -141,3 +141,60 @@
   :where(button, .btn, .chip, .fchip, .tkrow) { border: 1px solid ButtonBorder; }
   :where(button, .btn):focus-visible { outline: 2px solid Highlight; }
 }
+
+/* ── show / hide a password ───────────────────────────────────────────────
+   Every door in this product asks for a password and, until now, only the
+   administrator's could show you what you had typed. That is backwards: the
+   administrator types theirs from a manager, and the mentor on a phone with
+   an autocorrecting keyboard is the one who cannot tell a typo from a wrong
+   password — and gets "Wrong email or password" for the difference.
+
+   One rule set, in the file every portal already loads, so a password field
+   added later gets the control by using the same two class names rather than
+   by somebody remembering this exists.
+
+     <span class="pwwrap">
+       <input type="password" …>
+       <button type="button" class="pwreveal" aria-pressed="false" …>
+     </span>
+
+   `aria-pressed` is the state — the icon follows it in CSS, so the script
+   toggling the field sets one attribute and nothing else has to agree.
+
+   Colours are literal rather than var(): polish.css is loaded by six
+   documents that each declare their own palette, and a control that renders
+   invisible in the one that happens not to define --muted is worse than one
+   that is a shade off in the other five. */
+.pwwrap { position: relative; display: block; }
+.pwwrap > input { padding-right: 44px; }
+.pwreveal {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; display: grid; place-items: center;
+  border: 0; background: transparent; color: #5F727C; cursor: pointer;
+  padding: 0; line-height: 0; border-radius: 8px; transition: color .14s, background .14s;
+}
+.pwreveal:hover { color: #0B6A61; background: rgba(14, 124, 112, .09); }
+/* ── the press, composed rather than replaced ────────────────────────────
+   The global affordance a few rules up — `:where(button, .btn):active {
+   transform: translateY(1px) }` — REPLACES a transform, and this button's
+   position depends on one: translateY(-50%) is what centres it in the field.
+
+   Pressed, it lost that and jumped 17 px down, out from under the cursor.
+   The mouse went down on the button and came up on the input behind it, so
+   the browser dispatched the click on their common ancestor — the wrapper —
+   and the button's own handler never ran. The eye did nothing when clicked,
+   which is precisely the bug this control exists to fix.
+
+   Both transforms, in the order that keeps the centring. Listed for the
+   admin console's older SHOW/HIDE button too, which has the same shape and
+   was silently broken by the same rule. */
+.pwreveal:not(:disabled):active,
+.pwtoggle:not(:disabled):active { transform: translateY(-50%) translateY(1px); }
+.pwreveal:focus-visible { outline: 2px solid #119488; outline-offset: 1px; }
+.pwreveal svg { width: 18px; height: 18px; pointer-events: none; display: block; }
+.pwreveal .i-eyeoff { display: none; }
+.pwreveal[aria-pressed="true"] .i-eye { display: none; }
+.pwreveal[aria-pressed="true"] .i-eyeoff { display: block; }
+/* A revealed password must never be the thing a browser prints or a
+   screenshot tool captures by accident. */
+@media print { .pwwrap > input { -webkit-text-security: disc; } .pwreveal { display: none; } }

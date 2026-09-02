@@ -168,11 +168,24 @@ services:
       # Optional. Without it, in-app notifications still work and password
       # reset links go to the server log — which is fine on a laptop and is
       # not fine for mentors you have never met.
+      #
+      # The names have to match what gateway/mail.js actually reads. This
+      # block declared MAIL_FROM, which nothing reads: the From address fell
+      # back to SMTP_USER, and on a provider whose username is not an email
+      # address (an API key, a Gmail client id) mailEnabled() returned false
+      # and the whole deploy sent no mail at all, silently. It is SMTP_FROM.
+      #
+      # SMTP_PORT defaults to 465 (implicit TLS). Set it to 587 for STARTTLS.
       - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
         sync: false
       - key: SMTP_USER
         sync: false
       - key: SMTP_PASS
         sync: false
-      - key: MAIL_FROM
+      - key: SMTP_FROM
         sync: false
+      # How far ahead of a meeting the last reminder goes out. Defaults to 15.
+      - key: REMINDER_LEAD_MINUTES
+        value: "15"

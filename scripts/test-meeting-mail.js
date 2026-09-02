@@ -105,13 +105,16 @@ check('nothing is sent about a meeting that has already begun',
 check('a cancelled booking earns nothing',
   dueFor({ ...confirmed, status: 'cancelled' }, NOW).length === 0);
 
-/* ── the request, to the mentor ─────────────────────────────────────────── */
+/* ── the request, to both ───────────────────────────────────────────────── */
 
-const req = build('requested', { b: booking, mentor, founder });
+const reqAll = build('requested', { b: booking, mentor, founder });
+const req = reqAll.filter((m) => m.to === mentor.email);
+const reqFounder = reqAll.find((m) => m.to === founder.email);
 
-check('the request goes to the mentor alone',
-  req.length === 1 && req[0].to === mentor.email,
-  req.map((m) => m.to).join(','));
+check('the request goes to both sides', reqAll.length === 2,
+  reqAll.map((m) => m.to).join(','));
+check('two separate request mails, not one with both addresses',
+  reqAll.every((m) => typeof m.to === 'string' && !m.to.includes(',')));
 check('the subject names the founder and the count',
   req[0]?.subject === 'Meeting request from Abhishek Jyothi — 3 times offered',
   req[0]?.subject);
@@ -131,7 +134,31 @@ check('the request links the portal',
 check('the request says nothing is booked yet',
   /Nothing is booked until you do/.test(req[0].text));
 check('a mentor with no address gets no request',
-  build('requested', { b: booking, mentor: mentorNoEmail, founder }).length === 0);
+  build('requested', { b: booking, mentor: mentorNoEmail, founder })
+    .every((m) => m.to === founder.email));
+
+/* ── the request, to the founder ────────────────────────────────────────── */
+
+check('the founder is told the request went',
+  Boolean(reqFounder), reqAll.map((m) => m.to).join(','));
+check('the founder subject names the mentor and the count',
+  reqFounder?.subject === 'Request sent to Priya Raman — 3 times offered',
+  reqFounder?.subject);
+/* Their own clock, not the mentor's. 14:00 UTC is 7:30 PM at +5:30. */
+check('the founder is shown 7:30 PM', reqFounder?.text.includes('7:30 PM'));
+check('the founder is not shown the mentor\'s clock',
+  !reqFounder?.text.includes('2:00 PM'));
+check('the founder is told nothing is booked yet',
+  /nothing is booked until they do/i.test(reqFounder?.text ?? ''));
+check('the founder is promised the reminder',
+  reqFounder?.text.includes(`${LEAD_MINUTES} minutes before`));
+check('the founder is told a decline costs nothing',
+  /refunded in full/i.test(reqFounder?.text ?? ''));
+check('the founder request carries their own brief',
+  reqFounder?.text.includes('per-seat vs per-invoice'));
+check('a founder with no address gets no request copy',
+  build('requested', { b: booking, mentor, founder: { ...founder, email: '' } })
+    .every((m) => m.to === mentor.email));
 
 /* ── the confirmation, to both ──────────────────────────────────────────── */
 

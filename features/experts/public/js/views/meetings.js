@@ -319,8 +319,12 @@ export function meetingsView(root) {
         }, open ? 'Join now ↗' : 'Join Google Meet ↗')
       : null;
 
+    /* `_top` because this app is framed. /meeting is a top-level document,
+       and without a target the workspace loads INSIDE the feature pane —
+       a whole meeting room in a box with a sidebar beside it. */
     const roomBtn = el('a.btn.sm', {
       href: confirmed ? b.roomUrl : undefined,
+      target: '_top',
       style: confirmed ? {} : { pointerEvents: 'none', opacity: .5 }
     }, 'Open workspace');
 

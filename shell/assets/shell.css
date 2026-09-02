@@ -865,3 +865,10 @@ iframe.feature {
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ── a face in the corner ─────────────────────────────────────────────────
+   The account disc holds initials until the founder adds a photograph (see
+   the profile wizard). Same disc, same size either way — the topbar must not
+   reflow the moment a picture appears. */
+.acct-ini.has-photo { background: none; overflow: hidden; }
+.acct-ini img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }

@@ -1377,6 +1377,25 @@ setInterval(() => {
   }
 }, 25000).unref();
 
+/* ── how big a JSON body may be ──────────────────────────────────────────
+   The default is deliberately small: almost every body in this file is a
+   handful of fields, and a 60 KB cap is a cheap way to stop a stranger from
+   posting a megabyte at a route that expected a name.
+
+   A profile is the exception, and it was a silent one. A profile photograph
+   is stored as a data URL on the record (see photoOf) — the browser crops and
+   re-encodes to 512 px first, but the base64 of even a small JPEG is hundreds
+   of kilobytes, so every save that carried a photo was refused here with
+   "body too large" before any of this file's own validation ran. From the
+   mentor console that looked like the photo simply not sticking: the field
+   showed the new face, the save came back an error the form did not surface,
+   and the next poll painted the old record.
+
+   So the four routes that can carry a photograph get a limit sized for one —
+   512 KB decoded, plus base64's 4/3 inflation, plus the rest of the profile —
+   and nothing else in the file moves. */
+const PROFILE_BODY_LIMIT = 1_200_000;
+
 /** Reads a JSON body, with a ceiling. Throws rather than answering itself. */
 async function readBody(req, limit = 60000) {
   let raw = '';
@@ -2540,7 +2559,7 @@ const server = createServer(async (req, res) => {
     const s = sessionFromReq(req);
     if (s?.role !== 'founder') return json(res, s ? 403 : 401, { error: 'sign in as a founder' });
     let raw;
-    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    try { raw = await readBody(req, PROFILE_BODY_LIMIT); } catch (err) { return json(res, 400, { error: err.message }); }
     if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
 
     /* The display name lives on the credential, not on the profile — it is
@@ -2583,7 +2602,7 @@ const server = createServer(async (req, res) => {
 
   if (path === '/api/auth/mentor/register' && req.method === 'POST') {
     let raw;
-    try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+    try { raw = await readBody(req, PROFILE_BODY_LIMIT); } catch (err) { return json(res, 400, { error: err.message }); }
     if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
     const email = String(raw.email ?? '').trim().toLowerCase();
     const pw = String(raw.password ?? raw.pw ?? '');
@@ -2768,7 +2787,7 @@ const server = createServer(async (req, res) => {
     if (mentors.length >= MAX_MENTORS) return json(res, 507, { error: 'registry is full' });
     let raw;
     try {
-      raw = await readBody(req);
+      raw = await readBody(req, PROFILE_BODY_LIMIT);
     } catch (err) {
       return json(res, 400, { error: err.message });
     }
@@ -2809,7 +2828,7 @@ const server = createServer(async (req, res) => {
 
     let raw;
     try {
-      raw = await readBody(req);
+      raw = await readBody(req, PROFILE_BODY_LIMIT);
     } catch (err) {
       return json(res, 400, { error: err.message });
     }

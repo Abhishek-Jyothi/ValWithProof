@@ -132,7 +132,93 @@ function paintChip(c, account) {
     set('#whoNameFull', account.name);
     set('#whoIni', ini(account.name));
     set('#whoEmail', account.email || '');
+    paintFace(data?.profile?.photo, ini(account.name));
   }
+}
+
+/**
+ * The face in the corner.
+ *
+ * The same disc either way — initials are the fallback, not a different
+ * control — so the topbar does not reflow when a photograph appears, and a
+ * photo that fails to decode falls back to the letters rather than to a hole.
+ */
+function paintFace(photo, letters) {
+  const disc = $('#whoIni');
+  if (!disc) return;
+  disc.textContent = '';
+  if (!photo) { disc.textContent = letters; disc.classList.remove('has-photo'); return; }
+  const img = document.createElement('img');
+  img.src = photo;
+  img.alt = '';
+  img.addEventListener('error', () => { disc.textContent = letters; disc.classList.remove('has-photo'); });
+  disc.classList.add('has-photo');
+  disc.appendChild(img);
+}
+
+/* ── turning a camera roll photograph into an avatar ──────────────────────
+   A phone photo is 4 MB and 4032 px wide; this renders at 30 px in the
+   topbar and 72 px on the card. Posting the original would put a multi-
+   megabyte string inside a record the shell re-reads on every load, so the
+   resize happens HERE, before anything is sent, and the network never carries
+   the original.
+
+   Square-cropped from the centre first, then scaled: letterboxing a portrait
+   into a square avatar is how you get a face with a stripe of ceiling above
+   it. JPEG at 0.82 because the output is a small photograph and PNG would
+   triple the size for no visible gain.
+
+   This is deliberately the same routine as processAvatar() in the mentor
+   console. Two portals, one behaviour — a founder's photograph and a
+   mentor's are the same object on the same terms, and the gateway validates
+   both with the same rules (see photoOf in gateway/founders.js). */
+const AVATAR_PX = 512;
+
+function processAvatar(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error('no file'));
+    if (!/^image\/(jpeg|png|webp|gif|bmp|heic|heif)$/i.test(file.type || '')) {
+      return reject(new Error('That is not an image — use a JPG, PNG or WebP.'));
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      return reject(new Error('That image is over 12 MB — try a smaller one.'));
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      try {
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const sx = (img.naturalWidth - side) / 2;
+        const sy = (img.naturalHeight - side) / 2;
+        const px = Math.min(AVATAR_PX, side);
+        const cv = document.createElement('canvas');
+        cv.width = px; cv.height = px;
+        const cx = cv.getContext('2d');
+        cx.imageSmoothingQuality = 'high';
+        /* A white mat under transparent PNGs — without it transparency becomes
+           black in JPEG and a cut-out headshot arrives in mourning. */
+        cx.fillStyle = '#ffffff';
+        cx.fillRect(0, 0, px, px);
+        cx.drawImage(img, sx, sy, side, side, 0, 0, px, px);
+        /* The gateway refuses anything over 512 KB decoded. At 512 px this is
+           normally ~60 KB, but a noisy photograph can beat it — so step the
+           quality down rather than letting the save fail with a silent
+           revert, which is what a rejected field looks like from here. */
+        let q = 0.82;
+        let out = cv.toDataURL('image/jpeg', q);
+        while (out.length * 0.75 > 420 * 1024 && q > 0.4) {
+          q -= 0.12;
+          out = cv.toDataURL('image/jpeg', q);
+        }
+        resolve(out);
+      } catch {
+        reject(new Error('That image could not be read.'));
+      }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That image could not be read.')); };
+    img.src = url;
+  });
 }
 
 /* ── the wizard ──────────────────────────────────────────────────────────── */
@@ -299,6 +385,7 @@ function render() {
 function body(t) {
   if (step === 1) {
     return `
+      ${photoField()}
       <div class="fp-row">
         ${nameField()}
         ${text('company', 'Company or project', 'PetCare Labs')}
@@ -339,6 +426,39 @@ function body(t) {
       a human being about to give you an hour, so it is worth writing as though they will
       read it, because they will.
     </div>`;
+}
+
+/* ── the photograph ──────────────────────────────────────────────────────
+   First on the first step, because it is the first thing the person reading
+   this profile looks at. A mentor deciding whether to give an hour to a
+   stranger is doing exactly that — deciding about a stranger — and initials
+   in a coloured disc are what a row in a database looks like.
+
+   Not required. A founder with no photograph has a profile that works; the
+   meter says one is missing and nothing else does. */
+function photoField() {
+  const photo = p().photo || '';
+  const name = data.account?.name || '';
+  const letters = initials(name);
+  return `<div class="fp-field fp-photo">
+    <label for="fp-photo-btn">Your photograph</label>
+    <div class="fp-photo-row">
+      <span class="fp-face" id="fp-face">${photo
+        ? `<img src="${esc(photo)}" alt="">`
+        : `<b>${esc(letters)}</b>`}</span>
+      <div class="fp-photo-side">
+        <p class="fp-photo-help" id="fp-photo-help">${photo
+          ? 'Mentors see this beside your name on every request and in the meeting room.'
+          : `No photograph yet — you appear as <b>${esc(letters)}</b> until you add one. A face is the first thing a mentor uses to decide whether a stranger is a person.`}</p>
+        <div class="fp-photo-btns">
+          <button class="fp-btn" type="button" id="fp-photo-btn">${photo ? 'Replace photo' : 'Upload a photo'}</button>
+          ${photo ? '<button class="fp-btn quiet" type="button" id="fp-photo-rm">Remove</button>' : ''}
+        </div>
+        <p class="fp-photo-note">JPG, PNG or WebP. It is cropped square and shrunk to 512&nbsp;px in your browser, so a photo straight off a phone is fine.</p>
+      </div>
+    </div>
+    <input type="file" id="fp-photo-file" accept="image/*" hidden>
+  </div>`;
 }
 
 function nameField() {
@@ -396,10 +516,89 @@ function wire(box) {
     });
   });
 
+  wirePhoto(box);
+
   const back = box.querySelector('[data-act="back"]');
   if (back) back.addEventListener('click', () => { collect(box); step -= 1; render(); });
 
   box.querySelector('[data-act="next"]').addEventListener('click', () => advance(box));
+}
+
+/**
+ * The photograph field.
+ *
+ * It writes `data.profile.photo` straight away and repaints its own corner of
+ * the panel rather than re-rendering the step, because a re-render would
+ * throw away everything typed into the other five fields on it. The save
+ * still happens on Save & continue with the rest of the step — one write, and
+ * nothing is stored until the founder says so.
+ */
+function wirePhoto(box) {
+  const file = box.querySelector('#fp-photo-file');
+  const btn = box.querySelector('#fp-photo-btn');
+  const rm = box.querySelector('#fp-photo-rm');
+  const face = box.querySelector('#fp-face');
+  if (!file || !btn || !face) return;
+
+  const say = (msg, bad = false) => {
+    const help = box.querySelector('#fp-photo-help');
+    if (!help) return;
+    help.textContent = msg;
+    help.classList.toggle('bad', bad);
+  };
+
+  btn.addEventListener('click', () => file.click());
+
+  if (rm) {
+    rm.addEventListener('click', () => {
+      /* '' rather than deleting the key: the server reads an empty string as
+         an explicit removal and `undefined` as "not mentioned". */
+      data.profile.photo = '';
+      dirty = true;
+      face.innerHTML = `<b>${esc(initials(data.account?.name ?? ''))}</b>`;
+      btn.textContent = 'Upload a photo';
+      rm.remove();
+      say('Removed. Save this step and mentors will see your initials again.');
+    });
+  }
+
+  file.addEventListener('change', async () => {
+    const chosen = file.files && file.files[0];
+    file.value = '';                      // so picking the same file twice works
+    if (!chosen) return;
+    btn.disabled = true;
+    const was = btn.textContent;
+    btn.textContent = 'Resizing…';
+    try {
+      const url = await processAvatar(chosen);
+      data.profile.photo = url;
+      dirty = true;
+      face.innerHTML = `<img src="${esc(url)}" alt="">`;
+      say('Looks good. It is saved when you press Save & continue.');
+      btn.textContent = 'Replace photo';
+      if (!box.querySelector('#fp-photo-rm')) {
+        const remove = document.createElement('button');
+        remove.className = 'fp-btn quiet';
+        remove.type = 'button';
+        remove.id = 'fp-photo-rm';
+        remove.textContent = 'Remove';
+        btn.after(remove);
+        remove.addEventListener('click', () => {
+          data.profile.photo = '';
+          dirty = true;
+          face.innerHTML = `<b>${esc(initials(data.account?.name ?? ''))}</b>`;
+          btn.textContent = 'Upload a photo';
+          remove.remove();
+          say('Removed. Save this step and mentors will see your initials again.');
+        });
+      }
+    } catch (err) {
+      say(err.message, true);
+      btn.textContent = was;
+    } finally {
+      btn.disabled = false;
+    }
+  });
 }
 
 /** Read every control on the current step back onto the profile. */
@@ -465,7 +664,9 @@ function finish() {
 
     <div class="fp-card">
       <div class="fp-who">
-        <span class="fp-av" aria-hidden="true">${esc(initials(name))}</span>
+        <span class="fp-av${prof.photo ? ' has-photo' : ''}" aria-hidden="true">${prof.photo
+          ? `<img src="${esc(prof.photo)}" alt="">`
+          : esc(initials(name))}</span>
         <div>
           <div class="fp-name">${esc(name)}</div>
           <div class="fp-role">${esc([prof.role, prof.company].filter(Boolean).join(' · ') || 'Founder')}</div>

@@ -98,21 +98,22 @@ button{font:inherit;cursor:pointer}
       </span>
     </a>
 
-    <!-- The third door. An investor is an account on the mentor's terms —
-         they apply, they wait, an administrator decides — so it belongs
-         here beside the mentor rather than tucked inside the founder app. -->
-    <a class="role" href="/investor" data-role="investor">
-      <span class="ic">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5V13"/><path d="M9 20.5V8.5"/><path d="M14.5 20.5v-6"/><path d="M20 20.5V4"/></svg>
-      </span>
-      <span class="tx"><b>Investor</b><span>Find founders and request introductions</span></span>
-      <span class="ar">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
-      </span>
-    </a>
+    <!-- The investor door used to stand here, beside the other two. It is
+         gone on purpose, and the portal behind it is not.
+
+         An investor is not self-serve: an administrator creates the account
+         and hands over the credentials. So a third choice on this card was
+         offering a door that answers "apply and wait" to everybody who tries
+         it — a dead end dressed as an option, and the most common way to
+         reach it was curiosity rather than intent.
+
+         /investor still serves the portal, and an investor who was given an
+         account signs in there directly (bookmark, or the link in the mail
+         the administrator sends). Removing the picker entry removes the
+         invitation, not the door. -->
 
     <div class="foot">
-      <span class="note">Every role signs in with an account. Mentors and investors are verified before they appear.</span>
+      <span class="note">Every role signs in with an account. Mentors are verified before they appear.</span>
       <button class="admin" id="adminBtn" type="button"
         aria-label="Administrator access" title="Administrator access">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -160,7 +161,9 @@ Array.prototype.forEach.call(document.querySelectorAll('.role[data-role]'), func
     if (a.dataset.role === 'founder') return;
     /* Investors are accounts too, and for the same reason: an introduction
        they asked for belongs to a person, not to a browser tab. The portal
-       at /investor writes the marker once the password has checked out. */
+       at /investor writes the marker once the password has checked out.
+       There is no investor tile on this card any more — the guard stays
+       because /investor is still a real door, reached directly. */
     if (a.dataset.role === 'investor') return;
     signIn(a.dataset.role, a.querySelector('.tx b').textContent);
   });

@@ -43,6 +43,32 @@ import { el, svg, mount, clear } from './dom.js';
 import * as callLayer from './ring.js';
 import { toast } from './ui.js';
 
+
+/* ── getting into the room ────────────────────────────────────────────────
+   The meeting room is a TOP-LEVEL document at /meeting. This app is framed
+   by the shell at /f/experts, so `window.location` in here is the FRAME:
+   pointing it at the room drops a whole meeting — video panel, chat, files —
+   inside a pane with a sidebar and a "Reload" chip around it, at whatever
+   height the frame happens to be.
+
+   That is what "Join now did nothing" actually was. Something did happen; it
+   happened inside a box the founder was not looking at.
+
+   So the navigation goes to the top document. Same origin — the shell frames
+   this app from the gateway itself — so touching `window.top.location` is
+   allowed. The catch is for the one case where it is not (a parent we do not
+   own), and there a new tab is the honest fallback: the room opens either
+   way, which is the promise. */
+function enterRoom(meetingId, role) {
+  const url = `/meeting?id=${encodeURIComponent(meetingId)}&role=${role}&home=/app`;
+  if (window.top === window.self) { window.location.href = url; return; }
+  try {
+    window.top.location.href = url;
+  } catch {
+    window.open(url, '_blank', 'noopener');
+  }
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    Icons.
 
@@ -353,8 +379,7 @@ export function mountBell(host, {
       callLayer.hide(r.id);
       paint();
       if (r.status === 'accepted' && r.meetingId) {
-        window.location.href = `/meeting?id=${encodeURIComponent(r.meetingId)}`
-          + '&role=founder&home=/app';
+        enterRoom(r.meetingId, 'founder');
         return;
       }
       const them = String(r.mentorName || 'They').split(' ')[0];
@@ -518,8 +543,7 @@ export function mountBell(host, {
       callLayer.hide(r.id);
       if (how === 'accept' && out.meetingId) {
         const role = r.initiator === 'mentor' ? 'founder' : 'mentor';
-        window.location.href = `/meeting?id=${encodeURIComponent(out.meetingId)}`
-          + `&role=${role}&home=/app`;
+        enterRoom(out.meetingId, role);
         return;
       }
       /* The panel stays open. Declining one invitation is not a reason to

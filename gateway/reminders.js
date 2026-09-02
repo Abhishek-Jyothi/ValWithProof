@@ -368,6 +368,95 @@ function composeRequest({ mentorName, founderName, founderCompany, topic, goal, 
 }
 
 /**
+ * "Your request is with them."
+ *
+ * The founder's copy of the same moment, and it did not exist. A founder
+ * picked three times, paid where the mentor charges, pressed the button — and
+ * received nothing. Everything after that point happened somewhere they were
+ * not looking: the mentor was emailed, the bell filled, and the person who
+ * had just spent money got a toast that scrolled away.
+ *
+ * So this is not a receipt and it is not a confirmation. It is the one thing
+ * a founder actually needs at that moment, said plainly: it has gone, here is
+ * exactly what you asked for, here is when to expect an answer, and here is
+ * what happens if the answer is no. Nothing in it may read as "booked" —
+ * `composeConfirmed` is the mail that gets to say that, and a founder who
+ * confuses the two turns up to a meeting nobody agreed to.
+ *
+ * Times are on the FOUNDER'S clock, for the same reason the mentor's copy is
+ * on theirs: a list of times in somebody else's zone is a list you have to do
+ * arithmetic on before you can read it.
+ */
+function composeRequested({ founderName, mentorName, topic, goal, mins, slots,
+                            priceLine, meetingsUrl }) {
+  const n = slots.length;
+  const subject = `Request sent to ${mentorName} — ${n === 1 ? 'one time' : `${n} times`} offered`;
+
+  const lines = [
+    `Hello${founderName ? ` ${founderName}` : ''},`,
+    '',
+    `Your request for a ${mins}-minute meeting is with ${mentorName}. They pick one`,
+    'of the times you offered, and nothing is booked until they do.',
+    '',
+    `  Topic  ${topic}`,
+    `  Length ${mins} minutes`,
+    ...(priceLine ? [`  Cost   ${priceLine}`] : []),
+    '',
+    n === 1 ? 'The time you offered:' : 'The times you offered:',
+    ...slots.map((s) => `  ${s.day}, ${s.time} your time`),
+    '',
+  ];
+  if (goal) lines.push('What you asked to cover:', `  ${goal}`, '');
+  lines.push(
+    'What happens next:',
+    `  • ${mentorName} confirms one of these times, or offers another.`,
+    '  • You get an email the moment they do.',
+    `  • We email you again ${LEAD_MINUTES} minutes before the meeting starts.`,
+    '  • If they cannot make it, nothing is charged — any payment is',
+    '    refunded in full, automatically.',
+    '',
+    'Your meetings:', `  ${meetingsUrl}`, '',
+    '—', 'ValWithProof', 'This is an automatic notification.');
+
+  const slotHtml = slots.map((s) => `
+    <div style="padding:7px 0;border-bottom:1px solid rgba(15,33,55,.07);font-size:14px">
+      <b style="font-weight:700">${esc(s.day)}, ${esc(s.time)}</b>
+      <span style="color:#64748B;font-weight:400"> your time</span></div>`).join('');
+
+  return {
+    subject,
+    text: lines.join('\n'),
+    html: shell({
+      eyebrow: 'This is an automatic notification from ValWithProof.',
+      headline: 'Your request is on its way',
+      sub: `${mentorName} has ${n === 1 ? 'the time' : 'the times'} you offered`,
+      rows: [
+        ['Mentor', esc(mentorName), true],
+        ['Topic', esc(topic)],
+        ['Length', `${mins} minutes`],
+        ...(priceLine ? [['Cost', esc(priceLine)]] : []),
+        [n === 1 ? 'Time offered' : 'Times offered',
+          `<div style="margin-top:-6px">${slotHtml}</div>`],
+      ],
+      callouts: [
+        goal ? { label: 'What you asked to cover', text: goal } : null,
+        {
+          label: 'What happens next',
+          html: `<div style="font-size:13.5px;line-height:1.7">
+            ${esc(mentorName)} confirms one of these times or offers another, and you are
+            emailed the moment they do. We will email you again
+            ${LEAD_MINUTES} minutes before it starts.
+            <div style="margin-top:8px;color:#64748B">Nothing is booked until they accept.
+            If they cannot make it, any payment is refunded in full, automatically.</div>
+          </div>`,
+        },
+      ],
+      actions: [{ href: meetingsUrl, label: 'See your meetings', primary: true }],
+    }),
+  };
+}
+
+/**
  * "Confirmed."
  *
  * The same facts to both sides, each written for the person reading it: their
@@ -677,14 +766,26 @@ function bellFor(kind, { b, mentor, founder, ownerId }) {
   const forMentor = mentor?.id ? at(mentor?.tzOff ?? 0) : null;
 
   if (kind === 'requested') {
-    if (!mentor?.id) return out;
     const n = b.options?.length || 1;
-    out.push({
-      role: 'mentor', sub: mentor.id, kind: 'booking-requested',
-      title: `${founderName} asked for a meeting`,
-      body: `${topic} · ${n === 1 ? 'one time' : `${n} times`} offered`,
-      href: '/mentor', meta: { bookingId: b.id }, dedupeKey: key,
-    });
+    if (mentor?.id) {
+      out.push({
+        role: 'mentor', sub: mentor.id, kind: 'booking-requested',
+        title: `${founderName} asked for a meeting`,
+        body: `${topic} · ${n === 1 ? 'one time' : `${n} times`} offered`,
+        href: '/mentor', meta: { bookingId: b.id }, dedupeKey: key,
+      });
+    }
+    /* The founder's side of the same fact. Quiet — it is not news to the
+       person who just pressed the button — but a request that leaves no trace
+       anywhere the founder can look is a request they cannot tell went. */
+    if (ownerId) {
+      out.push({
+        role: 'founder', sub: ownerId, kind: 'booking-requested',
+        title: `Request sent to ${mentorName}`,
+        body: `${topic} · ${n === 1 ? 'one time' : `${n} times`} offered — waiting on them`,
+        href: '/app/meetings', meta: { bookingId: b.id }, dedupeKey: key,
+      });
+    }
     return out;
   }
 
@@ -747,28 +848,51 @@ function build(kind, { b, mentor, founder }) {
   const out = [];
 
   if (kind === 'requested') {
-    if (!mentor?.email) return out;
     /* Fall back to the agreed slot when `options` is missing: a booking made
        before options existed, or one already narrowed to a single time, still
-       has a time worth printing. */
-    const offered = (b.options?.length ? b.options : [{ date: b.date, utcHour: b.utcHour }])
+       has a time worth printing. Computed once, in UTC, and then rendered on
+       each side's own clock below — the two mails describe the same times and
+       must not be able to disagree about which ones they are. */
+    const offeredMs = (b.options?.length ? b.options : [{ date: b.date, utcHour: b.utcHour }])
       .map((o) => slotAt(o.date, o.utcHour))
       .filter((ms) => ms !== null)
-      .sort((x, y) => x - y)
-      .map((ms) => localTime(ms, mentor.tzOff ?? 0));
-    if (!offered.length) return out;
+      .sort((x, y) => x - y);
+    if (!offeredMs.length) return out;
 
-    out.push({
-      to: mentor.email,
-      ...composeRequest({
-        mentorName: (mentor.name || '').split(' ')[0],
-        founderName,
-        founderCompany: founder?.company || '',
-        topic, goal, mins,
-        slots: offered,
-        portalUrl: absolute('/mentor'),
-      }),
-    });
+    if (mentor?.email) {
+      out.push({
+        to: mentor.email,
+        ...composeRequest({
+          mentorName: (mentor.name || '').split(' ')[0],
+          founderName,
+          founderCompany: founder?.company || '',
+          topic, goal, mins,
+          slots: offeredMs.map((ms) => localTime(ms, mentor.tzOff ?? 0)),
+          portalUrl: absolute('/mentor'),
+        }),
+      });
+    }
+
+    /* And the founder's own copy. This half used not to exist: the person who
+       had just chosen three times, and possibly paid, was the only one in the
+       transaction told nothing. See composeRequested. */
+    if (founder?.email) {
+      const paid = Number(b.priceInr ?? mentor?.sessionPriceInr ?? 0) > 0;
+      out.push({
+        to: founder.email,
+        ...composeRequested({
+          founderName: (founder.name || '').split(' ')[0],
+          mentorName,
+          topic, goal, mins,
+          slots: offeredMs.map((ms) => localTime(ms, founder.tzOff ?? 5.5)),
+          priceLine: paid
+            ? `₹${Number(b.priceInr ?? mentor?.sessionPriceInr ?? 0).toLocaleString('en-IN')} `
+              + '— refunded in full if they cannot make it'
+            : 'Free — this mentor is not charging for this session',
+          meetingsUrl: absolute('/app/meetings'),
+        }),
+      });
+    }
     return out;
   }
 
@@ -848,7 +972,7 @@ function build(kind, { b, mentor, founder }) {
 
 /* Exported for the test script, which needs to build a message without a mail
    server in front of it. Nothing in the running product calls these. */
-export const __test = { build, dueFor, composeRequest, composeConfirmed, composeStarting, KINDS };
+export const __test = { build, dueFor, composeRequest, composeRequested, composeConfirmed, composeStarting, KINDS };
 
 /**
  * Start sweeping.

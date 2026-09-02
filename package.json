@@ -24,7 +24,8 @@
     "test:join": "node scripts/test-join-alert.js --boot",
     "test:portals": "node scripts/check-portals.js",
     "test:accounts": "node scripts/test-accounts.js --boot",
-    "test:ui": "node scripts/ui-investor-test.js && node scripts/ui-admin-test.js && node scripts/ui-supabase-test.js",
+    "test:ui": "node scripts/ui-investor-test.js && node scripts/ui-admin-test.js && node scripts/ui-supabase-test.js && node scripts/ui-console-test.js",
+    "test:console": "node scripts/ui-console-test.js",
     "test": "node scripts/check-portals.js && node scripts/test-join-alert.js --boot && node scripts/test-accounts.js --boot && node scripts/test-supabase.js && node scripts/test-store-supabase.js",
     "test:supabase": "node scripts/test-supabase.js",
     "test:store": "node scripts/test-store-supabase.js"
