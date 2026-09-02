@@ -58,10 +58,100 @@
   --warn:#B45309;   --warn-soft:#FEF3C7;
 
   --surface-raised:#F8FBFA; --surface-hover:#E6F1EF; --well:#F1F6F5;
+
+  /* ══ THE SCALES ═════════════════════════════════════════════════════════
+     Everything below this line was, until now, decided one call site at a
+     time. The sheet had nineteen distinct font sizes (including 9.5, 10.5,
+     11.5, 12.5 and 13.5), twelve radii, fourteen padding values and fourteen
+     gaps, and not one rule at a weight below 500. That is not a style; it is
+     the absence of one, and it is the whole reason the app reads as unfinished
+     next to a palette that was carefully derived.
+
+     These tokens are added ahead of anything using them, deliberately: this
+     block changes nothing on screen. It gives the vocabulary a name so the
+     rules underneath can be moved onto it one component at a time, each
+     reviewable and revertable on its own.
+
+     THE RULE THAT MAKES IT HOLD: after the migration, no raw pixel value in
+     this file and no pixel value in a JS `style` object. Both are greppable,
+     which is what stops the twentieth font size from arriving next month. */
+
+  /* ── type ───────────────────────────────────────────────────────────────
+     Eight steps, none of them fractional. The ratio is loose on purpose —
+     tight enough that neighbours are distinguishable, wide enough that a
+     designer reaching for "one notch bigger" has one place to go.
+
+     What matters more than the sizes is the WEIGHTS. Four roles, and the
+     first of them did not exist here before:
+
+       400  read as a sentence — body copy, descriptions, help text
+       500  operated — buttons, labels, tags, tabs
+       600  scanned — headings, names, prices
+       700  the one number a tile exists to show
+
+     Nothing is 800. It appears thirty-two times in the current sheet and is
+     why so much of this app shouts: when everything is emphasised, nothing
+     is, and a founder scanning a mentor card has nowhere to land first. */
+  --t-display:32px; --t-h2:24px;  --t-h3:18px;   --t-body:16px;
+  --t-ui:15px;      --t-sm:14px;  --t-xs:13px;   --t-eyebrow:11px;
+
+  --w-body:400; --w-ui:500; --w-head:600; --w-fig:700;
+
+  /* Tracking tightens as type grows, which is how it stays optically even. */
+  --tr-display:-.022em; --tr-h2:-.018em; --tr-h3:-.015em; --tr-eyebrow:.1em;
+
+  --lh-tight:1.2; --lh-head:1.3; --lh-body:1.55;
+
+  /* ── space ──────────────────────────────────────────────────────────────
+     A 4-point grid, replacing 3, 5, 6, 7, 9, 10, 11, 13, 14, 17, 18, 20 and
+     26px. Three of these carry most of the work: --s3 inside a control, --s4
+     between siblings, --s6 inside a card. */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s6:24px; --s8:32px; --s12:48px;
+
+  /* ── shape ──────────────────────────────────────────────────────────────
+     Four radii for twelve. Each names a KIND of object rather than a size, so
+     "what radius does this take" is answered by what the thing is:
+       sm  something inline — a tag, an input
+       md  something you press — a button
+       lg  a surface — a card, a sheet, a modal
+       pill something round by nature — an avatar, a dot, a status pill
+     A pill radius on a rectangle is the mistake this is meant to prevent. */
+  --r-sm:6px; --r-md:10px; --r-lg:14px; --r-pill:999px;
+
+  /* ── elevation ──────────────────────────────────────────────────────────
+     Three levels for ten one-off shadows. Depth means the same thing
+     everywhere or it means nothing:
+       1  a card at rest
+       2  something floating over the page — popover, dropdown, sticky bar
+       3  something that has taken the page — modal, the ring overlay
+     Nothing else casts a shadow. */
+  --e1:0 1px 2px rgba(15,33,55,.06);
+  --e2:0 4px 14px -6px rgba(15,33,55,.18),0 1px 3px rgba(15,33,55,.05);
+  --e3:0 18px 44px -18px rgba(15,33,55,.34),0 2px 8px rgba(15,33,55,.06);
+
+  /* ── families ───────────────────────────────────────────────────────────
+     Named here, loaded in index.html. The mono face is not decoration: it is
+     for figures that change in place — a countdown, a price, a fit score —
+     where proportional digits make the whole line jump every tick. */
+  --font-sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+/* ── the base ──────────────────────────────────────────────────────────────
+   14px at the system stack's default weight, with every child rule reaching
+   for something smaller: the most-used size in this file was 11.5px, which
+   meant the interface was set almost entirely in small print, and small print
+   is the thing a founder deciding whether to trust a marketplace reads as
+   provisional.
+
+   16/400 is the base now. Not because bigger is better — because 400 exists.
+   There was no weight below 500 anywhere in this sheet, so nothing could be
+   emphasised relative to anything else, and every card was a wall of semibold
+   competing with itself. Body copy that is genuinely regular is what gives the
+   600s something to be louder than. */
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-size:var(--t-body);font-weight:var(--w-body);line-height:var(--lh-body);
+  font-family:var(--font-sans);
   -webkit-font-smoothing:antialiased}
 button{font:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
@@ -98,7 +188,7 @@ input,select,textarea{font:inherit;color:inherit}
 
 .acct-pop{position:absolute;top:calc(100% + 7px);right:0;z-index:60;min-width:232px;
   background:var(--panel);border:1px solid var(--line);border-radius:12px;
-  box-shadow:0 14px 34px -12px rgba(15,33,55,.28),0 2px 6px rgba(15,33,55,.06);
+  box-shadow:var(--e2);
   padding:6px;animation:acctIn .13s ease-out}
 @keyframes acctIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){ .acct-pop{animation:none} }
@@ -118,19 +208,36 @@ input,select,textarea{font:inherit;color:inherit}
 .acct-item:last-child:hover{background:var(--danger-soft)}
 
 .tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:22px;overflow-x:auto}
-.tabs button{border:0;background:0;padding:10px 0 12px;font-size:13.5px;font-weight:600;
+.tabs button{border:0;background:0;padding:var(--s3) 0;font-size:var(--t-ui);font-weight:var(--w-ui);
   color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;
-  display:flex;align-items:center;gap:6px}
+  display:flex;align-items:center;gap:var(--s2)}
+.tabs button.on{font-weight:var(--w-head)}
 .tabs button.on{color:var(--g700);border-bottom-color:var(--g600)}
-.tabs .count{background:var(--g100);color:var(--g700);border-radius:999px;padding:1px 7px;
-  font-size:11px;font-weight:700}
+.tabs .count{background:var(--g100);color:var(--g700);border-radius:var(--r-pill);
+  padding:1px var(--s2);
+  font-size:var(--t-eyebrow);font-weight:var(--w-ui);font-variant-numeric:tabular-nums}
 
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
-.pad{padding:17px}
-h1{font-size:22px;margin:0 0 4px;letter-spacing:-.5px}
-h2{font-size:15.5px;margin:0 0 3px;letter-spacing:-.2px}
-h3{font-size:13px;margin:0 0 8px}
-.sub{color:var(--muted);font-size:13px;margin:0 0 18px;max-width:800px}
+/* A card is a surface: one radius, one resting elevation, and nothing else
+   that says "separate object". The border earns its keep because --e1 is
+   deliberately faint — a card should sit on the page, not hover over it. */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--e1)}
+.pad{padding:var(--s6)}
+/* Three levels, mapped to how this app actually uses them rather than to
+   what the tags are called: h1 titles a screen ("Find a mentor", a mentor's
+   name), h2 titles a card ("About", "Pick a time"), h3 labels a group inside
+   one ("Domains", "Verification"). The old sizes — 22 / 15.5 / 13 — put a
+   screen title and a card title 6.5px apart while a card title and body text
+   were 2.5px apart, so the hierarchy was legible only by weight, and the
+   weight was 800 for all three. */
+h1{font-size:var(--t-h2);font-weight:var(--w-head);line-height:var(--lh-tight);
+  letter-spacing:var(--tr-h2);margin:0 0 var(--s1);text-wrap:balance}
+h2{font-size:var(--t-h3);font-weight:var(--w-head);line-height:var(--lh-head);
+  letter-spacing:var(--tr-h3);margin:0 0 var(--s1)}
+h3{font-size:var(--t-sm);font-weight:var(--w-head);line-height:var(--lh-head);
+  margin:0 0 var(--s2)}
+.sub{color:var(--muted);font-size:var(--t-sm);font-weight:var(--w-body);
+  margin:0 0 var(--s6);max-width:68ch}
 .row{display:flex;gap:10px;align-items:center}
 .wrap{flex-wrap:wrap}
 .grid{display:grid;gap:14px}
@@ -139,31 +246,81 @@ h3{font-size:13px;margin:0 0 8px}
 @media(max-width:1020px){.g5,.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}}
 @media(max-width:760px){.g5,.g4,.g2{grid-template-columns:1fr}}
 
-.btn{border:1px solid var(--line);background:var(--surface-raised);color:var(--ink);border-radius:9px;
-  padding:8px 14px;font-size:13px;font-weight:600}
-.btn:hover{border-color:rgba(15,33,55,.22)}
-.btn.p{background:var(--g600);border-color:var(--g600);color:#fff}
-.btn.p:hover{background:var(--g700)}
-.btn:disabled{background:var(--line2);border-color:transparent;color:var(--muted);cursor:not-allowed}
-.btn.sm{padding:5px 11px;font-size:12px;border-radius:8px}
-.btn.lg{padding:11px 20px;font-size:14px;border-radius:11px}
-.btn.dg{color:var(--danger);border-color:rgba(248,113,113,.35)}
-.btn.gh{border-color:transparent;background:transparent;color:var(--muted)}
+/* ── buttons ───────────────────────────────────────────────────────────────
+   Three ROLES, not three sizes.
+
+     .btn     secondary — the ordinary action
+     .btn.p   primary   — the one thing this surface is for. One per surface.
+     .btn.q   quiet     — present, deliberately unemphasised
+
+   The distinction matters because the old sheet signalled low priority by
+   SHRINKING the control: `.sm` was a 12px button with 5px of vertical padding,
+   which is a 22px hit area. That is under the 24px minimum, and it was being
+   used for Cancel — the button somebody reaches for in a hurry, on a phone,
+   often while a three-minute clock is running.
+
+   So a de-emphasised button keeps its target and loses its weight instead.
+   `.sm` survives for the thirteen call sites still using it, but it is now a
+   quieter button rather than a smaller one; the call sites move to `.q` when
+   their view is next touched. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);
+  min-height:40px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:var(--r-md);padding:var(--s2) var(--s4);
+  font-size:var(--t-ui);font-weight:var(--w-ui);line-height:1.2;
+  box-shadow:var(--e1);transition:background .14s,border-color .14s,color .14s}
+.btn:hover{border-color:rgba(15,33,55,.22);background:var(--surface-raised)}
+.btn:focus-visible{outline:2px solid var(--g500);outline-offset:2px}
+.btn.p{background:var(--g600);border-color:var(--g600);color:#fff;font-weight:var(--w-head)}
+.btn.p:hover{background:var(--g700);border-color:var(--g700)}
+.btn:disabled{background:var(--line2);border-color:transparent;color:var(--muted);
+  cursor:not-allowed;box-shadow:none}
+/* Quiet: no edge, no lift, no fill — but the same target as everything else. */
+.btn.q,.btn.gh{border-color:transparent;background:transparent;color:var(--muted);
+  box-shadow:none;padding:var(--s2) var(--s3)}
+.btn.q:hover,.btn.gh:hover{background:var(--surface-hover);border-color:transparent;color:var(--ink2)}
+/* Kept for the call sites that still say `.sm`. Quieter, not smaller. */
+.btn.sm{background:transparent;border-color:var(--line2);box-shadow:none;
+  padding:var(--s2) var(--s3);font-size:var(--t-sm)}
+.btn.sm:hover{background:var(--surface-hover)}
+.btn.lg{min-height:46px;padding:var(--s3) var(--s6);font-size:var(--t-body)}
+.btn.dg{color:var(--danger);border-color:rgba(248,113,113,.35);background:transparent}
+.btn.dg:hover{background:var(--danger-soft);border-color:var(--danger)}
 .btn.blk{width:100%}
 
-.tag{display:inline-block;background:var(--g50);color:var(--ink2);border-radius:7px;
-  padding:2.5px 8px;font-size:11.5px;font-weight:600;border:1px solid var(--line2)}
+/* A tag is read, not pressed — so it takes the inline radius and the label
+   weight, and it is the one place 13px is right rather than merely small. */
+.tag{display:inline-flex;align-items:center;gap:var(--s1);background:var(--g50);color:var(--ink2);
+  border-radius:var(--r-sm);padding:var(--s1) var(--s2);
+  font-size:var(--t-xs);font-weight:var(--w-ui);line-height:1.35;border:1px solid var(--line2)}
 .tag.g{background:var(--g100);color:var(--g700);border-color:rgba(17,148,136,.32)}
 .tag.w{background:var(--warn-soft);color:var(--warn);border-color:rgba(251,191,36,.32)}
 .tag.d{background:var(--danger-soft);color:var(--danger);border-color:rgba(248,113,113,.32)}
 
 .stars{color:var(--gold);letter-spacing:1px;font-size:13px}
-.vbadge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;
-  color:var(--g700);background:var(--g100);border-radius:999px;padding:2px 7px;border:1px solid rgba(14,124,112,.26)}
-.tier{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;
-  font-size:11px;font-weight:800;color:#fff}
-.cost{display:inline-flex;align-items:baseline;gap:4px;font-weight:800;letter-spacing:-.3px}
-.cost .n{font-size:17px} .cost .u{font-size:11px;color:var(--muted);font-weight:700}
+.vbadge{display:inline-flex;align-items:center;gap:var(--s1);
+  font-size:var(--t-xs);font-weight:var(--w-ui);
+  color:var(--g700);background:var(--g100);border-radius:var(--r-sm);
+  padding:var(--s1) var(--s2);border:1px solid rgba(14,124,112,.26)}
+/* The fill is data — each tier carries its own colour from the registry — so
+   only the type and the shape are settled here. A rectangle with a pill radius
+   was the thing making three different badges read as three different systems
+   on one card; they share --r-sm now and stop competing. */
+.tier{display:inline-flex;align-items:center;gap:var(--s1);border-radius:var(--r-sm);
+  padding:var(--s1) var(--s2);font-size:var(--t-xs);font-weight:var(--w-ui);color:#fff}
+/* A price is a figure, so it gets tabular digits: a quote that reflows the row
+   when it updates from ₹999 to ₹1,000 reads as unstable in the one place a
+   founder is deciding whether to spend money.
+
+   Tabular, but NOT mono. Plex Mono gives the comma and the full stop a whole
+   digit's width, so ₹2,000 sets as "₹2 , 000" and 4.8 as "4 . 8" — which fixes
+   the width and breaks the number, and looks like a rendering fault rather
+   than a typographic choice. The sans face has tabular figures of its own and
+   they are what this wants. Mono is kept for the one figure that is genuinely
+   monospaced content: the countdown, where every glyph is a digit or a colon. */
+.cost{display:inline-flex;align-items:baseline;gap:var(--s1);
+  font-weight:var(--w-head);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cost .n{font-size:20px}
+.cost .u{font-size:var(--t-xs);color:var(--muted);font-weight:var(--w-ui)}
 
 .banner{display:flex;gap:11px;border-radius:12px;padding:12px 15px;font-size:12.5px;margin-bottom:18px;
   background:var(--g50);border:1px solid var(--line);color:var(--ink2)}
@@ -171,20 +328,41 @@ h3{font-size:13px;margin:0 0 8px}
 .banner.warn{background:var(--warn-soft);border-color:rgba(180,83,9,.30);color:var(--warn)}
 .banner.warn b{color:#7C3D05}
 
-label.f{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);margin:0 0 5px}
-.inp{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--well);
-  font-size:13px;outline:0}
+label.f{display:block;font-size:var(--t-xs);font-weight:var(--w-ui);color:var(--ink2);
+  margin:0 0 var(--s2)}
+.inp{width:100%;min-height:40px;border:1px solid var(--line);border-radius:var(--r-md);
+  padding:var(--s2) var(--s3);background:var(--well);
+  font-size:var(--t-ui);font-weight:var(--w-body);outline:0}
+.inp::placeholder{color:var(--muted)}
 .inp:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(17,148,136,.24)}
-textarea.inp{resize:vertical;min-height:74px}
-.help{font-size:11.5px;color:var(--muted);margin-top:4px}
-.chip{border:1px solid var(--line);background:var(--surface-raised);border-radius:999px;padding:5px 12px;
-  font-size:12px;font-weight:600;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
-.chip.on{background:var(--g500);border-color:var(--g500);color:#fff}
+textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
+/* Help text is prose, so it is the one thing under a field set at 400. */
+.help{font-size:var(--t-sm);font-weight:var(--w-body);color:var(--muted);margin-top:var(--s1)}
+/* ── chips ─────────────────────────────────────────────────────────────────
+   THE ONE ACCESSIBILITY DEFECT IN THIS PALETTE, and it is here.
+
+   A selected chip was white text on --g500 (#119488), which measures 3.74:1.
+   The bar for text this size is 4.5:1, so every chip a founder had actually
+   chosen was the least readable thing on the screen — the exact inversion of
+   what selection is supposed to communicate.
+
+   --g600 is the same colour one step down the ramp the file already defines,
+   and white on it is 5.08:1. Nothing else about the chip changes, and --g500
+   keeps the two jobs where 3:1 is the bar and it clears it: the focus ring
+   and the live pulse, neither of which is text. */
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:var(--r-pill);
+  min-height:34px;padding:var(--s2) var(--s3);
+  font-size:var(--t-sm);font-weight:var(--w-ui);color:var(--ink2);
+  display:inline-flex;align-items:center;gap:var(--s2)}
+.chip:hover{background:var(--surface-hover)}
+.chip:focus-visible{outline:2px solid var(--g500);outline-offset:2px}
+.chip.on{background:var(--g600);border-color:var(--g600);color:#fff;font-weight:var(--w-head)}
 
 /* How many mentors advise on this area. A count on the chip, so the founder
    sees the supply side of their own choice before they choose it. */
-.chip .chipn{min-width:16px;padding:0 4px;border-radius:999px;font-size:10px;font-weight:800;
-  line-height:15px;text-align:center;background:var(--line2);color:var(--muted);
+.chip .chipn{min-width:18px;padding:0 var(--s1);border-radius:var(--r-pill);
+  font-size:var(--t-eyebrow);font-weight:var(--w-ui);
+  line-height:17px;text-align:center;background:var(--line2);color:var(--muted);
   font-variant-numeric:tabular-nums}
 .chip.on .chipn{background:rgba(255,255,255,.24);color:#fff}
 /* Nobody has ticked this in their advisory scope. Dimmed rather than disabled:
@@ -216,10 +394,13 @@ textarea.inp{resize:vertical;min-height:74px}
    areas is information, not an error. */
 .cover-item.no{background:var(--surface-raised);color:var(--muted);border-color:var(--line)}
 
-.stat{padding:15px 16px}
-.stat .n{font-size:21px;font-weight:800;letter-spacing:-.7px}
-.stat .l{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px}
-.stat .d{font-size:11px;font-weight:700;margin-top:4px}
+.stat{padding:var(--s4)}
+/* The one number a tile exists to show — the only place --w-fig is used.
+   Tabular figures, sans face: see the note on .cost above. */
+.stat .n{font-size:24px;font-weight:var(--w-fig);
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat .l{font-size:var(--t-xs);color:var(--muted);font-weight:var(--w-body);margin-top:var(--s1)}
+.stat .d{font-size:var(--t-xs);font-weight:var(--w-ui);margin-top:var(--s1)}
 .up{color:var(--g600)} .dn{color:var(--danger)}
 .divider{height:1px;background:var(--line);margin:2px 0}
 .item{display:flex;gap:13px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line2)}
@@ -284,13 +465,15 @@ textarea.inp{resize:vertical;min-height:74px}
 .crumb button{border:0;background:0;color:var(--g700);font-weight:700;font-size:12px;padding:0}
 .hero{background:linear-gradient(135deg,var(--navy),var(--g500));border-radius:16px;padding:24px;
   color:#fff;display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
-.hero h1{color:#fff;font-size:25px;margin:0}
+.hero h1{color:#fff;font-size:var(--t-display);letter-spacing:var(--tr-display);
+  line-height:var(--lh-tight);margin:0}
 .hero .role{font-size:13.5px;opacity:.9;margin-top:3px}
 .hero .kv{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px;font-size:12.5px}
 .hero .kv b{display:block;font-size:16px;letter-spacing:-.3px}
 .hero .kv span{opacity:.78;font-size:10.5px;font-weight:700;letter-spacing:.4px}
 .buybar{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);
-  padding:13px 17px;display:flex;gap:12px;align-items:center;border-radius:0 0 14px 14px;flex-wrap:wrap}
+  padding:var(--s4) var(--s6);display:flex;gap:var(--s3);align-items:center;
+  border-radius:0 0 var(--r-lg) var(--r-lg);flex-wrap:wrap;box-shadow:var(--e2)}
 
 /* ══ picking a time ══════════════════════════════════════════════════════
    A month calendar to choose the day, then that day's hours as a list. This
@@ -314,7 +497,7 @@ textarea.inp{resize:vertical;min-height:74px}
   transition:background .12s,color .12s}
 .vtog-b:hover{color:var(--ink2)}
 .vtog-b.on{background:var(--panel);color:var(--g700);
-  box-shadow:0 1px 3px rgba(15,33,55,.1)}
+  box-shadow:var(--e1)}
 /* The keyboard has to be able to see which one is focused, and `.on` alone
    cannot say that — a founder tabbing in lands on the checked radio and would
    otherwise get no ring at all, because the group is one tab stop. */
@@ -625,8 +808,8 @@ tr:last-child td{border-bottom:0}
 
 /* modal */
 .mwrap{position:fixed;inset:0;background:rgba(6,26,18,.5);z-index:85;display:grid;place-items:center;padding:20px}
-.modal{background:var(--panel);border-radius:16px;width:min(520px,100%);padding:24px;
-  box-shadow:0 26px 60px -14px rgba(2,6,16,.78);max-height:90vh;overflow:auto}
+.modal{background:var(--panel);border-radius:var(--r-lg);width:min(520px,100%);padding:var(--s6);
+  box-shadow:var(--e3);max-height:90vh;overflow:auto}
 .bigstars{display:flex;gap:6px;justify-content:center;margin:11px 0}
 .bigstars button{border:0;background:0;font-size:31px;color:#2A3651;line-height:1;padding:0}
 .bigstars button.on{color:var(--gold)}
@@ -756,7 +939,8 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
   font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
   color:var(--g100);
 }
-.xhero h1{color:#fff;font-size:27px;line-height:1.2;letter-spacing:-.7px;margin:11px 0 8px;max-width:19ch}
+.xhero h1{color:#fff;font-size:var(--t-display);line-height:var(--lh-tight);
+  letter-spacing:var(--tr-display);margin:var(--s3) 0 var(--s2);max-width:19ch}
 .xhero p{margin:0;max-width:56ch;font-size:13.5px;line-height:1.65;color:rgba(255,255,255,.82)}
 
 /* The live counts. Facts about right now, which is the one thing a directory
@@ -778,7 +962,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 
 @media(max-width:640px){
   .xhero{padding:22px 20px}
-  .xhero h1{font-size:22px}
+  .xhero h1{font-size:var(--t-h2)}
   .xstats{gap:18px}
 }
 
@@ -913,7 +1097,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 /* ── the panel ──────────────────────────────────────────────────────────── */
 .bell-pop{position:fixed;z-index:60;background:var(--panel);
   border:1px solid var(--line);border-radius:14px;overflow:hidden;
-  box-shadow:0 24px 56px -20px rgba(15,33,55,.34),0 4px 12px rgba(15,33,55,.07);
+  box-shadow:var(--e2);
   animation:bell-in .16s cubic-bezier(.2,.8,.3,1) both}
 @keyframes bell-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 
@@ -1140,9 +1324,9 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 body.ringing{overflow:hidden}
 @keyframes ringin{from{opacity:0}to{opacity:1}}
 
-.ringcard{width:100%;max-width:390px;background:var(--panel);border-radius:18px;
+.ringcard{width:100%;max-width:390px;background:var(--panel);border-radius:var(--r-lg);
   border:1px solid var(--line);padding:22px;position:relative;
-  box-shadow:0 24px 60px rgba(15,33,55,.28);animation:ringpop .2s cubic-bezier(.2,.9,.3,1.2)}
+  box-shadow:var(--e3);animation:ringpop .2s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes ringpop{from{transform:translateY(10px) scale(.97);opacity:0}
   to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){
@@ -1172,7 +1356,10 @@ body.ringing{overflow:hidden}
 .ring-money{font-size:11.5px;color:var(--muted);line-height:1.5;flex:1;min-width:0}
 .ring-left{display:flex;flex-direction:column;align-items:flex-end;flex:none}
 .ring-left small{font-size:10px;color:var(--muted);letter-spacing:.2px}
-.ring-clock{font-size:19px;font-weight:800;color:var(--ink);
+/* A clock that reflows the card on every tick is the last thing somebody
+   with three minutes to answer needs to be watching. Mono, tabular. */
+.ring-clock{font-family:var(--font-mono);font-size:20px;font-weight:var(--w-head);
+  color:var(--ink);font-variant-numeric:tabular-nums;
   font-variant-numeric:tabular-nums;letter-spacing:-.5px}
 .ring-clock.urgent{color:var(--danger)}
 
@@ -1207,7 +1394,7 @@ body.ringing{overflow:hidden}
 .ring-dismiss:focus-visible{outline:2px solid var(--g600);outline-offset:2px}
 
 @media (max-width:420px){
-  .ringcard{padding:18px;border-radius:15px}
+  .ringcard{padding:var(--s4);border-radius:var(--r-lg)}
   .ring-face{width:46px;height:46px;font-size:15px}
   .ring-name{font-size:16px}
   .ring-act{flex-direction:column-reverse}

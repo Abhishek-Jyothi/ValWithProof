@@ -5,6 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="description" content="ValwithProof — book verified business mentors. Free 45-minute meetings on Google Meet."/>
 <title>ValwithProof — Mentor Connect</title>
+<!-- IBM Plex Sans for the interface, IBM Plex Mono for figures that change in
+     place — a countdown, a price, a fit score — where proportional digits make
+     the whole line jump on every tick.
+
+     Mono earns exactly one use and it is the countdown on an instant request:
+     every glyph there is a digit or a colon, and a clock that reflows the card
+     on each tick is the last thing somebody with three minutes to answer needs
+     to watch. It is NOT used for prices or ratings — Plex Mono gives a comma
+     and a full stop a whole digit's width, so a price sets as "2 , 000". The
+     sans face carries tabular figures of its own for those.
+
+     A webfont is a network dependency this app did not have, so the stack in
+     css/app.css names real fallbacks and `display=swap` paints in them rather
+     than holding the first render hostage to Google. The weights are pinned to
+     exactly what is referenced — four sans, one mono — because asking for a
+     full family is several times the bytes for faces nothing uses. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"/>
 <link rel="stylesheet" href="css/app.css"/>
 <!-- Attachments: picking, downscaling, uploading and how they are drawn.
      Served by the product gateway, so these resolve when this app is framed
