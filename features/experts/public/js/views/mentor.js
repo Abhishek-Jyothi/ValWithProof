@@ -1046,10 +1046,17 @@ export async function mentorView(root, id) {
         el('span', { style: { color: strong ? 'var(--ink)' : 'var(--muted)', fontWeight: strong ? 700 : 400 } }, label),
         el('span', { style: { fontWeight: strong ? 800 : 600, color: 'var(--ink)' } }, value));
 
-      mount(breakdown,
-        row('Expert fee', quote.display.expertFee),
-        row(`Platform service fee (${quote.platformFeePct}%)`, quote.display.platformFee),
-        row('Total', quote.display.total, true));
+      /* The rows come from the gateway, already worded for the fee model in
+         force — see `quote.lines` in gateway/money/experts.js. Composing them
+         here would mean this file deciding whether the platform fee is part
+         of the price or on top of it, and the two answers differ by 20%. */
+      mount(breakdown, ...(Array.isArray(quote.lines) && quote.lines.length
+        ? quote.lines.map((l) => row(l.label, l.value, Boolean(l.total)))
+        : [
+          row('Expert fee', quote.display.expertFee),
+          row(`Platform service fee (${quote.platformFeePct}%)`, quote.display.platformFee),
+          row('Total', quote.display.total, true),
+        ]));
     } catch {
       /* The card still works without it: the headline stays on the mentor's
          own rate and the payment sheet will state the total before anybody

@@ -151,6 +151,10 @@ function whatYouGet(detail) {
       ? `A ${mins}-minute video session with them, booked whenever suits you`
       : 'Direct messages with them, before and after — no extra charge',
     'They read your brief before you meet',
+    /* The promise that costs the platform money, and therefore the one worth
+       making out loud: a mentor who does not turn up is not a support ticket,
+       it is an automatic full refund. */
+    'If your mentor does not attend, you are refunded in full — platform fee included',
     'Cancel before it starts and you are refunded',
   ];
 }
@@ -210,20 +214,25 @@ export function openPaymentSheet(detail, onSettled = () => {}) {
         <span class="pay-av" aria-hidden="true">${esc(initials(mentorName))}</span>
         <div>
           <span class="pay-who-name">${esc(mentorName)}</span>
-          <span class="pay-who-sub">${esc(q.sessionMins ?? 45)} minutes · paid in rupees</span>
+          <span class="pay-who-sub">${esc(q.sessionMins ?? 45)} minutes · UPI, credit card, debit card or net banking</span>
         </div>
       </div>
 
+      <!-- The rows come from the server, already worded for the fee model in
+           force. Laying them out here would mean this file deciding whether
+           the platform fee is part of the price or on top of it, and getting
+           that wrong is a number on a payment sheet that is not what gets
+           charged. The fallback below is for a 402 body from an older build. -->
       <div class="pay-lines">
-        <div class="pay-line"><span>Expert fee</span><b>${esc(q.display?.expertFee ?? '—')}</b></div>
-        <div class="pay-line">
-          <span>Platform service fee${q.platformFeePct != null ? ` (${esc(q.platformFeePct)}%)` : ''}</span>
-          <b>${esc(q.display?.platformFee ?? '—')}</b>
-        </div>
-        <div class="pay-line total"><span>Total</span><b>${esc(q.display?.total ?? '—')}</b></div>
+        ${Array.isArray(q.lines) && q.lines.length
+    ? q.lines.map((l) => `<div class="pay-line${l.total ? ' total' : ''}"${l.muted ? ' style="opacity:.72"' : ''}>`
+        + `<span>${esc(l.label)}</span><b>${esc(l.value)}</b></div>`).join('')
+    : `<div class="pay-line"><span>Expert fee</span><b>${esc(q.display?.expertFee ?? '—')}</b></div>
+           <div class="pay-line"><span>Platform service fee</span><b>${esc(q.display?.platformFee ?? '—')}</b></div>
+           <div class="pay-line total"><span>Total</span><b>${esc(q.display?.total ?? '—')}</b></div>`}
       </div>
-      <p class="pay-fine">The mentor keeps every rupee of the expert fee. The platform fee is added
-        on top of their price, never taken out of it.</p>
+      <p class="pay-fine">${esc(q.display?.feeNote
+    || 'You pay ValWithProof, never the mentor directly. Your mentor is paid after the meeting has taken place; if they do not attend, you get all of it back.')}</p>
 
       <div class="pay-gets">
         <h3>What this pays for</h3>
@@ -511,9 +520,14 @@ async function pay(ctx) {
           display: {
             blocks: {
               upi: { name: 'Pay by UPI', instruments: [{ method: 'upi' }] },
-              other: { name: 'Cards, net banking and wallets', instruments: [{ method: 'card' }, { method: 'netbanking' }, { method: 'wallet' }] },
+              /* One block, because Razorpay's `card` method is credit AND
+                 debit — there is no separate instrument for the two and
+                 naming one would hide the other. The label says both. */
+              cards: { name: 'Credit or debit card', instruments: [{ method: 'card' }] },
+              netbanking: { name: 'Net banking', instruments: [{ method: 'netbanking' }] },
+              other: { name: 'Wallets', instruments: [{ method: 'wallet' }] },
             },
-            sequence: ['block.upi', 'block.other'],
+            sequence: ['block.upi', 'block.cards', 'block.netbanking', 'block.other'],
             preferences: { show_default_blocks: true },
           },
         },
@@ -962,6 +976,37 @@ function paymentState(p) {
   return { cls: '', label: 'Not paid' };
 }
 
+/**
+ * Why money came back, in the founder's own words.
+ *
+ * A refunded row with no reason on it is the shape that generates a support
+ * ticket: the founder can see that ₹1,000 returned and has to guess whether
+ * the meeting is still happening. This is the sentence that answers it.
+ */
+function outcomeLine(p) {
+  const refunded = Number(p.refundedPaise) > 0;
+  const said = {
+    mentor_no_show: `Your mentor did not attend the meeting. Your full payment of ${p.display.total} has been refunded.`,
+    mentor_cancelled: `Your mentor cancelled. Your full payment of ${p.display.total} has been refunded.`,
+    both_no_show: `Neither side made it into the meeting. Your full payment of ${p.display.total} has been refunded.`,
+    technical_failure: `The meeting could not take place. Your full payment of ${p.display.total} has been refunded.`,
+    founder_no_show: 'You did not join this meeting.',
+    completed: '',
+  }[p.outcome];
+
+  if (!said) {
+    return refunded ? `<span class="pay-row-note">${esc(p.display.refunded)} refunded.</span>` : '';
+  }
+
+  /* A refund Razorpay has accepted but not yet settled is said as what it is.
+     "Refunded" about money that has not arrived is the sentence a founder
+     quotes back at you three days later. */
+  const settling = refunded && p.refundStatus !== 'full' && p.refundStatus !== 'none';
+  const pending = (p.refunds ?? []).some((r) => r.status !== 'processed');
+  return `<span class="pay-row-note">${esc(said)}${
+    pending || settling ? ' It usually reaches your account in 5–7 working days.' : ''}</span>`;
+}
+
 export async function openPaymentSetup() {
   closeSetup();
 
@@ -1021,7 +1066,8 @@ export async function openPaymentSetup() {
           <div class="pay-row-main">
             <b>${esc(p.mentorName || 'Mentor')}</b>
             <span>${esc(when(p.paidAt || p.createdAt))} · ${esc(p.sessionMins ?? 45)} min
-              · ${esc(p.display.expertFee)} + ${esc(p.display.platformFee)} fee</span>
+              · includes ${esc(p.display.platformFee)} platform fee</span>
+            ${outcomeLine(p)}
             ${p.terms ? `<span class="pay-row-terms">Terms v${esc(p.terms.termsVersion)} accepted</span>` : ''}
           </div>
           <div class="pay-row-side">
@@ -1034,7 +1080,8 @@ export async function openPaymentSetup() {
     : '<div class="pay-empty">You have not paid for a session yet.</div>'}
 
     <p class="pay-fine">Cancelling a booked session refunds 50% under clause 1 of the Founder Terms
-      &amp; Conditions. A session your mentor cannot take is refunded in full.</p>`;
+      &amp; Conditions. A session your mentor cannot take — cancelled, or simply not attended — is
+      refunded in full, platform fee included.</p>`;
 
   /* Resume straight from the list — the same sheet as everywhere else. */
   body.querySelectorAll('[data-pay]').forEach((btn) => {

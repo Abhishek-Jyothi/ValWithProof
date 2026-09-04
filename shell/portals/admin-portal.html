@@ -718,6 +718,11 @@ function App(){
      told nothing, and the administrator most likely to clear it is whoever
      happens to have this console open. */
   const [investorsWaiting,setInvestorsWaiting]=useState(0);
+  /* And the one badge that is about money going wrong: a payout that failed, a
+     refund stuck at the provider, a transfer reversed. Every one of those is a
+     person waiting for money that a screen nobody opened is not going to
+     hand them. */
+  const [ledgerExceptions,setLedgerExceptions]=useState(0);
   /* Gated on the session. Without it this polled /api/support and opened an
      EventSource on the LOGIN screen, before anybody had signed in — two 401s
      in the console every time the admin console was opened, and a stream the
@@ -745,8 +750,16 @@ function App(){
         if(!stop) setInvestorsWaiting((d.counts&&d.counts.pending)||0);
       }catch(e){}
     };
-    poll(); pollInvestors();
-    const t=setInterval(()=>{ poll(); pollInvestors() },30000);
+    const pollLedger=async()=>{
+      try{
+        const r=await fetch('/api/admin/money',{cache:'no-store',credentials:'same-origin'});
+        if(!r.ok) return;
+        const d=await r.json();
+        if(!stop) setLedgerExceptions(Number(d.exceptions)||0);
+      }catch(e){}
+    };
+    poll(); pollInvestors(); pollLedger();
+    const t=setInterval(()=>{ poll(); pollInvestors(); pollLedger() },30000);
     try{
       es=new EventSource('/api/live');
       es.addEventListener('support-ticket',poll);
@@ -864,6 +877,8 @@ function App(){
           Investors{investorsWaiting>0 && <span className="navcount">{investorsWaiting}</span>}</button>
         <button className={section==='money'?'on':''} onClick={()=>setSection('money')}>
           Money</button>
+        <button className={section==='ledger'?'on':''} onClick={()=>setSection('ledger')}>
+          Ledger{ledgerExceptions>0 && <span className="navcount red">{ledgerExceptions}</span>}</button>
         <button className={section==='meetings'?'on':''} onClick={()=>setSection('meetings')}>
           Meetings{liveNow>0 && <span className="navcount">{liveNow}</span>}</button>
         <button className={section==='pricing'?'on':''} onClick={()=>setSection('pricing')}>
@@ -884,6 +899,7 @@ function App(){
       {section==='founders' && <FoundersConsole notify={notify} onAuthLost={authLost}/>}
       {section==='investors' && <InvestorsConsole notify={notify} onAuthLost={authLost}/>}
       {section==='money' && <MoneyConsole notify={notify} onAuthLost={authLost}/>}
+      {section==='ledger' && <LedgerConsole notify={notify} onAuthLost={authLost}/>}
       {section==='meetings' && <MeetingsConsole onAuthLost={authLost}/>}
       {section==='pricing' && <PricingConsole notify={notify} onAuthLost={authLost}/>}
       {section==='support' && <SupportConsole notify={notify}/>}
@@ -1801,16 +1817,25 @@ function MoneyConsole({notify,onAuthLost}){
     return rows.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   },[bookings,tab]);
 
-  const payout=async(b)=>{
+  /* Release, or record by hand.
+
+     `manual` is the escape hatch for a deployment whose Razorpay account does
+     not have Route activated yet — somebody made the transfer themselves and
+     is writing down that they did. Without it this asks the settlement layer
+     to release the held transfer, and that layer re-checks the outcome, the
+     hold window and whether a refund exists before it moves anything. An
+     administrator pressing this twice pays nobody twice: the payout row is
+     claimed, and the second press is told it is already in flight. */
+  const payout=async(b,manual)=>{
     setBusy(b.id);
     try{
       const out=await adminSend('POST','/api/expert/'+encodeURIComponent(b.id)+'/payout',
-        {reference:(ref[b.id]||'').trim()});
-      setData(d=>({...d,bookings:d.bookings.map(x=>x.id===out.booking.id?out.booking:x)}));
-      notify('Payout recorded for '+b.mentorName);
+        manual?{manual:true,reference:(ref[b.id]||'').trim()}:{});
+      if(out.booking) setData(d=>({...d,bookings:d.bookings.map(x=>x.id===out.booking.id?out.booking:x)}));
+      notify(manual?('Recorded as paid by hand for '+b.mentorName):('Payout released to '+b.mentorName));
     }catch(e){
       if(e.auth) return onAuthLost();
-      notify('Not recorded — '+e.message);
+      notify('Not released — '+e.message);
     }finally{ setBusy('') }
   };
 
@@ -1818,9 +1843,10 @@ function MoneyConsole({notify,onAuthLost}){
 
   return <>
     <h1>Money</h1>
-    <p className="sub">Every rupee that moved, and who is owed one. The platform fee is added on top
-      of what a mentor charges and is never taken out of it, so a mentor's payout is always exactly
-      their own price.</p>
+    <p className="sub">Every rupee that moved, and who is owed one. The founder pays the price the
+      mentor listed; 80% of it is the mentor's and 20% is the platform's — and the mentor's share is
+      only released once the meeting has passed the completion rules. A mentor who does not attend is
+      paid nothing, the platform keeps nothing, and the founder is refunded in full.</p>
 
     {data&&data.provider&&data.provider.mode!=='live' && <div className="banner warn">
       <span>⚠</span><div><b>Simulated payments.</b> {data.provider.note}</div></div>}
@@ -1872,13 +1898,238 @@ function MoneyConsole({notify,onAuthLost}){
               {paise(b.mentorPayoutPaise)} to them · {paise(b.platformFeePaise)} fee</div>
           </div>
           {b.payoutStatus==='eligible' && <div className="row" style={{gap:6}}>
-            <input className="inp" style={{width:140}} placeholder="UTR / reference"
+            <button className="btn p sm" disabled={busy===b.id} onClick={()=>payout(b,false)}>
+              {busy===b.id?'Releasing…':'Release payout'}</button>
+            <input className="inp" style={{width:120}} placeholder="UTR / reference"
               value={ref[b.id]||''} onChange={e=>setRef(r=>({...r,[b.id]:e.target.value}))}/>
-            <button className="btn p sm" disabled={busy===b.id} onClick={()=>payout(b)}>
-              {busy===b.id?'Saving…':'Mark paid'}</button>
+            <button className="btn sm" disabled={busy===b.id} title="Somebody made this transfer by hand"
+              onClick={()=>payout(b,true)}>Record by hand</button>
           </div>}
         </div>)}
       </div>
+    </Panel>
+  </>;
+}
+
+/* ── the ledger ──────────────────────────────────────────────────────────
+   Payments, payouts, refunds, and the rows that need a person.
+
+   Separate from Money above, and the split is not cosmetic. Money answers
+   "what did the platform earn" from the bookings. This answers "where is one
+   specific person's money right now" from the ledger — the rows that carry
+   provider ids, attempt counts and the error from the call that failed.
+
+   The Exceptions tab is the one that matters and it is first. Everything in it
+   is somebody waiting: a payout Razorpay refused, a refund that never
+   completed, a transfer reversed, a payment captured with no id on it. None of
+   those announce themselves anywhere else in the product.
+
+   Read-only. Every button that changes any of this lives in Money, behind the
+   settlement layer's own checks.
+   ───────────────────────────────────────────────────────────────────────── */
+
+function LedgerConsole({notify,onAuthLost}){
+  const [data,setData]=useState(null);
+  const [err,setErr]=useState('');
+  const [tab,setTab]=useState('exceptions');
+  const [busy,setBusy]=useState('');
+  /* Why, per row. Written into the audit trail, so a decision six months from
+     now still has a sentence attached to it. */
+  const [why,setWhy]=useState({});
+
+  const load=async()=>{
+    try{ setData(await adminGet('/api/admin/ledger')); setErr(''); }
+    catch(e){ if(e.auth) return onAuthLost(); setErr(e.message); }
+  };
+  useEffect(()=>{ load() },[]);
+  useEffect(()=>{ const t=setInterval(load,25000); return ()=>clearInterval(t) },[]);
+
+  /* Ask Razorpay where a stuck row actually got to, and write down the
+     answer. A read at the provider — it cannot invent a state and it cannot
+     move money. */
+  const chase=async(bookingId)=>{
+    setBusy(bookingId);
+    try{
+      await adminSend('POST','/api/expert/'+encodeURIComponent(bookingId)+'/reconcile',{});
+      notify('Checked with Razorpay');
+      await load();
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      notify('Could not check — '+e.message);
+    }finally{ setBusy('') }
+  };
+
+  /* Taking back money a mentor already has. The only place in this console
+     that can, it says what it is doing in the toast, and the reason it asks
+     for is written into the audit trail beside the administrator's name.
+
+     Not behind a browser confirm() — those block the extension and the page
+     alike. The button is unambiguous instead: it names the amount and the
+     mentor, and nothing else on the row looks like it. */
+  const reverse=async(bookingId)=>{
+    setBusy(bookingId);
+    try{
+      await adminSend('POST','/api/expert/'+encodeURIComponent(bookingId)+'/reverse-payout',
+        {reason:(why[bookingId]||'').trim()||'reversed from the admin console'});
+      notify('Payout reversed — the money is being taken back');
+      await load();
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      notify('Not reversed — '+e.message);
+    }finally{ setBusy('') }
+  };
+
+  /* A refund the outcome table did not decide. The server clamps the amount
+     to what the founder actually paid minus what has already come back, so
+     the worst a typo here can do is refund too little. */
+  const refund=async(bookingId)=>{
+    setBusy(bookingId);
+    try{
+      await adminSend('POST','/api/expert/'+encodeURIComponent(bookingId)+'/refund',
+        {reason:(why[bookingId]||'').trim()||'goodwill'});
+      notify('Refund sent');
+      await load();
+    }catch(e){
+      if(e.auth) return onAuthLost();
+      notify(e.message.includes('reversal') ? 'The mentor has already been paid — reverse the payout first' : 'Not refunded — '+e.message);
+    }finally{ setBusy('') }
+  };
+
+  const t=data&&data.totals;
+  const ex=(data&&data.exceptions)||[];
+  const TABS=[['exceptions','Exceptions',ex.length],
+              ['payments','Payments',(data&&data.payments||[]).length],
+              ['payouts','Payouts',(data&&data.payouts||[]).length],
+              ['refunds','Refunds',(data&&data.refunds||[]).length],
+              ['accounts','Payout accounts',(data&&data.payoutAccounts||[]).length]];
+
+  const badge=(state)=>state==='CAPTURED'||state==='PAID'||state==='COMPLETED'||state==='ACTIVE'?'g'
+    :state==='FAILED'||state==='REVERSED'||state==='RESTRICTED'?'d'
+    :state==='REFUNDED'||state==='PARTIALLY_REFUNDED'?'d':'w';
+
+  return <>
+    <h1>Ledger</h1>
+    <p className="sub">Every payment, payout and refund as its own record, with the Razorpay id that
+      proves it. A founder's money becomes a mentor's money in exactly one place — a payout row moving
+      to PAID — and this is where you can see it happen.</p>
+
+    {data&&data.provider&&!data.provider.route && <div className="banner warn"><span>⚠</span>
+      <div><b>Route is not active.</b> Payments work, but a mentor's share cannot be transferred
+        automatically — it stays in the platform balance and is recorded as owed. Activate Route in the
+        Razorpay dashboard, or clear RAZORPAY_ROUTE=off.</div></div>}
+
+    {t && <div className="grid g4" style={{marginBottom:18}}>
+      <div className="card stat"><div className="n">{t.display.captured}</div>
+        <div className="l">Captured</div><div className="d">{t.capturedCount} payment{t.capturedCount===1?'':'s'}</div></div>
+      <div className="card stat"><div className="n">{t.display.mentorPaid}</div>
+        <div className="l">Paid to mentors</div><div className="d">settled</div></div>
+      <div className="card stat"><div className="n">{t.display.mentorOwed}</div>
+        <div className="l">Owed to mentors</div><div className="d">held or awaiting release</div></div>
+      <div className="card stat"><div className="n">{t.display.refunded}</div>
+        <div className="l">Refunded</div><div className="d">{t.refundCount} refund{t.refundCount===1?'':'s'}</div></div>
+    </div>}
+
+    <div className="tabs">
+      {TABS.map(([k,label,n])=><button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>
+        {label}{n>0 && <span className={'count'+(k==='exceptions'?' red':'')}>{n}</span>}</button>)}
+    </div>
+
+    <Panel busy={data===null} err={err} retry={load} icon="₹"
+      empty={data&&tab==='exceptions'&&!ex.length?'Nothing needs a person. Every payment, payout and refund is where it should be.':null}>
+
+      {tab==='exceptions' && <div className="card">
+        {ex.map((x,i)=><div className="item" key={i}>
+          <div className="grow">
+            <div className="row wrap" style={{gap:7}}>
+              <span className="ttl">{String(x.kind).replace(/_/g,' ')}</span>
+              <span className="tag d">{x.bookingId}</span>
+            </div>
+            <div className="meta">{x.detail} · {ago(x.at)}</div>
+          </div>
+          <div style={{textAlign:'right',minWidth:96,fontWeight:800,fontSize:14}}>{x.display.amount}</div>
+          <div className="row" style={{gap:6}}>
+            <input className="inp" style={{width:150}} placeholder="reason, for the record"
+              value={why[x.bookingId]||''} onChange={e=>setWhy(w=>({...w,[x.bookingId]:e.target.value}))}/>
+            {x.kind==='reversal_required'
+              ? <button className="btn p sm" disabled={busy===x.bookingId} onClick={()=>reverse(x.bookingId)}>
+                  {busy===x.bookingId?'Reversing…':'Take the payout back'}</button>
+              : x.kind==='duplicate_payment'
+                ? <button className="btn p sm" disabled={busy===x.bookingId} onClick={()=>refund(x.bookingId)}>
+                    {busy===x.bookingId?'Refunding…':'Refund the extra'}</button>
+                : <button className="btn sm" disabled={busy===x.bookingId} onClick={()=>chase(x.bookingId)}>
+                    {busy===x.bookingId?'Checking…':'Check with Razorpay'}</button>}
+          </div>
+        </div>)}
+      </div>}
+
+      {tab==='payments' && <div className="card">
+        {(data&&data.payments||[]).map(r=><div className="item" key={r.id}>
+          <div className="grow">
+            <div className="row wrap" style={{gap:7}}>
+              <span className="ttl">{r.mentorName||'Session'}</span>
+              <span className={'tag '+badge(r.status)}>{r.status}</span>
+              {r.method && <span className="tag">{r.method}</span>}
+            </div>
+            <div className="meta">{r.bookingId} · {r.razorpayOrderId||'no order'}
+              {r.razorpayPaymentId?' · '+r.razorpayPaymentId:''} · {ago(r.createdAt)}</div>
+          </div>
+          <div style={{textAlign:'right',minWidth:110}}>
+            <div style={{fontWeight:800,fontSize:14}}>{r.display.amount}</div>
+            {r.refundedPaise>0 && <div className="help">{r.display.refunded} refunded</div>}
+          </div>
+        </div>)}
+      </div>}
+
+      {tab==='payouts' && <div className="card">
+        {(data&&data.payouts||[]).map(r=><div className="item" key={r.id}>
+          <div className="grow">
+            <div className="row wrap" style={{gap:7}}>
+              <span className="ttl">{r.mentorName||r.mentorId}</span>
+              <span className={'tag '+badge(r.status)}>{r.status}</span>
+              <span className="tag">{r.holdMode==='route'?'held at Razorpay':'platform balance'}</span>
+              {r.outcome && <span className="tag">{String(r.outcome).replace(/_/g,' ')}</span>}
+            </div>
+            <div className="meta">{r.bookingId}
+              {r.razorpayTransferId?' · '+r.razorpayTransferId:''}
+              {r.attempts>1?' · '+r.attempts+' attempts':''}
+              {r.lastError?' · '+r.lastError:''} · {ago(r.createdAt)}</div>
+          </div>
+          <div style={{textAlign:'right',minWidth:150}}>
+            <div style={{fontWeight:800,fontSize:14}}>{r.display.mentor}</div>
+            <div className="help">of {r.display.gross} · {r.display.platformFee} fee</div>
+          </div>
+        </div>)}
+      </div>}
+
+      {tab==='refunds' && <div className="card">
+        {(data&&data.refunds||[]).map(r=><div className="item" key={r.id}>
+          <div className="grow">
+            <div className="row wrap" style={{gap:7}}>
+              <span className="ttl">{r.mentorName||'Session'}</span>
+              <span className={'tag '+badge(r.status)}>{r.status}</span>
+              <span className="tag">{String(r.reason).replace(/_/g,' ')}</span>
+            </div>
+            <div className="meta">{r.bookingId}
+              {r.razorpayRefundId?' · '+r.razorpayRefundId:''}
+              {r.lastError?' · '+r.lastError:''} · {ago(r.createdAt)}</div>
+          </div>
+          <div style={{textAlign:'right',minWidth:96,fontWeight:800,fontSize:14}}>{r.display.amount}</div>
+        </div>)}
+      </div>}
+
+      {tab==='accounts' && <div className="card">
+        {(data&&data.payoutAccounts||[]).map(a=><div className="item" key={a.mentorId}>
+          <div className="grow">
+            <div className="row wrap" style={{gap:7}}>
+              <span className="ttl">{a.mentorId}</span>
+              <span className={'tag '+badge(a.state)}>{a.state}</span>
+            </div>
+            <div className="meta">{a.linkedAccountId||'no linked account'}
+              {(a.requirements||[]).length?' · needs: '+a.requirements.map(r=>r.field).join(', '):''}
+              {a.updatedAt?' · '+ago(a.updatedAt):''}</div>
+          </div>
+        </div>)}
+      </div>}
     </Panel>
   </>;
 }

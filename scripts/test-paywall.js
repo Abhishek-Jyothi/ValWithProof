@@ -118,9 +118,14 @@ const quote = await founder.call('GET', `/api/expert/quote?mentorId=${mentorId}`
 ok('the quote is server-computed and paid',
   quote.status === 200 && quote.body?.quote?.isPaid === true,
   JSON.stringify(quote.body).slice(0, 160));
-ok('the total is the fee plus the platform cut',
+/* Under the inclusive model the founder pays the listed price and the fee
+   comes out of it; under the additive model it is added on top. Both are
+   supported, so the invariant that holds either way is the one to assert:
+   what the mentor gets plus what the platform keeps IS what was charged. */
+ok('the mentor\u2019s share plus the platform fee is exactly the total',
   quote.body?.quote?.founderTotalPaise
-    === quote.body?.quote?.expertBasePaise + quote.body?.quote?.platformFeePaise);
+    === quote.body?.quote?.mentorPayoutPaise + quote.body?.quote?.platformFeePaise,
+  `${quote.body?.quote?.mentorPayoutPaise} + ${quote.body?.quote?.platformFeePaise} vs ${quote.body?.quote?.founderTotalPaise}`);
 
 const accessBefore = await founder.call('GET', `/api/expert/access?mentorId=${mentorId}`);
 ok('access says chat is locked before paying',

@@ -45,7 +45,7 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 import * as experts from './experts.js';
-import * as rzp from './razorpay.js';
+import * as settlement from './settlement.js';
 import { formatInr } from './config.js';
 import log from '../log.js';
 
@@ -72,42 +72,48 @@ export async function cancelAndRefund(bookingId, { by = 'founder', reason = '', 
   let booking = await experts.cancelBooking(bookingId, { by, reason, fullRefund });
 
   /* Nothing to send: a free session, an unpaid draft, or a policy that owes
-     zero. Simulated mode also lands here, where there is no upstream to ask
-     and inventing a refund id would put a number in the ledger that no bank
-     will ever agree with. */
-  if (!(rzp.isLive() && booking.refundedPaise > 0 && booking.providerPaymentId)) {
+     zero. Simulated mode does NOT land here any more — it goes through the
+     same path and records a refund row that says plainly that no money moved,
+     so the whole lifecycle is exercisable without keys and a simulated refund
+     can never be mistaken for a real one. */
+  if (!(booking.refundedPaise > 0)) {
     return { booking, refunded: formatInr(booking.refundedPaise ?? 0), refundStatus: booking.refundStatus, refundError: null };
   }
 
-  /* Outside any critical section on purpose — this is a network round trip to
+  /* ── one refund, however many times this is called ────────────────────
+     Delegated to `settlement.sendRefund`, which claims the refund row before
+     it touches Razorpay. That claim is the whole of the duplicate-refund
+     defence and it has to be the same one the no-show path uses — two
+     functions each sending their own refund is exactly how a booking gets
+     refunded twice.
+
+     The key is `cancel:<who>`, so a cancellation refund and a later no-show
+     refund on the same booking are two different rows and two different
+     decisions, while two clicks on Cancel are one.
+
+     Outside any critical section on purpose — this is a network round trip to
      somebody else's service, and holding the bookings lock across it would
      stall every other booking behind whatever timeout Razorpay is having. */
-  try {
-    const refund = await rzp.createRefund({
-      paymentId: booking.providerPaymentId,
-      amountPaise: booking.refundedPaise,
-      notes: { bookingId: booking.id, reason: String(reason || by).slice(0, 200) },
-    });
-    /* Razorpay queues most refunds. 'processed' is settled; anything else is
-       accepted and on its way, and the refund webhook confirms it later.
-       Recorded as what it is rather than assumed complete. */
-    booking = await experts.recordRefund(booking.id, {
-      refundId: refund?.id,
-      amountPaise: booking.refundedPaise,
-      status: refund?.status === 'processed' ? 'processed' : 'pending',
-    });
-    log.info(`  [PAYMENT] refund ${refund?.status ?? 'sent'} · booking ${booking.id} · ${formatInr(booking.refundedPaise)}`);
-    return { booking, refunded: formatInr(booking.refundedPaise), refundStatus: booking.refundStatus, refundError: null };
-  } catch (err) {
-    log.error(`  [PAYMENT] refund failed for booking ${booking.id} — ${err.message}`);
-    booking = await experts.recordRefund(booking.id, {
-      refundId: null, amountPaise: booking.refundedPaise, status: 'failed',
-    });
+  const out = await settlement.sendRefund(booking, {
+    amountPaise: booking.refundedPaise,
+    reason: `cancel:${by}${fullRefund ? ':full' : ''}`,
+    policy: { via: 'cancellation', by, fullRefund: Boolean(fullRefund) },
+    by,
+  });
+
+  booking = await experts.getBooking(booking.id) ?? booking;
+
+  if (!out?.ok) {
     return {
       booking,
-      refunded: formatInr(booking.refundedPaise),
+      refunded: formatInr(booking.refundedPaise ?? 0),
       refundStatus: booking.refundStatus,
-      refundError: 'The refund could not be sent — an administrator has to release it.',
+      refundError: out?.needsReversal
+        ? 'The mentor has already been paid for this session — an administrator has to reverse it.'
+        : 'The refund could not be sent — an administrator has to release it.',
     };
   }
+
+  log.info(`  [PAYMENT] refund ${out.refund?.status?.toLowerCase() ?? 'sent'} · booking ${booking.id} · ${formatInr(booking.refundedPaise ?? 0)}`);
+  return { booking, refunded: formatInr(booking.refundedPaise ?? 0), refundStatus: booking.refundStatus, refundError: null };
 }

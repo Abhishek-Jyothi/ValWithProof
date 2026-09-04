@@ -116,6 +116,7 @@ ValWithProof-Product/
 │  ├─ RUNNING.md                every command, and what to do when one fails
 │  ├─ FEATURE-CHANGES.md        every edit made inside features/, and why
 │  ├─ MONETIZATION.md           expert money, and where prices live
+│  ├─ PAYMENTS.md               Razorpay, Route, payouts, refunds, go-live
 │  ├─ DEPLOY-PRODUCTION.md      Vercel + Render + Supabase + Razorpay, in order
 │  ├─ DEPLOY-VERCEL.md          what can go serverless, and what cannot
 │  └─ features.sha256           the integrity baseline
@@ -566,18 +567,36 @@ the download paywall, the sidebar card and every environment variable that
 configured it. Deleted rather than switched off: there is no zero in a price
 list to find and no flag that turns it back on.
 
-A mentor sets their own price; the platform adds 20% on top. A ₹1,000 mentor
-means ₹200 fee, ₹1,200 charged, ₹1,000 paid out — **the mentor keeps every
-rupee they asked for**, because the fee is added to their price rather than
-taken out of it. Many mentors list sessions as free, and free is the default.
-Every amount is an integer of paise, and both the mentor's price and the fee
-percentage are snapshotted onto the booking, so raising a rate tomorrow cannot
+A mentor sets their own price and the founder pays exactly that. A ₹1,000
+mentor means ₹1,000 charged, ₹200 platform fee, **₹800 to the mentor** — and
+that ₹800 is not theirs when the payment lands. It is theirs when the meeting
+has happened.
+
+That distinction is the whole feature:
+
+```
+  a session that happened     mentor ₹800   platform ₹200
+  the mentor did not attend   mentor   ₹0   platform   ₹0   founder refunded ₹1,000
+```
+
+The founder pays ValWithProof through Razorpay — UPI, credit card, debit card
+or net banking — never a mentor directly, and no mentor's bank details are ever
+shown to a founder or stored by this product. The mentor's share is allocated to
+a Razorpay Route linked account in their own name and **held** until the server
+has established, from an attendance log neither participant can write, that the
+meeting took place.
+
+Many mentors list sessions as free, and free is the default. Every amount is an
+integer of paise, and the mentor's price, the fee percentage and the fee model
+are all snapshotted onto the booking, so changing any of them tomorrow cannot
 change what was owed today.
 
 The charge is applied in the gateway, on the way past, so no file inside
 `features/` enforces it. Every price lives in `gateway/money/config.js`, is
 overridable from `.env`, and is changeable at runtime by an administrator with
-no deploy. Full detail in [`docs/MONETIZATION.md`](docs/MONETIZATION.md).
+no deploy. [`docs/MONETIZATION.md`](docs/MONETIZATION.md) covers the prices;
+[`docs/PAYMENTS.md`](docs/PAYMENTS.md) covers Razorpay, Route, payouts, refunds,
+the state machine and the go-live checklist.
 
 ---
 

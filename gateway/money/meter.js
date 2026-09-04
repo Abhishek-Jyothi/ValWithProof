@@ -181,8 +181,13 @@ export function paymentRequired(quote, mentorId, { instant = false, chat = false
 
   return {
     error: 'payment_required',
+    /* The sentence comes from the quote, which knows which fee model is in
+       force. Writing it here meant a 402 that said the fee was added on top
+       while the price sheet two clicks later said it came out of the price. */
     detail: `${lead} — ${quote.display.total}. `
-      + 'The mentor sets their own price; the platform fee is added on top of it.'
+      + (quote.feeModel === 'additive'
+        ? 'The mentor sets their own price; the platform fee is added on top of it.'
+        : 'The mentor sets the price and you pay exactly that — you never pay the mentor directly, and they are only paid once the session has happened.')
       + (chat ? ' One payment opens the conversation and books your time with them.' : ''),
     currency: 'INR',
     quote,

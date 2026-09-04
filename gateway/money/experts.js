@@ -29,7 +29,7 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 import { mutate, readJson, id } from './store.js';
-import { pricing, formatInr } from './config.js';
+import { pricing, formatInr, split } from './config.js';
 
 const BOOKINGS = 'expert_bookings';
 const FALLBACK = { bookings: [] };
@@ -41,7 +41,15 @@ const FALLBACK = { bookings: [] };
 
 export const PAYMENT_STATUS = ['draft', 'payment_pending', 'paid', 'payment_failed', 'payment_cancelled', 'refunded', 'partially_refunded'];
 export const SESSION_STATUS = ['not_scheduled', 'scheduled', 'completed', 'cancelled', 'no_show'];
-export const PAYOUT_STATUS  = ['pending', 'eligible', 'paid', 'withheld'];
+export const PAYOUT_STATUS  = ['pending', 'eligible', 'processing', 'paid', 'failed', 'reversed', 'withheld'];
+
+/* Every way a booked hour can end, and the only vocabulary the settlement
+   layer speaks. `null` until the meeting has been judged; after that it is
+   one of these and it never changes again without an explicit reversal. */
+export const OUTCOMES = [
+  'completed', 'mentor_no_show', 'mentor_cancelled',
+  'founder_no_show', 'both_no_show', 'technical_failure', 'rescheduled',
+];
 
 const PAYMENT_MOVES = {
   draft:             ['payment_pending', 'payment_cancelled'],
@@ -66,7 +74,14 @@ const SESSION_MOVES = {
      What guards the payout is `paymentStatus === 'paid'`, checked in
      markCompleted, not the session status. That is the check that means
      "somebody actually paid for this", and it is the one that matters. */
-  not_scheduled: ['scheduled', 'cancelled', 'completed'],
+  /* `no_show` is reachable from here for the same reason `completed` is, and
+     it is the branch that was missing: an instant meeting is paid for, walked
+     into and delivered without anybody ever pressing Accept, so it never
+     passes through `scheduled`. When one of those goes wrong — the mentor
+     never came into the room — the outcome has to be recordable, or a founder
+     who paid for a meeting that did not happen is stuck in `not_scheduled`
+     with no way to be refunded. */
+  not_scheduled: ['scheduled', 'cancelled', 'completed', 'no_show'],
   scheduled:     ['completed', 'cancelled', 'no_show'],
   completed:     [],
   cancelled:     [],
@@ -104,10 +119,12 @@ export async function quote(mentor, { sessionMins = null } = {}) {
     ? (Number(mentor.sessionPriceInr) > 0 ? Number(mentor.sessionPriceInr) : p.expertDefaultPriceInr)
     : 0;
 
-  const expertBasePaise = Math.round(inr * 100);
-  const platformFeePct  = p.expertPlatformFeePct;
-  /* One rounding, here, on integers. Never re-derived anywhere else. */
-  const platformFeePaise = Math.round((expertBasePaise * platformFeePct) / 100);
+  /* One call, one rounding, in config.js — see `split()` there. Nothing in
+     this file re-derives any of these four numbers. */
+  const s = split(Math.round(inr * 100), {
+    feePct: p.expertPlatformFeePct,
+    feeModel: p.expertFeeModel,
+  });
 
   const mins = p.expertSessionMinutes.includes(Number(sessionMins ?? mentor?.sessionMins))
     ? Number(sessionMins ?? mentor.sessionMins)
@@ -119,19 +136,47 @@ export async function quote(mentor, { sessionMins = null } = {}) {
     sessionMins: mins,
     currency: 'INR',
     isPaid,
-    expertBasePaise,
-    platformFeePct,
-    platformFeePaise,
-    founderTotalPaise: expertBasePaise + platformFeePaise,
-    mentorPayoutPaise: expertBasePaise,
+    feeModel: s.feeModel,
+    expertBasePaise: s.expertBasePaise,
+    platformFeePct: s.platformFeePct,
+    platformFeePaise: s.platformFeePaise,
+    founderTotalPaise: s.founderTotalPaise,
+    mentorPayoutPaise: s.mentorPayoutPaise,
+    /* The price sheet, already worded for the model in force.
+
+       This exists because "Expert fee ₹1,000 · Platform fee ₹200 · Total"
+       reads correctly under one model and is a LIE under the other: on the
+       inclusive model the founder pays ₹1,000, not ₹1,200, and a browser
+       that lays out its own rows cannot know that. So the server sends the
+       rows, in order, and every surface prints them. */
+    lines: s.feeModel === 'inclusive'
+      ? [
+        { label: 'Session price', value: formatInr(s.founderTotalPaise) },
+        { label: `Includes the platform fee (${s.platformFeePct}%)`, value: formatInr(s.platformFeePaise), muted: true },
+        { label: 'Total', value: formatInr(s.founderTotalPaise), total: true },
+      ]
+      : [
+        { label: 'Expert fee', value: formatInr(s.expertBasePaise) },
+        { label: `Platform service fee (${s.platformFeePct}%)`, value: formatInr(s.platformFeePaise) },
+        { label: 'Total', value: formatInr(s.founderTotalPaise), total: true },
+      ],
+
     /* Pre-formatted for display so the browser never does money arithmetic —
        it prints what the server computed. */
     display: {
-      expertFee:   formatInr(expertBasePaise),
-      platformFee: formatInr(platformFeePaise),
-      total:       formatInr(expertBasePaise + platformFeePaise),
-      payout:      formatInr(expertBasePaise),
-      note: 'The mentor sets their price. The platform fee is added on top of it, never deducted from it.',
+      expertFee:   formatInr(s.expertBasePaise),
+      platformFee: formatInr(s.platformFeePaise),
+      total:       formatInr(s.founderTotalPaise),
+      payout:      formatInr(s.mentorPayoutPaise),
+      note: s.feeModel === 'inclusive'
+        ? `The mentor sets their price and the founder pays exactly that. ${s.platformFeePct}% of it is the platform fee; the rest is the mentor's, and it is only theirs once the session has been delivered.`
+        : 'The mentor sets their price. The platform fee is added on top of it, never deducted from it.',
+      /* The one sentence under the price sheet. Says where the money goes and
+         when it becomes anybody's — which is the part a founder is actually
+         buying reassurance about. */
+      feeNote: s.feeModel === 'inclusive'
+        ? `You pay ValWithProof, never the mentor directly. ${100 - s.platformFeePct}% of this goes to your mentor after the meeting has taken place, and ${s.platformFeePct}% is the platform fee. If your mentor does not attend, you get all of it back.`
+        : 'The mentor keeps every rupee of the expert fee. The platform fee is added on top of their price, never taken out of it. If your mentor does not attend, you get all of it back.',
     },
   };
 }
@@ -176,8 +221,14 @@ export async function createBooking({ founderId, mentor, source, sessionMins, to
       slot: slot ?? null,
       sessionMins: q.sessionMins,
 
-      /* The snapshot. None of these five is ever recomputed. */
+      /* The snapshot. None of these six is ever recomputed.
+
+         `feeModel` is on it for the same reason the numbers are: the shape of
+         the arrangement can change, and a booking sold under one of them must
+         still be explainable years later. Every refund and payout below reads
+         the stamp rather than the live price list. */
       currency: 'INR',
+      feeModel:          q.feeModel,
       expertBasePaise:   q.expertBasePaise,
       platformFeePct:    q.platformFeePct,
       platformFeePaise:  q.platformFeePaise,
@@ -219,14 +270,39 @@ export async function createBooking({ founderId, mentor, source, sessionMins, to
   });
 }
 
-/** Attach a provider order once one has been created for this booking. */
+/**
+ * Attach a provider order once one has been created for this booking.
+ *
+ * FIRST WRITER WINS, and that is the whole point of this function.
+ *
+ * Two requests can be inside the booking route at the same time — a
+ * double-clicked Pay, two tabs, a retry the browser sent while the first was
+ * still in flight — and each of them will have minted its own order at
+ * Razorpay before reaching here, because an order id does not exist until
+ * Razorpay answers. Letting the second one overwrite `providerOrderId` is
+ * how a booking ends up pointing at an order the browser was never given,
+ * and a webhook for the order the browser DID pay finds no booking at all.
+ *
+ * So the first id is the booking's order, for good, and a later one is
+ * refused. `orderIds` keeps every id that was ever minted for this booking
+ * anyway — `findByOrderId` searches it, so a payment that somehow lands on
+ * the abandoned order still finds its way home rather than becoming money
+ * with no booking attached.
+ */
 export async function attachOrder(bookingId, { provider, orderId }) {
   return patch(bookingId, (b) => {
+    const seen = b.orderIds ?? (b.providerOrderId ? [b.providerOrderId] : []);
+    if (b.providerOrderId && b.providerOrderId !== orderId) {
+      return seen.includes(orderId) ? b : { ...b, orderIds: [...seen, orderId] };
+    }
+    if (b.providerOrderId === orderId) return b;                      // replay
+
     assertMove(PAYMENT_MOVES, b.paymentStatus, 'payment_pending', 'payment');
     return {
       ...b,
       provider,
       providerOrderId: orderId,
+      orderIds: seen.includes(orderId) ? seen : [...seen, orderId],
       paymentStatus: 'payment_pending',
       events: [...b.events, { at: Date.now(), what: 'order_created', detail: orderId }],
     };
@@ -244,6 +320,20 @@ export async function attachOrder(bookingId, { provider, orderId }) {
 export async function markPaid(bookingId, { paymentId, amountPaise }) {
   return patch(bookingId, (b) => {
     if (b.paymentStatus === 'paid' && b.providerPaymentId === paymentId) return b;   // replay
+    /* Already paid, by something else. This is a booking that was charged
+       twice at the provider — two orders, or one order paid twice — and the
+       right answer is to refuse loudly and keep the first, not to quietly
+       relabel the booking with the second payment id and lose the ability to
+       refund the one the founder actually made.
+
+       Caught by the webhook handler, which answers 200 so Razorpay stops
+       retrying, and shows up in the admin console as a payment that needs a
+       person. */
+    if (b.paymentStatus === 'paid' && b.providerPaymentId && b.providerPaymentId !== paymentId) {
+      const err = new Error(`booking ${b.id} is already paid by ${b.providerPaymentId}`);
+      err.code = 'DUPLICATE_PAYMENT';
+      throw err;
+    }
     assertMove(PAYMENT_MOVES, b.paymentStatus, 'paid', 'payment');
     /* The amount the provider actually captured must equal what the server
        decided to charge. If it does not, something between the two was
@@ -435,7 +525,7 @@ export async function recordRefund(bookingId, { refundId, amountPaise, status = 
         : (b.paymentStatus === 'paid' || b.paymentStatus === 'partially_refunded')
           ? (full ? 'refunded' : 'partially_refunded')
           : b.paymentStatus,
-      payoutStatus: refundedPaise >= b.expertBasePaise ? 'withheld' : b.payoutStatus,
+      payoutStatus: refundedPaise >= (b.mentorPayoutPaise ?? b.expertBasePaise) ? 'withheld' : b.payoutStatus,
       events: [...b.events, {
         at: Date.now(), what: `refund_${status}`,
         detail: `${formatInr(Number(amountPaise) || 0)}${refundId ? ` · ${refundId}` : ''}`,
@@ -467,11 +557,20 @@ export async function recordDispute(bookingId, { disputeId, reason = '', state =
   });
 }
 
-/** The booking an order id belongs to. */
+/**
+ * The booking an order id belongs to.
+ *
+ * Searches the abandoned ids too. An order that lost the race in
+ * `attachOrder` is not the booking's order any more, but it is still a real
+ * order at Razorpay that somebody could conceivably pay — and a captured
+ * payment nobody can attribute is the worst row in any ledger.
+ */
 export async function findByOrderId(orderId) {
   if (!orderId) return null;
   const store = await readJson(BOOKINGS, FALLBACK);
-  return store.bookings.find((b) => b.providerOrderId === orderId) ?? null;
+  return store.bookings.find((b) => b.providerOrderId === orderId)
+    ?? store.bookings.find((b) => (b.orderIds ?? []).includes(orderId))
+    ?? null;
 }
 
 /**
@@ -500,26 +599,73 @@ export async function listUnpaid(founderId, { limit = 10 } = {}) {
  * which hold a real server-side session — and even then it only starts the
  * payout clock rather than releasing the money.
  */
-export async function markCompleted(bookingId) {
+export async function markCompleted(bookingId, { detail = '' } = {}) {
+  return markOutcome(bookingId, { outcome: 'completed', detail });
+}
+
+/**
+ * Record what actually happened to a booked hour.
+ *
+ * THE ONE PLACE AN OUTCOME IS WRITTEN, and the only thing that decides
+ * whether a mentor is ever owed anything for this booking.
+ *
+ * The caller names an outcome from `OUTCOMES`; the money consequences are
+ * read out of the price list's `outcomes` table rather than passed in, so no
+ * caller — not a route, not a webhook, not an administrator's button — can
+ * name its own refund percentage or pay a mentor for a meeting the rules say
+ * did not happen.
+ *
+ * Idempotent and terminal: a booking that already has an outcome keeps it.
+ * Re-judging one is a reversal, which is a different, deliberate operation.
+ */
+export async function markOutcome(bookingId, { outcome, detail = '', by = 'system' } = {}) {
+  if (!OUTCOMES.includes(outcome)) {
+    throw Object.assign(new Error(`"${outcome}" is not an outcome`), { code: 'BAD_OUTCOME' });
+  }
   const p = await pricing();
+  const policy = p.outcomes?.[outcome] ?? { refundPct: 0, keepPlatformFee: true, payMentor: false };
+
   return patch(bookingId, (b) => {
-    assertMove(SESSION_MOVES, b.sessionStatus, 'completed', 'session');
-    if (b.paymentStatus !== 'paid') {
-      const err = new Error('a session that was never paid for cannot become payout-eligible');
+    /* Already judged. Returned unchanged rather than thrown, because both the
+       sweep and a mentor's own button can reach the same booking within the
+       same second and neither of them is wrong. */
+    if (b.outcome) return b;
+
+    if (b.paymentStatus !== 'paid' && b.paymentStatus !== 'partially_refunded') {
+      const err = new Error('a session that was never paid for has no outcome to settle');
       err.code = 'NOT_PAID';
       throw err;
     }
-    const eligibleAt = Date.now() + p.payoutHoldHours * 3600 * 1000;
+
+    /* The session status this outcome implies. `completed` is the delivered
+       case; everything else is a session that did not happen as agreed, and
+       `no_show` is the honest word for all of them — the OUTCOME carries the
+       detail, so the status does not have to. */
+    const nextSession = outcome === 'completed' ? 'completed'
+      : outcome === 'rescheduled' ? b.sessionStatus
+        : 'no_show';
+
+    if (nextSession !== b.sessionStatus) assertMove(SESSION_MOVES, b.sessionStatus, nextSession, 'session');
+
+    const eligibleAt = policy.payMentor ? Date.now() + p.payoutHoldHours * 3600 * 1000 : null;
+
     return {
       ...b,
-      sessionStatus: 'completed',
-      completedAt: Date.now(),
+      outcome,
+      outcomeAt: Date.now(),
+      outcomeBy: by,
+      sessionStatus: nextSession,
+      completedAt: outcome === 'completed' ? Date.now() : b.completedAt,
       payoutEligibleAt: eligibleAt,
-      /* Still 'pending'. It becomes 'eligible' when the hold window has
-         actually elapsed — see refreshPayouts() — not the moment somebody
-         clicks Complete. */
-      payoutStatus: 'pending',
-      events: [...b.events, { at: Date.now(), what: 'completed', detail: `payout holds until ${new Date(eligibleAt).toISOString()}` }],
+      /* 'pending' means owed and waiting for the clock; 'withheld' means
+         never owed. Only refreshPayouts() promotes the first to 'eligible',
+         and nothing promotes the second. */
+      payoutStatus: policy.payMentor ? 'pending' : 'withheld',
+      events: [...b.events, {
+        at: Date.now(),
+        what: `outcome_${outcome}`,
+        detail: detail || policy.label || outcome,
+      }],
     };
   });
 }
@@ -559,11 +705,22 @@ export async function cancelBooking(bookingId, { by = 'founder', reason = '', fu
         else if (hoursOut >= p.refundPolicy.fullRefundHours) pct = 100;
         else pct = p.refundPolicy.lateRefundPct;
 
-        const base = pct === 100 && p.refundPolicy.refundPlatformFee
-          ? b.founderTotalPaise
-          : b.expertBasePaise;
+        /* What a percentage is a percentage OF.
+
+           `refundPlatformFee` decides whether the platform's cut comes back
+           along with the mentor's share. When it does — the default — the
+           base is everything the founder paid. When it does not, the base is
+           the mentor's share alone and the platform keeps its fee out of the
+           part that stays.
+
+           Written against `mentorPayoutPaise` rather than `expertBasePaise`
+           because those are the same number under the additive model and very
+           different ones under the inclusive model, and only the first is
+           "the part of this that is not the platform's fee". */
+        const refundFee = p.refundPolicy.refundPlatformFee;
+        const base = refundFee ? b.founderTotalPaise : (b.mentorPayoutPaise ?? b.expertBasePaise);
         refundPaise = Math.round((base * pct) / 100);
-        note = `${pct}% of ${pct === 100 && p.refundPolicy.refundPlatformFee ? 'total' : 'expert fee'}`;
+        note = `${pct}% of ${refundFee ? 'the total paid' : "the mentor's share"}`;
       }
     }
 
@@ -580,7 +737,7 @@ export async function cancelBooking(bookingId, { by = 'founder', reason = '', fu
       } : {}),
       /* A cancelled session pays nobody. Withheld rather than pending, so it
          never drifts into an eligibility sweep later. */
-      payoutStatus: refundPaise >= b.expertBasePaise ? 'withheld' : b.payoutStatus,
+      payoutStatus: refundPaise >= (b.mentorPayoutPaise ?? b.expertBasePaise) ? 'withheld' : b.payoutStatus,
       events: [...b.events, {
         at: Date.now(), what: 'cancelled',
         detail: `by ${by}${reason ? ` — ${reason}` : ''}; refund ${formatInr(refundPaise)} (${note})`,
@@ -599,7 +756,13 @@ export async function refreshPayouts() {
     let changed = 0;
     const bookings = store.bookings.map((b) => {
       if (b.payoutStatus !== 'pending') return b;
-      if (b.sessionStatus !== 'completed' || b.paymentStatus !== 'paid') return b;
+      /* Owed is decided by the OUTCOME, not by the session status: a founder
+         who did not turn up leaves a session that is not 'completed' and a
+         mentor who is still owed their share. Legacy bookings written before
+         outcomes existed fall back to the old rule. */
+      const payable = b.outcome ? b.outcome !== 'rescheduled' : b.sessionStatus === 'completed';
+      if (!payable) return b;
+      if (b.paymentStatus !== 'paid') return b;
       if (!b.payoutEligibleAt || b.payoutEligibleAt > now) return b;
       changed++;
       return { ...b, payoutStatus: 'eligible', events: [...b.events, { at: now, what: 'payout_eligible', detail: formatInr(b.mentorPayoutPaise) }] };
@@ -624,6 +787,77 @@ export async function markPayoutPaid(bookingId, { by, reference = '' }) {
       events: [...b.events, { at: Date.now(), what: 'payout_paid', detail: `by ${by}${reference ? ` · ${reference}` : ''}` }],
     };
   });
+}
+
+/* ── the payout state machine, as the provider drives it ─────────────────
+   `markPayoutPaid` above is the manual door and stays exactly as it was.
+   This is the one the settlement layer uses, and it is written as a table
+   for the same reason the payment lifecycle is: a transition nobody thought
+   about should be refused rather than performed.
+
+   `reversed` is reachable from `paid` and from nowhere else, and only ever
+   by a reversal that Razorpay confirmed. That single row is what stops
+   "MENTOR_PAID → REFUNDED" happening by accident. */
+const PAYOUT_MOVES = {
+  pending:    ['eligible', 'withheld', 'processing'],
+  eligible:   ['processing', 'withheld', 'paid', 'failed'],
+  processing: ['paid', 'failed', 'eligible'],
+  paid:       ['reversed'],
+  failed:     ['processing', 'eligible', 'withheld'],
+  withheld:   [],
+  reversed:   [],
+};
+
+/**
+ * Move a booking's payout to a state the PROVIDER established.
+ *
+ * Idempotent on the target state, guarded on everything else. `transferId` is
+ * recorded the first time and never overwritten — a booking has one transfer,
+ * and a second id arriving for the same booking is a bug worth failing on
+ * rather than silently accepting.
+ */
+export async function markPayoutState(bookingId, { status, transferId = null, reversalId = null, error = null, detail = '' } = {}) {
+  if (!PAYOUT_STATUS.includes(status)) {
+    throw Object.assign(new Error(`"${status}" is not a payout status`), { code: 'BAD_PAYOUT_STATUS' });
+  }
+  return patch(bookingId, (b) => {
+    if (b.payoutStatus === status && (!transferId || b.payoutTransferId === transferId)) return b;   // replay
+    if (!(PAYOUT_MOVES[b.payoutStatus] ?? []).includes(status)) {
+      const err = new Error(`payout: cannot move from "${b.payoutStatus}" to "${status}"`);
+      err.code = 'ILLEGAL_TRANSITION';
+      throw err;
+    }
+    if (transferId && b.payoutTransferId && b.payoutTransferId !== transferId) {
+      const err = new Error(`booking ${b.id} already has transfer ${b.payoutTransferId}`);
+      err.code = 'DUPLICATE_TRANSFER';
+      throw err;
+    }
+    return {
+      ...b,
+      payoutStatus: status,
+      payoutTransferId: transferId ?? b.payoutTransferId ?? null,
+      payoutReversalId: reversalId ?? b.payoutReversalId ?? null,
+      payoutPaidAt: status === 'paid' ? (b.payoutPaidAt ?? Date.now()) : b.payoutPaidAt ?? null,
+      payoutReversedAt: status === 'reversed' ? Date.now() : b.payoutReversedAt ?? null,
+      payoutError: error ? String(error).slice(0, 300) : (status === 'failed' ? b.payoutError : null),
+      events: [...b.events, {
+        at: Date.now(), what: `payout_${status}`,
+        detail: detail || transferId || reversalId || '',
+      }],
+    };
+  });
+}
+
+/** The booking a provider payment id belongs to. */
+export async function findByPaymentId(paymentId) {
+  if (!paymentId) return null;
+  const store = await readJson(BOOKINGS, FALLBACK);
+  return store.bookings.find((b) => b.providerPaymentId === paymentId) ?? null;
+}
+
+/** Every booking on the platform. For the settlement sweep and the ledger. */
+export async function allBookings() {
+  return (await readJson(BOOKINGS, FALLBACK)).bookings;
 }
 
 /* ─────────────────────────────────────────────────────────────── helper ── */
@@ -753,14 +987,25 @@ export async function hasPaidSessionWith(founderId, mentorId) {
    headline and a bio, where one careless spread operator puts it on a public
    page.
 
-   What is kept is the minimum a human needs to make a transfer: a UPI
-   address, or an account number with an IFSC, plus the name on the account
-   and optionally a PAN. Not a card, not a token — nothing here could be used
-   to TAKE money, only to send it.
+   ── SUPERSEDED, and no longer holds an account number ────────────────────
 
-   Account numbers are stored in full because a payout needs one, and masked
-   on the way out by `payoutDetails`, so a mentor can confirm WHICH account
-   without the number going back onto a screen. */
+   Payouts go through Razorpay Route now — see money/payout-accounts.js. The
+   bank details a mentor gives are posted to Razorpay, which settles to a
+   linked account in their own name, and this product keeps the last four
+   digits and nothing else.
+
+   This store used to hold account numbers in FULL, because before Route
+   somebody had to make the transfer by hand and needed the number to do it.
+   That reason is gone, so the number is gone: `savePayoutDetails` below now
+   records only the last four digits of an account and of a PAN, and there is
+   no function anywhere that can return a full one — there is nothing to
+   return.
+
+   The store itself is kept, and still read, because mentors filled it in and
+   a console that suddenly showed "no payout details" would look like data
+   loss. Existing records keep whatever they were written with; nothing new is
+   ever added to them. The mentor's own page shows a banner pointing at the
+   Route form. */
 
 const PAYOUTS = 'mentor_payouts';
 const PAYOUT_FALLBACK = { mentors: {} };
@@ -775,23 +1020,28 @@ export async function payoutDetails(mentorId) {
   const store = await readJson(PAYOUTS, PAYOUT_FALLBACK);
   const d = store.mentors?.[mentorId];
   if (!d) return { configured: false, method: null };
+  /* New records carry only the last four digits; older ones may still carry a
+     full number, which is masked on the way out exactly as it always was.
+     Neither shape can leave this function unmasked. */
+  const maskedAccount = d.accountLast4 ? `••••${d.accountLast4}` : (d.accountNumber ? mask(d.accountNumber) : null);
+  const maskedPan = d.panLast4 ? `••••${d.panLast4}` : (d.pan ? mask(d.pan) : null);
+
   return {
     configured: true,
     method: d.method,
     holderName: d.holderName ?? '',
     upiId: d.method === 'upi' ? d.upiId : null,
-    accountMasked: d.method === 'bank' ? mask(d.accountNumber) : null,
+    accountMasked: d.method === 'bank' ? maskedAccount : null,
     ifsc: d.method === 'bank' ? d.ifsc : null,
     bankName: d.bankName ?? '',
-    panMasked: d.pan ? mask(d.pan) : null,
+    panMasked: maskedPan,
+    /* Says out loud that this record cannot be paid from. The mentor's console
+       turns it into a sentence; the admin console uses it to explain why a
+       payout is stuck. */
+    legacy: true,
+    supersededBy: 'razorpay_route',
     updatedAt: d.updatedAt,
   };
-}
-
-/** The unmasked record. For an actual payout run — never returned over HTTP. */
-export async function payoutSecret(mentorId) {
-  const store = await readJson(PAYOUTS, PAYOUT_FALLBACK);
-  return store.mentors?.[mentorId] ?? null;
 }
 
 /**
@@ -817,7 +1067,10 @@ export async function savePayoutDetails(mentorId, input) {
   }
 
   const record = {
-    method, holderName, pan,
+    method, holderName,
+    /* Four digits, so the mentor can recognise which PAN they gave. Not the
+       PAN — there is nothing this product does with a whole one. */
+    panLast4: pan ? pan.slice(-4) : '',
     bankName: String(input?.bankName ?? '').trim().slice(0, 120),
     updatedAt: Date.now(),
   };
@@ -837,7 +1090,9 @@ export async function savePayoutDetails(mentorId, input) {
     if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
       throw Object.assign(new Error('That IFSC does not look right — four letters, a zero, then six characters.'), { code: 'BAD_IFSC' });
     }
-    record.accountNumber = accountNumber;
+    /* The last four digits and the IFSC. The IFSC is a branch code, printed on
+       every cheque and not a secret; the number is, and is not kept. */
+    record.accountLast4 = accountNumber.slice(-4);
     record.ifsc = ifsc;
   }
 

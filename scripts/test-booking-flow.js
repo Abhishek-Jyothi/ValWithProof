@@ -254,8 +254,11 @@ ok('a mentor can read their payout setup', mSetup.status === 200, `status ${mSet
 ok('nothing is on file yet', mSetup.data.payout?.configured === false, JSON.stringify(mSetup.data.payout));
 ok('the platform fee is stated', mSetup.data.platformFeePct === 20, `${mSetup.data.platformFeePct}%`);
 ok('and the session shows the 80/20 split',
-  (mSetup.data.sessions ?? []).some((x) => x.display.yours === '₹2,000' && x.display.platformFee === '₹400'),
+  (mSetup.data.sessions ?? []).some((x) => x.display.yours === '₹1,600' && x.display.platformFee === '₹400'),
   JSON.stringify(mSetup.data.sessions?.[0]?.display));
+ok('the mentor is told where their money is sent',
+  ['NOT_STARTED', 'PENDING', 'VERIFIED', 'RESTRICTED', 'ACTIVE'].includes(mSetup.data.account?.state),
+  JSON.stringify(mSetup.data.account?.state));
 
 const fReads = await call('f', 'GET', '/api/payout/setup');
 ok('a founder cannot read a mentor payout page', fReads.status === 403, `status ${fReads.status}`);

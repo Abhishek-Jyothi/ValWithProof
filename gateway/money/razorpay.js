@@ -72,6 +72,22 @@ export function paymentsMode() {
   return `live · ${KEY_ID.startsWith('rzp_test_') ? 'test keys' : 'production keys'}`;
 }
 
+/**
+ * One line for the boot banner about the OTHER direction.
+ *
+ * Payments and payouts fail separately and the second failure is silent: a
+ * deployment can take money all day with Route switched off and nobody finds
+ * out until a mentor asks where theirs is. So it is stated at boot, next to
+ * the payments line, rather than discovered from a support ticket.
+ */
+export function payoutsMode() {
+  if (!isLive()) return 'simulated — the whole payout lifecycle runs, no money moves';
+  if (process.env.RAZORPAY_ROUTE === 'off') {
+    return 'RAZORPAY_ROUTE=off — mentors\' shares stay in the platform balance and are recorded as owed';
+  }
+  return `razorpay route · ${KEY_ID.startsWith('rzp_test_') ? 'test mode' : 'live'} — subject to Route being activated on the account`;
+}
+
 export function providerInfo() {
   return {
     provider: 'razorpay',
@@ -122,7 +138,15 @@ export async function createOrder({ amountPaise, receipt, notes = {} }) {
  * easiest way for a credential to reach a log.
  */
 async function api(method, path, body = null) {
-  const res = await fetch(`https://api.razorpay.com/v1${path}`, {
+  /* Razorpay's payment APIs are under /v1 and the account-onboarding APIs
+     that Route's linked accounts use are under /v2. A path that names its own
+     version is used as given; everything else is /v1, which is what every
+     call in this file said before /v2 existed. */
+  const url = /^\/v\d+\//.test(path)
+    ? `https://api.razorpay.com${path}`
+    : `https://api.razorpay.com/v1${path}`;
+
+  const res = await fetch(url, {
     method,
     headers: {
       'content-type': 'application/json',
@@ -248,12 +272,249 @@ export async function fetchPayment(paymentId) {
  *
  * Returns null in simulated mode, where there is nothing to return.
  */
-export async function createRefund({ paymentId, amountPaise, notes = {} }) {
+export async function createRefund({ paymentId, amountPaise, notes = {}, reverseTransfers = false }) {
   if (!paymentId || !isLive()) return null;
   if (!Number.isInteger(amountPaise) || amountPaise <= 0) return null;
   return api('POST', `/payments/${encodeURIComponent(paymentId)}/refund`, {
     amount: amountPaise,
     speed: 'normal',
+    notes,
+    /* Route only. `reverse_all` tells Razorpay to claw the money back out of
+       every transfer made from this payment before refunding the payer —
+       which is the whole mechanism behind "the mentor gets nothing and the
+       founder gets everything". Sent only when there IS a transfer to
+       reverse, because on a payment with none it is noise. */
+    ...(reverseTransfers ? { reverse_all: true } : {}),
+  });
+}
+
+/** One refund, straight from the provider. For reconciling a stuck row. */
+export async function fetchRefund(refundId) {
+  if (!refundId || !isLive()) return null;
+  return api('GET', `/refunds/${encodeURIComponent(refundId)}`).catch(() => null);
+}
+
+/* ═══════════════════════════════════════════════════════════════ Route ══
+   Where the mentor's share actually goes.
+
+   Razorpay Route is the marketplace product: the platform takes ONE payment
+   from the founder, and Razorpay splits it — the mentor's share to the
+   mentor's own Linked Account, the platform's fee left in the platform's
+   balance. The founder never pays a mentor and the platform never touches a
+   mentor's bank account.
+
+   Two things this file deliberately does NOT do:
+
+     • hold a mentor's bank details. `configureSettlement` posts an account
+       number and IFSC straight through to Razorpay and keeps nothing; what
+       is stored on our side is the linked-account id and the last four
+       digits, which is enough for a mentor to recognise the account and
+       useless to anybody who steals the database.
+
+     • decide anything. Every function here is one HTTP call. Whether a
+       transfer should happen at all is settlement.js's business.
+
+   ── the hold ────────────────────────────────────────────────────────────
+
+   A transfer is created with `on_hold: true` at the moment the payment is
+   captured. The money is then out of the founder's hands, allocated to the
+   mentor, and NOT settled to them — Razorpay holds it. Two things can
+   happen next:
+
+     the session was delivered   PATCH /transfers/:id { on_hold: false }
+                                 and it settles to the mentor on the normal
+                                 schedule.
+
+     the mentor did not attend   POST /payments/:id/refund { reverse_all }
+                                 which reverses the transfer and returns the
+                                 whole amount to the founder.
+
+   Both are ordinary Razorpay operations on an ordinary Razorpay payment.
+   Nothing here is described as escrow, because it is not one: it is a
+   marketplace split with a settlement hold on it.
+
+   All of it is subject to Route being enabled on the account and to the
+   linked account clearing Razorpay's own KYC. `routeReady()` is how the
+   rest of the product asks whether any of this is available yet.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/** Whether Route calls are worth attempting at all. */
+export const routeEnabled = () => isLive() && process.env.RAZORPAY_ROUTE !== 'off';
+
+/**
+ * Create a Linked Account for a mentor.
+ *
+ * `POST /v2/accounts`. The account is created under the platform's own
+ * Razorpay account and is the thing money is later transferred TO.
+ *
+ * Returns the provider's account entity. The caller stores `id` and nothing
+ * else that matters.
+ */
+export async function createLinkedAccount({ email, phone, legalBusinessName, businessType = 'individual', contactName, referenceId = null, profile = {}, notes = {} }) {
+  if (!routeEnabled()) return null;
+  return api('POST', '/v2/accounts', {
+    email,
+    phone: String(phone ?? '').replace(/\D/g, '') || undefined,
+    type: 'route',
+    legal_business_name: legalBusinessName,
+    business_type: businessType,
+    contact_name: contactName || legalBusinessName,
+    ...(referenceId ? { reference_id: referenceId } : {}),
+    profile,
+    notes,
+  });
+}
+
+/** `GET /v2/accounts/:id` — what Razorpay currently thinks of this account. */
+export async function fetchLinkedAccount(accountId) {
+  if (!routeEnabled() || !accountId) return null;
+  return api('GET', `/v2/accounts/${encodeURIComponent(accountId)}`);
+}
+
+/**
+ * Add the person behind the account.
+ *
+ * `POST /v2/accounts/:id/stakeholders`. Required by Razorpay for most
+ * business types before Route can be activated; harmless when it is not.
+ */
+export async function createStakeholder(accountId, { name, email, phone = null, kyc = null, notes = {} }) {
+  if (!routeEnabled() || !accountId) return null;
+  return api('POST', `/v2/accounts/${encodeURIComponent(accountId)}/stakeholders`, {
+    name,
+    email,
+    ...(phone ? { phone: { primary: String(phone).replace(/\D/g, '') } } : {}),
+    ...(kyc ? { kyc } : {}),
+    notes,
+  });
+}
+
+/**
+ * Ask for Route on this linked account.
+ *
+ * `POST /v2/accounts/:id/products` with `product_name: 'route'`. The response
+ * carries the product configuration id — needed to send settlement details —
+ * and an `activation_status` which is the thing the mentor's dashboard shows.
+ */
+export async function requestRouteProduct(accountId, { tncAccepted = true } = {}) {
+  if (!routeEnabled() || !accountId) return null;
+  return api('POST', `/v2/accounts/${encodeURIComponent(accountId)}/products`, {
+    product_name: 'route',
+    tnc_accepted: Boolean(tncAccepted),
+  });
+}
+
+/**
+ * Send the mentor's settlement bank account to Razorpay.
+ *
+ * `PATCH /v2/accounts/:accountId/products/:productId`. The account number and
+ * IFSC pass through this process and are not written anywhere on our side —
+ * see the note at the top of this section.
+ */
+export async function configureSettlement(accountId, productId, { accountNumber, ifsc, beneficiaryName, tncAccepted = true }) {
+  if (!routeEnabled() || !accountId || !productId) return null;
+  return api('PATCH', `/v2/accounts/${encodeURIComponent(accountId)}/products/${encodeURIComponent(productId)}`, {
+    settlements: {
+      account_number: String(accountNumber),
+      ifsc_code: String(ifsc).toUpperCase(),
+      beneficiary_name: String(beneficiaryName),
+    },
+    tnc_accepted: Boolean(tncAccepted),
+  });
+}
+
+/** `GET /v2/accounts/:accountId/products/:productId`. */
+export async function fetchRouteProduct(accountId, productId) {
+  if (!routeEnabled() || !accountId || !productId) return null;
+  return api('GET', `/v2/accounts/${encodeURIComponent(accountId)}/products/${encodeURIComponent(productId)}`);
+}
+
+/* ── transfers ──────────────────────────────────────────────────────────── */
+
+/**
+ * Allocate part of a captured payment to a linked account, held.
+ *
+ * `POST /v1/payments/:id/transfers`. One transfer, one linked account, the
+ * mentor's share only — the platform's fee is simply not transferred, which
+ * is how it stays with the platform without a second movement of money.
+ *
+ * `onHold` defaults to true and every caller in this product leaves it there:
+ * a payment being captured is not a session being delivered.
+ */
+export async function createTransferFromPayment({ paymentId, accountId, amountPaise, onHold = true, onHoldUntil = null, notes = {} }) {
+  if (!routeEnabled()) return null;
+  if (!paymentId || !accountId) throw new Error('a payment id and a linked account are both required');
+  if (!Number.isInteger(amountPaise) || amountPaise <= 0) throw new Error('amountPaise must be a positive integer');
+
+  const out = await api('POST', `/payments/${encodeURIComponent(paymentId)}/transfers`, {
+    transfers: [{
+      account: accountId,
+      amount: amountPaise,
+      currency: 'INR',
+      on_hold: Boolean(onHold),
+      ...(onHoldUntil ? { on_hold_until: Math.floor(onHoldUntil / 1000) } : {}),
+      notes,
+    }],
+  });
+  /* Razorpay answers with a collection even for one transfer. */
+  return Array.isArray(out?.items) ? out.items[0] ?? null : out;
+}
+
+/** `GET /v1/payments/:id/transfers` — what has already been allocated. */
+export async function transfersForPayment(paymentId) {
+  if (!routeEnabled() || !paymentId) return [];
+  const out = await api('GET', `/payments/${encodeURIComponent(paymentId)}/transfers`).catch(() => null);
+  return Array.isArray(out?.items) ? out.items : [];
+}
+
+/** `GET /v1/transfers/:id`. */
+export async function fetchTransfer(transferId) {
+  if (!routeEnabled() || !transferId) return null;
+  return api('GET', `/transfers/${encodeURIComponent(transferId)}`).catch(() => null);
+}
+
+/**
+ * Let a held transfer settle.
+ *
+ * `PATCH /v1/transfers/:id { on_hold: false }`. This is the moment a
+ * mentor's money becomes theirs, and it happens only after the meeting has
+ * passed the completion rules.
+ */
+export async function releaseTransfer(transferId) {
+  if (!routeEnabled() || !transferId) return null;
+  return api('PATCH', `/transfers/${encodeURIComponent(transferId)}`, { on_hold: false });
+}
+
+/**
+ * Take a transfer back.
+ *
+ * `POST /v1/transfers/:id/reversals`. Used when a mentor's share has been
+ * allocated and the meeting then did not happen, in the cases where the
+ * founder is NOT being refunded through `reverse_all` at the same time.
+ */
+export async function reverseTransfer(transferId, { amountPaise = null, notes = {} } = {}) {
+  if (!routeEnabled() || !transferId) return null;
+  return api('POST', `/transfers/${encodeURIComponent(transferId)}/reversals`, {
+    ...(Number.isInteger(amountPaise) && amountPaise > 0 ? { amount: amountPaise } : {}),
+    notes,
+  });
+}
+
+/**
+ * Pay a linked account out of the platform's own balance.
+ *
+ * `POST /v1/transfers`. The fallback for a payment that has already settled
+ * to the platform's bank account by the time the session is delivered —
+ * Razorpay cannot split a payment that is no longer sitting with it, and the
+ * mentor is still owed. Not the normal path; recorded distinctly when used.
+ */
+export async function createDirectTransfer({ accountId, amountPaise, notes = {} }) {
+  if (!routeEnabled()) return null;
+  if (!accountId) throw new Error('a linked account is required');
+  if (!Number.isInteger(amountPaise) || amountPaise <= 0) throw new Error('amountPaise must be a positive integer');
+  return api('POST', '/transfers', {
+    account: accountId,
+    amount: amountPaise,
+    currency: 'INR',
     notes,
   });
 }

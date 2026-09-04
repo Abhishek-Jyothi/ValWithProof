@@ -67,7 +67,7 @@ import { handleTerms, hasAccepted as hasAcceptedTerms, stampFor as termsStampFor
 import { handleMoney } from './money/routes.js';
 import { gateExpertBooking, isExpertBooking, paymentRequired } from './money/meter.js';
 import { claimPaidBooking, hasPaidSessionWith, listBookings, quote as quoteFor } from './money/experts.js';
-import { paymentsMode } from './money/razorpay.js';
+import { paymentsMode, payoutsMode } from './money/razorpay.js';
 import { claim as claimBooking, filterBookings, ownerOf as bookingOwner, paymentOf as bookingPayment } from './money/ownership.js';
 import { cancelAndRefund } from './money/refunds.js';
 import * as slotHolds from './money/holds.js';
@@ -78,6 +78,7 @@ import * as supabase from './supabase.js';
 import { startReminders } from './reminders.js';
 import { flush as flushState, mirror as mirrorState, schedulePush } from './state-sync.js';
 import { cancelBooking, markScheduled } from './money/experts.js';
+import * as settlement from './money/settlement.js';
 
 /* ── an unanswered question costs nothing ────────────────────────────────
    A founder pays when they request, so acceptance is instant. The other side
@@ -945,6 +946,65 @@ function shapePresence(p) {
   return { mentor: one(p?.mentor), founder: one(p?.founder) };
 }
 
+/* ── who was actually in the room, and for how long ──────────────────────
+   `presence` answers "are they here right now" and is all the two people in
+   the room need. It cannot answer "did the mentor turn up", because it is
+   false again the moment they close the tab — and that is the question a
+   payout depends on.
+
+   So attendance is the durable half: first arrival, last sighting, and total
+   time present. It only ever goes UP, it is written by the server from the
+   presence heartbeat, and — this is the part that matters — it is NEVER read
+   off a request body. `shapeMeeting` takes it from the previous record and
+   nothing else, so a founder who posts
+   `{"attendance":{"mentor":{"msPresent":9999999}}}` changes nothing at all.
+
+   That is what makes it safe to pay a mentor on. */
+function shapeAttendance(a) {
+  const one = (v) => ({
+    firstAt: num(v?.firstAt, 0),
+    lastAt: num(v?.lastAt, 0),
+    msPresent: Math.max(0, num(v?.msPresent, 0)),
+    joins: Math.max(0, num(v?.joins, 0)),
+  });
+  return { mentor: one(a?.mentor), founder: one(a?.founder) };
+}
+
+/* The room heartbeats every 15 seconds. A gap longer than this is a browser
+   that was closed rather than a person who was sitting there, so it is not
+   counted — otherwise a tab left open overnight reads as an eight-hour
+   meeting and pays somebody for it. */
+const PRESENCE_TICK_CAP_MS = 60_000;
+
+/**
+ * Fold one presence update into the attendance log.
+ *
+ * Called with the record before the write and the record after it, so the
+ * transition — arrived, still here, left — is visible rather than inferred.
+ */
+function accrueAttendance(before, after, now = Date.now()) {
+  const out = shapeAttendance(before?.attendance);
+  for (const role of ['mentor', 'founder']) {
+    const was = Boolean(before?.presence?.[role]?.here);
+    const is = Boolean(after?.presence?.[role]?.here);
+    const cur = out[role];
+
+    if (is && !was) {
+      cur.firstAt = cur.firstAt || now;
+      cur.lastAt = now;
+      cur.joins += 1;
+      continue;
+    }
+    if (was && cur.lastAt) {
+      /* Still here, or just left: either way the time since we last saw them
+         counts, up to the cap. */
+      cur.msPresent += Math.min(Math.max(0, now - cur.lastAt), PRESENCE_TICK_CAP_MS);
+    }
+    if (is) cur.lastAt = now;
+  }
+  return out;
+}
+
 /**
  * The Meet link on a mentor's profile, or ''.
  *
@@ -1227,6 +1287,8 @@ function shapeMeeting(raw, prev = {}) {
       status: ['', 'requested', 'accepted', 'declined'].includes(s.followUp?.status) ? s.followUp.status : '',
     },
     presence: shapePresence(s.presence),
+    /* From `prev`, never from `raw`. See shapeAttendance. */
+    attendance: shapeAttendance(prev.attendance),
   };
 }
 
@@ -1459,8 +1521,18 @@ async function materializeFromExperts(id, session = null) {
      opening a link, where it is the only name anybody has. */
   const me = session?.role === 'founder' ? founderById(session.sub) : null;
 
+  /* WHICH payment bought this hour.
+
+     The Experts feature holds the booking and knows nothing about money; the
+     gateway's ownership map is the only thing that links the two. Without
+     this the settlement layer cannot find the room a paid booking produced,
+     and a mentor who did not turn up would never be caught — the attendance
+     log would exist and nothing would be reading it. */
+  const paidWith = await bookingPayment(booking.id).catch(() => null);
+
   const meeting = shapeMeeting({
     id,
+    expertBookingId: paidWith ?? '',
     mentorId: booking.mentorId,
     mentorName: mentor.name ?? 'Mentor',
     founderId: me ? session.sub : '',
@@ -3206,11 +3278,26 @@ const server = createServer(async (req, res) => {
     }
 
     /* First one through the door starts the clock, exactly as the room does. */
+    const i2 = meetings.findIndex((m) => m.id === id);
     if (!meeting.startedAt) {
-      const i2 = meetings.findIndex((m) => m.id === id);
       meetings[i2] = shapeMeeting({ startedAt: Date.now(), status: 'live' }, meetings[i2]);
-      saveMeetings();
     }
+    /* And it is an arrival, recorded here rather than waiting for the room's
+       first heartbeat. This route is the strongest evidence the server has
+       that somebody actually went into the call — it answered them with the
+       video URL — and it is the evidence a payout will later rest on.
+
+       A link-holding guest counts as the founder: they are the person on the
+       other side of the mentor, whether or not they have an account. */
+    const arriving = s?.role === 'mentor' && meetings[i2].mentorId === s.sub ? 'mentor' : 'founder';
+    const seen = meetings[i2].attendance?.[arriving] ?? { firstAt: 0, lastAt: 0, msPresent: 0, joins: 0 };
+    if (!seen.firstAt) {
+      meetings[i2].attendance = {
+        ...meetings[i2].attendance,
+        [arriving]: { ...seen, firstAt: Date.now(), lastAt: Date.now(), joins: (seen.joins ?? 0) + 1 },
+      };
+    }
+    saveMeetings();
     console.log(`[MEET] join id=${id} as=${s?.role ?? 'link-holder'} url=${joinUrl}`);
     return json(res, 200, {
       success: true,
@@ -3456,6 +3543,9 @@ const server = createServer(async (req, res) => {
       const { chat: _chat, files: _files, id: _ignored, ...safe } = raw;
       const before = meetings[i];
       meetings[i] = shapeMeeting(safe, meetings[i]);
+      /* The one place attendance is written. Computed from the two records
+         the server holds, not from anything in `safe`. */
+      meetings[i].attendance = accrueAttendance(before, meetings[i]);
       saveMeetings();
 
       /* Presence is the only field in a meeting that the other person is
@@ -5468,6 +5558,23 @@ mirrorState();
    `mentorById` is handed in because the verified-mentor registry lives in this
    file; passing it keeps reminders.js from importing this module and this
    module from importing it back. */
+/* ── the settlement layer needs to see meetings ──────────────────────────
+   It decides whether a mentor is owed anything, and the only honest evidence
+   of that is the attendance log on the meeting record. That record lives in
+   this file, in memory; the money layer lives under money/ and must not
+   import this one — so the lookup is handed in rather than imported out.
+
+   One function, one direction, no cycle: settlement.js can ask about a
+   meeting and can do nothing else to it. */
+settlement.useMeetingSource((expertBookingId) =>
+  meetings.find((m) => m.expertBookingId === expertBookingId) ?? null);
+
+/* Every minute: judge the meetings whose hour has finished, release the
+   payouts whose hold has elapsed, and chase anything the provider has gone
+   quiet about. A mentor who did not turn up produces a founder's refund here
+   without anybody having to complain first. */
+settlement.startSettlement();
+
 startReminders({
   mentorById: (id) => mentors.find((m) => m.id === id) ?? null,
   /* The sweep stores its own notifications — it has to, so a console that was
@@ -5533,6 +5640,9 @@ server.listen(GATEWAY_PORT, HOST, () => {
      should have to run. */
   log.banner(`  Logging      ${log.levelName()}${log.levelName() === 'info' ? '   (VWP_LOG_LEVEL=debug for per-request tracing)' : ''}`);
   log.banner(`  Payments     razorpay · ${paymentsMode()}`);
+  /* Said next to it, because the two are separately configurable and the
+     dangerous state is the one where money comes IN and cannot go OUT. */
+  log.banner(`  Payouts      ${payoutsMode()}`);
   log.banner('  ─────────────────────────────────────────────');
   if (admin.kind === 'generated') {
     log.banner('  ADMINISTRATOR — no VWP_ADMIN_PASSWORD was set, so one account');

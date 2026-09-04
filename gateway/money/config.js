@@ -55,6 +55,32 @@ export const DEFAULTS = {
      codebase. */
   expertPlatformFeePct: num('VWP_EXPERT_PLATFORM_FEE_PCT', 20),
 
+  /* ── how the fee relates to the price ────────────────────────────────────
+     Two honest arrangements, and the product has to pick one and say which:
+
+       'inclusive'   the mentor's listed price is what the FOUNDER pays.
+                     The platform's cut comes out of it.
+
+                         founder pays  = mentor price          (100000)
+                         platform fee  = price x fee%          ( 20000)
+                         mentor gets   = price - platform fee  ( 80000)
+
+       'additive'    the mentor's listed price is what the MENTOR keeps.
+                     The platform's cut is added on top.
+
+                         mentor gets   = mentor price          (100000)
+                         platform fee  = price x fee%          ( 20000)
+                         founder pays  = price + platform fee  (120000)
+
+     'inclusive' is the marketplace shape the product sells today: a founder
+     is quoted a mentor's price and pays exactly that, and the split behind
+     it is the platform's business rather than a surcharge on the buyer.
+
+     Configurable rather than hard-coded because it is a business decision,
+     and STAMPED onto every booking at creation, so changing it tomorrow
+     cannot rewrite what a session sold today was sold under. */
+  expertFeeModel: (process.env.VWP_EXPERT_FEE_MODEL === 'additive' ? 'additive' : 'inclusive'),
+
   /* Used only for a mentor who is marked paid but has not named a price.
      A mentor whose priceMode is 'free' stays free — this does not overrule
      them, it only fills a blank. */
@@ -81,8 +107,61 @@ export const DEFAULTS = {
 
   /* How long after a completed session before the mentor's money is eligible
      to be paid out. The window exists so a dispute has somewhere to happen
-     before the money is gone. */
+     before the money is gone.
+
+     Set it to 0 to release the mentor's share the moment the meeting passes
+     the completion rules. */
   payoutHoldHours: num('VWP_PAYOUT_HOLD_HOURS', 72),
+
+  /* ── what each way a meeting can end is worth ──────────────────────────
+     One table, seven outcomes, and every one of them names BOTH numbers —
+     what comes back to the founder and whether the platform keeps its fee.
+     Written out rather than inferred, because "we refund the founder" and
+     "we waive our fee" are two decisions and a product that only writes the
+     first one down ends up making the second by accident.
+
+     `refundPct` is a percentage of what the founder actually paid.
+     `keepPlatformFee` decides whether the 20% is retained out of whatever is
+     NOT refunded; on a 100% refund it is meaningless and ignored.
+     `payMentor` is whether the mentor's share becomes payable at all.
+
+     A mentor who does not turn up costs the platform its fee as well as the
+     mentor their money. That is deliberate and it is the rule the whole
+     feature was asked for: the platform charges for a meeting that happened,
+     and nothing happened. */
+  outcomes: {
+    completed:          { refundPct: 0,   keepPlatformFee: true,  payMentor: true,  label: 'the session was delivered' },
+    mentor_no_show:     { refundPct: 100, keepPlatformFee: false, payMentor: false, label: 'the mentor did not attend' },
+    mentor_cancelled:   { refundPct: 100, keepPlatformFee: false, payMentor: false, label: 'the mentor cancelled' },
+    founder_no_show:    { refundPct: num('VWP_FOUNDER_NO_SHOW_REFUND_PCT', 0),
+                          keepPlatformFee: true,  payMentor: true,  label: 'the founder did not attend' },
+    both_no_show:       { refundPct: num('VWP_BOTH_NO_SHOW_REFUND_PCT', 100),
+                          keepPlatformFee: false, payMentor: false, label: 'neither side attended' },
+    technical_failure:  { refundPct: num('VWP_TECH_FAILURE_REFUND_PCT', 100),
+                          keepPlatformFee: false, payMentor: false, label: 'the meeting could not take place' },
+    /* Rescheduling is not an outcome that moves money. It is here so that
+       the table is exhaustive and nobody has to guess. */
+    rescheduled:        { refundPct: 0,   keepPlatformFee: true,  payMentor: false, label: 'moved to another time' },
+  },
+
+  /* ── when a meeting counts as delivered ────────────────────────────────
+     The rules the SERVER applies. Nothing a browser sends can substitute for
+     any of them.
+
+     `minPresenceSec` is per side and is measured from the meeting record's
+     own attendance log, which is written by the presence heartbeat rather
+     than by anything either participant can assert.
+
+     `graceMinutes` is how long after the agreed start a mentor has before
+     not being there becomes a no-show. `settleAfterMinutes` is how long
+     after the scheduled END the sweep waits before deciding an outcome for
+     a meeting nobody closed. */
+  completion: {
+    minPresenceSec: num('VWP_MEETING_MIN_PRESENCE_SEC', 120),
+    minDurationSec: num('VWP_MEETING_MIN_DURATION_SEC', 300),
+    graceMinutes: num('VWP_MEETING_GRACE_MINUTES', 15),
+    settleAfterMinutes: num('VWP_MEETING_SETTLE_AFTER_MINUTES', 30),
+  },
 
 };
 
@@ -93,10 +172,13 @@ export const DEFAULTS = {
    talked into redefining something that is not a price. */
 export const ADMIN_EDITABLE = new Set([
   'expertPlatformFeePct',
+  'expertFeeModel',
   'expertDefaultPriceInr',
   'expertDefaultSessionMins',
   'refundPolicy',
   'payoutHoldHours',
+  'outcomes',
+  'completion',
 ]);
 
 let overlay = null;
@@ -129,6 +211,49 @@ export async function pricing() {
 /* Money crosses the wire as paise and is formatted for people here. Both
    halves in one file so a "₹1,200" on a screen and a 120000 in the ledger can
    never come from two different ideas of what the amount is. */
+/**
+ * The split, in one expression, for one price.
+ *
+ * THE ONLY PLACE THE 80/20 IS COMPUTED. `quote()` calls it when a booking is
+ * created and stamps the result; every other surface — the payout, the
+ * refund, the admin ledger, the mentor's earnings — reads that stamp rather
+ * than doing the arithmetic again. Two places computing the same split is how
+ * a mentor is paid one number and shown another.
+ *
+ * Integer paise in, integer paise out, one rounding, and the two halves are
+ * guaranteed to add up to the whole because the second is a subtraction
+ * rather than a second percentage.
+ */
+export function split(listedPaise, { feePct, feeModel }) {
+  const listed = Math.max(0, Math.round(Number(listedPaise) || 0));
+  const pct = Math.min(100, Math.max(0, Number(feePct) || 0));
+
+  if (feeModel === 'additive') {
+    const platformFeePaise = Math.round((listed * pct) / 100);
+    return {
+      feeModel: 'additive',
+      platformFeePct: pct,
+      expertBasePaise: listed,
+      platformFeePaise,
+      founderTotalPaise: listed + platformFeePaise,
+      mentorPayoutPaise: listed,
+    };
+  }
+
+  const platformFeePaise = Math.round((listed * pct) / 100);
+  return {
+    feeModel: 'inclusive',
+    platformFeePct: pct,
+    expertBasePaise: listed,
+    platformFeePaise,
+    founderTotalPaise: listed,
+    /* Subtracted, never a second percentage: 80% of 100001 and 100001 minus
+       20% of 100001 are not the same integer, and only one of them leaves
+       the platform holding exactly its fee. */
+    mentorPayoutPaise: listed - platformFeePaise,
+  };
+}
+
 export const paiseToInr = (paise) => Math.round(paise) / 100;
 export const inrToPaise = (inr) => Math.round(Number(inr) * 100);
 export const formatInr = (paise) =>

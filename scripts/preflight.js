@@ -198,6 +198,37 @@ if (PROD && rzpKey.startsWith('rzp_test_')) {
 }
 if (!rzpKey) note('Payments', 'Razorpay is not configured — paid sessions will be refused, free ones work.');
 
+/* ── payouts ────────────────────────────────────────────────────────────────
+   The other direction, checked separately because it fails separately — and
+   the failure is silent. A deployment can take money all day with Route off
+   and nobody finds out until a mentor asks where theirs is. */
+const routeOff = (env('RAZORPAY_ROUTE') || '').trim().toLowerCase() === 'off';
+if (rzpKey && routeOff) {
+  warn('Razorpay Route is switched off',
+    'Payments work; mentors\' shares stay in the platform balance and are recorded as owed. '
+    + 'Clear RAZORPAY_ROUTE once Route is activated on the account.');
+} else if (rzpKey) {
+  note('Payouts', 'Route enabled in configuration — still subject to Razorpay approving Route on the account.');
+} else {
+  note('Payouts', 'Simulated — the whole payout lifecycle runs and no money moves.');
+}
+
+/* The fee model is a business decision that changes what every mentor earns.
+   Stated at deploy time, so nobody discovers it from a payout. */
+const feeModel = (env('VWP_EXPERT_FEE_MODEL') || 'inclusive').trim();
+const feePct = (env('VWP_EXPERT_PLATFORM_FEE_PCT') || '20').trim();
+note('The split', feeModel === 'additive'
+  ? `additive — the mentor keeps their listed price and ${feePct}% is added on top for the founder`
+  : `inclusive — the founder pays the listed price; ${feePct}% is the platform fee and the rest is the mentor's`);
+
+/* A store that cannot hold a critical section across processes is a real
+   hazard for money specifically, and only for money. */
+if (PROD && (env('VWP_STORE') || 'json').trim().toLowerCase() !== 'supabase') {
+  warn('The money layer is on the ' + ((env('VWP_STORE') || 'json').trim()) + ' store',
+    'Its critical section holds within one Node process and is worthless across two — '
+    + 'two payments can admit two sessions. Set VWP_STORE=supabase for a real deployment.');
+}
+
 
 /* ── Supabase ──────────────────────────────────────────────────────────────
    Three failure modes, and the third is the one worth a whole check.

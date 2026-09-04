@@ -189,11 +189,16 @@ head('WEBHOOK — the events that were being dropped');
 const b3 = await call('f1', 'POST', '/api/expert/book', { mentorId, source: 'experts', topic: 'Third', idempotencyKey: `k-${uniq()}` });
 const id3 = b3.data.payment?.bookingId;
 const order3 = b3.data.payment?.orderId;
+/* What the SERVER decided this booking costs. Read off the booking rather
+   than written out here, because the split is configurable — the amount a
+   capture has to carry is whatever the server quoted, and a literal in a test
+   is a second source of truth that goes stale the day the fee model does. */
+const amount3 = b3.data.payment?.amountPaise;
 
 const hook = (event, payload, evId) => call('hook', 'POST', '/api/payments/webhook',
   { event, payload }, { 'x-razorpay-event-id': evId ?? `ev_${uniq()}` });
 
-const pendingEv = await hook('payment.pending', { payment: { entity: { id: `pay_${uniq()}`, order_id: order3, method: 'upi', amount: 240000 } } });
+const pendingEv = await hook('payment.pending', { payment: { entity: { id: `pay_${uniq()}`, order_id: order3, method: 'upi', amount: amount3 } } });
 ok('payment.pending is understood', pendingEv.status === 200 && pendingEv.data.outcome?.kind === 'expert_session_pending', JSON.stringify(pendingEv.data).slice(0, 140));
 
 const pendList = await call('f1', 'GET', '/api/payments/pending');
@@ -201,15 +206,15 @@ const row3 = pendList.data.pending.find((p) => p.bookingId === id3);
 ok('the booking is now marked as being paid right now', row3?.awaiting === true, `awaiting=${row3?.awaiting}`);
 ok('and says what it is waiting on', /UPI/i.test(row3?.pendingReason ?? ''), row3?.pendingReason);
 
-const authEv = await hook('payment.authorized', { payment: { entity: { id: `pay_${uniq()}`, order_id: order3, amount: 240000 } } });
+const authEv = await hook('payment.authorized', { payment: { entity: { id: `pay_${uniq()}`, order_id: order3, amount: amount3 } } });
 ok('payment.authorized does NOT settle the booking', authEv.data.outcome?.kind === 'expert_session_pending', JSON.stringify(authEv.data.outcome).slice(0, 120));
 
-const capEv = await hook('payment.captured', { payment: { entity: { id: `pay_cap_${uniq()}`, order_id: order3, amount: 240000 } } });
+const capEv = await hook('payment.captured', { payment: { entity: { id: `pay_cap_${uniq()}`, order_id: order3, amount: amount3 } } });
 ok('payment.captured settles it', capEv.data.outcome?.ok === true && capEv.data.outcome?.paymentStatus === 'paid', JSON.stringify(capEv.data.outcome).slice(0, 140));
 
 const dupEvId = `ev_dup_${uniq()}`;
-await hook('payment.captured', { payment: { entity: { id: `pay_x`, order_id: order3, amount: 240000 } } }, dupEvId);
-const dupe = await hook('payment.captured', { payment: { entity: { id: `pay_x`, order_id: order3, amount: 240000 } } }, dupEvId);
+await hook('payment.captured', { payment: { entity: { id: `pay_x`, order_id: order3, amount: amount3 } } }, dupEvId);
+const dupe = await hook('payment.captured', { payment: { entity: { id: `pay_x`, order_id: order3, amount: amount3 } } }, dupEvId);
 ok('a redelivered event does nothing', dupe.status === 200 && dupe.data.duplicate === true, JSON.stringify(dupe.data).slice(0, 120));
 
 const wrongAmount = await hook('payment.captured', { payment: { entity: { id: `pay_${uniq()}`, order_id: order3, amount: 100 } } });

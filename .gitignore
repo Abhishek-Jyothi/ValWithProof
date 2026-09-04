@@ -1,12 +1,22 @@
 # Secrets — never commit a real one.
+#
+# Every .env variant, including backups. `.env.live-backup` and friends are
+# the shape that gets committed by accident: they do not match a bare `.env`
+# rule and they contain exactly what that rule exists to keep out.
 .env
+.env.*
+!.env.example
 features/**/.env
 features/**/.env.local
 
 # The live data directory. NOT optional, and not merely untidy:
 #   credentials.json     password hashes, emails, Supabase account links
 #   sessions.json        LIVE session tokens — anyone holding one is signed in
-#   mentor_payouts.json  bank account numbers, IFSC, PAN
+#   mentor_payouts.json  the superseded payout store — IFSC, names, last-4s
+#   payout_accounts.json Razorpay linked-account ids and onboarding state
+#   payments.json        order and payment ids, amounts, statuses
+#   payouts.json         transfer ids and what each mentor is owed
+#   refunds.json         refund ids and reasons
 #   threads.json         private messages between founders and mentors
 #   meetings.json        founder emails and meeting links
 # Committing this publishes all of it, and a private repo is not a control —

@@ -13,7 +13,10 @@
      POST /api/expert/:id/abandon      give up on an unpaid booking
      POST /api/expert/:id/complete     mentor/admin — starts the payout clock
      POST /api/expert/:id/cancel       cancel, refunded per policy
-     POST /api/expert/:id/payout       admin — record the mentor was paid
+     POST /api/expert/:id/payout       admin — release the mentor's share
+     POST /api/expert/:id/refund       admin — send money back, out of policy
+     POST /api/expert/:id/reverse-payout  admin — take back a settled payout
+     POST /api/expert/:id/reconcile    admin — ask Razorpay what really happened
 
      GET  /api/payments/pending        what this founder started and did not finish
      POST /api/payments/webhook        signed, de-duplicated, idempotent
@@ -55,6 +58,9 @@ import * as experts from './experts.js';
 import * as rzp from './razorpay.js';
 import { cancelAndRefund } from './refunds.js';
 import * as holds from './holds.js';
+import * as ledger from './ledger.js';
+import * as settlement from './settlement.js';
+import * as payoutAccounts from './payout-accounts.js';
 import { pricing, invalidatePricing, ADMIN_EDITABLE, formatInr } from './config.js';
 import { mutate, readJson, id } from './store.js';
 import log from '../log.js';
@@ -211,12 +217,7 @@ export async function handleMoney(req, res, url, path, ctx) {
       return true;
     }
 
-    const order = await rzp.createOrder({
-      amountPaise: booking.founderTotalPaise,     // the SERVER's number
-      receipt: `expert:${booking.id}`,
-      notes: { kind: 'expert_session', bookingId: booking.id, mentorId: mentor.id, founderId: session.sub },
-    });
-    const withOrder = await experts.attachOrder(booking.id, { provider: 'razorpay', orderId: order.id });
+    const { booking: withOrder, order } = await openOrderFor(booking);
 
     json(res, 201, {
       booking: withOrder,
@@ -308,12 +309,7 @@ export async function handleMoney(req, res, url, path, ctx) {
         return true;
       }
 
-      const order = await rzp.createOrder({
-        amountPaise: booking.founderTotalPaise,        // still the SERVER's number
-        receipt: `expert:${booking.id}`,
-        notes: { kind: 'expert_session', bookingId: booking.id, mentorId: booking.mentorId, founderId: session.sub },
-      });
-      const withOrder = await experts.attachOrder(booking.id, { provider: 'razorpay', orderId: order.id });
+      const { booking: withOrder, order } = await openOrderFor(booking);
       json(res, 201, {
         booking: withOrder,
         payment: paymentHandle(withOrder, { simulated: Boolean(order.simulated) }),
@@ -350,14 +346,104 @@ export async function handleMoney(req, res, url, path, ctx) {
        administrator. A founder's browser cannot reach it, which is the whole
        point — "the meeting ended" is not a claim the paying side gets to make
        about the paid side's money. */
-    if (action === 'complete') {
+    /* ── the session is over; work out what it was worth ─────────────────
+       Pressing this ASKS FOR A JUDGEMENT. It does not supply one.
+
+       `settlement.settle` reads the meeting record — the attendance log the
+       presence heartbeat writes, which neither participant can post into —
+       and applies the completion rules from the price list. A mentor pressing
+       Complete on a meeting they never joined gets `mentor_no_show` and their
+       founder gets a refund, which is the whole point.
+
+       An administrator may `force` an outcome, for the meeting that happened
+       on somebody's phone or the dispute settled by hand. That is recorded
+       with their name on it in the audit trail. Nobody else can. */
+    if (action === 'complete' || action === 'settle') {
       const allowed = session?.role === 'admin' || (session?.role === 'mentor' && session.sub === booking.mentorId);
       if (!allowed) { json(res, session ? 403 : 401, { error: 'only the mentor on this booking, or an administrator, can complete it' }); return true; }
+      const body = await readBody(req).catch(() => ({}));
+      const force = session.role === 'admin' && Boolean(body?.force);
       try {
-        json(res, 200, { booking: await experts.markCompleted(bookingId) });
+        const out = await settlement.settle(bookingId, {
+          outcome: force ? String(body?.outcome ?? 'completed') : null,
+          by: `${session.role}:${session.sub}`,
+          force,
+          reason: String(body?.reason ?? '').slice(0, 200),
+        });
+        if (!out.ok && out.pending) {
+          json(res, 202, { pending: true, detail: out.reason, booking: await experts.getBooking(bookingId) });
+          return true;
+        }
+        if (!out.ok) { json(res, 409, { error: 'not_settled', detail: out.reason }); return true; }
+        json(res, 200, {
+          booking: out.booking,
+          outcome: out.outcome,
+          detail: out.reason,
+          payout: out.payout ?? null,
+          refund: out.refund ?? null,
+        });
       } catch (err) {
         json(res, 409, { error: err.code ?? 'conflict', detail: err.message });
       }
+      return true;
+    }
+
+    /* ── an administrator sending money back outside the rules ───────────
+       A goodwill refund, a dispute settled by hand, something no outcome in
+       the table anticipated. The amount is CLAMPED to what the founder
+       actually paid minus what has already come back: an administrator may
+       decide to refund and may not decide to refund more money than exists.
+
+       If the mentor has already been paid, this refuses and raises a
+       `reversal_required` exception rather than quietly refunding out of the
+       platform's pocket. Reversing that payout is the next route down, and it
+       is a separate, deliberate decision. */
+    if (action === 'refund') {
+      const g = adminOnly(session); if (g) return deny(g);
+      const body = await readBody(req).catch(() => ({}));
+      const out = await settlement.refundByHand(bookingId, {
+        amountPaise: body?.amountPaise,
+        reason: body?.reason,
+        by: `admin:${session.sub}`,
+      });
+      json(res, out.ok ? 200 : 409, {
+        ...(out.ok ? {} : { error: out.needsReversal ? 'reversal_required' : 'refund_refused' }),
+        detail: out.reason ?? null,
+        refund: out.refund ?? null,
+        booking: await experts.getBooking(bookingId),
+      });
+      return true;
+    }
+
+    /* ── taking back money a mentor already has ──────────────────────────
+       The explicit reversal, and the ONLY way a PAID payout becomes anything
+       else. Nothing automatic reaches it: not the sweep, not a webhook, not a
+       cancellation. An administrator asks for it, on one booking, and it is
+       recorded with their name on it — because a settled payout is money in
+       somebody's bank account and clawing it back on a rule is how a mentor
+       discovers they have been overdrawn by a product they trusted. */
+    if (action === 'reverse-payout') {
+      const g = adminOnly(session); if (g) return deny(g);
+      const body = await readBody(req).catch(() => ({}));
+      const out = await settlement.reversePayout(bookingId, {
+        by: `admin:${session.sub}`,
+        reason: String(body?.reason ?? '').slice(0, 200),
+      });
+      json(res, out.ok ? 200 : 409, {
+        ...(out.ok ? {} : { error: 'reversal_refused' }),
+        detail: out.reason ?? null,
+        payout: out.payout ?? null,
+        booking: await experts.getBooking(bookingId),
+      });
+      return true;
+    }
+
+    /* An administrator chasing a payout or a refund that the provider has
+       gone quiet about. A read at Razorpay and a write of whatever it says —
+       it cannot invent a state and it cannot move money. */
+    if (action === 'reconcile') {
+      const g = adminOnly(session); if (g) return deny(g);
+      json(res, 200, { ...(await settlement.reconcile(bookingId)), booking: await experts.getBooking(bookingId) });
       return true;
     }
 
@@ -388,11 +474,34 @@ export async function handleMoney(req, res, url, path, ctx) {
       return true;
     }
 
+    /* ── release the mentor's share ──────────────────────────────────────
+       Administrators only, and even for them this is a request rather than an
+       instruction: `releaseToMentor` re-checks the outcome, the hold window
+       and whether a refund exists, claims the payout row, and refuses if any
+       of those says no. A mentor cannot reach this route at all — "pay me" is
+       not a claim the paid side gets to make about the paying side's money.
+
+       `manual: true` falls back to the old behaviour of recording that a
+       transfer was made by hand outside the product, for the deployment where
+       Route is not live yet. */
     if (action === 'payout') {
       const g = adminOnly(session); if (g) return deny(g);
       const body = await readBody(req).catch(() => ({}));
       try {
-        json(res, 200, { booking: await experts.markPayoutPaid(bookingId, { by: session.sub, reference: body?.reference ?? '' }) });
+        if (body?.manual) {
+          const next = await experts.markPayoutPaid(bookingId, { by: session.sub, reference: body?.reference ?? '' });
+          await ledger.setPayoutStatus(bookingId, { status: 'PAID', detail: `recorded by hand · ${String(body?.reference ?? '').slice(0, 60)}` }).catch(() => {});
+          await ledger.audit('payout.completed', { bookingId, actor: `admin:${session.sub}`, amountPaise: next.mentorPayoutPaise, detail: 'recorded by hand' });
+          json(res, 200, { booking: next, manual: true });
+          return true;
+        }
+        const out = await settlement.releaseToMentor(bookingId, { by: `admin:${session.sub}` });
+        json(res, out.ok ? 200 : 409, {
+          ...(out.ok ? {} : { error: 'payout_refused' }),
+          detail: out.reason ?? null,
+          payout: out.payout ?? null,
+          booking: await experts.getBooking(bookingId),
+        });
       } catch (err) {
         json(res, 409, { error: err.code ?? 'conflict', detail: err.message });
       }
@@ -445,6 +554,13 @@ export async function handleMoney(req, res, url, path, ctx) {
           amountPaise: b.founderTotalPaise,
           refundedPaise: b.refundedPaise ?? 0,
           paymentId: b.providerPaymentId ?? null,
+          /* What the meeting turned out to be, and therefore why any money
+             came back. A founder reading "refunded ₹1,000" deserves the
+             sentence that goes with it. */
+          outcome: b.outcome ?? null,
+          outcomeAt: b.outcomeAt ?? null,
+          refundStatus: b.refundStatus ?? 'none',
+          refunds: (b.refunds ?? []).map((r) => ({ id: r.id, amountPaise: r.amountPaise, status: r.status, at: r.at })),
           display: {
             expertFee: formatInr(b.expertBasePaise),
             platformFee: formatInr(b.platformFeePaise),
@@ -483,9 +599,21 @@ export async function handleMoney(req, res, url, path, ctx) {
     const held = rows.filter((b) => b.payoutStatus === 'pending' && b.sessionStatus === 'completed');
     const settledOut = rows.filter((b) => b.payoutStatus === 'paid');
 
+    const [account, payoutRows] = await Promise.all([
+      payoutAccounts.publicView(session.sub),
+      ledger.payouts({ mentorId: session.sub }),
+    ]);
+    const byBooking = new Map(payoutRows.map((r) => [r.bookingId, r]));
+
     json(res, 200, {
+      /* The Razorpay linked account — the thing that decides whether this
+         mentor can be paid at all. `payout` below is the older, hand-entered
+         record and is kept only so a mentor who filled it in can see that it
+         has been superseded. */
+      account,
       payout: await experts.payoutDetails(session.sub),
       platformFeePct: p.expertPlatformFeePct,
+      feeModel: p.expertFeeModel,
       payoutHoldHours: p.payoutHoldHours,
       earnings: {
         sessions: earned.length,
@@ -511,6 +639,9 @@ export async function handleMoney(req, res, url, path, ctx) {
           sessionStatus: b.sessionStatus,
           payoutStatus: b.payoutStatus,
           payoutEligibleAt: b.payoutEligibleAt ?? null,
+          outcome: b.outcome ?? null,
+          ledgerStatus: byBooking.get(b.id)?.status ?? null,
+          transferId: byBooking.get(b.id)?.razorpayTransferId ?? null,
           display: {
             founderPaid: formatInr(b.founderTotalPaise),
             platformFee: formatInr(b.platformFeePaise),
@@ -518,6 +649,73 @@ export async function handleMoney(req, res, url, path, ctx) {
           },
         })),
     });
+    return true;
+  }
+
+  /* ══════════════════════════════════════════ the mentor's payout account ══
+     Razorpay Route onboarding, in three steps the mentor sees as one form.
+
+     Nothing here ever writes an account number to disk. `submitSettlement`
+     posts it to Razorpay and keeps the last four digits, which is enough for
+     the mentor to recognise the account and useless to anybody else. That is
+     a deliberate reversal of what this product used to do — the old
+     `mentor_payouts` store held full account numbers, because before Route
+     somebody had to make the transfer by hand. */
+
+  if (path === '/api/payout/account' && req.method === 'GET') {
+    if (session?.role !== 'mentor') { json(res, session ? 403 : 401, { error: 'mentors only' }); return true; }
+    json(res, 200, { account: await payoutAccounts.publicView(session.sub) });
+    return true;
+  }
+
+  if (path === '/api/payout/account' && (req.method === 'POST' || req.method === 'PUT')) {
+    if (session?.role !== 'mentor') { json(res, session ? 403 : 401, { error: 'mentors only' }); return true; }
+    const body = await readBody(req).catch(() => ({}));
+    const mentor = mentorById(session.sub);
+    if (!mentor) { json(res, 404, { error: 'unknown mentor' }); return true; }
+    if (body?.tncAccepted !== true) {
+      json(res, 400, { error: 'tnc_required', detail: 'Razorpay requires the payout terms to be accepted before an account can be created.' });
+      return true;
+    }
+    try {
+      await payoutAccounts.ensureLinkedAccount({
+        id: mentor.id,
+        name: mentor.name,
+        email: mentor.email || body?.email,
+        phone: mentor.phone || body?.phone,
+        legalName: body?.legalName,
+        businessType: body?.businessType,
+      });
+      await payoutAccounts.ensureRouteProduct(session.sub, { tncAccepted: true });
+      const account = await payoutAccounts.submitSettlement(session.sub, {
+        accountNumber: body?.accountNumber,
+        ifsc: body?.ifsc,
+        beneficiaryName: body?.beneficiaryName || mentor.name,
+        bankName: body?.bankName,
+      });
+      await ledger.audit('payout_account.submitted', {
+        actor: `mentor:${session.sub}`,
+        detail: `${account.state} · ${account.linkedAccountId ?? 'no linked account'}`,
+      });
+      json(res, 200, { account: await payoutAccounts.publicView(session.sub) });
+    } catch (err) {
+      const status = err.provider ? 502 : (err.code ? 400 : 500);
+      json(res, status, {
+        error: err.code ?? 'payout_account_failed',
+        detail: err.provider
+          ? 'Razorpay refused the payout account. Check the details and try again.'
+          : err.message,
+      });
+    }
+    return true;
+  }
+
+  if (path === '/api/payout/account/refresh' && req.method === 'POST') {
+    if (session?.role !== 'mentor' && session?.role !== 'admin') { json(res, session ? 403 : 401, { error: 'mentors only' }); return true; }
+    const body = session.role === 'admin' ? await readBody(req).catch(() => ({})) : {};
+    const who = session.role === 'admin' && body?.mentorId ? String(body.mentorId) : session.sub;
+    await payoutAccounts.refresh(who);
+    json(res, 200, { account: await payoutAccounts.publicView(who) });
     return true;
   }
 
@@ -824,6 +1022,90 @@ export async function handleMoney(req, res, url, path, ctx) {
     return true;
   }
 
+  /* ══════════════════════════════════════════════════════ the ledger ══
+     Payments, payouts, refunds and the things that need a human, in one
+     answer. Read-only: every button in the admin console that changes any of
+     this posts to a route of its own with its own guard.
+
+     Joined against the bookings so a row can name the founder and the mentor
+     rather than two opaque ids — the console is read by a person trying to
+     answer "where is this person's money", and an id alone never answers it. */
+  if (path === '/api/admin/ledger' && req.method === 'GET') {
+    const g = adminOnly(session); if (g) return deny(g);
+
+    const [pays, pyts, rfds, exceptions, totals, bookings, accounts] = await Promise.all([
+      ledger.payments(), ledger.payouts(), ledger.refunds(),
+      ledger.exceptions(), ledger.totals(), experts.listBookings(),
+      payoutAccounts.allAccounts(),
+    ]);
+    const byId = new Map(bookings.map((b) => [b.id, b]));
+    const name = (id) => byId.get(id) ?? {};
+
+    json(res, 200, {
+      payments: pays.map((r) => ({
+        ...r,
+        mentorName: name(r.bookingId).mentorName ?? '',
+        display: { amount: formatInr(r.amountPaise), refunded: formatInr(r.refundedPaise ?? 0) },
+      })).sort((a, b) => b.createdAt - a.createdAt),
+
+      payouts: pyts.map((r) => ({
+        ...r,
+        mentorName: name(r.bookingId).mentorName ?? '',
+        outcome: name(r.bookingId).outcome ?? null,
+        display: {
+          gross: formatInr(r.grossPaise),
+          mentor: formatInr(r.mentorPaise),
+          platformFee: formatInr(r.platformFeePaise),
+        },
+      })).sort((a, b) => b.createdAt - a.createdAt),
+
+      refunds: rfds.map((r) => ({
+        ...r,
+        founderId: name(r.bookingId).founderId ?? null,
+        mentorName: name(r.bookingId).mentorName ?? '',
+        display: { amount: formatInr(r.amountPaise) },
+      })).sort((a, b) => b.createdAt - a.createdAt),
+
+      exceptions: exceptions.map((e) => ({ ...e, display: { amount: e.amountPaise == null ? '' : formatInr(e.amountPaise) } })),
+
+      /* Which mentors can actually be paid. The single most common reason a
+         payout is stuck, and previously invisible. */
+      payoutAccounts: accounts.map((a) => ({
+        mentorId: a.mentorId,
+        state: a.state,
+        linkedAccountId: a.linkedAccountId,
+        requirements: a.requirements ?? [],
+        updatedAt: a.updatedAt,
+      })),
+
+      totals: {
+        ...totals,
+        display: {
+          captured: formatInr(totals.capturedPaise),
+          mentorPaid: formatInr(totals.mentorPaidPaise),
+          mentorOwed: formatInr(totals.mentorOwedPaise),
+          platformFee: formatInr(totals.platformFeePaise),
+          refunded: formatInr(totals.refundedPaise),
+        },
+      },
+      provider: { ...rzp.providerInfo(), route: rzp.routeEnabled() },
+    });
+    return true;
+  }
+
+  /* The audit trail. Optionally for one booking, which is how a support
+     conversation about one payment is actually conducted. */
+  if (path === '/api/admin/ledger/audit' && req.method === 'GET') {
+    const g = adminOnly(session); if (g) return deny(g);
+    json(res, 200, {
+      audit: await ledger.auditTrail({
+        bookingId: url.searchParams.get('bookingId') || null,
+        limit: Math.min(500, Number(url.searchParams.get('limit')) || 200),
+      }),
+    });
+    return true;
+  }
+
   if (path === '/api/admin/money' && req.method === 'GET') {
     const g = adminOnly(session); if (g) return deny(g);
     await experts.refreshPayouts();
@@ -833,8 +1115,9 @@ export async function handleMoney(req, res, url, path, ctx) {
     json(res, 200, {
       bookings,
       revenue: { ...rev, display: { gross: formatInr(rev.grossPaise), platform: formatInr(rev.platformPaise), mentors: formatInr(rev.mentorPaise), payoutsDue: formatInr(rev.payoutsDuePaise) } },
-      provider: rzp.providerInfo(),
+      provider: { ...rzp.providerInfo(), route: rzp.routeEnabled() },
       events: await rzp.seenEvents(),
+      exceptions: (await ledger.exceptions()).length,
     });
     return true;
   }
@@ -855,6 +1138,57 @@ export async function handleMoney(req, res, url, path, ctx) {
  * response. `providerInfo()` supplies the publishable key id separately and
  * is the only thing in the money layer that hands out anything key-shaped.
  */
+/**
+ * Mint the provider order for a booking, and open its ledger row.
+ *
+ * One function for both doors — the first booking and the resume from the
+ * Pay Now bar — because a second order against one booking is a second thing
+ * a founder can accidentally pay for. `openPayment` refuses a different order
+ * id for a booking that already has one, so even a caller that skipped the
+ * `providerOrderId` check upstream cannot create the double charge.
+ *
+ * The amount is the booking's own. It has never been anywhere near a request
+ * body: `createBooking` computed it from the mentor's record and stamped it.
+ */
+async function openOrderFor(booking) {
+  const order = await rzp.createOrder({
+    amountPaise: booking.founderTotalPaise,          // the SERVER's number
+    receipt: `expert:${booking.id}`,
+    notes: {
+      kind: 'expert_session',
+      bookingId: booking.id,
+      mentorId: booking.mentorId,
+      founderId: booking.founderId,
+    },
+  });
+  const withOrder = await experts.attachOrder(booking.id, { provider: 'razorpay', orderId: order.id });
+
+  /* `attachOrder` is first-writer-wins, so the order this booking actually
+     has may not be the one we just minted — a request that got here first
+     already claimed it. Everything below, and everything handed back to the
+     browser, uses the WINNER. The loser is an unpaid order at Razorpay that
+     nobody will ever be shown; it costs nothing and expires on its own. */
+  const orderId = withOrder.providerOrderId ?? order.id;
+
+  await ledger.openPayment({
+    bookingId: booking.id,
+    founderId: booking.founderId,
+    mentorId: booking.mentorId,
+    orderId,
+    amountPaise: booking.founderTotalPaise,
+    currency: booking.currency ?? 'INR',
+  }).catch((err) => log.warn(`  [LEDGER] could not open a payment row for ${booking.id} — ${err.message}`));
+
+  await ledger.audit('payment.created', {
+    bookingId: booking.id,
+    actor: booking.founderId,
+    amountPaise: booking.founderTotalPaise,
+    detail: orderId,
+  });
+
+  return { booking: withOrder, order: { ...order, id: orderId } };
+}
+
 function paymentHandle(booking, { simulated = null } = {}) {
   return {
     bookingId: booking.id,
@@ -893,6 +1227,72 @@ async function applyPaymentEvent(event) {
   const order   = event?.payload?.order?.entity ?? null;
   const refund  = event?.payload?.refund?.entity ?? null;
   const dispute = event?.payload?.dispute?.entity ?? null;
+  const transfer = event?.payload?.transfer?.entity ?? null;
+  const account  = event?.payload?.account?.entity ?? null;
+  const product  = event?.payload?.product?.entity ?? null;
+
+  /* ── Route: the mentor's share ────────────────────────────────────────
+     `transfer.processed` is the only thing that makes a payout PAID on a
+     live deployment. Release is a request; this is the provider saying it
+     happened. Matched by transfer id, which is unique in the ledger, so a
+     retry lands on the same row and does nothing the second time. */
+  if (kind === 'transfer.processed' || kind === 'transfer.failed') {
+    const row = await ledger.payoutByTransfer(transfer?.id);
+    if (!row) return { ok: true, kind: 'noop', reason: 'no payout for that transfer' };
+    const paid = kind === 'transfer.processed';
+    try {
+      await ledger.setPayoutStatus(row.bookingId, {
+        status: paid ? 'PAID' : 'FAILED',
+        transferId: transfer?.id,
+        error: paid ? null : (transfer?.error?.description ?? 'the transfer failed'),
+        detail: paid ? 'confirmed by the provider' : '',
+      });
+      await experts.markPayoutState(row.bookingId, {
+        status: paid ? 'paid' : 'failed',
+        transferId: transfer?.id,
+        error: paid ? null : (transfer?.error?.description ?? 'the transfer failed'),
+      }).catch(() => {});
+      await ledger.audit(paid ? 'payout.completed' : 'payout.failed', {
+        bookingId: row.bookingId, actor: 'provider', amountPaise: row.mentorPaise, detail: transfer?.id ?? '',
+      });
+    } catch (err) {
+      /* An illegal transition here is not a failure of the webhook — a
+         transfer that was already reversed cannot become paid, and the right
+         answer is to say so and stop retrying. */
+      return { ok: true, kind: 'transfer_ignored', bookingId: row.bookingId, reason: err.code ?? err.message };
+    }
+    return { ok: true, kind: paid ? 'payout_paid' : 'payout_failed', bookingId: row.bookingId };
+  }
+
+  /* Money reaching the mentor's bank. Nothing in the ledger changes — the
+     transfer already said the money was theirs — but it is worth a line. */
+  if (kind === 'settlement.processed') {
+    return { ok: true, kind: 'settlement', detail: event?.payload?.settlement?.entity?.id ?? null };
+  }
+
+  /* ── Route onboarding ────────────────────────────────────────────────
+     Whether a mentor may be paid at all. The state is taken from the event
+     rather than polled, so a mentor who finishes their KYC sees ACTIVE
+     without pressing anything. */
+  if (kind.startsWith('product.route.') || kind.startsWith('account.')) {
+    const accountId = product?.account_id ?? account?.id ?? null;
+    const mentorId = await payoutAccounts.mentorForAccount(accountId);
+    if (!mentorId) return { ok: true, kind: 'noop', reason: 'no mentor for that linked account' };
+
+    const activationStatus = product?.activation_status
+      ?? (kind === 'product.route.activated' ? 'activated'
+        : kind === 'product.route.under_review' ? 'under_review'
+          : kind === 'product.route.needs_clarification' ? 'needs_clarification' : null);
+
+    const next = await payoutAccounts.applyProviderState(mentorId, {
+      activationStatus,
+      accountStatus: account?.status ?? null,
+      requirements: product?.requirements ?? null,
+      detail: kind,
+    });
+    await ledger.audit('payout_account.state', { actor: 'provider', detail: `${mentorId} · ${next.state} · ${kind}` });
+    return { ok: true, kind: 'payout_account', mentorId, state: next.state };
+  }
 
   /* A refund event carries its own payment_id; a payment event's order_id is
      on the payment; an order event's id IS the order. Resolved once here so
@@ -915,6 +1315,21 @@ async function applyPaymentEvent(event) {
       : kind === 'refund.failed' ? 'failed'
         : 'pending';
     await experts.recordRefund(booking.id, { refundId: refund?.id, amountPaise: Number(refund?.amount), status });
+
+    /* And the ledger row, when this refund is one we started. A refund an
+       administrator issued in the Razorpay dashboard has no row here, and
+       that is fine — the booking above still records it. */
+    const row = await ledger.refundByProviderId(refund?.id);
+    if (row) {
+      const to = status === 'processed' ? 'COMPLETED' : status === 'failed' ? 'FAILED' : 'PROCESSING';
+      await ledger.setRefundStatus(row.key, { status: to, refundId: refund?.id, detail: kind }).catch(() => {});
+      if (to === 'COMPLETED') {
+        await ledger.audit('refund.completed', { bookingId: booking.id, actor: 'provider', amountPaise: row.amountPaise, detail: refund?.id });
+      }
+      if (to === 'FAILED') {
+        await ledger.audit('refund.failed', { bookingId: booking.id, actor: 'provider', amountPaise: row.amountPaise, detail: refund?.id });
+      }
+    }
     return { ok: true, kind: `refund_${status}`, bookingId: booking.id };
   }
 
@@ -1013,6 +1428,16 @@ async function settleOrder({ orderId, paymentId, amountPaise = null }) {
       amountPaise: amountPaise ?? booking.founderTotalPaise,
     });
     log.info(`  [PAYMENT] paid · booking ${next.id} · ${formatInr(next.founderTotalPaise)} · mentor ${next.mentorId}`);
+
+    /* The money has arrived. Open the ledger rows, and put the mentor's share
+       on hold at Razorpay — held, not sent. Nothing below this line can fail
+       in a way that un-takes the payment: the founder has paid and the
+       booking is confirmed regardless of what the provider says about the
+       transfer, which is why it is awaited and swallowed rather than thrown. */
+    await settlement.onPaymentCaptured(next, { paymentId }).catch((err) => {
+      log.warn(`  [PAYMENT] the ledger could not be updated for ${next.id} — ${err.message}`);
+    });
+
     return { ok: true, kind: 'expert_session', bookingId: next.id, paymentStatus: next.paymentStatus };
   } catch (err) {
     /* An amount mismatch is the one failure here worth an error line: it
@@ -1020,6 +1445,17 @@ async function settleOrder({ orderId, paymentId, amountPaise = null }) {
        look at it. */
     if (err.code === 'AMOUNT_MISMATCH') {
       log.error(`  [PAYMENT] AMOUNT MISMATCH on booking ${booking.id} — ${err.message}`);
+    }
+    /* Two captures against one booking. The booking keeps the first, and this
+       records the second so it shows up as an exception rather than as a line
+       in a log nobody reads — there is money at Razorpay that this product is
+       not holding anything against, and somebody has to send it back. */
+    if (err.code === 'DUPLICATE_PAYMENT') {
+      log.error(`  [PAYMENT] DUPLICATE PAYMENT on booking ${booking.id} — ${err.message}`);
+      await ledger.flagDuplicatePayment(booking.id, paymentId, err.message).catch(() => {});
+      await ledger.audit('payment.duplicate', {
+        bookingId: booking.id, actor: 'provider', amountPaise: amountPaise ?? null, detail: paymentId ?? '',
+      });
     }
     return { ok: false, kind: 'expert_session', bookingId: booking.id, reason: err.code ?? err.message };
   }

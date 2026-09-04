@@ -32,22 +32,37 @@ nothing to top up.
 
 ---
 
-## The fee is added, not deducted
+## The fee comes out of the price
+
+> **Changed.** This section used to describe the opposite arrangement — the fee
+> added on top of the mentor's rate. Bookings sold under that model keep it:
+> `feeModel` is stamped onto every booking at checkout and every refund and
+> payout reads the stamp, so nothing already sold was rewritten.
 
 The single most important property of the remaining system, and the one most
 often got wrong:
 
 ```
-mentor sets        ₹1,000
-platform adds      ₹  200      20% ON TOP
-founder pays       ₹1,200
-mentor receives    ₹1,000      every rupee they asked for
+mentor lists       ₹1,000
+founder pays       ₹1,000      exactly the listed price
+platform fee       ₹  200      20% OF it
+mentor receives    ₹  800      once the session has actually happened
 ```
 
-A mentor who says "my rate is ₹1,000" receives ₹1,000. The platform's cut is a
-line the founder pays, not a slice off the mentor's. Both the mentor's price
-and the fee percentage are snapshotted onto the booking at checkout, so raising
-a rate tomorrow cannot change what was owed today.
+A founder is quoted a price and pays that price. The split behind it is the
+platform's business, not a surcharge on the buyer. Both the mentor's price and
+the fee percentage are snapshotted onto the booking at checkout, so raising a
+rate tomorrow cannot change what was owed today.
+
+`VWP_EXPERT_FEE_MODEL=additive` restores the older arrangement (mentor keeps
+their listed price, the fee is added on top), per deployment, without a code
+change. `split()` in `gateway/money/config.js` is the only place either model
+is computed.
+
+**And the money is not the mentor's when it arrives.** Payment success means
+ValWithProof received it. The mentor's 80% is released only after the meeting
+passes the completion rules in `docs/PAYMENTS.md`; a mentor who does not attend
+is paid ₹0, the platform keeps ₹0, and the founder is refunded ₹1,000.
 
 Free is a real answer and the default. A mentor who has named no price is not
 gated at all — there is no 402 in their path.
@@ -175,17 +190,21 @@ console — and, over plain loopback only, back to the page. See the README.
 ## Expert money
 
 ```
-mentor_price  = the mentor's own sessionPriceInr    (already in the schema)
-platform_fee  = mentor_price × 20%                  (configurable)
-founder_total = mentor_price + platform_fee
-mentor_payout = mentor_price
+listed_price  = the mentor's own sessionPriceInr    (already in the schema)
+founder_total = listed_price                        (inclusive, the default)
+platform_fee  = listed_price × 20%                  (configurable)
+mentor_payout = founder_total − platform_fee        subtracted, not a 2nd %
 ```
 
-| Expert | Base | Fee 20% | Founder pays | Mentor payout |
+| Expert | Listed | Founder pays | Fee 20% | Mentor payout |
 |---|---|---|---|---|
-| A | ₹1,000 | ₹200 | ₹1,200 | ₹1,000 |
-| B | ₹1,500 | ₹300 | ₹1,800 | ₹1,500 |
-| C | ₹2,000 | ₹400 | ₹2,400 | ₹2,000 |
+| A | ₹1,000 | ₹1,000 | ₹200 | ₹800 |
+| B | ₹1,500 | ₹1,500 | ₹300 | ₹1,200 |
+| C | ₹2,000 | ₹2,000 | ₹400 | ₹1,600 |
+
+The mentor's share is a **subtraction**, never a second percentage: 80% of
+100001 paise and 100001 minus 20% of 100001 are different integers, and only
+the second leaves the platform holding exactly its fee.
 
 Two decisions worth knowing:
 
@@ -390,10 +409,10 @@ TEST 3   the credit system is gone, not disabled — every route 404s,
          the price list has no credit fields, credits.js is not served
 TEST 4   a failing feature is passed through; there is nothing to refund
 TEST 5   APIs answer without a gate of any kind
-TEST 6   ₹1,000 expert → ₹200 fee, ₹1,200 charged, ₹1,000 payout,
-         and the fee is ADDED to the mentor's price, not taken from it
+TEST 6   ₹1,000 expert → ₹1,000 charged, ₹200 fee, ₹800 payout,
+         and the two halves add up to exactly the whole
 TEST 7   an unpaid paid session is refused; a free mentor is not gated
-TEST 8   ₹1,500 expert → ₹300 fee, ₹1,800 charged, ₹1,500 payout
+TEST 8   ₹1,500 expert → ₹1,500 charged, ₹300 fee, ₹1,200 payout
 TEST 9   duplicate callbacks settle exactly one booking
 TEST 10  founders and strangers cannot touch pricing or payouts;
          completion does not release a payout, the hold window does

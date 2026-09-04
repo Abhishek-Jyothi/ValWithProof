@@ -355,6 +355,17 @@
    news — but present, because it is the thing a disputed refund turns on. */
 .pay-row-terms { font-size: 10.5px !important; color: var(--text-3, #5F727C) !important; }
 
+/* Why money came back. Deliberately not muted like the line above it — a
+   mentor who did not turn up and a refund on its way are the two sentences a
+   founder most needs to read, and greying them out is how a product hides
+   its own bad news. */
+.pay-row-note {
+  font-size: 11.5px !important;
+  color: var(--text-1, #0F2137) !important;
+  font-weight: 600 !important;
+  margin-top: 2px;
+}
+
 .pay-row-side {
   flex: none;
   display: flex;

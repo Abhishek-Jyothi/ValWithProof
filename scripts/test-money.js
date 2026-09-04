@@ -419,16 +419,24 @@ async function run() {
     const q = (await founder.go('/api/expert/quote?mentorId=mentor_a')).body.quote;
     check('expert fee is ₹1,000', q.expertBasePaise === 100000, `${q.display.expertFee}`);
     check('platform fee is ₹200', q.platformFeePaise === 20000, `${q.display.platformFee}`);
-    check('founder pays ₹1,200', q.founderTotalPaise === 120000, `${q.display.total}`);
-    check('mentor payout is ₹1,000', q.mentorPayoutPaise === 100000, `${q.display.payout}`);
+    check('founder pays ₹1,000 — the price the mentor listed', q.founderTotalPaise === 100000, `${q.display.total}`);
+    check('mentor payout is ₹800 — 80% of it', q.mentorPayoutPaise === 80000, `${q.display.payout}`);
     check('the fee percentage is stated', q.platformFeePct === 20, `${q.platformFeePct}%`);
     check('the quote never mentions credits',
       !JSON.stringify(q).toLowerCase().includes('credit'),
       JSON.stringify(q.display));
-    check('the fee is ADDED, not deducted',
-      q.mentorPayoutPaise === q.expertBasePaise
-      && q.founderTotalPaise === q.expertBasePaise + q.platformFeePaise,
-      `payout ${q.mentorPayoutPaise} base ${q.expertBasePaise} total ${q.founderTotalPaise}`);
+    /* The inclusive split, which is the arrangement the product sells: the
+       founder pays the listed price and the platform's cut comes out of it.
+       `feeModel: 'additive'` is still supported and is the other half of this
+       assertion — see the config header. */
+    check('the fee comes OUT of the price, not on top of it',
+      q.feeModel === 'inclusive'
+      && q.founderTotalPaise === q.expertBasePaise
+      && q.mentorPayoutPaise + q.platformFeePaise === q.founderTotalPaise,
+      `payout ${q.mentorPayoutPaise} + fee ${q.platformFeePaise} = total ${q.founderTotalPaise}`);
+    check('the two halves add up to exactly the whole',
+      q.mentorPayoutPaise + q.platformFeePaise === q.founderTotalPaise,
+      `${q.mentorPayoutPaise} + ${q.platformFeePaise} vs ${q.founderTotalPaise}`);
   }
 
   /* ═══════════════════════════════════════════════════════════ TEST 7 ══ */
@@ -464,8 +472,8 @@ async function run() {
     const q = (await founder.go('/api/expert/quote?mentorId=mentor_b')).body.quote;
     check('expert fee is ₹1,500', q.expertBasePaise === 150000, `${q.display.expertFee}`);
     check('platform fee is ₹300', q.platformFeePaise === 30000, `${q.display.platformFee}`);
-    check('founder pays ₹1,800', q.founderTotalPaise === 180000, `${q.display.total}`);
-    check('mentor payout is ₹1,500', q.mentorPayoutPaise === 150000, `${q.display.payout}`);
+    check('founder pays ₹1,500', q.founderTotalPaise === 150000, `${q.display.total}`);
+    check('mentor payout is ₹1,200', q.mentorPayoutPaise === 120000, `${q.display.payout}`);
 
     const free = (await founder.go('/api/expert/quote?mentorId=mentor_free')).body.quote;
     check('a free mentor stays free', free.founderTotalPaise === 0 && free.isPaid === false,
@@ -549,8 +557,16 @@ async function run() {
     check('an anonymous caller cannot mark a payout paid', anonPayout.status === 401, `status ${anonPayout.status}`);
 
     /* An admin completing it does NOT immediately make it payable. */
-    const done = await admin.go(`/api/expert/${booking.id}/complete`, { method: 'POST' });
-    check('an administrator can complete it', done.status === 200, `status ${done.status}`);
+    /* An administrator completing a booking with no meeting record behind it
+       has to say so. Without `force` the server judges the evidence, and the
+       evidence for a session that was never in a room is "not yet knowable" —
+       which is the whole point of the completion rules. */
+    const guessed = await admin.go(`/api/expert/${booking.id}/complete`, { method: 'POST' });
+    check('completing without evidence is not granted', guessed.status === 202, `status ${guessed.status}`);
+    const done = await admin.go(`/api/expert/${booking.id}/complete`, {
+      method: 'POST', body: { force: true, outcome: 'completed', reason: 'delivered outside the product' },
+    });
+    check('an administrator can force it, on the record', done.status === 200, `status ${done.status}`);
     check('completing does not immediately release the payout',
       done.body?.booking?.payoutStatus === 'pending', `payout ${done.body?.booking?.payoutStatus}`);
     check('a hold window is recorded', Number(done.body?.booking?.payoutEligibleAt) > Date.now(),
@@ -744,7 +760,7 @@ async function run() {
     /* Asking a paid mentor with nothing paid for is refused with the price. */
     const unpaid = await other.go('/api/instant/request', { method: 'POST', body: { mentorId: 'mentor_a' } });
     check('an unpaid founder is asked to pay first', unpaid.status === 402, `status ${unpaid.status}`);
-    check('with the full breakdown', unpaid.body?.quote?.founderTotalPaise === 120000,
+    check('with the full breakdown', unpaid.body?.quote?.founderTotalPaise === 100000,
       unpaid.body?.quote?.display?.total ?? 'none');
   }
 
@@ -768,7 +784,7 @@ async function run() {
       body: { id: `mt-now-unpaid-${Date.now()}`, mentorId: 'mentor_a', topic: 'Instant meeting', status: 'live' },
     });
     check('an unpaid founder is refused with 402', blocked.status === 402, `status ${blocked.status}`);
-    check('the refusal carries the full price', blocked.body?.quote?.founderTotalPaise === 120000,
+    check('the refusal carries the full price', blocked.body?.quote?.founderTotalPaise === 100000,
       blocked.body?.quote?.display?.total ?? 'no quote');
     check('and says what it costs, in rupees', String(blocked.body?.detail).includes('₹'),
       blocked.body?.detail ?? '');
@@ -1047,11 +1063,16 @@ async function run() {
     check('every expert amount is an integer of paise',
       bookings.bookings.every((b) => Number.isInteger(b.expertBasePaise) && Number.isInteger(b.platformFeePaise)
         && Number.isInteger(b.founderTotalPaise) && Number.isInteger(b.mentorPayoutPaise)));
+    /* Both fee models have to hold here, because a store can contain
+       bookings sold under either one — that is the whole reason `feeModel` is
+       stamped on the row rather than read from the live price list. */
     check('every booking\'s arithmetic still adds up',
-      bookings.bookings.every((b) => b.expertBasePaise + b.platformFeePaise === b.founderTotalPaise
-        && b.mentorPayoutPaise === b.expertBasePaise));
-    check('the mentor is never paid less than they asked',
-      bookings.bookings.every((b) => b.mentorPayoutPaise >= b.expertBasePaise));
+      bookings.bookings.every((b) => (b.feeModel === 'additive'
+        ? b.expertBasePaise + b.platformFeePaise === b.founderTotalPaise && b.mentorPayoutPaise === b.expertBasePaise
+        : b.mentorPayoutPaise + b.platformFeePaise === b.founderTotalPaise)));
+    check('nothing is paid out that the founder did not pay in',
+      bookings.bookings.every((b) => b.mentorPayoutPaise + b.platformFeePaise <= b.founderTotalPaise
+        || b.feeModel === 'additive'));
   }
 
   /* ═══════════════════════════════════════════ password resets ══ */

@@ -170,6 +170,45 @@ if (Array.isArray(notes?.items)) {
   record('notifications.json', 'notifications', before, kept.length);
 }
 
+/* ── the ledger ──────────────────────────────────────────────────────────
+   Purging a fixture mentor has to take their money records with them, or the
+   admin console keeps showing payouts owed to somebody who does not exist and
+   the totals never balance again.
+
+   Keyed by mentor where the row has one and by booking where it does not — a
+   refund names a booking, not a mentor, so the set of bookings being removed
+   above is what decides. */
+const goneBookings = new Set(
+  (read('expert_bookings.json')?.bookings ?? []).filter((b) => ids.has(b?.mentorId)).map((b) => b.id),
+);
+
+for (const [file, key] of [['payments.json', 'payments'], ['payouts.json', 'payouts'], ['refunds.json', 'refunds']]) {
+  const doc = read(file);
+  if (!Array.isArray(doc?.rows)) continue;
+  const before = doc.rows.length;
+  doc.rows = doc.rows.filter((r) => !ids.has(r?.mentorId) && !goneBookings.has(r?.bookingId));
+  next[file] = doc;
+  record(file, key, before, doc.rows.length);
+}
+
+const ledgerAudit = read('money_audit.json');
+if (Array.isArray(ledgerAudit?.rows)) {
+  const before = ledgerAudit.rows.length;
+  ledgerAudit.rows = ledgerAudit.rows.filter((r) => !goneBookings.has(r?.bookingId));
+  next['money_audit.json'] = ledgerAudit;
+  record('money_audit.json', 'audit lines', before, ledgerAudit.rows.length);
+}
+
+const payoutAccounts = read('payout_accounts.json');
+if (payoutAccounts?.mentors) {
+  const before = Object.keys(payoutAccounts.mentors).length;
+  payoutAccounts.mentors = Object.fromEntries(
+    Object.entries(payoutAccounts.mentors).filter(([id]) => !ids.has(id)),
+  );
+  next['payout_accounts.json'] = payoutAccounts;
+  record('payout_accounts.json', 'payout accounts', before, Object.keys(payoutAccounts.mentors).length);
+}
+
 const payouts = read('mentor_payouts.json');
 if (payouts?.mentors) {
   const before = Object.keys(payouts.mentors).length;

@@ -3318,22 +3318,32 @@ function ProfileEditor({me,patchMentor,notify,onDone}){
    of two questions — "how much have I earned" or "where do I put my account
    details" — and which one they have depends on whether they have ever been
    paid. So the earnings summary is first for everybody, and the form below
-   it carries an unmissable warning while no details are on file: money that
-   has become payable and has nowhere to go is the one state this page exists
-   to prevent, and it is invisible from the mentor's side unless said out
-   loud.
+   it carries an unmissable warning while the payout account is not active:
+   money that has become payable and has nowhere to go is the one state this
+   page exists to prevent, and it is invisible from the mentor's side unless
+   said out loud.
 
-   The 20% platform fee is stated here in the same words as clause 2 of the
-   terms they accepted at sign-in. One number, one sentence, in both places.
+   ── what changed, and why the form looks different ──────────────────────
 
-   Nothing here can move money. The platform pays out by hand and records it;
-   this page collects the destination and reports the arithmetic.
+   This used to collect a UPI id or an account number, store it, and wait for
+   somebody at the platform to make a transfer by hand. It does not any more.
+
+   The bank details now go to Razorpay, which creates a Linked Account in the
+   mentor's own name and settles to it directly. ValWithProof keeps the
+   account id and the last four digits and nothing else — there is no field in
+   the database that holds a mentor's account number.
+
+   The consequence a mentor sees is the state badge: Razorpay has to clear the
+   account before anything can be sent to it, and no button on this page can
+   hurry that along. Saying so is better than a form that looks finished and a
+   payout that silently never arrives.
 */
 function PayoutSetup({me,notify}){
   const [data,setData]=useState(null);
   const [err,setErr]=useState('');
   const [busy,setBusy]=useState(false);
-  const [form,setForm]=useState(null);
+  const [checking,setChecking]=useState(false);
+  const [form,setForm]=useState({beneficiaryName:'',accountNumber:'',ifsc:'',bankName:'',tnc:false});
 
   const load=async()=>{
     try{
@@ -3341,15 +3351,11 @@ function PayoutSetup({me,notify}){
       if(!r.ok) throw new Error('the gateway answered '+r.status);
       const d=await r.json();
       setData(d);
-      setForm(f=>f??{
-        method:d.payout?.method||'upi',
-        holderName:d.payout?.holderName||me.name||'',
-        upiId:d.payout?.upiId||'',
-        accountNumber:'',
-        ifsc:d.payout?.ifsc||'',
-        bankName:d.payout?.bankName||'',
-        pan:'',
-      });
+      setForm(f=>({...f,
+        beneficiaryName:f.beneficiaryName||d.account?.holderName||d.payout?.holderName||me.name||'',
+        ifsc:f.ifsc||d.account?.ifsc||'',
+        bankName:f.bankName||d.account?.bankName||'',
+      }));
     }catch(e){ setErr('Could not load your payment setup — '+e.message) }
   };
   useEffect(()=>{load()},[me.id]);
@@ -3357,34 +3363,68 @@ function PayoutSetup({me,notify}){
   const save=async()=>{
     setBusy(true); setErr('');
     try{
-      const r=await fetch('/api/payout/setup',{
-        method:'PUT',credentials:'same-origin',
+      const r=await fetch('/api/payout/account',{
+        method:'POST',credentials:'same-origin',
         headers:{'content-type':'application/json'},
-        body:JSON.stringify(form),
+        body:JSON.stringify({
+          beneficiaryName:form.beneficiaryName, accountNumber:form.accountNumber,
+          ifsc:form.ifsc, bankName:form.bankName, tncAccepted:form.tnc===true,
+        }),
       });
       const d=await r.json().catch(()=>({}));
       if(!r.ok) throw new Error(d.detail||d.error||('the server answered '+r.status));
-      setData(x=>({...x,payout:d.payout}));
-      /* The account number is cleared after a successful save and never sent
-         back, so it cannot sit in a form field on a shared screen. The masked
-         version above is what confirms which account is on file. */
-      setForm(f=>({...f,accountNumber:'',pan:''}));
-      notify('Payment details saved');
+      setData(x=>({...x,account:d.account}));
+      /* Cleared on success and never sent back, so an account number cannot
+         sit in a form field on a shared screen. */
+      setForm(f=>({...f,accountNumber:''}));
+      notify('Payout account submitted');
     }catch(e){ setErr(e.message) }
     finally{ setBusy(false) }
   };
 
-  if(!data||!form) return <div className="card pad">
+  const recheck=async()=>{
+    setChecking(true);
+    try{
+      const r=await fetch('/api/payout/account/refresh',{method:'POST',credentials:'same-origin'});
+      const d=await r.json().catch(()=>({}));
+      if(r.ok) setData(x=>({...x,account:d.account}));
+    }catch{ /* the badge simply does not move */ }
+    finally{ setChecking(false) }
+  };
+
+  if(!data) return <div className="card pad">
     <p className="help" style={{margin:0}}>{err||'Loading your payment setup…'}</p></div>;
 
-  const e=data.earnings, p=data.payout;
+  const e=data.earnings;
+  const acc=data.account||{state:'NOT_STARTED',canReceive:false,requirements:[]};
+  const legacy=data.payout;
   const owed=e.duePaise>0||e.heldPaise>0;
+
+  /* One state, one sentence. Written out rather than derived so each one says
+     what the mentor should DO, which "PENDING" on its own never does. */
+  const STATE={
+    NOT_STARTED:{tag:'Not configured',tone:'pending',
+      say:'No payout account yet. Add your bank details below — Razorpay creates the account in your name.'},
+    PENDING:{tag:'Pending verification',tone:'pending',
+      say:'Razorpay has your details and is setting the account up. Nothing else is needed from you right now.'},
+    VERIFIED:{tag:'Under review',tone:'pending',
+      say:'Razorpay has everything it needs and is reviewing the account. This is usually a day or two.'},
+    RESTRICTED:{tag:'Needs your attention',tone:'warn',
+      say:'Razorpay needs something else before it can settle to this account. What is outstanding is listed below.'},
+    ACTIVE:{tag:'Active',tone:'ok',
+      say:'Your account is cleared. Completed sessions are settled to it automatically.'},
+  }[acc.state]||{tag:acc.state,tone:'pending',say:''};
+
+  const ok=form.beneficiaryName.trim().length>1
+    && /^\d{5,20}$/.test(String(form.accountNumber).replace(/\s+/g,''))
+    && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(String(form.ifsc).toUpperCase().trim())
+    && form.tnc===true;
 
   return <>
     <div className="card statrow" style={{margin:'0 0 18px'}}>
       <div className="stat"><div className="n">{e.display.earned}</div>
         <div className="l">Earned across {e.sessions} session{e.sessions===1?'':'s'}</div>
-        <div className="d up">after the {data.platformFeePct}% platform fee</div></div>
+        <div className="d up">your {100-data.platformFeePct}% share</div></div>
       <div className="stat"><div className="n">{e.display.due}</div><div className="l">Payable now</div>
         <div className="d up">cleared the {data.payoutHoldHours}h hold</div></div>
       <div className="stat"><div className="n">{e.display.held}</div><div className="l">Still on hold</div>
@@ -3392,80 +3432,89 @@ function PayoutSetup({me,notify}){
       <div className="stat"><div className="n">{e.display.paid}</div><div className="l">Already paid out</div></div>
     </div>
 
-    {!p.configured && owed && <div className="banner warn" style={{marginTop:0}}><span>⚠</span>
-      <div><b>{e.display.due} is payable and there is nowhere to send it.</b> Add a UPI id or a
-        bank account below — nothing can be transferred until you do.</div></div>}
+    {!acc.canReceive && owed && <div className="banner warn" style={{marginTop:0}}><span>⚠</span>
+      <div><b>{e.display.due} is payable and there is nowhere to send it.</b> Your payout account is
+        {' '}{STATE.tag.toLowerCase()} — nothing can be settled until it is active.</div></div>}
 
     <div className="grid g2">
       <div className="card pad">
-        <h2>Where your money is sent</h2>
-        <p className="help" style={{marginBottom:13}}>
-          Founders pay the platform, and the platform pays you: <b>{100-data.platformFeePct}%</b> of your
-          session price, {data.payoutHoldHours} hours after the session ends. The hold exists so a
-          dispute has somewhere to happen before the money is gone.</p>
-
-        {p.configured && <div className="banner" style={{marginTop:0,marginBottom:14}}><span>✓</span>
-          <div><b>On file:</b> {p.method==='upi'
-            ? <>UPI · {p.upiId}</>
-            : <>{p.bankName||'Bank account'} · {p.accountMasked} · {p.ifsc}</>}
-            {' '}in the name of {p.holderName}.{p.panMasked?<> PAN {p.panMasked}.</>:null}</div></div>}
-
-        <div className="row wrap" style={{gap:8,marginBottom:13}}>
-          <button className={'btn '+(form.method==='upi'?'p':'')}
-            onClick={()=>setForm(f=>({...f,method:'upi'}))}>UPI</button>
-          <button className={'btn '+(form.method==='bank'?'p':'')}
-            onClick={()=>setForm(f=>({...f,method:'bank'}))}>Bank account</button>
+        <div className="row" style={{alignItems:'center',gap:10,marginBottom:6}}>
+          <h2 style={{margin:0}}>Payment &amp; payout setup</h2>
+          <span className={'tkbadge '+(STATE.tone==='ok'?'':STATE.tone)}>{STATE.tag}</span>
+          <div style={{flex:1}}/>
+          <button className="btn sm" disabled={checking||acc.state==='NOT_STARTED'} onClick={recheck}>
+            {checking?'Checking…':'Check status'}</button>
         </div>
+        <p className="help" style={{marginBottom:13}}>{STATE.say}</p>
+
+        <p className="help" style={{marginBottom:13}}>
+          Founders pay ValWithProof, never you directly. Of the price you set, <b>{100-data.platformFeePct}%</b>
+          {' '}is yours and <b>{data.platformFeePct}%</b> is the platform fee — and your share only becomes
+          yours once the session has actually taken place. If you do not attend, you are paid nothing and
+          the founder is refunded in full.</p>
+
+        {acc.linkedAccountId && <div className="banner" style={{marginTop:0,marginBottom:14}}><span>✓</span>
+          <div><b>Razorpay account:</b> <code style={{fontSize:12}}>{acc.linkedAccountId}</code>
+            {acc.accountMasked?<> · settling to {acc.bankName||'your bank'} {acc.accountMasked} · {acc.ifsc}</>:null}
+            {acc.simulated?<> <b>(simulated — no Razorpay keys are configured on this deployment)</b></>:null}</div></div>}
+
+        {(acc.requirements||[]).length>0 && <div className="banner warn" style={{marginTop:0,marginBottom:14}}>
+          <span>⚠</span><div><b>Razorpay still needs:</b>
+            <ul style={{margin:'6px 0 0 16px',padding:0}}>
+              {acc.requirements.map((r,i)=><li key={i} style={{fontSize:12.5}}>
+                {r.field||'a detail'}{r.reason?' — '+r.reason:''}
+                {r.resolutionUrl?<> · <a href={r.resolutionUrl} target="_blank" rel="noreferrer">resolve</a></>:null}
+              </li>)}
+            </ul></div></div>}
+
+        {legacy?.configured && <div className="banner warn" style={{marginTop:0,marginBottom:14}}><span>⚠</span>
+          <div><b>Your old payout details are no longer used.</b> Payouts now go through a Razorpay
+            account in your own name. Re-enter your bank details below; the old record
+            {legacy.method==='upi'?<> (UPI {legacy.upiId})</>:<> ({legacy.accountMasked})</>} will stop
+            being read.</div></div>}
 
         <div style={{marginBottom:11}}>
           <label className="f">Name on the account</label>
-          <input value={form.holderName} maxLength={120}
-            onChange={ev=>setForm(f=>({...f,holderName:ev.target.value}))}/></div>
-
-        {form.method==='upi'
-          ? <div style={{marginBottom:11}}>
-              <label className="f">UPI id</label>
-              <input value={form.upiId} placeholder="yourname@bank" autoComplete="off"
-                onChange={ev=>setForm(f=>({...f,upiId:ev.target.value}))}/></div>
-          : <>
-              <div style={{marginBottom:11}}>
-                <label className="f">Bank</label>
-                <input value={form.bankName} maxLength={120} placeholder="HDFC Bank"
-                  onChange={ev=>setForm(f=>({...f,bankName:ev.target.value}))}/></div>
-              <div style={{marginBottom:11}}>
-                <label className="f">Account number</label>
-                <input value={form.accountNumber} inputMode="numeric" autoComplete="off"
-                  placeholder={p.accountMasked?'Re-enter to change · currently '+p.accountMasked:''}
-                  onChange={ev=>setForm(f=>({...f,accountNumber:ev.target.value}))}/></div>
-              <div style={{marginBottom:11}}>
-                <label className="f">IFSC</label>
-                <input value={form.ifsc} maxLength={11} autoComplete="off" placeholder="HDFC0001234"
-                  onChange={ev=>setForm(f=>({...f,ifsc:ev.target.value.toUpperCase()}))}/></div>
-            </>}
-
+          <input value={form.beneficiaryName} maxLength={120}
+            onChange={ev=>setForm(f=>({...f,beneficiaryName:ev.target.value}))}/></div>
         <div style={{marginBottom:11}}>
-          <label className="f">PAN <span style={{fontWeight:400,color:'var(--muted)'}}>— optional</span></label>
-          <input value={form.pan} maxLength={10} autoComplete="off"
-            placeholder={p.panMasked?'Re-enter to change · currently '+p.panMasked:'ABCDE1234F'}
-            onChange={ev=>setForm(f=>({...f,pan:ev.target.value.toUpperCase()}))}/></div>
+          <label className="f">Bank</label>
+          <input value={form.bankName} maxLength={120} placeholder="HDFC Bank"
+            onChange={ev=>setForm(f=>({...f,bankName:ev.target.value}))}/></div>
+        <div style={{marginBottom:11}}>
+          <label className="f">Account number</label>
+          <input value={form.accountNumber} inputMode="numeric" autoComplete="off"
+            placeholder={acc.accountMasked?'Re-enter to change · currently '+acc.accountMasked:''}
+            onChange={ev=>setForm(f=>({...f,accountNumber:ev.target.value}))}/></div>
+        <div style={{marginBottom:11}}>
+          <label className="f">IFSC</label>
+          <input value={form.ifsc} maxLength={11} autoComplete="off" placeholder="HDFC0001234"
+            onChange={ev=>setForm(f=>({...f,ifsc:ev.target.value.toUpperCase()}))}/></div>
+
+        <label className="row" style={{gap:8,alignItems:'flex-start',marginBottom:4,cursor:'pointer'}}>
+          <input type="checkbox" checked={form.tnc}
+            onChange={ev=>setForm(f=>({...f,tnc:ev.target.checked}))} style={{marginTop:3}}/>
+          <span className="help" style={{margin:0}}>I accept Razorpay's terms for receiving settlements,
+            and confirm this account is in my name.</span></label>
 
         {err && <div className="banner warn" style={{marginTop:12}}><span>⚠</span><div>{err}</div></div>}
 
         <div className="row" style={{marginTop:16}}>
           <div style={{flex:1}}/>
-          <button className="btn p" disabled={busy} onClick={save}>
-            {busy?'Saving…':'Save payment details'}</button>
+          <button className="btn p" disabled={!ok||busy} onClick={save}>
+            {busy?'Submitting…':acc.state==='NOT_STARTED'?'Create my payout account':'Update bank details'}</button>
         </div>
 
         <p className="help" style={{margin:'12px 0 0',fontSize:11.5}}>
-          These details are visible only to you and to the administrator making the transfer. They are
-          never shown on your profile and never sent to founders.</p>
+          Your account number is sent to Razorpay and is not stored by ValWithProof — only the last four
+          digits are kept, so you can tell which account you used. Nothing here is ever shown on your
+          profile or to founders.</p>
       </div>
 
       <div className="card pad">
         <h2>Session by session</h2>
-        <p className="help" style={{marginBottom:13}}>Every session that has been paid for, and what
-          each one is worth to you after the {data.platformFeePct}% fee.</p>
+        <p className="help" style={{marginBottom:13}}>Every session that has been paid for, what it is
+          worth to you, and how the meeting actually ended.</p>
         {!data.sessions.length
           ? <div className="empty"><span className="ico">₹</span>No paid sessions yet.</div>
           : <div style={{maxHeight:360,overflowY:'auto'}}>
@@ -3473,13 +3522,17 @@ function PayoutSetup({me,notify}){
                 <div className="item" key={x.bookingId} style={{alignItems:'flex-start'}}>
                   <div className="grow">
                     <div className="ttl" style={{fontSize:13}}>{x.display.yours} to you</div>
-                    <div className="meta">founder paid {x.display.founderPaid} · platform {x.display.platformFee}</div>
+                    <div className="meta">founder paid {x.display.founderPaid} · platform {x.display.platformFee}
+                      {x.outcome&&x.outcome!=='completed'?' · '+String(x.outcome).replace(/_/g,' '):''}</div>
                   </div>
                   <span className={'tkbadge '+(x.payoutStatus==='paid'?'':x.payoutStatus==='eligible'?'':'pending')}>
                     {x.payoutStatus==='paid'?'Paid out'
+                      :x.payoutStatus==='processing'?'On its way'
                       :x.payoutStatus==='eligible'?'Payable now'
+                      :x.payoutStatus==='failed'?'Transfer failed'
+                      :x.payoutStatus==='reversed'?'Returned to the founder'
                       :x.payoutStatus==='withheld'?'Withheld'
-                      :x.sessionStatus==='completed'?'On hold':'After the session'}
+                      :x.outcome==='completed'?'On hold':'After the session'}
                   </span>
                 </div>)}
             </div>}
@@ -4970,7 +5023,7 @@ const KB=[
  {k:['technical','code','architecture','developer','engineer'],
   a:"Mentors advise on market strategy, positioning, pricing, GTM and business tactics only. Technical and engineering guidance is out of scope across the whole platform — briefs and in-meeting chat are both filtered."},
  {k:['payout','earning','share','commission'],
-  a:"You receive 100% of the price you set, for every completed session. Payouts are released 72 hours after a session ends, once the dispute window has passed. Cancellation commissions are deducted from the same balance."},
+  a:"The founder pays the price you set, and 80% of it is yours — the other 20% is the platform fee. Your share is only yours once the session has actually happened: it is released 72 hours after the meeting ends, when the dispute window has passed. If you do not attend, you are paid nothing and the founder is refunded in full. Payouts go to a Razorpay account in your own name, set up under Payment setup."},
  {k:['reminder','alert','notification','call','sms'],
   a:"Founders and mentors both get email, SMS and optional voice-call reminders at 24 hours, 1 hour and 10 minutes before a meeting."}
 ];
