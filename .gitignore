@@ -57,3 +57,7 @@ features/experts/export/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Screenshots and files this session hands back, saved into the repo folder
+# by the desktop app. They are outputs, not source.
+Claude outputs/

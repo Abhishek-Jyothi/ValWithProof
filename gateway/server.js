@@ -65,6 +65,7 @@ import * as files from './files.js';
 import * as support from './support.js';
 import { handleTerms, hasAccepted as hasAcceptedTerms, stampFor as termsStampFor } from './terms.js';
 import { handleMoney } from './money/routes.js';
+import { pricing } from './money/config.js';
 import { gateExpertBooking, isExpertBooking, paymentRequired } from './money/meter.js';
 import { claimPaidBooking, hasPaidSessionWith, listBookings, quote as quoteFor } from './money/experts.js';
 import { paymentsMode, payoutsMode } from './money/razorpay.js';
@@ -2603,7 +2604,22 @@ const server = createServer(async (req, res) => {
      belongs to the mentor and arrives on the meeting record, so there is no
      video setting left for a page to ask about. */
   if (path === '/api/config') {
-    return json(res, 200, { publicUrl: PUBLIC_URL, taxonomy: await sharedTaxonomy() });
+    /* The fee model, published. It is not a secret — a founder is shown the
+       whole split at checkout — and without it every page that describes the
+       deal before there is a mentor to quote has to GUESS which model is in
+       force. The mentor application wizard guessed, and promised applicants
+       "you keep every rupee you charge" under a deployment where the fee
+       comes out of their price. */
+    const money = await pricing();
+    return json(res, 200, {
+      publicUrl: PUBLIC_URL,
+      taxonomy: await sharedTaxonomy(),
+      expert: {
+        platformFeePct: money.expertPlatformFeePct,
+        feeModel: money.expertFeeModel,
+        payoutHoldHours: money.payoutHoldHours,
+      },
+    });
   }
 
   /* ══════════════════════════════════════════════════════════════════════

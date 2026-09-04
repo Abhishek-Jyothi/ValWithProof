@@ -1028,7 +1028,12 @@ export async function mentorView(root, id) {
       if (!quote?.isPaid) return;
 
       bigEl.textContent = quote.display.total;
-      noteEl.textContent = 'Total you pay, in rupees. The mentor sets their price; the platform fee is added on top of it.';
+      /* The server already worded this for the model in force — see
+         `display.note` in gateway/money/experts.js. This line used to assert
+         the additive model in a string, which is wrong on a deployment where
+         the fee comes out of the mentor's price, and it sat directly under
+         the number it was describing. */
+      noteEl.textContent = `Total you pay, in rupees. ${quote.display?.note || ''}`.trim();
 
       /* The option rows carry the mentor's own rate until the server answers,
          because that is the one number this browser is allowed to know. It is

@@ -813,6 +813,110 @@ tr:last-child td{border-bottom:0}
 /* The brand badge is the real mark now, not a letter in a box. Keeping the
    size and radius from the rules above and letting the artwork fill it. */
 .mk,.mark,.rbrand .mk,.logo .mark{object-fit:contain;background:none!important;color:transparent}
+
+/* ══════════════════════════════════════════════════ the payments screen ══
+   A mentor reads this screen to answer three questions, in this order: am I
+   set up, what do I get, and when. It used to answer them as three
+   paragraphs, and the state — the one thing that decides whether any of the
+   rest matters — was a badge the size of a full stop.                      */
+
+.payhd{display:flex;flex-wrap:wrap;align-items:center;gap:9px 12px;margin-bottom:8px}
+.payhd h2{margin:0}
+.payhd .grow{flex:1;min-width:0}
+.paystate{display:flex;gap:11px;align-items:flex-start;border-radius:12px;padding:12px 14px;
+  margin-bottom:14px;border:1px solid var(--line2);background:var(--g50)}
+.paystate.warn{background:var(--warn-soft);border-color:#f0dfba}
+.paystate.ok{background:var(--g50);border-color:var(--g100)}
+.paystate .ico{flex:none;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;
+  font-size:14px;background:#fff;border:1px solid var(--line2)}
+.paystate b{display:block;font-size:13px;margin-bottom:2px}
+.paystate span.say{font-size:12.5px;color:var(--ink2);line-height:1.5}
+
+/* Three steps, and which one you are on. "PENDING" never told anybody what
+   was going to happen next; this does it without a sentence. */
+.paysteps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.paysteps li{position:relative;padding:9px 11px 10px;border-radius:10px;border:1px solid var(--line2);
+  background:#fff}
+.paysteps li b{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.paysteps li span{display:block;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35}
+.paysteps li.done{background:var(--g50);border-color:var(--g100)}
+.paysteps li.done b{color:var(--g700)}
+.paysteps li.done b::before{content:'✓ '}
+.paysteps li.now{border-color:var(--g500);box-shadow:0 0 0 2px rgba(17,148,136,.13)}
+.paysteps li.now b{color:var(--g700)}
+
+/* Where the money goes, as a shape rather than a sentence. The bar is drawn
+   from the numbers the SERVER computed for the fee model actually in force —
+   this console used to do the arithmetic itself, under the wrong model. */
+.split{border:1px solid var(--line2);border-radius:12px;padding:13px 14px;margin-bottom:16px;background:#fff}
+.split-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-bottom:9px}
+.split-top .amt{font-size:19px;font-weight:800;letter-spacing:-.5px}
+.split-top .lbl{font-size:12px;color:var(--muted)}
+.split-bar{display:flex;height:11px;border-radius:999px;overflow:hidden;background:var(--line2)}
+.split-bar i{display:block}
+.split-bar .yours{background:var(--g600)}
+.split-bar .fee{background:#CBDDDA}
+.split-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:9px;font-size:12px}
+.split-key span{display:flex;align-items:center;gap:6px;color:var(--ink2)}
+.split-key i{width:9px;height:9px;border-radius:3px;flex:none}
+.split-key b{font-weight:700;color:var(--ink)}
+.split-note{font-size:11.5px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+
+/* A field that says whether what you typed is going to work, while you type
+   it. An account number is the one input in this product that cannot be
+   undone by anybody, so it is the one that gets a second pass. */
+.fieldrow{margin-bottom:12px}
+.fieldrow .f{display:flex;align-items:baseline;gap:8px}
+.fieldrow .f small{margin-left:auto;font-size:11px;font-weight:600;color:var(--muted)}
+.fieldrow .f small.bad{color:var(--danger)}
+.fieldrow .f small.good{color:var(--g700)}
+.fieldrow input.bad{border-color:#e9b9b9}
+.fieldrow input.good{border-color:var(--g500)}
+.whymissing{flex:1;min-width:190px;font-size:11.5px;color:var(--muted);margin:0;text-align:right;
+  line-height:1.45}
+
+/* Each paid session, with the date it happened and when the money clears. */
+.payses .when{font-size:11px;color:var(--muted);font-weight:600}
+
+/* ══════════════════════════════════════════════════ the console on a phone ══
+   `.item` was a flex row: an avatar, a growing text column, then whatever
+   actions the row offers. On a laptop the actions take what they need and the
+   text takes the rest. On a 390px screen the actions — "Open workspace",
+   "Copy founder link", "Cancel (−₹400)" — need more than the whole screen, so
+   the text column was squeezed to about one character and a founder's name
+   set itself vertically, one letter per line, for two hundred lines.
+
+   min-width:0 was already on it. That is what lets a flex child shrink below
+   its content; it cannot stop the shrinking, and here the shrinking was the
+   bug. So on a phone the row stops being a row: the avatar and the name share
+   the first line, and every action goes underneath at full width, where a
+   thumb can reach it.                                                       */
+@media(max-width:760px){
+  .item{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:10px 12px;padding:14px}
+  .item>.grow{grid-column:1/-1;min-width:0}
+  .item>.avatar{grid-column:1;grid-row:1}
+  .item>.avatar~.grow{grid-column:2;grid-row:1}
+  .item>*:not(.avatar):not(.grow){grid-column:1/-1;width:100%}
+  .item>*:not(.avatar):not(.grow)>.btn,.item>button.btn,.item>a.btn{width:100%}
+
+  /* Nine tabs, a strip that scrolled sideways, and a support bubble parked on
+     top of the right-hand end of it: Confirmed, History and Profile could not
+     be tapped at all. They wrap now — three short rows a thumb can hit beats
+     one row with three tabs hidden under a floating button. */
+  .tabs{flex-wrap:wrap;gap:0 18px;overflow:visible;
+    -webkit-mask-image:none;mask-image:none}
+
+  /* A table cannot be made narrow; it can be made to scroll. */
+  .card table{display:block;width:100%;overflow-x:auto;white-space:nowrap}
+
+  /* The support bubble is fixed to the bottom-right corner, so without this
+     it sits on top of the last row of every screen. */
+  .app{padding-bottom:88px}
+
+  .paysteps{grid-template-columns:1fr}
+  .payhd .btn{width:100%}
+  .whymissing{text-align:left;margin:0}
+}
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
      same in all five documents — keyboard focus, disabled and pressed
@@ -1284,6 +1388,26 @@ const ini=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2)
    is not a display preference — Razorpay settles in ₹ and nothing here may
    suggest otherwise. */
 const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+
+/* ── the commercial terms, from the server ────────────────────────────────
+   Two screens in this console describe the deal before there is a mentor
+   record to quote against: the application wizard and the FAQ. Both used to
+   state the additive model as a fact — "the platform fee is added on top of
+   your price, never taken out of it" — which is a promise about somebody's
+   income, made at the moment they are deciding whether to apply, and false on
+   a deployment configured the other way. /api/config publishes the model so
+   neither has to guess. The defaults below match the gateway's own. */
+function usePlatformTerms(){
+  const [t,setT]=useState({platformFeePct:20,feeModel:'inclusive',payoutHoldHours:72});
+  useEffect(()=>{
+    let alive=true;
+    fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():null)
+      .then(d=>{ if(alive&&d&&d.expert&&typeof d.expert.platformFeePct==='number') setT(d.expert); })
+      .catch(()=>{});
+    return ()=>{alive=false};
+  },[]);
+  return t;
+}
 
 /* ── The mentor's listing currency ────────────────────────────────────────
    A price range is a claim about what this mentor is worth, and a mentor
@@ -2334,6 +2458,8 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
   const band=BANDS.find(b=>b.k===f.band);
   const willBump=REV_BUMP.includes(f.revenue);
   const finalTier=BANDS[Math.min(BANDS.length-1,BANDS.indexOf(band)+(willBump?1:0))];
+  /* What this applicant is actually being offered — see usePlatformTerms(). */
+  const plat=usePlatformTerms();
 
   const okA = f.name&&/\S+@\S+\.\S+/.test(f.email)&&f.phone.length>=8&&f.pw.length>=6;
   const okB = f.linkedin&&f.occupation&&f.company&&f.resume.trim()&&f.minPrice&&f.maxPrice&&+f.minPrice<+f.maxPrice;
@@ -2552,8 +2678,12 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
         <div className="banner" style={{marginTop:14}}><span>◆</span>
           <div>Based on <b>{f.band}</b>{willBump?` and $10M+ verified revenue`:''}, you will show as
             {' '}<b>{finalTier.tier}</b> tier. That states your seniority to founders — it does not set
-            your price. You keep every rupee you charge; the platform fee is added on top of it at
-            checkout, never taken out of it.
+            your price. {plat.feeModel==='additive'
+              ? <>You keep every rupee you charge; the {plat.platformFeePct}% platform fee is added on top
+                of it at checkout, never taken out of it.</>
+              : <>A founder pays exactly what you charge, and the {plat.platformFeePct}% platform fee comes
+                out of that price — on a {'\u20B9'}2,000 session you receive
+                {' '}{inr(Math.round(2000*(1-plat.platformFeePct/100)))}.</>}
             {willBump && ' Revenue must be verified before the bump applies.'}</div></div>
         <div className="row" style={{marginTop:14}}>
           <button className="btn" onClick={()=>setStep(1)}>Back</button>
@@ -3348,7 +3478,7 @@ function PayoutSetup({me,notify}){
   const [err,setErr]=useState('');
   const [busy,setBusy]=useState(false);
   const [checking,setChecking]=useState(false);
-  const [form,setForm]=useState({beneficiaryName:'',accountNumber:'',ifsc:'',bankName:'',tnc:false});
+  const [form,setForm]=useState({beneficiaryName:'',accountNumber:'',accountConfirm:'',ifsc:'',bankName:'',tnc:false});
 
   const load=async()=>{
     try{
@@ -3381,7 +3511,7 @@ function PayoutSetup({me,notify}){
       setData(x=>({...x,account:d.account}));
       /* Cleared on success and never sent back, so an account number cannot
          sit in a form field on a shared screen. */
-      setForm(f=>({...f,accountNumber:''}));
+      setForm(f=>({...f,accountNumber:'',accountConfirm:''}));
       notify('Payout account submitted');
     }catch(e){ setErr(e.message) }
     finally{ setBusy(false) }
@@ -3408,22 +3538,53 @@ function PayoutSetup({me,notify}){
   /* One state, one sentence. Written out rather than derived so each one says
      what the mentor should DO, which "PENDING" on its own never does. */
   const STATE={
-    NOT_STARTED:{tag:'Not configured',tone:'pending',
+    NOT_STARTED:{tag:'Not configured',tone:'pending',ico:'○',step:0,
       say:'No payout account yet. Add your bank details below — Razorpay creates the account in your name.'},
-    PENDING:{tag:'Pending verification',tone:'pending',
+    PENDING:{tag:'Pending verification',tone:'pending',ico:'◔',step:1,
       say:'Razorpay has your details and is setting the account up. Nothing else is needed from you right now.'},
-    VERIFIED:{tag:'Under review',tone:'pending',
+    VERIFIED:{tag:'Under review',tone:'pending',ico:'◑',step:1,
       say:'Razorpay has everything it needs and is reviewing the account. This is usually a day or two.'},
-    RESTRICTED:{tag:'Needs your attention',tone:'warn',
+    RESTRICTED:{tag:'Needs your attention',tone:'warn',ico:'⚠',step:1,
       say:'Razorpay needs something else before it can settle to this account. What is outstanding is listed below.'},
-    ACTIVE:{tag:'Active',tone:'ok',
+    ACTIVE:{tag:'Active',tone:'ok',ico:'✓',step:2,
       say:'Your account is cleared. Completed sessions are settled to it automatically.'},
-  }[acc.state]||{tag:acc.state,tone:'pending',say:''};
+  }[acc.state]||{tag:acc.state,tone:'pending',ico:'○',step:0,say:''};
 
-  const ok=form.beneficiaryName.trim().length>1
-    && /^\d{5,20}$/.test(String(form.accountNumber).replace(/\s+/g,''))
-    && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(String(form.ifsc).toUpperCase().trim())
-    && form.tnc===true;
+  /* ── what the money actually does ─────────────────────────────────────
+     Drawn from the fee model the gateway reports rather than assumed. Under
+     the inclusive model a founder pays exactly the mentor's price and the fee
+     comes out of it; under the additive model the fee is charged on top. Both
+     are real settings, and a screen that guesses is a screen that tells a
+     mentor the wrong number about their own money. */
+  const listed=me.priceMode==='paid'?Number(me.sessionPriceInr||0):0;
+  const inclusive=data.feeModel!=='additive';
+  const founderPays=inclusive?listed:Math.round(listed*(1+data.platformFeePct/100));
+  const yours=inclusive?Math.round(listed*(1-data.platformFeePct/100)):listed;
+  const platformCut=Math.max(0,founderPays-yours);
+  const yoursPct=founderPays>0?Math.round((yours/founderPays)*100):100-data.platformFeePct;
+
+  /* ── is this form submittable, and if not, why not ────────────────────
+     Each rule answers for itself so the button can say what is missing. A
+     disabled control with no explanation is the most common dead end in a
+     form, and this one is standing between a mentor and being paid.
+
+     `accountConfirm` is not redundant. Every other field on this page can be
+     corrected later; money sent to a mistyped account number is gone, and
+     nobody re-reads a sixteen-digit string they have just typed. */
+  const digits=v=>String(v||'').replace(/\s+/g,'');
+  const dstr=ms=>ms?new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'';
+  const vName=form.beneficiaryName.trim().length>1;
+  const vAcct=/^\d{5,20}$/.test(digits(form.accountNumber));
+  const vConfirm=vAcct&&digits(form.accountConfirm)===digits(form.accountNumber);
+  const vIfsc=/^[A-Z]{4}0[A-Z0-9]{6}$/.test(String(form.ifsc).toUpperCase().trim());
+  const missing=[
+    !vName&&'the name on the account',
+    !vAcct&&'a valid account number',
+    vAcct&&!vConfirm&&'the two account numbers to match',
+    !vIfsc&&'a valid IFSC',
+    !form.tnc&&"Razorpay's terms accepted",
+  ].filter(Boolean);
+  const ok=missing.length===0;
 
   return <>
     <div className="card statrow" style={{margin:'0 0 18px'}}>
@@ -3443,20 +3604,59 @@ function PayoutSetup({me,notify}){
 
     <div className="grid g2">
       <div className="card pad">
-        <div className="row" style={{alignItems:'center',gap:10,marginBottom:6}}>
-          <h2 style={{margin:0}}>Payment &amp; payout setup</h2>
-          <span className={'tkbadge '+(STATE.tone==='ok'?'':STATE.tone)}>{STATE.tag}</span>
-          <div style={{flex:1}}/>
+        <div className="payhd">
+          <div className="grow"><h2>Payment &amp; payout setup</h2></div>
           <button className="btn sm" disabled={checking||acc.state==='NOT_STARTED'} onClick={recheck}>
             {checking?'Checking…':'Check status'}</button>
         </div>
-        <p className="help" style={{marginBottom:13}}>{STATE.say}</p>
 
-        <p className="help" style={{marginBottom:13}}>
-          Founders pay ValWithProof, never you directly. Of the price you set, <b>{100-data.platformFeePct}%</b>
-          {' '}is yours and <b>{data.platformFeePct}%</b> is the platform fee — and your share only becomes
-          yours once the session has actually taken place. If you do not attend, you are paid nothing and
-          the founder is refunded in full.</p>
+        {/* The state, at the size of the thing it decides. It was a badge the
+            width of two words beside the heading; everything on this screen —
+            whether a session can be paid out at all — hangs off it. */}
+        <div className={'paystate '+(STATE.tone==='warn'?'warn':STATE.tone==='ok'?'ok':'')}>
+          <span className="ico" aria-hidden="true">{STATE.ico}</span>
+          <div><b>{STATE.tag}</b><span className="say">{STATE.say}</span></div>
+        </div>
+
+        {/* Three steps and which one you are on. "Pending verification" is a
+            true sentence that tells nobody what happens next or who is
+            waiting on whom. */}
+        <ol className="paysteps">
+          <li className={STATE.step>0?'done':'now'}>
+            <b>Your bank details</b><span>Entered once, below</span></li>
+          <li className={STATE.step>1?'done':STATE.step===1?'now':''}>
+            <b>Razorpay review</b><span>Usually a day or two</span></li>
+          <li className={STATE.step>1?'now':''}>
+            <b>Paid automatically</b><span>{data.payoutHoldHours}h after each session</span></li>
+        </ol>
+
+        {/* Where a founder's money goes, as a shape. This was a paragraph
+            containing two percentages, and a mentor reading it had to do the
+            arithmetic on their own price to find out what they get. */}
+        {listed>0
+          ? <div className="split">
+              <div className="split-top">
+                <span className="amt">{inr(founderPays)}</span>
+                <span className="lbl">is what a founder pays for one {me.sessionMins||45}-minute session
+                  {inclusive?' — exactly the price you set':' — your price plus the fee'}</span>
+              </div>
+              <div className="split-bar">
+                <i className="yours" style={{width:yoursPct+'%'}}/>
+                <i className="fee" style={{width:(100-yoursPct)+'%'}}/>
+              </div>
+              <div className="split-key">
+                <span><i style={{background:'var(--g600)'}}/>You keep <b>{inr(yours)}</b></span>
+                <span><i style={{background:'#CBDDDA'}}/>Platform fee <b>{inr(platformCut)}</b>
+                  {' '}({data.platformFeePct}%)</span>
+              </div>
+              <p className="split-note">Founders pay ValWithProof, never you directly. Your share becomes
+                yours only once the session has actually taken place, and it is released
+                {' '}{data.payoutHoldHours} hours after it ends. If you do not attend you are paid nothing
+                and the founder is refunded in full.</p>
+            </div>
+          : <div className="split"><p className="split-note" style={{margin:0}}>Your sessions are free, so
+              nothing is charged and nothing is settled. A payout account still costs nothing to set up,
+              and it is here for the day you start charging.</p></div>}
 
         {acc.linkedAccountId && <div className="banner" style={{marginTop:0,marginBottom:14}}><span>✓</span>
           <div><b>Razorpay account:</b> <code style={{fontSize:12}}>{acc.linkedAccountId}</code>
@@ -3478,23 +3678,54 @@ function PayoutSetup({me,notify}){
             {legacy.method==='upi'?<> (UPI {legacy.upiId})</>:<> ({legacy.accountMasked})</>} will stop
             being read.</div></div>}
 
-        <div style={{marginBottom:11}}>
-          <label className="f">Name on the account</label>
-          <input value={form.beneficiaryName} maxLength={120}
-            onChange={ev=>setForm(f=>({...f,beneficiaryName:ev.target.value}))}/></div>
-        <div style={{marginBottom:11}}>
-          <label className="f">Bank</label>
-          <input value={form.bankName} maxLength={120} placeholder="HDFC Bank"
+        {/* Each field says whether what is in it will be accepted, while it is
+            being typed. Every one of these was a bare box that told you
+            nothing until the submit button silently refused to enable. */}
+        <div className="fieldrow">
+          <label className="f" htmlFor="poName">Name on the account
+            {form.beneficiaryName&&<small className={vName?'good':'bad'}>{vName?'✓':'too short'}</small>}</label>
+          <input id="poName" className={'inp '+(form.beneficiaryName?(vName?'good':'bad'):'')}
+            value={form.beneficiaryName} maxLength={120} autoComplete="name"
+            onChange={ev=>setForm(f=>({...f,beneficiaryName:ev.target.value}))}/>
+          <p className="help" style={{margin:'5px 0 0',fontSize:11}}>Exactly as your bank has it — Razorpay
+            checks this against the account.</p></div>
+
+        <div className="fieldrow">
+          <label className="f" htmlFor="poBank">Bank <small>optional</small></label>
+          <input id="poBank" className="inp" value={form.bankName} maxLength={120} placeholder="e.g. HDFC Bank"
             onChange={ev=>setForm(f=>({...f,bankName:ev.target.value}))}/></div>
-        <div style={{marginBottom:11}}>
-          <label className="f">Account number</label>
-          <input value={form.accountNumber} inputMode="numeric" autoComplete="off"
+
+        <div className="fieldrow">
+          <label className="f" htmlFor="poAcct">Account number
+            {form.accountNumber&&<small className={vAcct?'good':'bad'}>
+              {vAcct?'✓':'digits only, 5–20'}</small>}</label>
+          <input id="poAcct" className={'inp '+(form.accountNumber?(vAcct?'good':'bad'):'')}
+            value={form.accountNumber} inputMode="numeric" autoComplete="off"
             placeholder={acc.accountMasked?'Re-enter to change · currently '+acc.accountMasked:''}
             onChange={ev=>setForm(f=>({...f,accountNumber:ev.target.value}))}/></div>
-        <div style={{marginBottom:11}}>
-          <label className="f">IFSC</label>
-          <input value={form.ifsc} maxLength={11} autoComplete="off" placeholder="HDFC0001234"
-            onChange={ev=>setForm(f=>({...f,ifsc:ev.target.value.toUpperCase()}))}/></div>
+
+        {/* The one field on this page that exists because a mistake here
+            cannot be undone. */}
+        <div className="fieldrow">
+          <label className="f" htmlFor="poAcct2">Confirm account number
+            {form.accountConfirm&&<small className={vConfirm?'good':'bad'}>
+              {vConfirm?'✓ they match':'these do not match'}</small>}</label>
+          <input id="poAcct2" className={'inp '+(form.accountConfirm?(vConfirm?'good':'bad'):'')}
+            value={form.accountConfirm} inputMode="numeric" autoComplete="off" onPaste={ev=>ev.preventDefault()}
+            placeholder="Type it again"
+            onChange={ev=>setForm(f=>({...f,accountConfirm:ev.target.value}))}/>
+          <p className="help" style={{margin:'5px 0 0',fontSize:11}}>Typed, not pasted. Money sent to a
+            mistyped account cannot be recovered by us or by Razorpay.</p></div>
+
+        <div className="fieldrow">
+          <label className="f" htmlFor="poIfsc">IFSC
+            {form.ifsc&&<small className={vIfsc?'good':'bad'}>{vIfsc?'✓':'11 characters, e.g. HDFC0001234'}</small>}</label>
+          <input id="poIfsc" className={'inp '+(form.ifsc?(vIfsc?'good':'bad'):'')}
+            value={form.ifsc} maxLength={11} autoComplete="off" placeholder="HDFC0001234"
+            style={{textTransform:'uppercase',letterSpacing:'.5px'}}
+            onChange={ev=>setForm(f=>({...f,ifsc:ev.target.value.toUpperCase()}))}/>
+          <p className="help" style={{margin:'5px 0 0',fontSize:11}}>On your cheque book, or in your banking
+            app under account details.</p></div>
 
         <label className="row" style={{gap:8,alignItems:'flex-start',marginBottom:4,cursor:'pointer'}}>
           <input type="checkbox" checked={form.tnc}
@@ -3504,8 +3735,11 @@ function PayoutSetup({me,notify}){
 
         {err && <div className="banner warn" style={{marginTop:12}}><span>⚠</span><div>{err}</div></div>}
 
-        <div className="row" style={{marginTop:16}}>
-          <div style={{flex:1}}/>
+        <div className="row wrap" style={{marginTop:16,gap:10,alignItems:'center',justifyContent:'flex-end'}}>
+          {!ok && <p className="whymissing">Still needs {missing.length>1
+            ? <>{missing.slice(0,-1).join(', ')} and {missing[missing.length-1]}</>
+            : missing[0]}.</p>}
+          {ok && <div style={{flex:1}}/>}
           <button className="btn p" disabled={!ok||busy} onClick={save}>
             {busy?'Submitting…':acc.state==='NOT_STARTED'?'Create my payout account':'Update bank details'}</button>
         </div>
@@ -3522,13 +3756,23 @@ function PayoutSetup({me,notify}){
           worth to you, and how the meeting actually ended.</p>
         {!data.sessions.length
           ? <div className="empty"><span className="ico">₹</span>No paid sessions yet.</div>
-          : <div style={{maxHeight:360,overflowY:'auto'}}>
+          : <div className="payses" style={{maxHeight:400,overflowY:'auto'}}>
               {data.sessions.map(x=>
                 <div className="item" key={x.bookingId} style={{alignItems:'flex-start'}}>
                   <div className="grow">
+                    {/* The date was missing entirely, so four rows reading
+                        "₹1,600 to you · AFTER THE SESSION" were four
+                        indistinguishable rows. A payment you cannot place in
+                        time is a payment you cannot check. */}
+                    <div className="when">{dstr(x.at)||'date unknown'}</div>
                     <div className="ttl" style={{fontSize:13}}>{x.display.yours} to you</div>
                     <div className="meta">founder paid {x.display.founderPaid} · platform {x.display.platformFee}
                       {x.outcome&&x.outcome!=='completed'?' · '+String(x.outcome).replace(/_/g,' '):''}</div>
+                    {/* And when it stops being on hold, for the one status
+                        where the mentor's next question is always "when". */}
+                    {x.payoutStatus==='pending'&&x.payoutEligibleAt
+                      ? <div className="meta">clears {dstr(x.payoutEligibleAt)}</div>
+                      : null}
                   </div>
                   <span className={'tkbadge '+(x.payoutStatus==='paid'?'':x.payoutStatus==='eligible'?'':'pending')}>
                     {x.payoutStatus==='paid'?'Paid out'
@@ -4203,14 +4447,44 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      Read from the mentor's own record and the platform fee the gateway
      publishes, so this screen and the founder's checkout cannot disagree. */
   const myPrice=me.priceMode==='paid'?Number(me.sessionPriceInr||0):0;
-  const [feePct,setFeePct]=useState(20);
+
+  /* ── the fee model, from the server, because this console had it wrong ──
+     There are two ways a platform fee can work and this product supports
+     both. ADDITIVE: the mentor names ₹2,000, the founder pays ₹2,400, the
+     mentor keeps all ₹2,000. INCLUSIVE: the mentor names ₹2,000, the founder
+     pays ₹2,000, and ₹400 of it is the fee — the mentor keeps ₹1,600.
+
+     This console assumed additive and multiplied by 1.2 in four places. The
+     deployed default is inclusive. So a mentor charging ₹2,000 was told at
+     the top of the page that founders pay ₹2,400 and they keep ₹2,000, while
+     the payments tab on the same screen listed the sessions they had actually
+     been paid for: "₹1,600 to you · founder paid ₹2,000 · platform ₹400".
+     Two numbers for the same session, both from this product, one of them
+     wrong by the size of the fee.
+
+     /api/expert/quote already returns every one of these figures, computed
+     once by the money layer under the model actually in force, and already
+     formatted. So nothing here multiplies anything any more: it prints what
+     the checkout will charge, because it is reading the checkout's own
+     numbers. The fallbacks below are for the moment before the fetch lands
+     and follow whichever model the quote last reported. */
+  const [quote,setQuote]=useState(null);
   useEffect(()=>{
     fetch('/api/expert/quote?mentorId='+encodeURIComponent(me.id),{cache:'no-store'})
       .then(r=>r.ok?r.json():null)
-      .then(d=>{ if(d&&d.quote&&typeof d.quote.platformFeePct==='number') setFeePct(d.quote.platformFeePct); })
+      .then(d=>{ if(d&&d.quote&&typeof d.quote.platformFeePct==='number') setQuote(d.quote); })
       .catch(()=>{});
   },[me.id]);
-  const myTotal=Math.round(myPrice*(1+feePct/100));
+  const feePct=quote?quote.platformFeePct:20;
+  const feeModel=quote?quote.feeModel:'inclusive';
+  const rup=pa=>Math.round((Number(pa)||0)/100);
+  /* What the founder is charged. */
+  const myTotal=quote?rup(quote.founderTotalPaise)
+    :(feeModel==='additive'?Math.round(myPrice*(1+feePct/100)):myPrice);
+  /* What reaches the mentor. Under the additive model that is the price they
+     set; under the inclusive one it is that price less the fee. */
+  const myKeep=quote?rup(quote.mentorPayoutPaise)
+    :(feeModel==='additive'?myPrice:Math.round(myPrice*(1-feePct/100)));
 
   /* What one booking is worth.
 
@@ -4222,8 +4496,9 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
      `priceOf` is what the MENTOR is owed. `totalOf` is what the FOUNDER paid.
      They differ by the platform fee, and the two are kept apart deliberately
-     — the fee is added on top of the mentor's price, so showing one number
-     for both is the specific confusion this product has to avoid. */
+     — by the platform fee, whichever direction the fee runs in, so showing
+     one number for both is the specific confusion this product has to
+     avoid. */
   const priceOf=b=>{
     if(!b) return 0;
     if(Number.isFinite(b.expertBasePaise)) return Math.round(b.expertBasePaise/100);
@@ -4233,7 +4508,12 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
   const totalOf=b=>{
     if(!b) return 0;
     if(Number.isFinite(b.founderTotalPaise)) return Math.round(b.founderTotalPaise/100);
-    return Math.round(priceOf(b)*(1+feePct/100));
+    /* `priceOf` is the mentor's share. Under the additive model the founder
+       paid that plus the fee; under the inclusive one the founder paid a
+       price the fee came OUT of, so the total is the share grossed back up. */
+    return feeModel==='additive'
+      ? Math.round(priceOf(b)*(1+feePct/100))
+      : Math.round(priceOf(b)/(1-feePct/100));
   };
 
   const meetingIdFor=b=>b.roomId||(b.meet?'mt-x-'+b.meet:('mt-'+me.id+'-'+b.id).slice(0,40));
@@ -4371,8 +4651,12 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
             what they asked for. */}
         <p className="sub" style={{marginBottom:0}}>You are on the <b>{t.tier}</b> tier — {me.band} of experience.
           {myPrice>0
-            ? <> Founders pay <b>{inr(myTotal)}</b> for a {me.sessionMins||45}-minute session; you keep <b>{inr(myPrice)}</b>,
-                and the platform fee of {inr(myTotal-myPrice)} is added on top of your price, never taken out of it.</>
+            ? (feeModel==='additive'
+              ? <> Founders pay <b>{inr(myTotal)}</b> for a {me.sessionMins||45}-minute session; you keep <b>{inr(myKeep)}</b>,
+                  and the platform fee of {inr(myTotal-myKeep)} is added on top of your price, never taken out of it.</>
+              : <> Founders pay <b>{inr(myTotal)}</b> for a {me.sessionMins||45}-minute session — exactly the price
+                  you set. You keep <b>{inr(myKeep)}</b>; the {feePct}% platform fee, {inr(myTotal-myKeep)}, comes out
+                  of it, and your share is yours once the session has taken place.</>)
             : <> Your sessions are <b>free</b> — set a price under <b>Session setup</b> to charge for them.</>}</p>
       </div>
       {/* The Sign out button was here, beside a paragraph about tiers, which
@@ -4531,7 +4815,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       <div className="stat"><div className="n">{me.completion}%</div><div className="l">Completion rate</div>
         <div className={'d '+(me.cancels12mo>3?'dn':'up')}>{me.cancels12mo} cancels / 12mo</div></div>
       <div className="stat"><div className="n">{me.sessions}</div><div className="l">Meetings delivered</div></div>
-      <div className="stat"><div className="n">{myPrice>0?inr(myPrice):'Free'}</div>
+      <div className="stat"><div className="n">{myPrice>0?inr(myKeep):'Free'}</div>
         <div className="l">You earn per meeting</div>
         <div className="d up">{myPrice>0?'founder pays '+inr(myTotal):'no charge'}</div></div>
       <div className="stat"><div className="n">{verifiedCount}/4</div><div className="l">Verifications passed</div></div>
@@ -4657,9 +4941,13 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           <input className="inp" type="number" min="0" step="100" value={me.sessionPriceInr||0}
             onChange={e=>patchMentor(me.id,{sessionPriceInr:Math.max(0,Number(e.target.value)||0)})}/>
           <div className="banner" style={{marginTop:14,marginBottom:0}}><span>◆</span>
-            <div>You keep <b>{inr(me.sessionPriceInr||0)}</b> for {me.sessionMins||45} minutes.
-              Founders pay <b>{inr(myTotal)}</b> — your price plus the {feePct}% platform fee, which is
-              added on top of what you asked for rather than deducted from it.</div></div>
+            <div>{feeModel==='additive'
+              ? <>You keep <b>{inr(myKeep)}</b> for {me.sessionMins||45} minutes. Founders pay <b>{inr(myTotal)}</b>
+                  — your price plus the {feePct}% platform fee, which is added on top of what you asked for
+                  rather than deducted from it.</>
+              : <>Founders pay <b>{inr(myTotal)}</b> for {me.sessionMins||45} minutes — the price you set, and
+                  nothing on top of it. You keep <b>{inr(myKeep)}</b>; {inr(myTotal-myKeep)} of it is the
+                  {' '}{feePct}% platform fee.</>}</div></div>
         </>}
         {(me.priceMode||'free')==='free' && <div className="banner" style={{marginTop:14,marginBottom:0}}>
           <span>✓</span><div>Sessions are <b>free</b>. Nothing is charged and nothing is held.</div></div>}
@@ -4826,7 +5114,10 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
               <div className="row wrap" style={{gap:6,marginTop:6}}>
                 <span className="tag g">🎥 Video</span>
                 <span className="tag">{me.sessionMins||45} min</span>
-                <span className="tag">{me.priceMode==='paid'?inr(me.sessionPriceInr||0):'free'}</span></div>
+                <span className="tag" title={me.priceMode==='paid'
+                  ? 'The founder pays '+inr(myTotal)+'; '+inr(myTotal-myKeep)+' of it is the platform fee'
+                  : 'You do not charge for sessions'}>
+                  {me.priceMode==='paid'?inr(myKeep)+' to you':'free'}</span></div>
 
               {/* ═══ Founder information before the meeting ═══
                   Whatever the founder filled in on their side, read before you
@@ -5004,8 +5295,11 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           {me.currency&&me.currency!=='INR'
             ? <> It is a listing in {CUR(me.currency).n}s — the session itself is charged and paid out in
                 rupees, at the price you set under <b>Session setup</b>.</>
-            : <> Whatever you charge, you keep all of it — the platform fee is added on top of your price
-                at checkout, not deducted from it.</>}</div>
+            : (feeModel==='additive'
+              ? <> Whatever you charge, you keep all of it — the platform fee is added on top of your price
+                  at checkout, not deducted from it.</>
+              : <> A founder pays exactly what you charge; the {feePct}% platform fee comes out of that
+                  price rather than being added to it.</>)}</div>
         <button className="btn sm" style={{marginTop:12}} onClick={()=>setEditing(true)}>Edit range</button>
       </div>
     </div>}
@@ -5022,7 +5316,7 @@ const KB=[
  {k:['chat','message','300','character','limit'],
   a:"In-meeting chat is capped at 2 messages of 300 characters per person. It's for links and numbers only — the value is in the video conversation, not typing."},
  {k:['tier','cost','expensive','price','pricing','fee'],
-  a:"You set your own price, in rupees, under Session setup — free is a real answer and the default. The platform adds a 20% fee on top of your price at checkout; it is never deducted from what you asked for, so you keep every rupee. Your tier (Associate to Principal) follows verified experience and states seniority only — it does not set a price."},
+  a:"You set your own price, in rupees, under Session setup — free is a real answer and the default. Whether the platform fee is added on top of that price or comes out of it is shown on your Payment setup tab, in rupees, against the price you have actually set. Your tier (Associate to Principal) follows verified experience and states seniority only — it does not set a price."},
  {k:['verify','verification','trust','background','id'],
   a:"Every mentor passes government ID, LinkedIn and company checks before going live, plus two professional references. Completion rate, on-time rate and 12-month cancellations are public on every profile."},
  {k:['technical','code','architecture','developer','engineer'],
