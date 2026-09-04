@@ -41,9 +41,6 @@ const el = {
   reload:     $('#frameReload'),
   open:       $('#frameOpen'),
   nav:        $('#nav'),
-  cards:      $('#featureCards'),
-  team:       $('#teamGrid'),
-  foot:       $('#footStatus'),
   view:       $('#view'),
   form:       $('#ideaBox'),
   input:      $('#ideaInput'),
@@ -156,82 +153,14 @@ el.form.addEventListener('submit', async (e) => {
   route('/app/reports');
 });
 
-/* ── landing cards ───────────────────────────────────────────────────────── */
-
-const ICONS = {
-  reports:    '<path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2.5v5h5"/><path d="M8.5 13h7M8.5 17h4.5"/>',
-  prototypes: '<path d="m14.6 5.4 4 4"/><path d="M17.9 2.1a2.9 2.9 0 0 1 4.1 4.1L8.4 19.8l-5.4 1.6 1.6-5.4Z"/>',
-  apis:       '<path d="M9.8 14.2a4.4 4.4 0 0 0 6.6.5l2.7-2.7a4.4 4.4 0 0 0-6.2-6.2l-1.6 1.5"/><path d="M14.2 9.8a4.4 4.4 0 0 0-6.6-.5l-2.7 2.7a4.4 4.4 0 0 0 6.2 6.2l1.5-1.5"/>',
-  experts:    '<path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/>',
-  pitch:      '<path d="M3.5 20.5V13M3.5 13V4.2c3.4-1.9 6.8 1.9 10.2 0s6.8 1.9 6.8 1.9v8.4s-3.4-1.9-6.8 0-6.8-1.9-10.2 0Z"/>',
-};
-
-/* ── the team ────────────────────────────────────────────────────────────
-   Moved out of the Reports feature, where it used to render at the foot of a
-   report. One list, one renderer; a missing photo degrades to initials on a
-   coloured disc rather than to a broken-image icon. */
-
-const TEAM = [
-  { name: 'Abhishek Jyothi', role: 'Founder & CEO', initials: 'AJ',
-    photo: '/assets/team/abhishek-jyothi.jpg', tint: 'linear-gradient(135deg,#2DD4BF,#0E7C70)',
-    bio: 'Sets the product vision and leads how ValWithProof turns raw ideas into evidence founders can act on.',
-    linkedin: 'https://www.linkedin.com/in/abhishek-jyothi-624ab4293/' },
-  { name: 'Jeshwanth Sampath', role: 'Co-Founder', initials: 'JS',
-    photo: null, tint: 'linear-gradient(135deg,#5EE7D5,#11685D)',
-    bio: 'Works across product and platform, shaping how validation signals are captured and scored.',
-    linkedin: 'https://www.linkedin.com/in/jeshwanth-sampath-400281362/' },
-  { name: 'Bhanu Prasad Mangalapally', role: 'Co-Founder', initials: 'BM',
-    photo: '/assets/team/bhanu-prasad.jpg', tint: 'linear-gradient(135deg,#7FE3D6,#124C46)',
-    bio: 'Focused on the mentor network — how operators are sourced, matched, and kept engaged.',
-    linkedin: 'https://www.linkedin.com/in/bhanu-prasad-mangalapally-514282362/' },
-  { name: 'Harish Arabaka', role: 'Co-Founder', initials: 'HA',
-    photo: '/assets/team/harish-arabaka.jpg', tint: 'linear-gradient(135deg,#4FD1C5,#14535F)',
-    bio: 'Builds the systems behind real-time signal collection and keeps the pipeline fast and reliable.',
-    linkedin: 'https://www.linkedin.com/in/arabaka-harish888/' },
-  { name: 'Chandra Reddy Gangasaani', role: 'Co-Founder', initials: 'CG',
-    photo: '/assets/team/chandra-reddy.jpg', tint: 'linear-gradient(135deg,#2DD4BF,#275E6B)',
-    bio: 'Drives go-to-market and founder growth, getting ValWithProof in front of early teams.',
-    linkedin: 'https://www.linkedin.com/in/chandrareddygangasaani/' },
-  { name: 'Lokesh Yadav', role: 'Co-Founder', initials: 'LY',
-    photo: '/assets/team/lokesh-yadav.jpg', tint: 'linear-gradient(135deg,#69DFD0,#1B6B5E)',
-    bio: 'Owns design and the founder experience, from first click to reading the final report.',
-    linkedin: 'https://www.linkedin.com/in/lokesh-yadav-1266a241b/' },
-  { name: 'Pradeepreddy Kankanala', role: 'Co-Founder & Data Analyst', initials: 'PK',
-    photo: '/assets/team/pradeep-kankanala.jpg', tint: 'linear-gradient(135deg,#8FEDE2,#0F2137)',
-    bio: 'Turns raw market and demand signals into the numbers behind every validation score.',
-    linkedin: 'https://www.linkedin.com/in/pradeepreddy-kankanala-a0b467337/' },
-];
-
-const LINKEDIN_MARK =
-  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
-  + '<path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>';
-
-function renderTeam() {
-  const disc = (m) => `<div class="team-initials" style="background:${m.tint}" aria-hidden="true">${m.initials}</div>`;
-  el.team.innerHTML = TEAM.map((m) => `
-    <article class="team-card">
-      ${m.photo
-        ? `<img class="team-avatar" src="${m.photo}" alt="${escape(m.name)}" loading="lazy" data-initials="${m.initials}" data-tint="${m.tint}">`
-        : disc(m)}
-      <h3>${escape(m.name)}</h3>
-      <p class="team-role">${escape(m.role)}</p>
-      <p class="team-bio">${escape(m.bio)}</p>
-      <a class="team-li" href="${m.linkedin}" target="_blank" rel="noopener noreferrer"
-         aria-label="${escape(m.name)} on LinkedIn">${LINKEDIN_MARK} LinkedIn</a>
-    </article>`).join('');
-
-  /* A photo that 404s is replaced by the same disc a missing photo gets, so
-     the grid never shows a broken-image glyph. */
-  el.team.querySelectorAll('img.team-avatar').forEach((img) => {
-    img.addEventListener('error', () => {
-      const d = document.createElement('div');
-      d.className = 'team-initials';
-      d.style.background = img.dataset.tint;
-      d.textContent = img.dataset.initials;
-      img.replaceWith(d);
-    }, { once: true });
-  });
-}
+/* ── the landing page moved out ──────────────────────────────────────────
+   The four feature cards, their icon set and the team grid used to be
+   rendered into this document, because this document was the landing page as
+   well as the app. It is not any more: everything that describes the product
+   is at /, in shell/portals/home.html, where somebody who has not signed in
+   can read it. The rail is how a signed-in founder gets to a feature, and it
+   was always the faster route anyway.
+   ───────────────────────────────────────────────────────────────────────── */
 
 /* ── the rail, described ─────────────────────────────────────────────────
    A list of five names tells you what exists and nothing about what any of
@@ -285,19 +214,6 @@ function describeRail() {
   });
 }
 
-function renderCards() {
-  el.cards.innerHTML = MODULES.map((m) => `
-    <a class="card" href="/app/${m.id}">
-      <span class="card-ico">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[m.id] || ''}</svg>
-      </span>
-      <h3>${m.name}</h3>
-      <p>${m.blurb}</p>
-      <span class="meta"><span class="dot" data-feature="${m.id}"></span><span data-status="${m.id}">checking…</span></span>
-    </a>`).join('');
-}
-
 /* ── status ──────────────────────────────────────────────────────────────── */
 
 const WORDS = {
@@ -347,11 +263,6 @@ function paint() {
     });
     const label = document.querySelector(`[data-status="${m.id}"]`);
     if (label) label.textContent = WORDS[state];
-  }
-
-  if (health) {
-    const up = health.modules.filter((m) => rollUp(m.services) === 'running').length;
-    el.foot.textContent = `${up} of ${health.modules.length} features running`;
   }
 
   paintIdea();
@@ -545,11 +456,14 @@ window.addEventListener('keydown', (e) => {
     idea = held.idea || '';
     el.input.value = idea;
   } catch {
-    el.foot.textContent = 'Gateway not reachable.';
+    /* This used to go into a line in the landing page's footer, which is not
+       in this document any more. It goes where the person is looking instead:
+       under the one input on the page, which is the thing that has just
+       stopped working. */
+    el.note.hidden = false;
+    el.note.textContent = 'Gateway not reachable — reload in a moment.';
     return;
   }
-  renderCards();
-  renderTeam();
   describeRail();
   route(location.pathname + location.hash, { push: false });
 

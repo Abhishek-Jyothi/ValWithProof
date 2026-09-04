@@ -37,6 +37,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Says which role this page is, on every request it makes. Must come
+     before anything that fetches — see the head of the file. -->
+<script src="/assets/role.js"></script>
 <link rel="stylesheet" href="/assets/shell.css">
 <!-- The payment sheet. One for the whole product: three doors reach the same
      paywall and two of them are inside a framed document on another port, so
@@ -63,12 +66,12 @@
     var s = raw && JSON.parse(raw);
     if (s && ROLES[s.role]) return;
   } catch (e) { /* unreadable is the same as absent */ }
-  /* Never send a document back to itself. The front door is / and this
-     shell is served at /app, so / is normally the right place to go —
-     but if this document is ever served AT / (a stray index.html at a
-     CDN root will do it), replacing / with / is an infinite reload and
-     a blank page. Forward to the sign-in page by name instead. */
-  location.replace(location.pathname === '/' ? '/sign-in' : '/');
+  /* /sign-in either way. It used to be / — the picker's old address — and
+     / is the landing page now: somebody bounced out of the app for having no
+     role needs to choose one, not to read the pitch again. Naming the page
+     rather than the root also means this can never replace / with / and spin,
+     which is what a stray copy of this document at a CDN root would do. */
+  location.replace('/sign-in');
 })();
 </script>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
@@ -142,12 +145,13 @@
            carries that feature's name, whether its processes are up, and the
            two controls that used to live on a strip of their own between this
            bar and the feature. Same bar, different contents — never two. -->
-      <nav class="topnav" id="topnav" aria-label="Site">
-        <a href="/app#features">Features</a>
-        <a href="/app#how">How it works</a>
-        <a href="/app#faq">FAQ</a>
-        <a href="/app#team">Team</a>
-      </nav>
+      <!-- Empty on the home page and hidden on a feature — the anchors it
+           carried pointed at Features, How it works, FAQ and Team, and all
+           four of those are on the landing page at / now. Kept as an element
+           rather than deleted: it is the left-hand half of a three-part bar,
+           and removing it would let the account menu slide into the middle of
+           the header on every route. -->
+      <nav class="topnav" id="topnav" aria-label="Site"></nav>
 
       <div class="topfeature" id="topFeature" hidden>
         <span class="tf-title" id="frameTitle"></span>
@@ -223,14 +227,19 @@
       <!-- ── landing ────────────────────────────────────────────────── -->
       <div id="home">
 
-        <div class="hero">
-          <h1>Validate your startup idea <span class="grad">with proof</span>, not opinions.</h1>
-          <p class="lede">
-            ValWithProof turns your idea into an evidence-backed report, a working prototype,
-            the right APIs, and answers from industry experts — before you write a single line of code.
-          </p>
+        <!-- ── the one input ──────────────────────────────────────────
+             This page used to be the landing page as well: a headline, a
+             lede, the idea box, then Features, How it works, FAQ and the
+             team, under a sidebar you could only see once you had signed in.
+             Every word of that was an argument for signing up, addressed to
+             people who already had.
 
-          <!-- The one input in the whole product. -->
+             It is all at / now, where a stranger can read it. What is left
+             here is the thing somebody signed in to use. The form carries its
+             own instruction ("Describe your idea once"), so a headline above
+             it would only say it twice.
+             ──────────────────────────────────────────────────────────── -->
+        <div class="hero">
           <form class="idea-box" id="ideaBox" autocomplete="off">
             <label class="idea-label" for="ideaInput">Describe your idea once</label>
             <textarea
@@ -253,98 +262,6 @@
           <p class="idea-note" id="ideaNote" hidden></p>
         </div>
 
-        <!-- features -->
-        <section class="band" id="features">
-          <div class="wrap">
-            <span class="eyebrow">Four features, one idea</span>
-            <h2>Everything between “I have an idea” and “I know it works.”</h2>
-            <p class="sub">
-              Each one is a complete engine in its own right. You write your idea once and it runs
-              through all four — no feature asks you to type it again.
-            </p>
-            <div class="grid" id="featureCards"><!-- filled from /api/modules --></div>
-          </div>
-        </section>
-
-        <!-- how it works -->
-        <section class="band alt" id="how">
-          <div class="wrap">
-            <span class="eyebrow">How it works</span>
-            <h2>One paragraph in. Four kinds of proof out.</h2>
-            <p class="sub">No account setup, no configuration, no waiting on a model to think about it.</p>
-            <div class="steps">
-              <div class="step">
-                <h3>Describe the idea</h3>
-                <p>A paragraph of plain English, entered once. Nothing structured, no forms, no taxonomy to learn.</p>
-              </div>
-              <div class="step">
-                <h3>Get scored against reality</h3>
-                <p>Your idea is matched against 278,288 real records — hybrid lexical and semantic retrieval, no language model inventing numbers.</p>
-              </div>
-              <div class="step">
-                <h3>See it as a product</h3>
-                <p>The prototype generator reads the same idea and builds a themed, navigable set of screens, then exports a runnable React project.</p>
-              </div>
-              <div class="step">
-                <h3>Line up what you need</h3>
-                <p>The APIs those screens imply, ranked. Then the operators who have shipped something like it — free to meet.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- faq -->
-        <section class="band" id="faq">
-          <div class="wrap">
-            <span class="eyebrow">FAQ</span>
-            <h2>The questions worth asking first.</h2>
-            <div class="faq">
-              <details class="qa" open>
-                <summary>Where do the numbers come from?</summary>
-                <p>From retrieval over 278,288 real records, using TF-IDF with a 160-dimension SVD and a hybrid lexical/semantic blend. No number in a report is generated by a language model. That constraint is the entire point of the product, and it is why the Reports engine loads a real index at startup rather than calling an API.</p>
-              </details>
-              <details class="qa">
-                <summary>Do I have to describe my idea four times?</summary>
-                <p>No — once. It is the only input in the product. The report scores it, the generator builds screens from it, the API engine reads it for the capabilities it implies, and the expert brief is matched on the same text. Change it on the home page and every feature picks up the new one.</p>
-              </details>
-              <details class="qa">
-                <summary>Is the prototype generated by AI?</summary>
-                <p>No. It is deterministic — rules, templates and an industry classifier trained offline on 75,658 startup descriptions. The same idea produces the same prototype every time, in about 58 milliseconds, with no network call. What you get is a themed set of screens with navigation and flows, exportable as a runnable React + Vite project.</p>
-              </details>
-              <details class="qa">
-                <summary>What does it cost?</summary>
-                <p>Reports, prototypes and API recommendations are free — generate as many as you like, download them, export the code. The only thing that costs anything is time with a mentor, and the mentor sets that price themselves; many list sessions as free. You see the exact amount before you book, in rupees, with the platform fee shown as a separate line.</p>
-              </details>
-              <details class="qa">
-                <summary>Do I need any API keys to run this?</summary>
-                <p>No. Every feature runs on its bundled data with no keys set — the API engine falls back to a catalogue of 76 APIs and deterministic extraction, and the other three never call out at all. Adding a language-model key improves the prose in API explanations; it does not change any score.</p>
-              </details>
-            </div>
-          </div>
-        </section>
-
-        <!-- the team ────────────────────────────────────────────────────
-             Moved here from inside the Reports feature. Who built the company
-             is context about the company, and it belongs on the page the
-             product opens on rather than at the foot of one report. Rendered
-             by shell.js from one list, so adding a person is one object. -->
-        <section class="band alt" id="team">
-          <div class="wrap">
-            <span class="eyebrow">The people behind ValWithProof</span>
-            <h2>A founding team building evidence-first validation.</h2>
-            <p class="sub">
-              Seven of us, working on the same problem: that founders are asked to bet a year of
-              their life on an opinion. Every number this product shows is arithmetic on records
-              that exist.
-            </p>
-            <div class="team-grid" id="teamGrid"><!-- filled by shell.js --></div>
-          </div>
-        </section>
-
-        <footer class="foot">
-          <span>ValWithProof — evidence-backed idea validation.</span>
-          <span id="footStatus">Checking features…</span>
-        </footer>
       </div>
 
       <!-- ── framed feature ───────────────────────────────────────────

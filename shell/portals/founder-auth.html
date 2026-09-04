@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<!-- Says which role this page is, on every request it makes. Must come
+     before anything that fetches — see the head of the file. -->
+<script src="/assets/role.js"></script>
 <title>ValwithProof — Founder</title>
 <!-- The mark, said three ways. A tab shows the SVG; anything that cannot
      read one falls back to the .ico, which is multi-size and is also what a
@@ -259,7 +262,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(17,148,136,.18)}
     </div>
   </div>
 
-  <a class="back" href="/">← Back to sign in</a>
+  <a class="back" href="/sign-in">← Back to sign in</a>
 </div>
 
 <script src="/assets/supabase-auth.js"></script>

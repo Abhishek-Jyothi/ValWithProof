@@ -2709,14 +2709,14 @@ const server = createServer(async (req, res) => {
     if (!s) return json(res, 200, { role: null });
     if (s.role === 'founder') {
       const f = founderById(s.sub);
-      if (!f) { destroySession(s.token); clearSessionCookie(res, secureFor(req)); return json(res, 200, { role: null }); }
+      if (!f) { destroySession(s.token); clearSessionCookie(res, secureFor(req), 'founder'); return json(res, 200, { role: null }); }
       return json(res, 200, { role: 'founder', founder: f });
     }
     if (s.role === 'mentor') {
       const m = mentors.find((x) => x.id === s.sub);
       /* A session whose mentor was deleted is no session. Clear it rather than
          answer with a role and no record behind it. */
-      if (!m) { destroySession(s.token); clearSessionCookie(res, secureFor(req)); return json(res, 200, { role: null }); }
+      if (!m) { destroySession(s.token); clearSessionCookie(res, secureFor(req), 'mentor'); return json(res, 200, { role: null }); }
       return json(res, 200, { role: 'mentor', mentor: m });
     }
     if (s.role === 'investor') {
@@ -2725,7 +2725,7 @@ const server = createServer(async (req, res) => {
          session. Cleared rather than answered with a role and nothing behind
          it, which is a state every consumer of this route would have to
          special-case. */
-      if (!iv) { destroySession(s.token); clearSessionCookie(res, secureFor(req)); return json(res, 200, { role: null }); }
+      if (!iv) { destroySession(s.token); clearSessionCookie(res, secureFor(req), 'investor'); return json(res, 200, { role: null }); }
       return json(res, 200, { role: 'investor', investor: investors.selfInvestor(iv) });
     }
     return json(res, 200, { role: 'admin', user: s.sub, label: s.name });
@@ -2734,7 +2734,10 @@ const server = createServer(async (req, res) => {
   if (path === '/api/auth/logout' && req.method === 'POST') {
     const s = sessionFromReq(req);
     if (s) destroySession(s.token);
-    clearSessionCookie(res, secureFor(req));
+    /* Only the role that asked. Somebody signed in as both — a founder who
+       also mentors — pressing Sign out in the mentor console means the mentor
+       console, not every tab they have open. */
+    clearSessionCookie(res, secureFor(req), s?.role ?? null);
     return json(res, 200, { ok: true });
   }
 
@@ -2760,7 +2763,7 @@ const server = createServer(async (req, res) => {
     await putFounderCred(email, founderId, pw, name || email.split('@')[0]);
 
     const s = await createSession('founder', founderId, name || email.split('@')[0]);
-    setSessionCookie(res, s.token, secureFor(req));
+    setSessionCookie(res, s, secureFor(req));
     return json(res, 201, {
       role: 'founder',
       founder: founderById(founderId),
@@ -2784,7 +2787,7 @@ const server = createServer(async (req, res) => {
     const locked = lockedAnswer('founder', cred.founderId);
     if (locked) return json(res, 423, locked);
     const s = await createSession('founder', cred.founderId, cred.name);
-    setSessionCookie(res, s.token, secureFor(req));
+    setSessionCookie(res, s, secureFor(req));
     return json(res, 200, { role: 'founder', founder: founderById(cred.founderId) });
   }
 
@@ -2878,7 +2881,7 @@ const server = createServer(async (req, res) => {
     saveMentors();
     await putMentorCred(email, mentor.id, pw);
     const s = await createSession('mentor', mentor.id, mentor.name);
-    setSessionCookie(res, s.token, secureFor(req));
+    setSessionCookie(res, s, secureFor(req));
     return json(res, 201, { role: 'mentor', mentor });
   }
 
@@ -2901,7 +2904,7 @@ const server = createServer(async (req, res) => {
     const lockedM = lockedAnswer('mentor', m.id);
     if (lockedM) return json(res, 423, lockedM);
     const s = await createSession('mentor', m.id, m.name);
-    setSessionCookie(res, s.token, secureFor(req));
+    setSessionCookie(res, s, secureFor(req));
     return json(res, 200, { role: 'mentor', mentor: m });
   }
 
@@ -3006,7 +3009,7 @@ const server = createServer(async (req, res) => {
     clearFail(ip);
     const label = acct.label || 'Administrator';
     const s = await createSession('admin', user, label);
-    setSessionCookie(res, s.token, secureFor(req));
+    setSessionCookie(res, s, secureFor(req));
     return json(res, 200, { role: 'admin', user, label });
   }
 
@@ -3749,7 +3752,7 @@ const server = createServer(async (req, res) => {
     if (locked) return json(res, 423, locked);
 
     const s = await createSession(role, subject, who.name);
-    setSessionCookie(res, s.token, secureFor(req));
+    setSessionCookie(res, s, secureFor(req));
     console.log(`[SUPABASE] ${created ? 'created' : 'signed in'} ${role} ${subject}`
       + ` via ${who.provider}${who.email ? ` <${who.email}>` : ''}`);
 
@@ -3792,7 +3795,7 @@ const server = createServer(async (req, res) => {
     const iv = made.investor;
     await putInvestorCred(email, iv.id, pw);
     const s = await createSession('investor', iv.id, iv.name);
-    setSessionCookie(res, s.token, secureFor(req));
+    setSessionCookie(res, s, secureFor(req));
     return json(res, 201, { role: 'investor', investor: investors.selfInvestor(iv) });
   }
 
@@ -3814,7 +3817,7 @@ const server = createServer(async (req, res) => {
     const locked = lockedAnswer('investor', iv.id);
     if (locked) return json(res, 423, locked);
     const s = await createSession('investor', iv.id, iv.name);
-    setSessionCookie(res, s.token, secureFor(req));
+    setSessionCookie(res, s, secureFor(req));
     return json(res, 200, { role: 'investor', investor: investors.selfInvestor(iv) });
   }
 
@@ -5405,15 +5408,25 @@ const server = createServer(async (req, res) => {
   }
 
   /* ------------------------------------------------------------- portals */
-  /* The product opens on the role picker, not on the landing page. Founder,
-     Mentor and Administrator are three different applications behind one
-     door, and which one you are is the first thing that gets decided.
+  /* The product opens on the landing page, and the role picker is one click
+     behind it.
+
+     It was the other way round: / was the picker, so the first thing a
+     stranger met was a card asking whether they were a Founder or a Mentor —
+     a question about a product nothing had yet described, because everything
+     that described it lived at /app behind a sign-in. The argument for signing
+     up was only readable once you had.
+
+     So / is the case, /sign-in is the choice, and the two are not the same
+     page any more. Founder, Mentor and Administrator are still three
+     applications behind one door; the door is just no longer the doorstep.
 
      Each portal is a standalone document with its own React off a CDN, so
      they are served at clean paths rather than framed. Only the admin portal
      asks for a password; the other two are role choices, not credentials. */
   const portal = {
-    '/': 'sign-in.html',
+    /* What the product is, for somebody who has not signed in to anything. */
+    '/': 'home.html',
     '/sign-in': 'sign-in.html',
     /* The founder door. Bookings, meetings and message threads all need an
        owner — see the founder routes above. Clicking "Founder" on the role

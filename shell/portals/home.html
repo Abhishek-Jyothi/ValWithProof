@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ValWithProof — validate your startup idea with proof, not opinions</title>
+<meta name="description" content="ValWithProof turns your idea into an evidence-backed report, a working prototype, the right APIs, and answers from industry experts — before you write a single line of code.">
+<!-- ── what this page is ────────────────────────────────────────────────────
+     The front door, and the only page in the product a stranger can read.
+
+     It used to be the role picker: the first thing anybody saw was a card
+     asking whether they were a Founder or a Mentor, about a product they had
+     been told nothing about. Everything that answers "what is this" lived at
+     /app, behind a sign-in — so the argument for signing up was only readable
+     after you had.
+
+     So the information is out here, and the picker is one click behind Get
+     started, at /sign-in, where it is a reasonable question to be asked.
+
+     Nothing here is interactive on purpose. There is exactly one input in this
+     product and it belongs to somebody with an account: a textarea on a page
+     you cannot submit from is an invitation to type a paragraph and lose it.
+     ───────────────────────────────────────────────────────────────────── -->
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.png" type="image/png" sizes="48x48">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" sizes="180x180">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- The product's stylesheet, not a second one. Every band, card, step and
+     team tile below is the same component the app shell uses, so this page
+     cannot drift away from the product it is describing. -->
+<link rel="stylesheet" href="/assets/shell.css">
+<style>
+/* Only what a page with no sidebar needs. Everything else is shell.css. */
+body { background: var(--bg-page); }
+
+.sitebar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 18px;
+  height: var(--top-h); padding: 0 clamp(16px, 4vw, 40px);
+  background: rgba(246, 249, 249, .86);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.sitebar .brand {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 17px; font-weight: 700; letter-spacing: -.02em;
+}
+.sitebar nav { display: flex; gap: 4px; margin-left: auto; }
+.sitebar nav a {
+  padding: 8px 13px; border-radius: var(--r-full);
+  font-size: 14px; font-weight: 500; color: var(--text-2);
+  transition: background .15s ease, color .15s ease;
+}
+.sitebar nav a:hover { background: var(--surface-hover); color: var(--text); }
+.sitebar .btn { margin-left: 10px; }
+@media (max-width: 860px) {
+  .sitebar nav { display: none; }
+  .sitebar .btn { margin-left: auto; }
+}
+
+/* The hero's own spacing, and a pair of buttons where the app shell has the
+   idea box. */
+.cta-row {
+  display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
+  margin-top: clamp(10px, 2vh, 20px);
+}
+.trust {
+  margin: clamp(18px, 3vh, 30px) auto 0; max-width: 60ch;
+  font-size: 13.5px; color: var(--text-3);
+}
+
+/* --eyebrow's colour was written for the dark theme this shell replaced and
+   is 1.5:1 on paper. Corrected here rather than left as decoration nobody
+   can read. */
+.eyebrow { color: var(--brand-600); }
+
+/* The closing ask. Same band, centred, because by this point the page has
+   made its argument and the only thing left is the door. */
+.band.close { text-align: center; }
+.band.close .sub { margin-left: auto; margin-right: auto; }
+
+.sitefoot {
+  display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between;
+  padding: 30px clamp(16px, 4vw, 40px);
+  border-top: 1px solid var(--line);
+  font-size: 13px; color: var(--text-3);
+}
+</style>
+<link rel="stylesheet" href="/assets/polish.css">
+</head>
+<body>
+
+<header class="sitebar">
+  <a class="brand" href="/">
+    <img src="/assets/logo.svg" width="30" height="30" alt="" aria-hidden="true">
+    ValWithProof
+  </a>
+  <nav aria-label="Sections">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#faq">FAQ</a>
+    <a href="#team">Team</a>
+  </nav>
+  <a class="btn btn-primary" href="/sign-in">Get started</a>
+</header>
+
+<main>
+
+  <section class="hero">
+    <h1>Validate your startup idea <span class="grad">with proof</span>, not opinions.</h1>
+    <p class="lede">
+      ValWithProof turns your idea into an evidence-backed report, a working prototype,
+      the right APIs, and answers from industry experts — before you write a single line of code.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary btn-lg" href="/sign-in">
+        Get started
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="m12.5 5.5 6.5 6.5-6.5 6.5"/></svg>
+      </a>
+      <a class="btn btn-ghost btn-lg" href="#how">See how it works</a>
+    </div>
+    <p class="trust">
+      Founders and mentors both start here. Reports, prototypes and API recommendations
+      are free — the only thing that costs anything is time with a mentor, and they set that price.
+    </p>
+  </section>
+
+  <section class="band" id="features">
+    <div class="wrap">
+      <span class="eyebrow">Four features, one idea</span>
+      <h2>Everything between “I have an idea” and “I know it works.”</h2>
+      <p class="sub">
+        Each one is a complete engine in its own right. You write your idea once and it runs
+        through all four — no feature asks you to type it again.
+      </p>
+      <div class="grid">
+      <div class="card">
+        <span class="card-ico">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2.5v5h5"/><path d="M8.5 13h7M8.5 17h4.5"/></svg>
+        </span>
+        <h3>Reports</h3>
+        <p>Your idea scored against 278,288 real records — hybrid lexical and semantic retrieval, no language model inventing numbers.</p>
+      </div>
+      <div class="card">
+        <span class="card-ico">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14.6 5.4 4 4"/><path d="M17.9 2.1a2.9 2.9 0 0 1 4.1 4.1L8.4 19.8l-5.4 1.6 1.6-5.4Z"/></svg>
+        </span>
+        <h3>Prototypes</h3>
+        <p>A themed, navigable set of screens built from the same paragraph, in about 58 milliseconds, exportable as a runnable React project.</p>
+      </div>
+      <div class="card">
+        <span class="card-ico">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 14.2a4.4 4.4 0 0 0 6.6.5l2.7-2.7a4.4 4.4 0 0 0-6.2-6.2l-1.6 1.5"/><path d="M14.2 9.8a4.4 4.4 0 0 0-6.6-.5l-2.7 2.7a4.4 4.4 0 0 0 6.2 6.2l1.5-1.5"/></svg>
+        </span>
+        <h3>APIs</h3>
+        <p>The capabilities those screens imply, matched to a catalogue of real APIs and ranked by what your product actually needs.</p>
+      </div>
+      <div class="card">
+        <span class="card-ico">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg>
+        </span>
+        <h3>Experts</h3>
+        <p>Operators who have shipped something like it. They set their own price, and many list sessions as free.</p>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="how">
+    <div class="wrap">
+      <span class="eyebrow">How it works</span>
+      <h2>One paragraph in. Four kinds of proof out.</h2>
+      <p class="sub">No account setup, no configuration, no waiting on a model to think about it.</p>
+      <div class="steps">
+        <div class="step">
+          <h3>Describe the idea</h3>
+          <p>A paragraph of plain English, entered once. Nothing structured, no forms, no taxonomy to learn.</p>
+        </div>
+        <div class="step">
+          <h3>Get scored against reality</h3>
+          <p>Your idea is matched against 278,288 real records — hybrid lexical and semantic retrieval, no language model inventing numbers.</p>
+        </div>
+        <div class="step">
+          <h3>See it as a product</h3>
+          <p>The prototype generator reads the same idea and builds a themed, navigable set of screens, then exports a runnable React project.</p>
+        </div>
+        <div class="step">
+          <h3>Line up what you need</h3>
+          <p>The APIs those screens imply, ranked. Then the operators who have shipped something like it — free to meet.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="faq">
+    <div class="wrap">
+      <span class="eyebrow">FAQ</span>
+      <h2>The questions worth asking first.</h2>
+      <div class="faq">
+        <details class="qa" open>
+          <summary>Where do the numbers come from?</summary>
+          <p>From retrieval over 278,288 real records, using TF-IDF with a 160-dimension SVD and a hybrid lexical/semantic blend. No number in a report is generated by a language model. That constraint is the entire point of the product, and it is why the Reports engine loads a real index at startup rather than calling an API.</p>
+        </details>
+        <details class="qa">
+          <summary>Do I have to describe my idea four times?</summary>
+          <p>No — once. It is the only input in the product. The report scores it, the generator builds screens from it, the API engine reads it for the capabilities it implies, and the expert brief is matched on the same text. Change it on the home page and every feature picks up the new one.</p>
+        </details>
+        <details class="qa">
+          <summary>Is the prototype generated by AI?</summary>
+          <p>No. It is deterministic — rules, templates and an industry classifier trained offline on 75,658 startup descriptions. The same idea produces the same prototype every time, in about 58 milliseconds, with no network call. What you get is a themed set of screens with navigation and flows, exportable as a runnable React + Vite project.</p>
+        </details>
+        <details class="qa">
+          <summary>What does it cost?</summary>
+          <p>Reports, prototypes and API recommendations are free — generate as many as you like, download them, export the code. The only thing that costs anything is time with a mentor, and the mentor sets that price themselves; many list sessions as free. You see the exact amount before you book, in rupees, with the platform fee shown as a separate line.</p>
+        </details>
+        <details class="qa">
+          <summary>Do I need any API keys to run this?</summary>
+          <p>No. Every feature runs on its bundled data with no keys set — the API engine falls back to a catalogue of 76 APIs and deterministic extraction, and the other three never call out at all. Adding a language-model key improves the prose in API explanations; it does not change any score.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="team">
+    <div class="wrap">
+      <span class="eyebrow">The people behind ValWithProof</span>
+      <h2>A founding team building evidence-first validation.</h2>
+      <p class="sub">
+        Seven of us, working on the same problem: that founders are asked to bet a year of
+        their life on an opinion. Every number this product shows is arithmetic on records
+        that exist.
+      </p>
+      <div class="team-grid" id="teamGrid">
+      <article class="team-card">
+        <img class="team-avatar" src="/assets/team/abhishek-jyothi.jpg" alt="Abhishek Jyothi" loading="lazy"
+           data-initials="AJ" data-tint="linear-gradient(135deg,#2DD4BF,#0E7C70)">
+        <h3>Abhishek Jyothi</h3>
+        <p class="team-role">Founder & CEO</p>
+        <p class="team-bio">Sets the product vision and leads how ValWithProof turns raw ideas into evidence founders can act on.</p>
+        <a class="team-li" href="https://www.linkedin.com/in/abhishek-jyothi-624ab4293/" target="_blank" rel="noopener noreferrer"
+           aria-label="Abhishek Jyothi on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
+      </article>
+      <article class="team-card">
+        <div class="team-initials" style="background:linear-gradient(135deg,#5EE7D5,#11685D)" aria-hidden="true">JS</div>
+        <h3>Jeshwanth Sampath</h3>
+        <p class="team-role">Co-Founder</p>
+        <p class="team-bio">Works across product and platform, shaping how validation signals are captured and scored.</p>
+        <a class="team-li" href="https://www.linkedin.com/in/jeshwanth-sampath-400281362/" target="_blank" rel="noopener noreferrer"
+           aria-label="Jeshwanth Sampath on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
+      </article>
+      <article class="team-card">
+        <img class="team-avatar" src="/assets/team/bhanu-prasad.jpg" alt="Bhanu Prasad Mangalapally" loading="lazy"
+           data-initials="BM" data-tint="linear-gradient(135deg,#7FE3D6,#124C46)">
+        <h3>Bhanu Prasad Mangalapally</h3>
+        <p class="team-role">Co-Founder</p>
+        <p class="team-bio">Focused on the mentor network — how operators are sourced, matched, and kept engaged.</p>
+        <a class="team-li" href="https://www.linkedin.com/in/bhanu-prasad-mangalapally-514282362/" target="_blank" rel="noopener noreferrer"
+           aria-label="Bhanu Prasad Mangalapally on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
+      </article>
+      <article class="team-card">
+        <img class="team-avatar" src="/assets/team/harish-arabaka.jpg" alt="Harish Arabaka" loading="lazy"
+           data-initials="HA" data-tint="linear-gradient(135deg,#4FD1C5,#14535F)">
+        <h3>Harish Arabaka</h3>
+        <p class="team-role">Co-Founder</p>
+        <p class="team-bio">Builds the systems behind real-time signal collection and keeps the pipeline fast and reliable.</p>
+        <a class="team-li" href="https://www.linkedin.com/in/arabaka-harish888/" target="_blank" rel="noopener noreferrer"
+           aria-label="Harish Arabaka on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
+      </article>
+      <article class="team-card">
+        <img class="team-avatar" src="/assets/team/chandra-reddy.jpg" alt="Chandra Reddy Gangasaani" loading="lazy"
+           data-initials="CG" data-tint="linear-gradient(135deg,#2DD4BF,#275E6B)">
+        <h3>Chandra Reddy Gangasaani</h3>
+        <p class="team-role">Co-Founder</p>
+        <p class="team-bio">Drives go-to-market and founder growth, getting ValWithProof in front of early teams.</p>
+        <a class="team-li" href="https://www.linkedin.com/in/chandrareddygangasaani/" target="_blank" rel="noopener noreferrer"
+           aria-label="Chandra Reddy Gangasaani on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
+      </article>
+      <article class="team-card">
+        <img class="team-avatar" src="/assets/team/lokesh-yadav.jpg" alt="Lokesh Yadav" loading="lazy"
+           data-initials="LY" data-tint="linear-gradient(135deg,#69DFD0,#1B6B5E)">
+        <h3>Lokesh Yadav</h3>
+        <p class="team-role">Co-Founder</p>
+        <p class="team-bio">Owns design and the founder experience, from first click to reading the final report.</p>
+        <a class="team-li" href="https://www.linkedin.com/in/lokesh-yadav-1266a241b/" target="_blank" rel="noopener noreferrer"
+           aria-label="Lokesh Yadav on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
+      </article>
+      <article class="team-card">
+        <img class="team-avatar" src="/assets/team/pradeep-kankanala.jpg" alt="Pradeepreddy Kankanala" loading="lazy"
+           data-initials="PK" data-tint="linear-gradient(135deg,#8FEDE2,#0F2137)">
+        <h3>Pradeepreddy Kankanala</h3>
+        <p class="team-role">Co-Founder & Data Analyst</p>
+        <p class="team-bio">Turns raw market and demand signals into the numbers behind every validation score.</p>
+        <a class="team-li" href="https://www.linkedin.com/in/pradeepreddy-kankanala-a0b467337/" target="_blank" rel="noopener noreferrer"
+           aria-label="Pradeepreddy Kankanala on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
+      </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band close">
+    <div class="wrap">
+      <span class="eyebrow">Get started</span>
+      <h2>Bring the idea. We will bring the evidence.</h2>
+      <p class="sub">
+        Founders validate an idea and book mentors. Mentors keep a profile, set their own
+        price and take sessions. Both start at the same door.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary btn-lg" href="/sign-in">
+          Get started
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="m12.5 5.5 6.5 6.5-6.5 6.5"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="sitefoot">
+  <span>ValWithProof — evidence-backed idea validation.</span>
+  <span><a href="/sign-in">Sign in</a></span>
+</footer>
+
+<script>
+/* A photo that 404s becomes the same initial disc a missing one gets, rather
+   than a broken-image glyph. The app shell does this too; it is four lines
+   and it is the difference between a team page and a bug report. */
+document.querySelectorAll('img.team-avatar').forEach(function (img) {
+  img.addEventListener('error', function () {
+    var d = document.createElement('div');
+    d.className = 'team-initials';
+    d.style.background = img.dataset.tint;
+    d.textContent = img.dataset.initials;
+    img.replaceWith(d);
+  }, { once: true });
+});
+</script>
+</body>
+</html>

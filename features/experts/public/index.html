@@ -32,6 +32,9 @@
      standalone on its own port they 404 and `window.VWPAttach` is absent —
      every call site checks for it and the feature simply is not offered. -->
 <link rel="stylesheet" href="/assets/attach.css"/>
+<!-- Says which role this page is, on every request it makes. Must come
+     before anything that fetches — see the head of the file. -->
+<script src="/assets/role.js"></script>
 <script src="/assets/attach.js"></script>
 <!-- The ValWithProof mark, the same drawing the shell uses. This used to be an
      inline data-URI: a green rounded square with a letter V set in it, left

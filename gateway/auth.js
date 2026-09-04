@@ -41,6 +41,32 @@ import log from './log.js';
 const scrypt = promisify(_scrypt);
 
 const COOKIE = 'vwp_sess';
+
+/* ── one browser, more than one role ──────────────────────────────────────
+   There was a single cookie here, and a single cookie means a single person.
+   That held for exactly as long as nobody was two things at once.
+
+   They are. A founder who has shipped something is the mentor everybody
+   else wants half an hour with, and the fastest way to find out whether the
+   instant-meeting handshake works is to be both ends of it. Signing in at
+   /mentor overwrote the founder's token in the one shared cookie, and the
+   founder's tab did not notice: its live stream had already been accepted as
+   the founder, so a ring still arrived and still drew a card. The Join button
+   underneath it was a fresh request, carrying the mentor's session — and the
+   gateway, correctly, answered "not your request" about a call the same human
+   being had just been offered.
+
+   So a session is filed under its role. `vwp_sess_founder` and
+   `vwp_sess_mentor` are different cookies and neither can evict the other;
+   signing in as one leaves the other exactly where it was.
+
+   The shared name stays, holding whichever session was signed in last. It is
+   the answer for a request that arrives with nothing to say which role it is
+   speaking as — and it is what every session minted before this deploy still
+   lives in, so nobody is signed out by shipping it.                          */
+export const SESSION_ROLES = ['founder', 'mentor', 'investor', 'admin'];
+
+const cookieFor = (role) => (SESSION_ROLES.includes(role) ? `${COOKIE}_${role}` : COOKIE);
 const KEYLEN = 64;
 /* Thirty days. Long enough that a mentor is not re-typing a password every
    time they check their verification, short enough that an abandoned token
@@ -650,10 +676,86 @@ function readCookie(req, name) {
   return null;
 }
 
+/* ── which role is this request speaking as? ──────────────────────────────
+   Nothing has to be sent for this to work, which is the point: every document
+   in this product already announces its role by the path it is served at.
+   /mentor is the mentor console, /app and /f/<feature> are the founder's, and
+   the meeting room says so in a query parameter because it is one document
+   serving both sides.
+
+   A browser attaches that path to every request the page makes, as `Referer`.
+   So the answer to "who is asking" is already in the request, on the founder's
+   fetch and the mentor's alike, without a line of client code.
+
+   `x-vwp-role` is here for anything that later needs to be explicit — a
+   background job, a client that strips referrers — and is read first for
+   exactly that reason.
+
+   A path this table does not recognise returns null rather than a guess, and
+   the caller falls back to the last session signed in. That is what the
+   product did for every request before this existed, so an unrecognised path
+   is no worse off than it was.                                              */
+function roleForUrl(raw) {
+  if (!raw) return null;
+  let u;
+  try { u = new URL(raw, 'http://vwp.invalid'); } catch { return null; }
+  const p = u.pathname.replace(/\/{2,}/g, '/').replace(/(.)\/$/, '$1');
+  /* One room, two sides, and the side is in the link both of them were
+     handed. */
+  if (p === '/meeting') return u.searchParams.get('role') === 'mentor' ? 'mentor' : 'founder';
+  if (p === '/mentor' || p.startsWith('/mentor/')) return 'mentor';
+  if (p === '/admin' || p.startsWith('/admin/')) return 'admin';
+  if (p === '/investor' || p.startsWith('/investor/')) return 'investor';
+  /* The investor portal entered from the founder's side — same document, and
+     the founder is who is reading it. */
+  if (p === '/intros') return 'founder';
+  if (p === '/app' || p.startsWith('/app/')) return 'founder';
+  if (p === '/founder' || p.startsWith('/founder/')) return 'founder';
+  /* Every framed feature. The mentor console frames none of them. */
+  if (p === '/f' || p.startsWith('/f/')) return 'founder';
+  return null;
+}
+
+/** The role this request is acting as, or null if nothing says. */
+export function roleHintFromReq(req) {
+  const stated = String(req.headers['x-vwp-role'] ?? '').trim().toLowerCase();
+  if (SESSION_ROLES.includes(stated)) return stated;
+  /* The request's own path first — that is a document being fetched, and it
+     is its own best evidence. Then the page that asked for it. */
+  return roleForUrl(req.url) ?? roleForUrl(req.headers.referer);
+}
+
 /** The session this request carries, or null. This is the whole auth check
- *  every guarded route makes. */
-export function sessionFromReq(req) {
-  return getSession(readCookie(req, COOKIE));
+ *  every guarded route makes.
+ *
+ *  `wanted` pins the role for a caller that already knows it and would rather
+ *  not depend on a header; everything else lets the request answer for itself.
+ *
+ *  When the role IS known, a session of any other role is not a fallback —
+ *  it is the bug this function exists to stop. A mentor's token reaching a
+ *  founder's route must read as signed out, so the founder is asked to sign
+ *  in again rather than quietly acting as somebody else. */
+export function sessionFromReq(req, wanted = null) {
+  const role = SESSION_ROLES.includes(wanted) ? wanted : roleHintFromReq(req);
+  if (role) {
+    const own = getSession(readCookie(req, cookieFor(role)));
+    if (own && own.role === role) return own;
+    /* Signed in before this deploy: the token is in the shared cookie and
+       there is no per-role one yet. Honoured, but only for the role it
+       actually is. */
+    const shared = getSession(readCookie(req, COOKIE));
+    return shared && shared.role === role ? shared : null;
+  }
+  /* Nothing said. Whoever signed in last, and failing that whoever is signed
+     in at all — a single-role browser, which is nearly all of them, has one
+     answer here either way. */
+  const shared = getSession(readCookie(req, COOKIE));
+  if (shared) return shared;
+  for (const r of SESSION_ROLES) {
+    const s = getSession(readCookie(req, cookieFor(r)));
+    if (s) return s;
+  }
+  return null;
 }
 
 /** Whether to mark the cookie Secure. True behind TLS — which, deployed, is a
@@ -665,22 +767,55 @@ export function secureFor(req) {
   return proto === 'https' || PUBLIC_URL.startsWith('https://');
 }
 
-export function setSessionCookie(res, token, secure) {
-  const attrs = [
-    `${COOKIE}=${token}`,
-    'HttpOnly',
-    'Path=/',
-    'SameSite=Lax',
-    `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
-  ];
-  if (secure) attrs.push('Secure');
-  res.setHeader('Set-Cookie', attrs.join('; '));
+/* Two cookies go out on a sign-in now, so this appends rather than assigns:
+   setHeader would drop whichever one was written first. */
+function appendCookie(res, value) {
+  const prior = res.getHeader('Set-Cookie');
+  const list = prior === undefined ? [] : (Array.isArray(prior) ? [...prior] : [String(prior)]);
+  list.push(value);
+  res.setHeader('Set-Cookie', list);
 }
 
-export function clearSessionCookie(res, secure) {
-  const attrs = [`${COOKIE}=`, 'HttpOnly', 'Path=/', 'SameSite=Lax', 'Max-Age=0'];
+function cookieAttrs(name, value, secure, maxAge) {
+  const attrs = [`${name}=${value}`, 'HttpOnly', 'Path=/', 'SameSite=Lax', `Max-Age=${maxAge}`];
   if (secure) attrs.push('Secure');
-  res.setHeader('Set-Cookie', attrs.join('; '));
+  return attrs.join('; ');
+}
+
+/**
+ * Sign this browser in as one role, without signing it out of any other.
+ *
+ * Takes the session rather than its token, because the role is half of where
+ * the token goes and a caller that only handed over a string could not say
+ * which drawer to put it in. A bare token is still accepted — it lands in the
+ * shared cookie alone, which is exactly what the product did before.
+ */
+export function setSessionCookie(res, session, secure) {
+  const token = typeof session === 'string' ? session : session?.token;
+  const role = typeof session === 'string' ? null : session?.role;
+  if (!token) return;
+  const maxAge = Math.floor(SESSION_TTL_MS / 1000);
+  if (SESSION_ROLES.includes(role)) {
+    appendCookie(res, cookieAttrs(cookieFor(role), token, secure, maxAge));
+  }
+  /* Also the shared name: it is "most recently signed in", and it is what a
+     request with no role to read gets answered from. */
+  appendCookie(res, cookieAttrs(COOKIE, token, secure, maxAge));
+}
+
+/**
+ * Sign out — of one role when one is named, of everything when none is.
+ *
+ * The shared cookie goes either way. It points at the token being destroyed,
+ * and a pointer to a dead session is worth less than nothing: the per-role
+ * cookies still hold every session that survives, and sessionFromReq finds
+ * them without it.
+ */
+export function clearSessionCookie(res, secure, role = null) {
+  const names = SESSION_ROLES.includes(role)
+    ? [cookieFor(role), COOKIE]
+    : [COOKIE, ...SESSION_ROLES.map(cookieFor)];
+  for (const n of names) appendCookie(res, cookieAttrs(n, '', secure, 0));
 }
 
 /* ─────────────────────────────────────────────────────────── throttling ── */

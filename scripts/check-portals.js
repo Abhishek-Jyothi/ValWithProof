@@ -33,6 +33,7 @@ const VENDOR = join(ROOT, 'shell', 'vendor', 'babel.min.js');
    there — a page nobody checks is the page that breaks. */
 const PAGES = [
   'shell/index.html',
+  'shell/portals/home.html',
   'shell/portals/sign-in.html',
   'shell/portals/founder-auth.html',
   'shell/portals/mentor-portal.html',

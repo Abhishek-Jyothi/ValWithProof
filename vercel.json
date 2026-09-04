@@ -31,7 +31,7 @@
     },
     {
       "source": "/",
-      "destination": "/portals/sign-in.html"
+      "destination": "/portals/home.html"
     },
     {
       "source": "/sign-in",

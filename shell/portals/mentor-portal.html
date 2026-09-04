@@ -49,10 +49,15 @@
     var s = raw && JSON.parse(raw);
     if (s && ROLES[s.role]) return;
   } catch (e) { /* unreadable is the same as absent */ }
-  location.replace('/');
+  /* The picker, not the landing page: somebody who got here without a role
+     needs to choose one, not to read about the product. */
+  location.replace('/sign-in');
 })();
 </script>
 
+<!-- Says which role this page is, on every request it makes. Must come
+     before anything that fetches — see the head of the file. -->
+<script src="/assets/role.js"></script>
 <link rel="stylesheet" href="/assets/attach.css">
 <!-- Picking, downscaling and uploading attachments. Classic script on
      purpose: this document compiles its JSX in the browser and Babel

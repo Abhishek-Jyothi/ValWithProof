@@ -158,7 +158,7 @@ function copyStatic() {
 
   /* The app shell is not a CDN document. On Vercel /app is proxied through to
      the gateway on purpose (vercel.json says why), and the front door at / is
-     a rewrite to portals/sign-in.html. Rewrites are consulted only after the
+     a rewrite to portals/home.html. Rewrites are consulted only after the
      filesystem, so an index.html sitting at the output root wins / outright:
      the shell is served at the front door, its gate finds no session, and it
      replaces / with / for as long as the tab is open. Nothing renders.
