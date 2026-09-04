@@ -814,6 +814,21 @@ tr:last-child td{border-bottom:0}
    size and radius from the rules above and letting the artwork fill it. */
 .mk,.mark,.rbrand .mk,.logo .mark{object-fit:contain;background:none!important;color:transparent}
 
+/* ══════════════════════════════════════════════ Browse founder ideas ══════
+   Cards rather than rows: an idea is a paragraph, and a paragraph in a list
+   row is a paragraph nobody reads.                                          */
+.ideagrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.ideacard{display:flex;flex-direction:column}
+.ideacard-t{margin:13px 0 0;font-size:15.5px;font-weight:650;letter-spacing:-.01em;line-height:1.35}
+.ideacard-x{margin:7px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink2);
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.ideacard-x.all{-webkit-line-clamp:unset;overflow:visible}
+.ideacard-act{margin-top:auto;padding-top:13px;gap:8px}
+@media(max-width:760px){
+  .ideagrid{grid-template-columns:1fr}
+  .ideacard-act .btn{flex:1}
+}
+
 /* ══════════════════════════════════════════════════ the payments screen ══
    A mentor reads this screen to answer three questions, in this order: am I
    set up, what do I get, and when. It used to answer them as three
@@ -3473,6 +3488,167 @@ function ProfileEditor({me,patchMentor,notify,onDone}){
    hurry that along. Saying so is better than a form that looks finished and a
    payout that silently never arrives.
 */
+/* ══════════════════════════════════════════════ Browse founder ideas ══════
+   The other direction.
+
+   Everything else in this console waits: a founder finds a mentor, books, and
+   the mentor answers. That works for a founder who already knows what kind of
+   help they need. It leaves the mentor with no way to say "I have done
+   exactly this, twice, and I can save you a quarter" to somebody who has not
+   thought to look for them.
+
+   So this is the founders' side of the shelf, and the only thing on it is
+   what a founder chose to put there. An idea appears here when its author
+   turned that one idea on — not their account, not all of them, one idea, off
+   by default. gateway/ideas.js is where that is enforced; this screen cannot
+   see anything the browse route does not send it, and the browse route sends
+   only what is open.
+
+   Two consequences worth stating, because both are deliberate:
+
+     A VIEW IS A PERSON. Opening an idea tells its author that a mentor read
+     it. Counted once per mentor however many times you come back, so what a
+     founder is shown is how many people read their idea rather than how many
+     times a page loaded.
+
+     AN OFFER IS FREE. A mentor reading somebody's idea and offering half an
+     hour on it is not selling anything, and there is no ticket, no quote and
+     no refund path here. It is also not a ring: the founder answers when they
+     answer, and nothing expires.
+   ══════════════════════════════════════════════════════════════════════════ */
+function BrowseIdeas({me,notify}){
+  const [rows,setRows]=useState(null);
+  const [err,setErr]=useState('');
+  const [seen,setSeen]=useState({});     // ideaId -> expanded
+  const [notes,setNotes]=useState({});   // ideaId -> the line that goes with an offer
+  const [busy,setBusy]=useState('');
+
+  const load=async()=>{
+    try{
+      const r=await fetch('/api/ideas/browse',{cache:'no-store',credentials:'same-origin'});
+      if(!r.ok) throw new Error('the gateway answered '+r.status);
+      const d=await r.json();
+      setRows(Array.isArray(d.ideas)?d.ideas:[]);
+      setErr('');
+    }catch(e){ setRows([]); setErr('Could not load founder ideas — '+e.message) }
+  };
+  useEffect(()=>{load()},[me.id]);
+
+  /* Opening one is what counts as reading it, so that is where the view is
+     recorded — not on render, which would make a scroll past a card into an
+     audience figure the founder is shown. */
+  const read=async(r)=>{
+    const wasOpen=seen[r.id];
+    setSeen(s=>({...s,[r.id]:!wasOpen}));
+    if(wasOpen) return;
+    try{ await fetch('/api/ideas/'+encodeURIComponent(r.id)+'/view',
+      {method:'POST',credentials:'same-origin'}) }catch{ /* the read still happened */ }
+  };
+
+  const offer=async(r)=>{
+    setBusy(r.id);
+    try{
+      const res=await fetch('/api/ideas/'+encodeURIComponent(r.id)+'/offer',{
+        method:'POST',credentials:'same-origin',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({note:(notes[r.id]||'').slice(0,600)}),
+      });
+      const d=await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error(d.detail||d.error||('the server answered '+res.status));
+      setRows(list=>list.map(x=>x.id===r.id?{...x,myOffer:d.offer}:x));
+      setNotes(n=>({...n,[r.id]:''}));
+      notify(d.replayed?'You had already offered on this idea':'Offer sent — '
+        +(r.founder&&r.founder.name?r.founder.name.split(' ')[0]:'the founder')+' has been told');
+    }catch(e){ notify(e.message) }
+    finally{ setBusy('') }
+  };
+
+  const withdraw=async(r)=>{
+    if(!r.myOffer) return;
+    setBusy(r.id);
+    try{
+      await fetch('/api/offers/'+encodeURIComponent(r.myOffer.id)+'/withdraw',
+        {method:'POST',credentials:'same-origin'});
+      setRows(list=>list.map(x=>x.id===r.id?{...x,myOffer:null}:x));
+      notify('Offer withdrawn');
+    }catch(e){ notify(e.message) }
+    finally{ setBusy('') }
+  };
+
+  const when=ms=>{
+    const d=Math.floor((Date.now()-ms)/86400000);
+    if(d<=0) return 'today';
+    if(d===1) return 'yesterday';
+    if(d<30) return d+' days ago';
+    return new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+  };
+
+  const canOffer=me.status==='active' && Boolean(me.meetLink);
+
+  return <>
+    <div className="banner" style={{marginTop:0}}><span>◆</span>
+      <div>Founders choose which of their ideas appear here, one at a time. Opening one tells its author
+        that a mentor read it — once per mentor, however often you come back. Offering is free and does
+        not expire.</div></div>
+
+    {me.status==='active' && !me.meetLink && <div className="banner warn" style={{marginTop:0}}><span>⚠</span>
+      <div><b>Add your Google Meet link before you offer.</b> Accepting an offer opens your room, and
+        there is nothing to open until it is set — <a href="#" onClick={e=>{e.preventDefault();
+          const b=[...document.querySelectorAll('.tabs button')].find(x=>x.textContent.includes('Session setup'));
+          if(b) b.click();}}>Session setup</a>.</div></div>}
+
+    {err && <div className="banner warn" style={{marginTop:0}}><span>⚠</span><div>{err}</div></div>}
+
+    {rows===null && <div className="card pad"><p className="help" style={{margin:0}}>Loading…</p></div>}
+
+    {rows!==null && rows.length===0 && <div className="card">
+      <div className="empty"><span className="ico">💡</span>
+        No founder has opened an idea to mentors yet. When one does it appears here, newest first.</div></div>}
+
+    {rows!==null && rows.length>0 && <div className="ideagrid">
+      {rows.map(r=>{
+        const f=r.founder||{};
+        const mine=r.myOffer&&r.myOffer.status==='open'?r.myOffer:null;
+        const answered=r.myOffer&&r.myOffer.status!=='open'?r.myOffer:null;
+        return <div className="card pad ideacard" key={r.id}>
+          <div className="row" style={{alignItems:'flex-start',gap:12}}>
+            <Av n={f.name} c="#0E7C70" src={f.photo||undefined}/>
+            <div style={{flex:1,minWidth:0}}>
+              <div className="ttl">{f.name||'A founder'}</div>
+              <div className="meta">{[f.company,f.role,f.stage].filter(Boolean).join(' · ')||'Founder'}</div>
+            </div>
+            <span className="tag">{when(r.updatedAt)}</span>
+          </div>
+
+          <h3 className="ideacard-t">{r.title}</h3>
+          <p className={'ideacard-x'+(seen[r.id]?' all':'')}>{r.text}</p>
+          {f.oneLiner && <p className="help" style={{marginTop:8}}>{f.oneLiner}</p>}
+
+          <div className="row wrap ideacard-act">
+            <button className="btn sm" onClick={()=>read(r)}>
+              {seen[r.id]?'Show less':'Read it'}</button>
+            <div style={{flex:1}}/>
+            {answered
+              ? <span className="tkbadge">{answered.status==='accepted'?'Accepted':'Declined'}</span>
+              : mine
+                ? <><span className="tkbadge pending">Offered</span>
+                    <button className="btn sm" disabled={busy===r.id} onClick={()=>withdraw(r)}>
+                      Withdraw</button></>
+                : <button className="btn p sm" disabled={!canOffer||busy===r.id} onClick={()=>offer(r)}
+                    title={canOffer?'':'Add your Meet link first'}>
+                    {busy===r.id?'Sending…':'Offer mentorship'}</button>}
+          </div>
+
+          {!mine && !answered && canOffer && <input className="inp" style={{marginTop:9,fontSize:13}}
+            placeholder="Optional — one line on why you can help with this"
+            maxLength={280} value={notes[r.id]||''}
+            onChange={e=>setNotes(n=>({...n,[r.id]:e.target.value}))}/>}
+        </div>;
+      })}
+    </div>}
+  </>;
+}
+
 function PayoutSetup({me,notify}){
   const [data,setData]=useState(null);
   const [err,setErr]=useState('');
@@ -3944,7 +4120,7 @@ function ProposeSheet({booking,me,onSend,onClose}){
 function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setSession,bookings,setBookings,meetings,
   refreshMeetingState,setRoom,prefs,notify,acctIntent,setAcctIntent}){
   const t=tierOf(me);
-  const [tab,setTab]=useState('requests');
+  const [tab,setTab]=useState('browse');
   /* The call this mentor has started and is waiting on. Null the rest of the
      time. Cleared by the live stream below when the answer lands, by the
      sheet's own clock when it rings out, and by Cancel. */
@@ -4828,6 +5004,14 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     </div>
 
     <div className="tabs">
+      {/* First, and the landing tab. Everything else in this console is an
+          obligation somebody else created — a request to answer, a meeting to
+          turn up to — and all of those announce themselves with a count, the
+          bell and, for an instant request, a card that takes the screen. This
+          is the only tab a mentor comes here to CHOOSE, so it is the one the
+          console opens on. */}
+      <button className={tab==='browse'?'on':''} onClick={()=>setTab('browse')}>
+        Browse founder ideas</button>
       <button className={tab==='requests'?'on':''} onClick={()=>setTab('requests')}>
         Requests{reqs.length>0 && <span className="count red">{reqs.length}</span>}</button>
       <button className={tab==='inbox'?'on':''} onClick={()=>setTab('inbox')}>
@@ -4842,6 +5026,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       <button className={tab==='payout'?'on':''} onClick={()=>setTab('payout')}>Payment setup</button>
       <button className={tab==='prof'?'on':''} onClick={()=>setTab('prof')}>Profile & credentials</button>
     </div>
+
+    {tab==='browse' && <BrowseIdeas me={me} notify={notify}/>}
 
     {tab==='payout' && <PayoutSetup me={me} notify={notify}/>}
 

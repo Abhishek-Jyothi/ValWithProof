@@ -61,6 +61,7 @@ import {
 } from './auth.js';
 import * as chat from './threads.js';
 import * as founders from './founders.js';
+import * as ideas from './ideas.js';
 import * as files from './files.js';
 import * as support from './support.js';
 import { handleTerms, hasAccepted as hasAcceptedTerms, stampFor as termsStampFor } from './terms.js';
@@ -2694,22 +2695,263 @@ const server = createServer(async (req, res) => {
       return json(res, 502, googleFault(err));
     }
   }
-  if (path === '/api/idea' && req.method === 'GET') return json(res, 200, { idea });
+  /* ══════════════════════════════════════════════════════════ the idea ══
+     "Write it once, run all four" — and for the life of this product that
+     once was a single string on this process, shared by everybody signed in
+     to the deployment. Two founders working at the same time overwrote each
+     other; a restart lost the lot; and a founder who validated a second idea
+     lost the first, because there was only ever one of it.
+
+     An idea belongs to a founder now and is kept. See gateway/ideas.js for
+     the record, the per-idea consent that decides whether a mentor may read
+     it, and why views are counted as people rather than page loads.
+
+     `idea` — the old variable — survives as the answer for a caller with no
+     founder session: the four feature engines are separate processes reading
+     this route without a cookie, and a signed-out visitor is nobody's
+     founder. It is the fallback, no longer the store.
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  if (path === '/api/idea' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'founder') return json(res, 200, { idea });
+    const row = await ideas.currentFor(s.sub);
+    return json(res, 200, { idea: row ? row.text : '', current: row ? ideas.mine(row) : null });
+  }
+
   if (path === '/api/idea' && req.method === 'POST') {
-    /* One idea, held by the gateway so every feature and every tab agrees on
-       what it is. Deliberately not persisted to disk — it belongs to a working
-       session, not to a database this product does not have. */
     let raw = '';
     for await (const chunk of req) {
       raw += chunk;
       if (raw.length > 20000) { req.destroy(); return json(res, 413, { error: 'too long' }); }
     }
+    let text;
     try {
-      idea = String(JSON.parse(raw || '{}').idea ?? '').trim().slice(0, 4000);
+      text = String(JSON.parse(raw || '{}').idea ?? '').trim().slice(0, ideas.MAX_LEN);
     } catch {
       return json(res, 400, { error: 'expected {"idea": "..."}' });
     }
-    return json(res, 200, { idea });
+    const s = sessionFromReq(req);
+    /* Still set for the feature engines, which read the route without a
+       session and would otherwise see nothing the founder just typed. */
+    idea = text;
+    if (s?.role !== 'founder') return json(res, 200, { idea });
+    const row = await ideas.save(s.sub, text);
+    return json(res, 200, { idea, current: row ? ideas.mine(row) : null });
+  }
+
+  /* Everything this founder has written. The history under the box. */
+  if (path === '/api/ideas' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'founder') return json(res, s ? 403 : 401, { error: 'founders only' });
+    const rows = await ideas.listFor(s.sub);
+    const offers = await ideas.offersForFounder(s.sub);
+    return json(res, 200, {
+      ideas: rows.map(ideas.mine),
+      /* Attached here rather than fetched separately: an offer is only ever
+         read in the context of the idea it was made about. */
+      offers: offers.filter((o) => o.status === 'open' || Date.now() - (o.answeredAt ?? 0) < 7 * 86400000),
+    });
+  }
+
+  /* ── what a mentor may read ──────────────────────────────────────────────
+     One filter, and it lives in ideas.browse(): `open === true`, which only a
+     founder can set and only for one idea at a time. This route adds the
+     person behind the idea — publicProfile(), the same object a mentor is
+     already shown on a confirmed booking, which deliberately does not carry
+     an email address. */
+  if (path === '/api/ideas/browse' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
+    const rows = await ideas.browse({ limit: Number(url.searchParams.get('limit')) || 60 });
+    const mineOffers = await ideas.offersForMentor(s.sub);
+    const byIdea = new Map(mineOffers.filter((o) => o.status !== 'withdrawn').map((o) => [o.ideaId, o]));
+    const out = [];
+    for (const r of rows) {
+      const acct = founderById(r.founderId);
+      const profile = await founders.get(r.founderId).catch(() => null);
+      out.push({
+        ...ideas.forMentor(r),
+        founder: founders.publicProfile(profile, { name: acct?.name })
+          ?? { name: acct?.name ?? 'A founder', photo: '', company: '', oneLiner: '' },
+        /* So the console can show "Offered" instead of a second button that
+           would make the same offer again. */
+        myOffer: byIdea.get(r.id) ?? null,
+      });
+    }
+    return json(res, 200, { ideas: out });
+  }
+
+  if (path === '/api/offers' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in first' });
+    if (s.role === 'mentor') return json(res, 200, { offers: await ideas.offersForMentor(s.sub) });
+    if (s.role === 'founder') return json(res, 200, { offers: await ideas.offersForFounder(s.sub) });
+    return json(res, 403, { error: 'founders and mentors only' });
+  }
+
+  /* ── one idea, by id ───────────────────────────────────────────────────── */
+  if (path.startsWith('/api/ideas/')) {
+    const [ideaId, action] = path.slice('/api/ideas/'.length).split('/');
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in first' });
+
+    /* The founder's own switch. This is the entire privacy model: nothing is
+       readable by a mentor until it is turned on here, one idea at a time. */
+    if (!action && req.method === 'PATCH') {
+      if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
+      let body = {};
+      try { body = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+      const row = await ideas.setOpen(ideaId, s.sub, body?.open === true);
+      if (!row) return json(res, 404, { error: 'unknown idea' });
+      return json(res, 200, { idea: ideas.mine(row) });
+    }
+
+    if (!action && req.method === 'DELETE') {
+      if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
+      const row = await ideas.remove(ideaId, s.sub);
+      if (!row) return json(res, 404, { error: 'unknown idea' });
+      return json(res, 200, { ok: true });
+    }
+
+    /* A mentor opened it. Counted once per mentor — see recordView(). */
+    if (action === 'view' && req.method === 'POST') {
+      if (s.role !== 'mentor') return json(res, 403, { error: 'mentors only' });
+      const row = await ideas.recordView(ideaId, s.sub);
+      if (!row) return json(res, 404, { error: 'unknown idea' });
+      return json(res, 200, { ok: true });
+    }
+
+    /* ── "I would like to talk about this" ───────────────────────────────
+       Free, unexpiring, and tied to the idea rather than to the founder. A
+       mentor with no room to open cannot make one, for the same reason they
+       cannot ring somebody: an offer the founder accepts has to lead
+       somewhere. */
+    if (action === 'offer' && req.method === 'POST') {
+      if (s.role !== 'mentor') return json(res, 403, { error: 'mentors only' });
+      const mentor = mentors.find((m) => m.id === s.sub);
+      if (!mentor) return json(res, 404, { error: 'unknown mentor' });
+      if (mentor.status !== 'active') {
+        return json(res, 403, {
+          error: 'not_verified',
+          detail: 'Your profile is still being verified. Offers go out under a verified name.',
+        });
+      }
+      if (!mentor.meetLink) {
+        return json(res, 409, {
+          error: 'no_video',
+          detail: 'Add your Google Meet link first — accepting an offer opens your room, and there is '
+            + 'nothing to open until it is set.',
+        });
+      }
+      const row = await ideas.get(ideaId);
+      if (!row || row.open !== true) return json(res, 404, { error: 'unknown idea' });
+
+      let body = {};
+      try { body = await readBody(req); } catch { /* a bare offer is fine */ }
+      const { offer, replayed } = await ideas.offer({
+        ideaId: row.id,
+        founderId: row.founderId,
+        mentorId: mentor.id,
+        mentorName: mentor.name,
+        sessionMins: Number(body?.sessionMins) || mentor.sessionMins || 30,
+        note: String(body?.note ?? ''),
+      });
+      if (!replayed) {
+        await notify({
+          role: 'founder', sub: row.founderId, kind: 'idea-offer',
+          title: `${mentor.name} offered to talk about "${ideas.titleOf(row.text)}"`,
+          body: offer.note
+            ? offer.note.slice(0, 160)
+            : `${offer.sessionMins} minutes, free — they read your idea and offered the time.`,
+          href: '/app',
+          meta: { offerId: offer.id, ideaId: row.id },
+          dedupeKey: `offer:${offer.id}`,
+        });
+        publish('idea-offer', offer, (c) => c.role === 'founder' && c.sub === row.founderId);
+      }
+      return json(res, replayed ? 200 : 201, { offer, replayed });
+    }
+  }
+
+  /* ── the founder answers an offer ──────────────────────────────────────
+     Accepting creates the room, here, because meetings are this file's. It is
+     free and it is scheduled rather than live: the mentor offered a slot of
+     their time, not their next thirty seconds, so nobody is dropped into a
+     call they did not know was starting. Both consoles then show it exactly
+     as they show any other confirmed meeting. */
+  if (path.startsWith('/api/offers/') && req.method === 'POST') {
+    const [offerId, action] = path.slice('/api/offers/'.length).split('/');
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in first' });
+
+    if (action === 'withdraw') {
+      if (s.role !== 'mentor') return json(res, 403, { error: 'mentors only' });
+      const gone = await ideas.withdrawOffer(offerId, s.sub);
+      return json(res, 200, { offer: gone });
+    }
+
+    if (action === 'accept' || action === 'decline') {
+      if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
+      const existing = await ideas.getOffer(offerId);
+      if (!existing) return json(res, 404, { error: 'unknown offer' });
+      if (existing.founderId !== s.sub) return json(res, 403, { error: 'not your offer' });
+
+      let meetingId = null;
+      if (action === 'accept' && existing.status === 'open') {
+        const mentor = mentors.find((m) => m.id === existing.mentorId);
+        if (!mentor?.meetLink) {
+          return json(res, 409, {
+            error: 'no_video',
+            detail: `${existing.mentorName.split(' ')[0]} has not set up their meeting room yet.`,
+          });
+        }
+        const row = await ideas.get(existing.ideaId);
+        const acct = founderById(s.sub);
+        const profile = await founders.get(s.sub).catch(() => null);
+        meetingId = `mt-offer-${existing.id}`;
+        if (!meetings.some((m) => m.id === meetingId)) {
+          meetings.push(shapeMeeting({
+            id: meetingId,
+            mentorId: mentor.id,
+            mentorName: mentor.name,
+            founderId: s.sub,
+            founderName: acct?.name ?? 'A founder',
+            founderCompany: profile?.company ?? '',
+            topic: row ? ideas.titleOf(row.text) : 'Mentorship',
+            goal: row ? row.text.slice(0, 600) : '',
+            durationMin: existing.sessionMins,
+            /* A mentor offering their own time is not selling anything, and
+               instant.create() zeroes the price for the same reason. */
+            priceInr: 0,
+            googleMeetUrl: mentor.meetLink,
+            status: 'scheduled',
+          }));
+          saveMeetings();
+        }
+      }
+
+      let out;
+      try {
+        out = await ideas.answerOffer(offerId, s.sub, action === 'accept' ? 'accepted' : 'declined', meetingId);
+      } catch (err) {
+        return json(res, err.code === 'FORBIDDEN' ? 403 : 404, { error: err.message });
+      }
+      const o = out.offer;
+      const who = founderById(s.sub)?.name ?? 'A founder';
+      await notify({
+        role: 'mentor', sub: o.mentorId, kind: 'idea-offer-answer',
+        title: o.status === 'accepted' ? `${who} accepted your offer` : `${who} passed on your offer`,
+        body: o.status === 'accepted'
+          ? 'The room is open — it is under Confirmed.'
+          : 'Nothing was charged and nothing is scheduled.',
+        href: o.status === 'accepted' ? '/mentor' : '',
+        meta: { offerId: o.id, ideaId: o.ideaId, meetingId: o.meetingId },
+        dedupeKey: `offer:${o.id}:answer`,
+      });
+      publish('idea-offer-answer', o, (c) => c.role === 'mentor' && c.sub === o.mentorId);
+      return json(res, 200, { offer: o, meetingId: o.meetingId });
+    }
   }
 
   /* ─────────────────────────────────────────────────────────── auth ──── */

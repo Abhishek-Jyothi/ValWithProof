@@ -262,6 +262,26 @@
           <p class="idea-note" id="ideaNote" hidden></p>
         </div>
 
+        <!-- ── everything you have written ─────────────────────────────────
+             There was one idea in this product and it was a variable on the
+             server, shared by everybody signed in: writing a second one lost
+             the first, and there was nothing to come back to. Ideas are kept
+             per founder now, and this is where they are.
+
+             The switch on each row is the whole privacy model. An idea
+             reaches a mentor only when the founder turns that ONE idea on —
+             not the account, not all of them — and the default is off. See
+             gateway/ideas.js.
+             ──────────────────────────────────────────────────────────── -->
+        <section class="ideas" id="ideaHistory" hidden>
+          <div class="ideas-hd">
+            <h2>Your ideas</h2>
+            <p>Every one you have written, and who has read it. Nothing here reaches a mentor
+              until you open it.</p>
+          </div>
+          <div id="ideaList"></div>
+        </section>
+
       </div>
 
       <!-- ── framed feature ───────────────────────────────────────────

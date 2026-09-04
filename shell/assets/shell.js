@@ -46,6 +46,8 @@ const el = {
   input:      $('#ideaInput'),
   go:         $('#ideaGo'),
   note:       $('#ideaNote'),
+  history:    $('#ideaHistory'),
+  ideaList:   $('#ideaList'),
 };
 
 let MODULES = [];
@@ -127,7 +129,175 @@ async function saveIdea(text) {
      the next paint re-frames with the new URL. */
   framedUrl = null;
   await poll();
+  /* The row that was just written, or edited, is in the list below. */
+  loadIdeas();
   return idea;
+}
+
+/* ══════════════════════════════════════════════════════ the idea history ══
+   What a founder has written, who has read it, and the one switch that
+   decides whether a mentor may.
+
+   The switch is per idea and starts off. That is the whole consent model, and
+   it is deliberately not an account setting: somebody may want three mentors
+   reading the marketplace idea they are stuck on and nobody at all reading
+   the one they wrote at 2am.
+
+   Views are people, not page loads — the server counts distinct mentors — so
+   "read by 3 mentors" is three mentors and not one who refreshed twice. See
+   gateway/ideas.js.                                                        */
+
+let ideaRows = [];
+let ideaOffers = [];
+const expanded = new Set();
+
+const relative = (ms) => {
+  const d = Math.floor((Date.now() - ms) / 86400000);
+  if (d <= 0) return 'today';
+  if (d === 1) return 'yesterday';
+  if (d < 30) return d + ' days ago';
+  return new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+async function loadIdeas() {
+  let data;
+  try { data = await get('/api/ideas'); } catch { return; }
+  if (!data || !Array.isArray(data.ideas)) return;
+  ideaRows = data.ideas;
+  ideaOffers = data.offers ?? [];
+  paintIdeas();
+}
+
+function offerRow(o, accepted) {
+  if (accepted) {
+    return '<div class="idea-offer done" data-offer="' + o.id + '">'
+      + '<span class="who">You accepted <b>' + escape(o.mentorName) + '</b>&rsquo;s offer on this idea.</span>'
+      + '<span class="acts">' + (o.meetingId
+        ? '<a class="btn btn-ghost" href="/meeting?id=' + encodeURIComponent(o.meetingId)
+          + '&role=founder&home=/app">Open the room</a>'
+        : '') + '</span></div>';
+  }
+  return '<div class="idea-offer" data-offer="' + o.id + '">'
+    + '<span class="who"><b>' + escape(o.mentorName) + '</b> offered ' + o.sessionMins
+    + ' minutes on this idea &mdash; free.'
+    + (o.note ? '<span class="note">' + escape(o.note) + '</span>' : '')
+    + '</span><span class="acts">'
+    + '<button class="btn btn-ghost" data-act="decline" type="button">No thanks</button>'
+    + '<button class="btn btn-primary" data-act="accept" type="button">Accept</button>'
+    + '</span></div>';
+}
+
+function paintIdeas() {
+  if (!el.history) return;
+  el.history.hidden = ideaRows.length === 0;
+  if (!ideaRows.length) return;
+
+  el.ideaList.innerHTML = ideaRows.map((r) => {
+    const offers = ideaOffers.filter((o) => o.ideaId === r.id);
+    const live = offers.filter((o) => o.status === 'open');
+    const taken = offers.filter((o) => o.status === 'accepted');
+    const views = r.open
+      ? (r.views
+        ? 'Read by <b>' + r.views + '</b> mentor' + (r.views === 1 ? '' : 's')
+        : 'Not read yet')
+      : 'Private to you';
+    return '<article class="idea-row' + (r.open ? ' on' : '')
+      + (expanded.has(r.id) ? ' open-text' : '') + '" data-id="' + r.id + '">'
+      + '<div class="idea-row-top"><div style="flex:1;min-width:0">'
+      + '<h3>' + escape(r.title) + '</h3>'
+      + '<span class="idea-when">' + escape(relative(r.updatedAt)) + '</span>'
+      + '</div></div>'
+      + '<p class="idea-text">' + escape(r.text) + '</p>'
+      + '<div class="idea-foot2">'
+      + '<label class="idea-switch" title="Only you can turn this on, and only for this idea">'
+      + '<input type="checkbox" data-act="open"' + (r.open ? ' checked' : '') + '>'
+      + '<span class="track"></span><span class="lbl">Open to mentors</span></label>'
+      + '<span class="idea-views">' + views + '</span>'
+      + '<span class="idea-acts">'
+      + '<button class="idea-mini" data-act="expand" type="button">'
+      + (expanded.has(r.id) ? 'Less' : 'Read it') + '</button>'
+      + '<button class="idea-mini" data-act="use" type="button">Work on this</button>'
+      + '<button class="idea-mini danger" data-act="del" type="button">Delete</button>'
+      + '</span></div>'
+      + live.map((o) => offerRow(o, false)).join('')
+      + taken.map((o) => offerRow(o, true)).join('')
+      + '</article>';
+  }).join('');
+}
+
+/* One listener for the whole list. The rows are replaced on every repaint, so
+   a listener per button would be re-attached every time. */
+function wireIdeaList() {
+  if (!el.ideaList) return;
+
+  el.ideaList.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('[data-act]');
+    if (!btn || btn.tagName === 'INPUT') return;
+    const id = btn.closest('.idea-row')?.dataset.id;
+    if (!id) return;
+    const act = btn.dataset.act;
+
+    if (act === 'expand') {
+      if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+      paintIdeas();
+      return;
+    }
+    if (act === 'use') {
+      const r = ideaRows.find((x) => x.id === id);
+      if (!r) return;
+      el.input.value = r.text;
+      paintIdea();
+      el.input.focus();
+      el.input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    if (act === 'del') {
+      /* No dialog. The row leaves the list, the button said what it does, and
+         a paragraph you can retype is not worth a modal. */
+      ideaRows = ideaRows.filter((x) => x.id !== id);
+      paintIdeas();
+      try { await fetch('/api/ideas/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' }); }
+      catch { loadIdeas(); }
+      return;
+    }
+    if (act === 'accept' || act === 'decline') {
+      const offerId = btn.closest('[data-offer]')?.dataset.offer;
+      if (!offerId) return;
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/offers/' + encodeURIComponent(offerId) + '/' + act,
+          { method: 'POST', credentials: 'same-origin' });
+        const out = await res.json().catch(() => ({}));
+        if (res.ok && act === 'accept' && out.meetingId) {
+          location.href = '/meeting?id=' + encodeURIComponent(out.meetingId) + '&role=founder&home=/app';
+          return;
+        }
+      } catch { /* the reload below tells the truth either way */ }
+      loadIdeas();
+    }
+  });
+
+  /* The switch is a change, not a click. */
+  el.ideaList.addEventListener('change', async (ev) => {
+    const input = ev.target.closest('input[data-act="open"]');
+    if (!input) return;
+    const id = input.closest('.idea-row')?.dataset.id;
+    if (!id) return;
+    const open = input.checked;
+    /* Painted first: a switch that waits for the network before it moves
+       reads as broken, and the reload below corrects it if the write failed. */
+    const r = ideaRows.find((x) => x.id === id);
+    if (r) { r.open = open; paintIdeas(); }
+    try {
+      await fetch('/api/ideas/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ open }),
+      });
+    } catch { /* fall through */ }
+    loadIdeas();
+  });
 }
 
 function paintIdea() {
@@ -465,6 +635,8 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   describeRail();
+  wireIdeaList();
+  loadIdeas();
   route(location.pathname + location.hash, { push: false });
 
   /* The founder's profile. The chip in the topbar is the way back to it; the

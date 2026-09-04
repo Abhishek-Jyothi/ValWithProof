@@ -614,6 +614,92 @@ h1 {
 }
 .team-li:hover { color: var(--text); }
 
+/* ══════════════════════════════════════════════════════ the idea history ══
+   Under the box, because that is where a founder looks for what they wrote
+   last time. One row per idea, and the only control that matters on it is the
+   switch that decides whether a mentor may read it — so the switch is a
+   switch, labelled with what it does rather than with "public".              */
+
+.ideas { max-width: 860px; margin: 0 auto; padding: 0 24px 72px; }
+.ideas-hd h2 { font-size: 19px; margin: 0 0 4px; letter-spacing: -.015em; }
+.ideas-hd p { margin: 0 0 18px; font-size: 13.5px; color: var(--text-3); line-height: 1.55; }
+
+.idea-row {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  padding: 16px 18px;
+  margin-bottom: 12px;
+}
+.idea-row.on { border-color: rgba(17, 148, 136, .38); background: linear-gradient(0deg, rgba(17,148,136,.035), rgba(17,148,136,.035)), var(--surface); }
+.idea-row-top { display: flex; align-items: flex-start; gap: 14px; }
+.idea-row h3 { margin: 0 0 3px; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; }
+.idea-when { font-size: 12px; color: var(--text-3); }
+.idea-text {
+  margin: 9px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--text-2);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.idea-row.open-text .idea-text { -webkit-line-clamp: unset; }
+.idea-foot2 {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);
+}
+.idea-views { font-size: 12.5px; color: var(--text-3); }
+.idea-views b { color: var(--text); font-weight: 650; }
+.idea-acts { display: flex; gap: 8px; margin-left: auto; }
+.idea-mini {
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2);
+  border-radius: var(--r-full); padding: 6px 12px; font-size: 12.5px; font-weight: 550;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.idea-mini:hover { background: var(--surface-hover); color: var(--text); }
+.idea-mini.danger:hover { color: var(--down); border-color: rgba(220, 38, 38, .3); }
+
+/* The consent switch. Deliberately a real switch and not a checkbox in a row
+   of buttons: it is the one control here that changes who can see something. */
+.idea-switch { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; }
+.idea-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.idea-switch .track {
+  width: 38px; height: 22px; border-radius: 999px; background: #CBD5D3;
+  position: relative; flex: none; transition: background .16s ease;
+}
+.idea-switch .track::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+  border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(15,33,55,.28);
+  transition: transform .16s ease;
+}
+.idea-switch input:checked + .track { background: var(--brand); }
+.idea-switch input:checked + .track::after { transform: translateX(16px); }
+.idea-switch input:focus-visible + .track { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.idea-switch .lbl { font-size: 12.5px; font-weight: 550; color: var(--text-2); }
+.idea-switch input:checked ~ .lbl { color: var(--brand-600); }
+
+/* An offer a mentor made on one idea, sitting on that idea. */
+.idea-offer {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
+  margin-top: 10px; padding: 11px 13px; border-radius: var(--r-md);
+  background: rgba(17, 148, 136, .07); border: 1px solid rgba(17, 148, 136, .2);
+}
+.idea-offer .who { font-size: 13px; flex: 1; min-width: 200px; line-height: 1.5; }
+.idea-offer .who b { font-weight: 650; }
+.idea-offer .note { display: block; color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
+.idea-offer .acts { display: flex; gap: 8px; }
+.idea-offer .btn { padding: 7px 14px; font-size: 13px; }
+.idea-offer.done { background: var(--surface-2); border-color: var(--line); }
+
+.ideas-empty {
+  border: 1px dashed var(--line-strong); border-radius: var(--r-lg);
+  padding: 22px; text-align: center; font-size: 13.5px; color: var(--text-3);
+}
+
+@media (max-width: 620px) {
+  .ideas { padding: 0 16px 64px; }
+  .idea-acts { margin-left: 0; width: 100%; }
+  .idea-acts .idea-mini { flex: 1; }
+  .idea-offer .acts { width: 100%; }
+  .idea-offer .acts .btn { flex: 1; }
+}
+
 /* ── content sections ───────────────────────────────────────────────────── */
 
 section.band { padding: 88px 40px; border-top: 1px solid var(--line); }
