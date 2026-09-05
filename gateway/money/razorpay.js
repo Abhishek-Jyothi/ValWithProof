@@ -156,10 +156,32 @@ async function api(method, path, body = null) {
     signal: AbortSignal.timeout(15000),
   });
   if (!res.ok) {
-    const detail = await res.text().catch(() => '');
-    const err = new Error(`Razorpay answered ${res.status}: ${detail.slice(0, 300)}`);
+    const raw = await res.text().catch(() => '');
+    /* Razorpay answers a refusal with
+         { error: { code, description, field, reason, source, step } }
+       and `description` is a sentence written for a human. Throwing away that
+       sentence and showing "Razorpay refused it, check the details" instead
+       is how a mentor ends up retyping a correct account number six times
+       while the actual answer — a missing phone number, an email already used
+       by another linked account, Route not enabled on the platform — sits
+       unread in a response body. So it is parsed and carried.
+
+       The RAW BODY IS NOT CARRIED. Only the four named fields below, each
+       capped: a body is provider-controlled text, and passing it through to a
+       browser or a log wholesale is how a response becomes an injection. And
+       still nothing about the request — that is where the authorization
+       header lives. */
+    let parsed = null;
+    try { parsed = JSON.parse(raw)?.error ?? null; } catch { /* not JSON */ }
+
+    const description = String(parsed?.description ?? '').slice(0, 300);
+    const err = new Error(description || `Razorpay answered ${res.status}.`);
     err.status = res.status;
     err.provider = true;
+    err.providerCode = String(parsed?.code ?? '').slice(0, 60) || null;
+    err.providerField = String(parsed?.field ?? '').slice(0, 80) || null;
+    err.providerReason = String(parsed?.reason ?? '').slice(0, 80) || null;
+    err.providerDescription = description || null;
     throw err;
   }
   return res.json();
@@ -352,9 +374,27 @@ export const routeEnabled = () => isLive() && process.env.RAZORPAY_ROUTE !== 'of
  */
 export async function createLinkedAccount({ email, phone, legalBusinessName, businessType = 'individual', contactName, referenceId = null, profile = {}, notes = {} }) {
   if (!routeEnabled()) return null;
+
+  /* `phone` is mandatory on this endpoint and used to be sent as `undefined`
+     when a mentor had not given one — which is the same as not sending it, so
+     Razorpay answered 400 and the product reported "check the details" about
+     a field the form does not even show. Refused here instead, by name, so
+     the mentor is told what is actually missing.
+
+     Razorpay wants 8–15 characters. An Indian mobile with the country code
+     stripped is 10; a number pasted as +91 98765 43210 is 12 with the code
+     kept, and both are inside the range, so the digits are passed as given
+     rather than trimmed to a guess about which. */
+  const digits = String(phone ?? '').replace(/\D/g, '');
+  if (digits.length < 8 || digits.length > 15) {
+    throw Object.assign(
+      new Error('Razorpay needs a phone number on your profile before it can create a payout account. Add one under Profile & credentials.'),
+      { code: 'NO_PHONE' });
+  }
+
   return api('POST', '/v2/accounts', {
     email,
-    phone: String(phone ?? '').replace(/\D/g, '') || undefined,
+    phone: digits,
     type: 'route',
     legal_business_name: legalBusinessName,
     business_type: businessType,

@@ -699,12 +699,33 @@ export async function handleMoney(req, res, url, path, ctx) {
       });
       json(res, 200, { account: await payoutAccounts.publicView(session.sub) });
     } catch (err) {
-      const status = err.provider ? 502 : (err.code ? 400 : 500);
+      /* A refusal from Razorpay is a 400 the mentor can act on, not a 502.
+         502 says "the provider is broken, try later", which is what this
+         route used to tell somebody whose email was already on another linked
+         account — a thing that will still be true tomorrow. Only an actual
+         failure to reach Razorpay is upstream's fault. */
+      const reachable = err.provider && Number.isInteger(err.status);
+      const status = err.provider ? (reachable ? 400 : 502) : (err.code ? 400 : 500);
+
+      await payoutAccounts.noteFailure(session.sub, err);
+      await ledger.audit('payout_account.refused', {
+        actor: `mentor:${session.sub}`,
+        detail: `${err.providerCode ?? err.code ?? 'error'}${err.providerField ? ` · ${err.providerField}` : ''}`,
+      }).catch(() => {});
+      log.warn(`  [PAYOUT] ${session.sub} — payout account refused`
+        + ` · ${err.providerCode ?? err.code ?? 'error'}`
+        + `${err.providerField ? ` · field ${err.providerField}` : ''}`
+        + ` · ${String(err.providerDescription ?? err.message ?? '').slice(0, 160)}`);
+
       json(res, status, {
-        error: err.code ?? 'payout_account_failed',
-        detail: err.provider
-          ? 'Razorpay refused the payout account. Check the details and try again.'
-          : err.message,
+        error: err.providerCode ?? err.code ?? 'payout_account_failed',
+        /* The provider's own sentence, not a paraphrase of it. "Razorpay
+           refused the payout account, check the details" is what this said
+           before, and it is unactionable in every case where the details are
+           correct — which is most of them. */
+        detail: err.providerDescription || err.message || 'Razorpay refused the payout account.',
+        field: err.providerField ?? null,
+        provider: Boolean(err.provider),
       });
     }
     return true;
@@ -1075,6 +1096,10 @@ export async function handleMoney(req, res, url, path, ctx) {
         state: a.state,
         linkedAccountId: a.linkedAccountId,
         requirements: a.requirements ?? [],
+        /* Why the provider last said no. An administrator asked "why can this
+           mentor not be paid" and the console could only say NOT_STARTED,
+           which is the symptom. This is the answer. */
+        lastError: a.lastError ?? null,
         updatedAt: a.updatedAt,
       })),
 

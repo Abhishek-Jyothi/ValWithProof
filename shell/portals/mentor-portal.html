@@ -306,18 +306,45 @@ input,select,textarea{font:inherit;color:inherit}
 .whoami{font-size:11.5px;color:var(--muted);text-align:right;line-height:1.3}
 .whoami b{display:block;color:var(--ink);font-size:12.5px}
 
-/* Nine tabs do not fit on a phone. They scroll — which is fine, and was
-   invisible: the strip simply ended at the edge of the screen with no sign
-   there was more. A mask on the right edge is the affordance, and it is
-   removed once everything fits. */
-.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:22px;
-  overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+/* Ten tabs do not fit on a phone, and on a narrow laptop window they do not
+   fit either. They scroll — which is fine, and was invisible: the strip
+   simply ended at the edge of the screen with no sign there was more.
+
+   Two affordances, because one was not enough. A mask fades the edge that
+   has more behind it, and a round arrow button sits over that fade to say
+   the strip is a thing you can move. Both appear only on the side that
+   actually overflows — an arrow pointing at nothing is worse than no arrow —
+   and `.tabwrap.has-l` / `.has-r` are set by the component that measures.
+
+   The arrows are for pointing devices. A phone flicks the strip, and the
+   whole reason the mobile rule below wraps the tabs onto short rows is that
+   the support bubble parks itself over the right-hand end of any strip that
+   scrolls. */
+.tabwrap{position:relative;margin-bottom:22px}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:0;
+  overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;
+  scroll-behavior:smooth;scroll-snap-type:x proximity}
 .tabs::-webkit-scrollbar{display:none}
-@media(max-width:900px){
-  .tabs{-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);
-    mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);
-    padding-right:26px}
-}
+.tabs button{scroll-snap-align:start}
+
+.tabwrap.has-l .tabs{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 30px,#000 100%);
+  mask-image:linear-gradient(to right,transparent 0,#000 30px,#000 100%)}
+.tabwrap.has-r .tabs{-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 30px),transparent 100%);
+  mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 30px),transparent 100%)}
+.tabwrap.has-l.has-r .tabs{
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 30px,#000 calc(100% - 30px),transparent 100%);
+  mask-image:linear-gradient(to right,transparent 0,#000 30px,#000 calc(100% - 30px),transparent 100%)}
+
+.tabnav{position:absolute;top:2px;width:28px;height:28px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel);color:var(--ink2);
+  display:none;align-items:center;justify-content:center;cursor:pointer;
+  font-size:14px;line-height:1;padding:0;z-index:2;
+  box-shadow:0 1px 4px rgba(15,33,55,.10)}
+.tabnav:hover{color:var(--g700);border-color:var(--g600)}
+.tabnav.l{left:-4px}
+.tabnav.r{right:-4px}
+.tabwrap.has-l .tabnav.l{display:flex}
+.tabwrap.has-r .tabnav.r{display:flex}
 .tabs button{border:0;background:0;padding:10px 0 12px;font-size:13.5px;font-weight:600;
   color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .tabs button.on{color:var(--g700);border-bottom-color:var(--g600)}
@@ -914,12 +941,16 @@ tr:last-child td{border-bottom:0}
   .item>*:not(.avatar):not(.grow){grid-column:1/-1;width:100%}
   .item>*:not(.avatar):not(.grow)>.btn,.item>button.btn,.item>a.btn{width:100%}
 
-  /* Nine tabs, a strip that scrolled sideways, and a support bubble parked on
+  /* Ten tabs, a strip that scrolled sideways, and a support bubble parked on
      top of the right-hand end of it: Confirmed, History and Profile could not
      be tapped at all. They wrap now — three short rows a thumb can hit beats
-     one row with three tabs hidden under a floating button. */
+     one row with three tabs hidden under a floating button. The arrows go
+     with the scrolling; there is nothing left to scroll. */
   .tabs{flex-wrap:wrap;gap:0 18px;overflow:visible;
     -webkit-mask-image:none;mask-image:none}
+  .tabwrap.has-l .tabs,.tabwrap.has-r .tabs,.tabwrap.has-l.has-r .tabs{
+    -webkit-mask-image:none;mask-image:none}
+  .tabnav,.tabwrap.has-l .tabnav.l,.tabwrap.has-r .tabnav.r{display:none}
 
   /* A table cannot be made narrow; it can be made to scroll. */
   .card table{display:block;width:100%;overflow-x:auto;white-space:nowrap}
@@ -942,6 +973,83 @@ tr:last-child td{border-bottom:0}
 <div id="root"></div>
 <script type="text/babel">
 const {useState,useMemo,useRef,useEffect,Fragment} = React;
+
+/* ── the tab strip, and the fact that it slides ───────────────────────────
+   Ten tabs is more than fits across a laptop window that is not maximised,
+   and the strip has always scrolled — silently. A row that ends mid-word at
+   the edge of a panel does not read as "there is more this way", it reads as
+   the end of the row, so `Payment setup` and `Profile & credentials` were
+   tabs a mentor had to find by accident.
+
+   This wraps the same buttons and makes the sliding visible: an arrow on
+   whichever side has something behind it, and a fade under each arrow so the
+   strip looks cut off rather than finished. Both are driven off one
+   measurement — how far the strip is scrolled, against how far it can be —
+   remeasured on scroll, on resize, and whenever the tabs themselves change
+   (a count appearing on Requests is enough to change the width).
+
+   The arrows move by 70% of the visible width rather than by one tab: a
+   fixed pixel step overshoots a narrow strip and crawls across a wide one,
+   and paging by what you can see is the thing every scroller in the product
+   already does.
+
+   Nothing here knows what the tabs are. It takes children. */
+function TabStrip({children}){
+  const ref = useRef(null);
+  const [edges, setEdges] = useState({l:false, r:false});
+
+  const measure = () => {
+    const n = ref.current;
+    if (!n) return;
+    /* 2px of slack: sub-pixel layout means scrollLeft rarely lands exactly on
+       the maximum, and an arrow that never quite goes away is a bug people
+       report. */
+    const l = n.scrollLeft > 2;
+    const r = n.scrollLeft + n.clientWidth < n.scrollWidth - 2;
+    setEdges(prev => (prev.l===l && prev.r===r) ? prev : {l, r});
+  };
+
+  useEffect(()=>{
+    measure();
+    const n = ref.current;
+    if (!n) return;
+    n.addEventListener('scroll', measure, {passive:true});
+    window.addEventListener('resize', measure);
+    /* The strip's own width changes without a scroll or a resize — a red
+       count appears on Requests, a label loads. ResizeObserver catches that;
+       where it does not exist the two listeners above still cover the cases
+       that matter. */
+    let ro = null;
+    if (typeof ResizeObserver === 'function'){
+      ro = new ResizeObserver(measure);
+      ro.observe(n);
+      if (n.firstElementChild) ro.observe(n.firstElementChild);
+    }
+    return ()=>{
+      n.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+      if (ro) ro.disconnect();
+    };
+  },[]);
+
+  /* Re-measure after every render: the children are the tabs, and their
+     widths are what this component exists to measure. */
+  useEffect(measure);
+
+  const slide = (dir) => {
+    const n = ref.current;
+    if (!n) return;
+    n.scrollBy({left: dir * Math.max(120, n.clientWidth * 0.7), behavior:'smooth'});
+  };
+
+  return <div className={'tabwrap'+(edges.l?' has-l':'')+(edges.r?' has-r':'')}>
+    <button type="button" className="tabnav l" aria-label="Scroll tabs left"
+      tabIndex={-1} onClick={()=>slide(-1)}>‹</button>
+    <div className="tabs" ref={ref}>{children}</div>
+    <button type="button" className="tabnav r" aria-label="Scroll tabs right"
+      tabIndex={-1} onClick={()=>slide(1)}>›</button>
+  </div>;
+}
 
 /* ── show / hide a password ───────────────────────────────────────────────
    Every password field in this product wears this. It owns its own visible
@@ -3683,13 +3791,24 @@ function PayoutSetup({me,notify}){
         }),
       });
       const d=await r.json().catch(()=>({}));
-      if(!r.ok) throw new Error(d.detail||d.error||('the server answered '+r.status));
+      if(!r.ok){
+        /* Razorpay's own sentence, and the field it named. The old message
+           was "Razorpay refused the payout account. Check the details and try
+           again." on every failure, including the ones where the details were
+           right — a missing phone number, an email already used by another
+           linked account, Route not switched on yet. None of those are fixed
+           by retyping an account number, which is what that sentence asks
+           for. */
+        const e2=new Error(d.detail||d.error||('the server answered '+r.status));
+        e2.field=d.field||'';
+        throw e2;
+      }
       setData(x=>({...x,account:d.account}));
       /* Cleared on success and never sent back, so an account number cannot
          sit in a form field on a shared screen. */
       setForm(f=>({...f,accountNumber:'',accountConfirm:''}));
       notify('Payout account submitted');
-    }catch(e){ setErr(e.message) }
+    }catch(e){ setErr(e.message+(e.field?' (Razorpay named the field: '+e.field+')':'')) }
     finally{ setBusy(false) }
   };
 
@@ -3910,6 +4029,25 @@ function PayoutSetup({me,notify}){
             and confirm this account is in my name.</span></label>
 
         {err && <div className="banner warn" style={{marginTop:12}}><span>⚠</span><div>{err}</div></div>}
+
+        {/* The last refusal, if there is one and nothing has been tried since.
+            A mentor who closed the tab and came back used to find "Not
+            configured" and no reason at all — the explanation lived in a
+            React state variable that died with the page. It is on the record
+            now, and it clears itself the moment a submission goes through. */}
+        {!err && acc.lastError && <div className="banner warn" style={{marginTop:12}}><span>⚠</span>
+          <div><b>Razorpay did not accept the last attempt.</b> {acc.lastError.message}
+            {acc.lastError.field?<> <span className="help" style={{display:'inline'}}>
+              (field: {acc.lastError.field})</span></>:null}
+            {/* Two refusals a mentor cannot fix from this form, called out by
+                name so they stop retyping a correct account number. */}
+            {/already exists|already been|duplicate/i.test(acc.lastError.message||'') && <>
+              {' '}<b>That usually means this email is already on another Razorpay account.</b> Support
+              can move it — the account id above is what to quote.</>}
+            {/marketplace|route|not enabled|not activated/i.test(acc.lastError.message||'') && <>
+              {' '}<b>This one is ours, not yours.</b> Route is not switched on for the platform's
+              Razorpay account yet; nothing you enter here will change it.</>}
+          </div></div>}
 
         <div className="row wrap" style={{marginTop:16,gap:10,alignItems:'center',justifyContent:'flex-end'}}>
           {!ok && <p className="whymissing">Still needs {missing.length>1
@@ -5003,7 +5141,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           : 'per '+(me.sessionMins||45)+'-min session'}</div></div>}
     </div>
 
-    <div className="tabs">
+    <TabStrip>
       {/* First, and the landing tab. Everything else in this console is an
           obligation somebody else created — a request to answer, a meeting to
           turn up to — and all of those announce themselves with a count, the
@@ -5025,7 +5163,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       <button className={tab==='earn'?'on':''} onClick={()=>setTab('earn')}>Earnings</button>
       <button className={tab==='payout'?'on':''} onClick={()=>setTab('payout')}>Payment setup</button>
       <button className={tab==='prof'?'on':''} onClick={()=>setTab('prof')}>Profile & credentials</button>
-    </div>
+    </TabStrip>
 
     {tab==='browse' && <BrowseIdeas me={me} notify={notify}/>}
 
@@ -5454,6 +5592,14 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           reach you — 4 auto-rejected this month.</div>
       </div>
 
+      {/* Updated in place rather than through patchMentor: the ID route has
+          already written the record, and `idDoc` and `idVerified` are two of
+          the fields a mentor's own PATCH is not allowed to assert — sending
+          them back would be a round trip that is correctly ignored. */}
+      <GovernmentId me={me} notify={notify}
+        onChange={d=>setMentors(ms=>ms.map(x=>x.id===me.id
+          ? {...x,idDoc:d.idDoc,idVerified:d.idVerified} : x))}/>
+
       <div className="card pad" style={{gridColumn:'1 / -1'}}>
         <div className="row"><h2 style={{flex:1}}>Professional resume</h2>
           <button className="btn sm" onClick={()=>setEditing(true)}>Edit</button></div>
@@ -5490,6 +5636,129 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       </div>
     </div>}
   </>;
+}
+
+/* ═══════════════ GOVERNMENT ID ═══════════════
+   Every mentor card in this product says "Government ID ✓", and until now
+   there was nothing behind that tick: an administrator set a flag, and the
+   document they had supposedly seen lived in an email or nowhere. This is
+   the missing half — the mentor sends the document, and the administrator
+   reviewing them opens the actual file.
+
+   Two things are said plainly on this card because both are true and both
+   are what somebody hesitating over uploading a passport wants to know:
+   who can see it (two kinds of person, named), and what happens to the tick
+   when the document is replaced (it goes, and has to be earned again).
+
+   The upload itself is the product's ordinary attachment path — same
+   allowlist, same magic-byte check, same compression for photographs — so
+   there is no second file handler in the product to keep safe. */
+const ID_TYPES=[['aadhaar','Aadhaar'],['pan','PAN card'],['passport','Passport'],
+  ['driving_licence','Driving licence'],['voter_id','Voter ID'],['other','Something else']];
+
+function GovernmentId({me,notify,onChange}){
+  const [doc,setDoc]=useState(me.idDoc||null);
+  const [docType,setDocType]=useState((me.idDoc&&me.idDoc.docType)||'aadhaar');
+  const [busy,setBusy]=useState('');
+  const [err,setErr]=useState('');
+
+  const send=async(fileId)=>{
+    const r=await fetch('/api/mentor/id-document',{
+      method:'POST',credentials:'same-origin',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({fileId,docType}),
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error||('the server answered '+r.status));
+    return d;
+  };
+
+  const choose=async()=>{
+    const A_=A();
+    if(!A_) return setErr('The uploader did not load — refresh the page.');
+    setErr('');
+    /* Photographs and PDFs only. An ID is one or the other, and offering the
+       whole attachment allowlist here invites somebody to send a .docx of a
+       scan and wait a week for a review that cannot happen. */
+    const picked=await A_.pick({accept:'image/*,application/pdf',multiple:false});
+    if(!picked.length) return;
+    setBusy('Uploading…');
+    try{
+      const out=await A_.upload(picked.slice(0,1));
+      if(!out.files.length) throw new Error((out.failed[0]&&out.failed[0].error)||'that file could not be uploaded');
+      const d=await send(out.files[0].id);
+      setDoc(d.idDoc);
+      onChange&&onChange(d);
+      notify(me.idVerified
+        ? 'Document replaced — the ID check goes back to pending'
+        : 'Document sent for verification');
+    }catch(e){ setErr(e.message) }
+    finally{ setBusy('') }
+  };
+
+  const remove=async()=>{
+    setBusy('Removing…'); setErr('');
+    try{
+      const r=await fetch('/api/mentor/id-document',{method:'DELETE',credentials:'same-origin'});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.error||('the server answered '+r.status));
+      setDoc(null); onChange&&onChange(d);
+      notify('Document removed');
+    }catch(e){ setErr(e.message) }
+    finally{ setBusy('') }
+  };
+
+  const A_=A();
+  const label=(ID_TYPES.find(t=>t[0]===((doc&&doc.docType)||docType))||['','Document'])[1];
+
+  return <div className="card pad" style={{gridColumn:'1 / -1'}}>
+    <div className="row"><h2 style={{flex:1}}>Government ID</h2>
+      <span className={'tag '+(me.idVerified?'g':doc?'w':'')}>
+        {me.idVerified?'✓ Verified':doc?'Awaiting review':'Not sent'}</span></div>
+
+    {!doc && <>
+      <p className="help" style={{marginTop:8}}>Founders are told every mentor here passed an ID check
+        before going live. Send a clear photo or PDF of one government-issued document — the name on it
+        has to match the name on your profile.</p>
+      <div className="row wrap" style={{gap:10,marginTop:12,alignItems:'flex-end'}}>
+        <div>
+          <label className="f" htmlFor="idType">Which document</label>
+          <select id="idType" className="inp" style={{width:190}} value={docType}
+            onChange={ev=>setDocType(ev.target.value)}>
+            {ID_TYPES.map(([k,v])=><option key={k} value={k}>{v}</option>)}
+          </select>
+        </div>
+        <button className="btn p" disabled={!!busy} onClick={choose}>{busy||'Choose a file'}</button>
+      </div>
+    </>}
+
+    {doc && <>
+      <div className="row wrap" style={{gap:10,marginTop:12,alignItems:'center'}}>
+        <span className="tag">{label}</span>
+        <a className="btn sm" href={A_?A_.urlFor(doc):'/api/files/'+doc.fileId}
+          target="_blank" rel="noopener noreferrer">Open what you sent ↗</a>
+        <span className="help" style={{margin:0}}>{doc.name}
+          {doc.size&&A_?' · '+A_.humanSize(doc.size):''}
+          {doc.uploadedAt?' · sent '+new Date(doc.uploadedAt).toLocaleDateString():''}</span>
+        <div style={{flex:1}}/>
+        <button className="btn sm" disabled={!!busy} onClick={choose}>{busy||'Replace'}</button>
+        <button className="btn sm dg" disabled={!!busy} onClick={remove}>Remove</button>
+      </div>
+      {me.idVerified
+        ? <div className="banner" style={{marginTop:14,marginBottom:0}}><span>✓</span>
+            <div>An administrator has checked this document. <b>Replacing it clears the tick</b> — the
+              new one has to be reviewed before your ID check counts again.</div></div>
+        : <div className="banner" style={{marginTop:14,marginBottom:0}}><span>◔</span>
+            <div>Sent. An administrator reviews it and ticks <b>Government ID</b> above; you do not need
+              to do anything else.</div></div>}
+    </>}
+
+    {err && <div className="banner warn" style={{marginTop:14,marginBottom:0}}><span>⚠</span><div>{err}</div></div>}
+
+    <p className="help" style={{marginTop:12,marginBottom:0,fontSize:11}}>Only you and a ValWithProof
+      administrator can open this file. Founders never see it, and it is never attached to your public
+      profile.</p>
+  </div>;
 }
 
 /* ═══════════════ SUPPORT CHATBOT ═══════════════ */

@@ -298,13 +298,29 @@ export function meetingsView(root) {
        and the mentor's recommendations. It always exists, so it is always
        offered, and it is where the Join button appears the moment the mentor
        adds their link. */
-    const joinable = confirmed && Boolean(b.meetUrl);
-
-    /* Where this meeting is in its own life. Read once and used three times
-       below — the strip, the Join button's weight, and whether the card is
-       carrying an overdue nudge — so all three cannot disagree. */
+    /* Where this meeting is in its own life. Read once and used four times
+       below — the strip, whether there is still a room to join, the Join
+       button's weight, and whether the card is carrying an overdue nudge — so
+       none of them can disagree. Read BEFORE `joinable`, because whether the
+       hour has passed is half of what makes a booking joinable. */
     const p = phaseOf(b);
     const open = p.key === 'imminent' || p.key === 'live';
+
+    /* A session that has happened is not a door.
+
+       The gateway takes `meetUrl` off a booking whose hour has passed, so
+       there is usually nothing here to offer anyway — this is the same rule
+       said in the browser, so the button goes at the moment the clock says
+       so rather than at the next poll. Both matter: withholding the string
+       is what actually closes the room, and hiding the button is what stops
+       a founder clicking into a room the mentor may be using with somebody
+       else by now.
+
+       `missed` rather than `ended`: `ended` is the 45-minute grace window a
+       session is allowed to overrun into, and shutting the door on a
+       conversation still in progress would be the worse failure. */
+    const spent = b.ended === true || p.key === 'missed';
+    const joinable = confirmed && Boolean(b.meetUrl) && !spent;
 
     /* Join is the primary action only when joining is the thing to do. Every
        other hour of the week it is a link like any other — a button styled
@@ -381,18 +397,26 @@ export function meetingsView(root) {
         confirmed ? null : proposed ? proposedPanel(b, m) : waitingPanel(b, m),
 
         el('div', { class: `meetbox${joinable ? '' : ' pending-meet'}` },
-          el('span.gmk', '📹'),
+          el('span.gmk', spent ? '🗄' : '📹'),
           el('div', { style: { flex: 1, minWidth: '170px' } },
-            el('div.meetlink', b.meetUrl
-              ? b.meetUrl.replace(/^https:\/\//, '')
-              : 'Google Meet link not set yet'),
+            el('div.meetlink', spent
+              ? 'This session is over'
+              : b.meetUrl
+                ? b.meetUrl.replace(/^https:\/\//, '')
+                : 'Google Meet link not set yet'),
             el('div.help', { style: { marginTop: '2px' } },
               !confirmed
                 ? 'Reserved. The link and the workspace open once the mentor confirms a slot.'
-                : joinable
-                  ? 'Video on Google Meet, in a tab of its own. The workspace — brief, chat, files, notes — stays here.'
-                  : `${m?.name ?? 'Your mentor'} has not added their Google Meet link yet. The workspace is ready, and the Join button appears here the moment they do.`)),
-          b.meetUrl ? copyButton(b.meetUrl) : null,
+                : spent
+                  /* Said plainly, because the alternative reading of a missing
+                     link — "my mentor never added one" — is an accusation, and
+                     it would be false. The room closed because the session
+                     happened. */
+                  ? 'The video room closed when the session ended. Everything else — the brief, the chat, the files and the notes — stays in the workspace.'
+                  : joinable
+                    ? 'Video on Google Meet, in a tab of its own. The workspace — brief, chat, files, notes — stays here.'
+                    : `${m?.name ?? 'Your mentor'} has not added their Google Meet link yet. The workspace is ready, and the Join button appears here the moment they do.`)),
+          b.meetUrl && !spent ? copyButton(b.meetUrl) : null,
           confirmed && b.calendarUrl
             ? el('a.btn.sm', { href: b.calendarUrl, target: '_blank', rel: 'noopener noreferrer' },
                 'Add to Calendar')

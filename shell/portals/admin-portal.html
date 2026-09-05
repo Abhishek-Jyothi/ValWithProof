@@ -1098,6 +1098,47 @@ const ago=t=>{
   return Math.round(s/86400)+'d ago';
 };
 
+/* ── when it actually happened ────────────────────────────────────────────
+   `ago()` answers "is this recent", which is the right question on a live
+   console and the wrong one on a record. "ended 4h ago" cannot be put in a
+   support reply, reconciled against a payout, or compared with what a mentor
+   says happened: somebody has to do the subtraction, and they will do it in
+   their own timezone and get it wrong.
+
+   So a finished meeting states its clock time. Rendered in the browser's own
+   zone with the zone named, because an administrator in Hyderabad reading a
+   bare "18:30" against a UTC record is the same mistake one layer down.
+   `ago()` stays for the live tab, where recency IS the answer. */
+const clock=t=>{
+  if(!t) return '';
+  const d=new Date(t);
+  return isNaN(d) ? '' : d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+};
+const stamp=t=>{
+  if(!t) return '—';
+  const d=new Date(t);
+  if(isNaN(d)) return '—';
+  return d.toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',
+    hour:'2-digit',minute:'2-digit'});
+};
+/* The zone the times above are printed in, said once rather than on every
+   row. "IST", "GMT+5:30" — whatever this browser calls it. */
+const TZ_LABEL=(()=>{
+  try{
+    const p=new Intl.DateTimeFormat(undefined,{timeZoneName:'short'})
+      .formatToParts(new Date()).find(x=>x.type==='timeZoneName');
+    return p ? p.value : '';
+  }catch{ return '' }
+})();
+/* How long the two of them were actually in the room, as opposed to how long
+   the session was sold as. The gap between the two is the number that settles
+   a dispute, so it is stated rather than left to be worked out. */
+const attendedMin=m=>{
+  if(!m || !m.startedAt || !m.endedAt) return null;
+  const mins=Math.round((m.endedAt-m.startedAt)/60000);
+  return mins>=0 ? mins : null;
+};
+
 /* A panel that is loading, broken, or empty — the three states every one of
    these four spends most of its life in and which are the ones most often
    left to a blank rectangle. */
@@ -2130,6 +2171,14 @@ function LedgerConsole({notify,onAuthLost}){
             <div className="meta">{a.linkedAccountId||'no linked account'}
               {(a.requirements||[]).length?' · needs: '+a.requirements.map(r=>r.field).join(', '):''}
               {a.updatedAt?' · '+ago(a.updatedAt):''}</div>
+            {/* Why the provider said no, in its own words. Without this the
+                console could only report the state — NOT_STARTED — which is
+                the symptom a mentor is already looking at. */}
+            {a.lastError && <div className="meta" style={{marginTop:4,color:'var(--danger)',fontWeight:600}}>
+              ⚠ {a.lastError.message}
+              {a.lastError.field?' · field '+a.lastError.field:''}
+              {a.lastError.code?' · '+a.lastError.code:''}
+              {a.lastError.at?' · '+ago(a.lastError.at):''}</div>}
           </div>
         </div>)}
       </div>}
@@ -2201,9 +2250,22 @@ function MeetingsConsole({onAuthLost}){
             </div>
             <div className="meta">{m.topic||'Session'}
               {m.founderCompany?' · '+m.founderCompany:''}
-              {m.durationMin?' · '+m.durationMin+' min':''}
+              {m.durationMin?' · booked for '+m.durationMin+' min':''}
               {' · '}{m.startedAt?'started '+ago(m.startedAt):'created '+ago(m.createdAt)}
               {m.endedAt?' · ended '+ago(m.endedAt):''}</div>
+            {/* The attendance line. Only on a meeting somebody actually turned
+                up to — a scheduled row has nothing to report, and printing
+                "Attended —" on it would be a claim rather than a blank. */}
+            {m.startedAt && <div className="meta" style={{marginTop:3,fontWeight:600,color:'var(--ink2)'}}>
+              🕒 Attended {stamp(m.startedAt)}
+              {m.endedAt?' – '+clock(m.endedAt):' — still in the room'}
+              {TZ_LABEL?' '+TZ_LABEL:''}
+              {attendedMin(m)!==null && <>
+                {' · '}<b>{attendedMin(m)} min in the room</b>
+                {m.durationMin && attendedMin(m) < Math.round(m.durationMin*0.5)
+                  ? <span className="tag d" style={{marginLeft:6}}>short of the booked {m.durationMin} min</span>
+                  : null}
+              </>}</div>}
           </div>
           <div style={{textAlign:'right',minWidth:80}}>
             <div style={{fontWeight:700,fontSize:13}}>{m.priceInr?'₹'+Number(m.priceInr).toLocaleString('en-IN'):'Free'}</div>
@@ -2701,7 +2763,13 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
               <td style={{fontVariantNumeric:'tabular-nums'}}>{m.minPrice>0
                 ?money(m.minPrice,m.currency)+'–'+money(m.maxPrice,m.currency):'—'}</td>
               <td><div className="row wrap" style={{gap:4}}>{m.domains.slice(0,2).map(d=><span className="tag" key={d}>{d}</span>)}{m.domains.length>2&&<span className="tag">+{m.domains.length-2}</span>}</div></td>
-              <td><span className={'tag '+(vCount>=3?'g':vCount>=1?'w':'d')}>{vCount}/4 verified</span></td>
+              <td><div className="row wrap" style={{gap:5}}>
+                <span className={'tag '+(vCount>=3?'g':vCount>=1?'w':'d')}>{vCount}/4 verified</span>
+                {/* A document waiting to be looked at, marked on the row so a
+                    reviewer does not have to open every drawer to find the one
+                    that needs them. */}
+                {m.idDoc&&!m.idVerified&&<span className="tag w" title="A government ID is waiting for review">🪪 ID to review</span>}
+              </div></td>
               <td>{m.rating>0?<><span className="stars">{'★'.repeat(Math.floor(m.rating))}</span> <span style={{fontSize:11,color:'var(--muted)'}}>{m.reviews}</span></>:'—'}</td>
               <td style={{fontVariantNumeric:'tabular-nums'}}>{m.sessions}</td>
               <td>
@@ -2741,6 +2809,51 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
     {detail&&<AdminDetailDrawer m={detail} onClose={()=>setDetail(null)} onVerify={verify} onReject={reject} onRestore={restore}/>}
   </>;
 }
+
+/* ── the document behind the tick ────────────────────────────────────────
+   "Government ID ✓" used to be a flag with nothing behind it: an
+   administrator set it, and whatever they had looked at — if anything — was
+   in an email. A mentor can now send the document itself, and this is where
+   it gets looked at.
+
+   An image is shown, not linked. A reviewer comparing a name on a card
+   against a name on a profile should not have to download a file, find it,
+   open it, and come back; and a document that takes four clicks to see is a
+   document that gets waved through. PDFs are a link, because a browser will
+   not render one in an <img> and pretending otherwise gives a broken icon.
+
+   The picture is deliberately modest in size and opens full-size on click.
+   This drawer is often on a shared screen. */
+function IdDocument({m}){
+  const doc=m.idDoc;
+  if(!doc) return <div className="help" style={{marginTop:12,marginBottom:0}}>
+    No identity document on file. The mentor sends one from
+    {' '}<b>Profile &amp; credentials</b> in their own console — until then the ID tick above rests on
+    whatever was checked off the platform.</div>;
+
+  const isImage=String(doc.type||'').startsWith('image/');
+  const href='/api/files/'+encodeURIComponent(doc.fileId)+(isImage?'?inline=1':'');
+  return <div style={{marginTop:14}}>
+    <div className="row wrap" style={{gap:8,alignItems:'center'}}>
+      <span className="tag">{ID_DOC_LABEL[doc.docType]||'Document'}</span>
+      <span className="help" style={{margin:0}}>{doc.name}
+        {doc.uploadedAt?' · sent '+stamp(doc.uploadedAt):''}</span>
+      <div style={{flex:1}}/>
+      <a className="btn sm" href={href} target="_blank" rel="noopener noreferrer">
+        {isImage?'Open full size ↗':'Download ↗'}</a>
+    </div>
+    {isImage && <a href={href} target="_blank" rel="noopener noreferrer"
+      style={{display:'block',marginTop:10}}>
+      <img src={href} alt={'Identity document for '+m.name}
+        style={{maxWidth:'100%',maxHeight:260,borderRadius:9,border:'1px solid var(--line)',
+          display:'block',objectFit:'contain'}}/></a>}
+    {!m.idVerified && <div className="help" style={{marginTop:10,marginBottom:0}}>
+      Waiting on you. Check the name against the profile, then tick the ID check.</div>}
+  </div>;
+}
+
+const ID_DOC_LABEL={aadhaar:'Aadhaar',pan:'PAN card',passport:'Passport',
+  driving_licence:'Driving licence',voter_id:'Voter ID',other:'Other document'};
 
 function AdminDetailDrawer({m,onClose,onVerify,onReject,onRestore}){
   const t=tierOf(m);
@@ -2787,6 +2900,7 @@ function AdminDetailDrawer({m,onClose,onVerify,onReject,onRestore}){
                 <span className={'tag '+(v?'g':'d')}>{v?'Verified':'Pending'}</span>
               </div>)}
           </div>
+          <IdDocument m={m}/>
         </div>
 
         <div className="card pad">

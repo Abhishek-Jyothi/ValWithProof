@@ -86,6 +86,9 @@ async function write(mentorId, patch) {
       bankName: '',
       ifsc: '',
       accountLast4: '',
+      /* The last thing the provider refused, kept so it can be READ rather
+         than only shown once. See `noteFailure`. */
+      lastError: null,
       /* Deliberately no `accountNumber`. See the header. */
       createdAt: prev.createdAt ?? Date.now(),
       ...prev,
@@ -141,6 +144,10 @@ export async function publicView(mentorId) {
     bankName: r.bankName ?? '',
     ifsc: r.ifsc ?? '',
     accountMasked: r.accountLast4 ? `••••${r.accountLast4}` : '',
+    /* The provider's own words about the last refusal, so the form can say
+       what is actually wrong instead of "check the details". Cleared by the
+       next submission that works. */
+    lastError: r.lastError ?? null,
     updatedAt: r.updatedAt ?? null,
     routeAvailable: rzp.routeEnabled(),
     simulated: !rzp.isLive(),
@@ -181,23 +188,82 @@ export async function ensureLinkedAccount(mentor) {
   const account = await rzp.createLinkedAccount({
     email,
     phone: mentor.phone ?? '',
-    legalBusinessName: String(mentor.legalName || mentor.name || 'Mentor').slice(0, 200),
+    legalBusinessName: atLeastFour(mentor.legalName || mentor.name, 'Mentor Account').slice(0, 200),
     businessType: mentor.businessType || 'individual',
-    contactName: String(mentor.name || 'Mentor').slice(0, 120),
+    contactName: atLeastFour(mentor.name, 'Mentor Account').slice(0, 120),
     referenceId: `vwp_mentor_${mentor.id}`,
-    profile: {
-      category: 'education',
-      subcategory: 'professional_services',
-      addresses: mentor.address ? { registered: mentor.address } : undefined,
-    },
+    profile: businessProfile(mentor),
     notes: { platform: 'valwithproof', mentorId: mentor.id },
   });
 
   return write(mentor.id, {
     linkedAccountId: account?.id ?? null,
     state: mapState({ accountStatus: account?.status }),
+    lastError: null,
     detail: `linked account ${account?.id ?? '(none)'}`,
   });
+}
+
+/**
+ * Razorpay wants at least four characters in a name field.
+ *
+ * A mentor called Raj is three, and the whole payout account failed on it
+ * with a message about "the details". Padding a person's name would be worse
+ * than the bug, so a short one falls back to a neutral label rather than
+ * becoming "Raj " or "Rajx". The bank account's own `beneficiary_name` — the
+ * one actually matched against the account — is a separate field and is never
+ * touched by this.
+ */
+function atLeastFour(value, fallback) {
+  const v = String(value ?? '').trim();
+  return v.length >= 4 ? v : fallback;
+}
+
+/**
+ * The `profile` block, which Razorpay requires and validates.
+ *
+ * Two things were wrong here and both failed the same way — a 400 the mentor
+ * saw as "check the details":
+ *
+ *   - the subcategory. `professional_services` is not one of the education
+ *     subcategories, and Razorpay refuses a pair it does not recognise. The
+ *     pair is settable per deployment now, because it is a fact about how
+ *     this business is registered with Razorpay rather than a fact about the
+ *     code, and a wrong guess baked into a build is a deploy to fix.
+ *
+ *   - the address. `addresses.registered` is an OBJECT of six fields with a
+ *     six-digit postal code, and `mentor.address` on this product is a
+ *     free-text line somebody typed. Sending the string got the whole request
+ *     refused, so an address is sent only when it is genuinely the right
+ *     shape, and omitted otherwise -- which Razorpay accepts, and asks for
+ *     later through `requirements` if it turns out to need one.
+ */
+function businessProfile(mentor) {
+  const profile = {
+    category: process.env.RAZORPAY_LA_CATEGORY || 'education',
+    subcategory: process.env.RAZORPAY_LA_SUBCATEGORY || 'coaching',
+  };
+  const registered = registeredAddress(mentor?.address);
+  if (registered) profile.addresses = { registered };
+  return profile;
+}
+
+function registeredAddress(address) {
+  if (!address || typeof address !== 'object' || Array.isArray(address)) return null;
+  const str = (v, n) => String(v ?? '').trim().slice(0, n);
+  const out = {
+    street1: str(address.street1, 100),
+    street2: str(address.street2, 100),
+    city: str(address.city, 100),
+    state: str(address.state, 100),
+    postal_code: str(address.postal_code ?? address.postalCode, 10).replace(/[^0-9]/g, ''),
+    country: str(address.country, 2).toUpperCase() || 'IN',
+  };
+  /* All or nothing. A half-filled address is refused by Razorpay exactly like
+     a wrong one, and there is no version of "partly an address" worth
+     sending. */
+  if (!out.street1 || !out.city || !out.state || out.postal_code.length !== 6) return null;
+  return out;
 }
 
 /** Step two: ask Razorpay to enable Route on it. */
@@ -215,6 +281,7 @@ export async function ensureRouteProduct(mentorId, { tncAccepted = true } = {}) 
     productId: product?.id ?? null,
     state: mapState({ accountStatus: 'created', activationStatus: product?.activation_status }),
     requirements: normaliseRequirements(product?.requirements),
+    lastError: null,
     detail: `route requested · ${product?.activation_status ?? 'requested'}`,
   });
 }
@@ -247,6 +314,7 @@ export async function submitSettlement(mentorId, { accountNumber, ifsc, benefici
       requirements: [],
       simulated: true,
       legacy: false,
+      lastError: null,
       detail: 'simulated activation — no Razorpay keys configured',
     });
   }
@@ -263,6 +331,7 @@ export async function submitSettlement(mentorId, { accountNumber, ifsc, benefici
     accountLast4: last4(acc),
     requirements: normaliseRequirements(product?.requirements),
     legacy: false,
+    lastError: null,
     detail: `settlement submitted · ${product?.activation_status ?? 'requested'}`,
   });
 }
@@ -295,6 +364,40 @@ export async function refresh(mentorId) {
   } catch (err) {
     log.warn(`  [PAYOUT] could not refresh the payout account for ${mentorId} — ${err.message}`);
     return record;
+  }
+}
+
+/**
+ * Remember why the provider said no.
+ *
+ * A refusal used to exist for exactly as long as the mentor left the tab
+ * open. They would close it, come back the next day, see "Not configured"
+ * with no explanation, retype the same correct account number and get the
+ * same refusal — and support, looking at the same record, saw nothing at all.
+ *
+ * So the reason is written down: the provider's own sentence, the field it
+ * named, and when. It is not a state — a failed attempt does not move an
+ * account backwards out of PENDING — it is a note attached to whatever state
+ * the account is already in, and the next submission that succeeds clears it.
+ *
+ * Never throws. This runs inside a catch block, and an error handler that can
+ * itself fail is a 500 in place of a useful message.
+ */
+export async function noteFailure(mentorId, err) {
+  if (!mentorId || !err) return null;
+  try {
+    return await write(mentorId, {
+      lastError: {
+        at: Date.now(),
+        message: String(err.providerDescription || err.message || 'Razorpay refused the request.').slice(0, 300),
+        code: err.providerCode ?? err.code ?? null,
+        field: err.providerField ?? null,
+        provider: Boolean(err.provider),
+      },
+      detail: `refused · ${String(err.providerCode ?? err.code ?? 'error')}`,
+    });
+  } catch {
+    return null;   // a note that could not be written is not worth an outage
   }
 }
 

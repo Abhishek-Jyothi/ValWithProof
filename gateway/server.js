@@ -568,6 +568,30 @@ function shapeAvail(v) {
 }
 
 /**
+ * The stored shape of a mentor's identity document.
+ *
+ * Null or a complete record — never half of one. `docType` is the mentor's
+ * own word for what they sent (Aadhaar, PAN, passport, driving licence) and
+ * is a label, not a claim: nothing in the product reads it except the
+ * administrator who is about to look at the file anyway.
+ */
+const ID_DOC_TYPES = ['aadhaar', 'pan', 'passport', 'driving_licence', 'voter_id', 'other'];
+
+function shapeIdDoc(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const fileId = str(raw.fileId, 60);
+  if (!fileId) return null;
+  return {
+    fileId,
+    name: str(raw.name, 160),
+    type: str(raw.type, 80),
+    size: num(raw.size),
+    docType: ID_DOC_TYPES.includes(String(raw.docType)) ? String(raw.docType) : 'other',
+    uploadedAt: num(raw.uploadedAt, Date.now()),
+  };
+}
+
+/**
  * One shape for a mentor record, applied on the way in and on the way out.
  *
  * Both portals post whatever their form happens to hold; this decides what a
@@ -660,6 +684,14 @@ function shapeMentor(raw, prev = {}) {
        mentors already in the registry, which is exactly the state it was being
        rescued from. */
     instantOff: bool(s.instantOff),
+    /* The government ID the mentor uploaded for verification.
+       A REFERENCE, never the bytes: the file lives in the attachment store
+       like every other upload, and this is the id, the name and enough
+       metadata for an administrator to know what they are about to open. Set
+       only by POST /api/mentor/id-document and cleared by its DELETE; a
+       mentor cannot assert one through a profile PATCH, because a document
+       nobody uploaded is exactly the claim this field exists to prevent. */
+    idDoc: shapeIdDoc(s.idDoc),
     resume: text(s.resume, 4000),
     bio: text(s.bio, 1000),
     wins: arr(s.wins, 12, 300),
@@ -938,6 +970,26 @@ function meetingFileAllowed(session, fileId, meetingId) {
   return true;
 }
 
+/**
+ * May this session open a mentor's identity document?
+ *
+ * Two answers, and no third. The mentor whose record it is — they uploaded
+ * it, and `files.uploadedBy` already grants that, but a mentor whose session
+ * was re-created still owns their own document and this says so. And an
+ * administrator, because reviewing it is the entire point.
+ *
+ * Nobody else, ever. Not a founder who has booked them, not another mentor,
+ * not somebody who has the file id: a government ID is the one attachment in
+ * this product where "whoever holds the link" is the wrong access rule.
+ */
+function idDocumentAllowed(session, fileId) {
+  if (!session || !fileId) return false;
+  if (session.role !== 'admin' && session.role !== 'mentor') return false;
+  const owner = mentors.find((m) => m.idDoc?.fileId === fileId);
+  if (!owner) return false;
+  return session.role === 'admin' || owner.id === session.sub;
+}
+
 /* Presence is now "is this person's workspace open", and nothing more.
    `mic`, `cam` and `sharing` were true of an embedded call this product ran
    itself; Google Meet runs the call and does not report any of that to us.
@@ -1097,9 +1149,39 @@ function scrubEndedBooking(b) {
   if (!b || typeof b !== 'object') return b;
   const room = meetings.find((m) => m.id === roomIdForBooking(b));
   const over = b.status === 'done' || b.status === 'cancelled' || b.status === 'declined'
-    || (room && (MEETING_OVER.has(room.status) || Boolean(room.endedAt)));
+    || (room && (MEETING_OVER.has(room.status) || Boolean(room.endedAt)))
+    || slotIsSpent(b);
   if (!over) return b;
   return { ...b, meetUrl: null, calendarUrl: null, ended: true, endedAt: room?.endedAt ?? null };
+}
+
+/**
+ * The hour is gone, whether or not anybody said so.
+ *
+ * Every other clause in `scrubEndedBooking` needs somebody to have ended
+ * something: a mentor pressing Mark completed, a room being closed, a
+ * cancellation. None of that happens on the ordinary path, because the two of
+ * them talk on the mentor's own Google Meet link and never open this
+ * product's room at all — so a booking made for Tuesday at four kept handing
+ * out a live door into the mentor's personal meeting room on Friday, and the
+ * following Tuesday, and forever.
+ *
+ * The slot itself is the fact that does not need anybody's cooperation. Once
+ * the booked session and its grace window have passed, the link comes off.
+ *
+ * GRACE is the same 45 minutes the founder's card already uses to keep an
+ * overrunning meeting on screen, and it is a deliberate choice over zero: a
+ * conversation that runs twenty minutes long should not have the door shut on
+ * it because a clock says the hour is up.
+ */
+const SLOT_GRACE_MS = 45 * 60_000;
+
+function slotIsSpent(b) {
+  if (b?.status !== 'confirmed') return false;
+  const start = slotStartMs(b);
+  if (start === null) return false;                 // no usable slot — nothing to expire against
+  const mins = Number(mentors.find((m) => m.id === b.mentorId)?.sessionMins) || 45;
+  return Date.now() >= start + mins * 60_000 + SLOT_GRACE_MS;
 }
 
 /**
@@ -3360,7 +3442,14 @@ const server = createServer(async (req, res) => {
          leaves each one exactly as the administrator last set it. */
       const {
         status, idVerified, linkedinVerified, companyVerified, revenueVerified,
-        decidedAt, rating, reviews, ...safe
+        decidedAt, rating, reviews,
+        /* An identity document is not a profile field. It arrives through its
+           own route, which checks that the file exists and that this session
+           is the one that uploaded it — assertions a PATCH body cannot make.
+           Dropped here so a mentor cannot point their record at somebody
+           else's upload. */
+        idDoc,
+        ...safe
       } = incoming;
       incoming = safe;
 
@@ -5404,6 +5493,7 @@ const server = createServer(async (req, res) => {
       || (s && chat.mayReadFile(s, fileId))
       || meetingFileAllowed(s, fileId, q.get('meeting') ?? '')
       || (s && support.mayReadFile(s, fileId))
+      || idDocumentAllowed(s, fileId)
     );
     /* One answer for "not signed in", "no such file" and "not yours". Telling
        those apart is how a stranger finds out what other people have sent. */
@@ -5642,6 +5732,88 @@ const server = createServer(async (req, res) => {
     const state = markMentorPresence(s.sub, { leaving: Boolean(body?.leaving) });
     if (!state) return json(res, 404, { error: 'unknown mentor' });
     return json(res, 200, state);
+  }
+
+  /* ══════════════════════════════════════════ the mentor's government ID ══
+
+     Every mentor profile in this product carries "Government ID ✓" and until
+     now there was nothing behind it: an administrator ticked a box, and the
+     document they had supposedly looked at existed in an email, a WhatsApp
+     thread, or nowhere. The tick was the whole of the evidence.
+
+     So: the mentor uploads the document through the ordinary attachment
+     store — same allowlist, same magic-byte check, same 25 MB ceiling — and
+     the record keeps a REFERENCE to it. Two rules make that safe:
+
+       the file must already exist, and this session must be the one that
+       uploaded it. `files.uploadedBy` is what proves the second, and it is
+       why the reference cannot be forged by posting somebody else's file id.
+
+       uploading a NEW document revokes the old tick. An administrator
+       verified a document; replacing it replaces the thing they verified,
+       and a tick that survives the evidence it was based on is worse than no
+       tick at all. Same rule the profile PATCH already applies to a verified
+       employment claim.
+
+     Who may READ it is the other half, and it is narrow on purpose: the
+     mentor who uploaded it, and an administrator. Not founders, not other
+     mentors, and not anybody holding the id — see `idDocumentAllowed`. */
+  if (path === '/api/mentor/id-document' && req.method === 'POST') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
+    const i = mentors.findIndex((m) => m.id === s.sub);
+    if (i < 0) return json(res, 404, { error: 'unknown mentor' });
+
+    let body;
+    try { body = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+
+    const fileId = String(body?.fileId ?? '').trim();
+    const rec = fileId ? files.meta(fileId) : null;
+    if (!rec) return json(res, 400, { error: 'upload the document first' });
+    if (!files.uploadedBy(s, fileId)) {
+      /* The same answer as "no such file". Telling somebody their id names a
+         real file belonging to somebody else is the difference between a
+         refusal and an oracle. */
+      return json(res, 400, { error: 'upload the document first' });
+    }
+    /* An identity document is a photograph or a PDF of one. A spreadsheet is
+       not a refusal of the format, it is a sign the wrong file was picked. */
+    if (rec.kind !== 'image' && rec.type !== 'application/pdf') {
+      return json(res, 400, { error: 'a photo or a PDF of the document, please' });
+    }
+
+    const previous = mentors[i].idDoc;
+    const next = shapeMentor({
+      idDoc: {
+        fileId, name: rec.name, type: rec.type, size: rec.size,
+        docType: body?.docType, uploadedAt: Date.now(),
+      },
+      /* Replacing the document un-ticks the check it was the evidence for. */
+      ...(mentors[i].idVerified ? { idVerified: false } : {}),
+    }, mentors[i]);
+    mentors[i] = next;
+    saveMentors();
+
+    /* The old file is left in the store rather than deleted. An administrator
+       may be mid-review of it, and an audit trail that can be shortened by
+       uploading a blank page is not one. */
+    console.log(`  [ID] ${next.name} (${next.id}) uploaded a ${next.idDoc.docType} document`
+      + `${previous ? ' (replacing an earlier one)' : ''}`);
+
+    return json(res, 200, { idDoc: next.idDoc, idVerified: next.idVerified });
+  }
+
+  if (path === '/api/mentor/id-document' && req.method === 'DELETE') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
+    const i = mentors.findIndex((m) => m.id === s.sub);
+    if (i < 0) return json(res, 404, { error: 'unknown mentor' });
+    mentors[i] = shapeMentor({ idDoc: null, ...(mentors[i].idVerified ? { idVerified: false } : {}) }, mentors[i]);
+    /* shapeMentor merges over the previous record, so a null has to be said
+       twice — once in the patch and once here, past the merge. */
+    mentors[i].idDoc = null;
+    saveMentors();
+    return json(res, 200, { idDoc: null, idVerified: mentors[i].idVerified });
   }
 
   if (path === '/api/instant/invite' && req.method === 'POST') {
