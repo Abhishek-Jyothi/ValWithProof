@@ -39,6 +39,9 @@ import {
 } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+/* Content only — policies.js imports nothing, so pulling the terms in here
+   does not drag a storage driver into the build. */
+import { termsPage, privacyPage } from '../gateway/policies.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHELL = join(ROOT, 'shell');
@@ -142,6 +145,28 @@ function buildPortal(babel, relPath) {
   };
 }
 
+/**
+ * The terms and the privacy policy, as flat files at the output root.
+ *
+ * The gateway renders these two pages from the same objects, so this is not
+ * a second implementation — it is the same function, run at build time, so
+ * the static host can answer /terms and /privacy without a request ever
+ * reaching the gateway.
+ *
+ * That matters for one specific reader: a payment provider's compliance
+ * crawler. It arrives signed out, does not run JavaScript, and gives up
+ * quickly — and the gateway is on a free plan that sleeps, so a proxied
+ * policy page would sometimes answer in fifty seconds and be recorded as
+ * unreachable. A file on the CDN cannot do that.
+ */
+function writePolicyPages() {
+  for (const [name, render] of [['terms.html', termsPage], ['privacy.html', privacyPage]]) {
+    const html = render();
+    writeFileSync(join(DIST, name), html);
+    say(`${name.padEnd(24)} written  ${kb(html.length)}  · static, no JavaScript`);
+  }
+}
+
 /** Everything under shell/ that is not a portal is copied as-is. */
 function copyStatic() {
   const skip = new Set(['portals']);
@@ -188,6 +213,7 @@ function main() {
   mkdirSync(DIST, { recursive: true });
 
   copyStatic();
+  writePolicyPages();
 
   const portalDir = join(SHELL, 'portals');
   const portals = existsSync(portalDir)

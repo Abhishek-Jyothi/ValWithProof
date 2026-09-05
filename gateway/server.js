@@ -65,6 +65,7 @@ import * as ideas from './ideas.js';
 import * as files from './files.js';
 import * as support from './support.js';
 import { handleTerms, hasAccepted as hasAcceptedTerms, stampFor as termsStampFor } from './terms.js';
+import { termsPage, privacyPage } from './policies.js';
 import { handleMoney } from './money/routes.js';
 import { pricing } from './money/config.js';
 import { gateExpertBooking, isExpertBooking, paymentRequired } from './money/meter.js';
@@ -5854,6 +5855,33 @@ const server = createServer(async (req, res) => {
      Each portal is a standalone document with its own React off a CDN, so
      they are served at clean paths rather than framed. Only the admin portal
      asks for a password; the other two are role choices, not credentials. */
+  /* ══════════════════════════════════════════════════ the published policy ══
+     The terms and the privacy policy, as pages rather than as an API.
+
+     Both were already readable inside the product — /api/terms, painted by
+     React in the payment sheet and the mentor console. That serves somebody
+     who already has an account and nobody else: a founder deciding whether to
+     hand over a card, and a payment provider verifying the site, both arrive
+     signed out, and a crawler does not run JavaScript.
+
+     Rendered here from the same objects the in-product sheets use, so there
+     is no second copy of a clause to fall out of date. Cached for an hour:
+     the text changes when somebody edits a source file and deploys, which is
+     not something a browser needs to re-check every minute.
+
+     The static build writes these two files into dist/ as well. That is not
+     redundancy for its own sake — the marketing domain is served by the
+     static host, and a compliance crawler hitting a sleeping free-tier
+     gateway gets a timeout it reports as "page not reachable". */
+  if (path === '/terms' || path === '/privacy') {
+    res.writeHead(200, {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'public, max-age=3600',
+      'x-content-type-options': 'nosniff',
+    });
+    return res.end(path === '/terms' ? termsPage() : privacyPage());
+  }
+
   const portal = {
     /* What the product is, for somebody who has not signed in to anything. */
     '/': 'home.html',

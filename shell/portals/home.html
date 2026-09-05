@@ -325,7 +325,16 @@ body { background: var(--bg-page); }
 
 <footer class="sitefoot">
   <span>ValWithProof — evidence-backed idea validation.</span>
-  <span><a href="/sign-in">Sign in</a></span>
+  <!-- The terms and the privacy policy are linked from the front door rather
+       than only from inside the product. Somebody deciding whether to hand
+       over a card is signed out, and so is every payment provider that checks
+       whether a site publishes them. -->
+  <span>
+    <a href="/terms">Terms</a> ·
+    <a href="/privacy">Privacy</a> ·
+    <a href="mailto:contact@valwithproof.com">Contact</a> ·
+    <a href="/sign-in">Sign in</a>
+  </span>
 </footer>
 
 <script>

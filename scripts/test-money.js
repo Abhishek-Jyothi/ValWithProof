@@ -324,8 +324,16 @@ async function run() {
        Everything after this section is a founder who has read them; the gate
        itself is covered by scripts/test-booking-flow.js. */
     const doc = await founder.go('/api/terms?role=founder');
-    check('the founder terms are served', doc.status === 200 && (doc.body?.terms?.clauses ?? []).length === 4,
-      `status ${doc.status}`);
+    /* Clauses and a version, not a clause COUNT. The document is edited when
+       the policy changes — it grew from four clauses to seven the day the
+       refund wording was made to match this file's own outcomes table — and a
+       test that fails on that is testing the length of a list rather than
+       whether the terms are served. */
+    check('the founder terms are served',
+      doc.status === 200
+      && (doc.body?.terms?.clauses ?? []).length > 0
+      && Boolean(doc.body?.terms?.version),
+      `status ${doc.status}, ${(doc.body?.terms?.clauses ?? []).length} clauses`);
     const agreed = await founder.go('/api/terms/accept', {
       method: 'POST', body: { version: doc.body?.terms?.version },
     });

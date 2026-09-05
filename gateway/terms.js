@@ -40,78 +40,19 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 import { mutate, readJson } from './money/store.js';
+import { FOUNDER_TERMS, MENTOR_TERMS } from './policies.js';
 
 const ACCEPTANCES = 'terms_acceptances';
 const FALLBACK = { founders: {}, mentors: {} };
 
-/* ═══════════════════════════════════════════════════════════════ founder ══ */
+/* ══════════════════════════════════════════════════════════ the documents ══
+   The text itself lives in ./policies.js, which imports nothing — so the
+   build script can print the terms into a static page without loading a
+   storage driver, and so there is exactly one copy of every clause.
 
-export const FOUNDER_TERMS = {
-  id: 'founder',
-  version: '2026-08-26',
-  title: 'Founder Terms & Conditions',
-  lede: 'By booking and paying for a mentoring session, the Founder agrees to the following terms:',
-  clauses: [
-    {
-      heading: 'Cancellation & Refund',
-      body: 'If the Founder cancels a booked session, only 50% of the paid session amount '
-        + 'will be refunded. The remaining 50% will be retained towards platform and '
-        + 'processing costs.',
-    },
-    {
-      heading: 'Respect Mentor Privacy',
-      body: 'Founders must not ask mentors to share personal information, contact details, '
-        + 'social media accounts, or other private information during the meeting.',
-    },
-    {
-      heading: 'Scope of the Session',
-      body: 'The platform and the Mentor are responsible only for conducting the booked '
-        + 'mentoring session. Neither the platform nor the Mentor is responsible for '
-        + 'complete product development, implementation, execution, or guaranteeing the '
-        + 'success of the Founder’s product or business.',
-    },
-    {
-      heading: 'Use of Guidance',
-      body: 'Advice provided during the session is intended as professional guidance and '
-        + 'discussion. The Founder is responsible for evaluating and implementing any '
-        + 'advice received.',
-    },
-  ],
-};
-
-/* ════════════════════════════════════════════════════════════════ mentor ══ */
-
-export const MENTOR_TERMS = {
-  id: 'mentor',
-  version: '2026-08-26',
-  title: 'Mentor Terms & Conditions',
-  lede: 'By accepting and conducting a mentoring session, the Mentor agrees to the following terms:',
-  clauses: [
-    {
-      heading: 'Meeting Acceptance',
-      body: 'Once a Founder has completed payment and booked a time slot, the Mentor is '
-        + 'expected to accept and conduct the scheduled meeting at the selected time.',
-    },
-    {
-      heading: 'Platform Fee',
-      body: 'The platform will charge a 20% platform fee from the Mentor’s meeting session '
-        + 'amount. The remaining 80% will be payable to the Mentor, subject to applicable '
-        + 'payment processing, taxes, and other deductions.',
-    },
-    {
-      heading: 'Privacy & Personal Information',
-      body: 'Mentors must not share personal contact details, phone numbers, private email '
-        + 'addresses, social media accounts, or other sensitive personal information during '
-        + 'the meeting.',
-    },
-    {
-      heading: 'Scope of Responsibility',
-      body: 'The Mentor’s responsibility is limited to providing guidance during the booked '
-        + 'mentoring session. The Mentor is not responsible for developing, implementing, or '
-        + 'completing the Founder’s product or business.',
-    },
-  ],
-};
+   Re-exported here because this module's callers have always read them from
+   this module, and moving the text is not a reason to move the API. */
+export { FOUNDER_TERMS, MENTOR_TERMS } from './policies.js';
 
 const DOCS = { founder: FOUNDER_TERMS, mentor: MENTOR_TERMS };
 

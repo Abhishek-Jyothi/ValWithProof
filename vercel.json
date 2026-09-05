@@ -34,6 +34,14 @@
       "destination": "/portals/home.html"
     },
     {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
       "source": "/sign-in",
       "destination": "/portals/sign-in.html"
     },
