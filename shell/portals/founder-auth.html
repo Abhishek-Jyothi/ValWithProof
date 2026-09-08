@@ -208,10 +208,10 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(17,148,136,.18)}
       <button class="forgot" id="forgot" type="button">Forgot your password?</button>
     </form>
 
-    <!-- Supabase. Hidden until the gateway confirms it is configured — a
-         Google button that opens a provider-not-enabled error page is worse
-         than no Google button, and an install with no Supabase project shows
-         nothing here at all. -->
+    <!-- Supabase. Each button is hidden until the gateway confirms that
+         provider is configured — a Google or LinkedIn button that opens a
+         provider-not-enabled error page is worse than no button at all, and
+         an install with no Supabase project shows nothing here. -->
     <div id="alts" style="display:none">
       <div class="orline">OR CONTINUE WITH</div>
       <div class="alts">
@@ -223,6 +223,19 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(17,148,136,.18)}
             <path fill="#EA4335" d="M24 9.9c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3A21.1 21.1 0 0 0 24 2 22 22 0 0 0 3.8 14.1l7.3 5.7A13.1 13.1 0 0 1 24 9.9z"/>
           </svg>
           Continue with Google
+        </button>
+        <!-- A neutral glyph rather than LinkedIn's own mark. LinkedIn's brand
+             guidelines require their supplied asset rather than a redrawn one,
+             so if you want the real button art, download it from
+             brand.linkedin.com and drop it in here. -->
+        <button class="alt" id="btnLinkedIn" type="button" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="7" width="19" height="13" rx="2"/>
+            <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/>
+            <path d="M2.5 12h19"/>
+          </svg>
+          Continue with LinkedIn
         </button>
         <button class="alt" id="btnPhone" type="button" style="display:none">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -505,7 +518,7 @@ if (resetToken) {
 
 /* ══════════════════════════════════════════════════ Supabase sign-in ══
    Three more ways to end up with the same session cookie the form above
-   produces. See shell/assets/supabase-auth.js for why this talks to
+   produces — Google, LinkedIn, and a phone number. See shell/assets/supabase-auth.js for why this talks to
    Supabase's REST API directly rather than carrying its client library.
 
    Everything here is additive: if the gateway says Supabase is not
@@ -514,6 +527,7 @@ if (resetToken) {
 (function () {
   var alts = document.getElementById('alts');
   var btnGoogle = document.getElementById('btnGoogle');
+  var btnLinkedIn = document.getElementById('btnLinkedIn');
   var btnPhone = document.getElementById('btnPhone');
   var phoneBox = document.getElementById('phoneBox');
   var codeStep = document.getElementById('codeStep');
@@ -522,7 +536,7 @@ if (resetToken) {
   var btnSend = document.getElementById('btnSendCode');
   var btnVerify = document.getElementById('btnVerify');
 
-  /* One landing place for all four paths, so "what happens after a
+  /* One landing place for all five paths, so "what happens after a
      successful sign-in" is written once. It has to match the password form's
      ending exactly — the marker, then /app — because the shell reads that
      marker to decide which application it is painting. */
@@ -541,10 +555,11 @@ if (resetToken) {
     window.location.href = '/app';
   }
 
-  /* Coming BACK from Google. Checked before anything is rendered, because
-     this page load is the second half of a sign-in that already happened and
-     showing a sign-up form for half a second first is a flicker that reads
-     as a failure. */
+  /* Coming BACK from Google or LinkedIn — the same code either way, because
+     what returns is an access token and it no longer matters who issued it.
+     Checked before anything is rendered, because this page load is the second
+     half of a sign-in that already happened and showing a sign-up form for
+     half a second first is a flicker that reads as a failure. */
   VWPSupabase.completeRedirect('founder').then(function (out) {
     if (out) land(out);
   });
@@ -552,22 +567,38 @@ if (resetToken) {
   VWPSupabase.config().then(function (c) {
     if (!c.enabled) return;
     var any = false;
-    if (c.providers && c.providers.google) { btnGoogle.style.display = ''; any = true; }
-    if (c.providers && c.providers.phone) { btnPhone.style.display = ''; any = true; }
+    var p = c.providers || {};
+    if (p.google) { btnGoogle.style.display = ''; any = true; }
+    if (p.linkedin) { btnLinkedIn.style.display = ''; any = true; }
+    if (p.phone) { btnPhone.style.display = ''; any = true; }
     if (!any) return;
     alts.style.display = '';
   });
 
-  btnGoogle.addEventListener('click', function () {
-    btnGoogle.disabled = true;
-    btnGoogle.textContent = 'Taking you to Google…';
-    VWPSupabase.signInWithGoogle('founder').then(function (out) {
-      if (out && !out.ok) {
-        btnGoogle.disabled = false;
-        fail(out.error);
-      }
+  /* Both OAuth buttons do the same thing, so they are wired the same way.
+     The label is replaced rather than left alone because the redirect can
+     take a second or two on a slow connection, and a button that looks
+     untouched invites a second press. */
+  function leaveFor(btn, provider, label) {
+    btn.addEventListener('click', function () {
+      /* innerHTML, not textContent: the icon is a child element and setting
+         the text throws it away. What goes back on failure is this page's
+         own markup, never anything a person typed. */
+      var was = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Taking you to ' + label + '…';
+      VWPSupabase.signInWithOAuth(provider, 'founder').then(function (out) {
+        if (out && !out.ok) {
+          btn.disabled = false;
+          btn.innerHTML = was;
+          fail(out.error);
+        }
+      });
     });
-  });
+  }
+
+  leaveFor(btnGoogle, 'google', 'Google');
+  leaveFor(btnLinkedIn, 'linkedin', 'LinkedIn');
 
   btnPhone.addEventListener('click', function () {
     var showing = phoneBox.className.indexOf('on') >= 0;

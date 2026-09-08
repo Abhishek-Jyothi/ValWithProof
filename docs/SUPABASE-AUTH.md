@@ -1,8 +1,8 @@
-# Supabase sign-in: email, a phone number, and Google
+# Supabase sign-in: email, a phone number, Google, and LinkedIn
 
-The code for all three is already in the repo and it is already tested —
+The code for all four is already in the repo and it is already tested —
 `npm run test:supabase` drives the real routes against a stand-in Supabase and
-proves 38 things about them, including the ones that matter most (an
+proves 47 things about them, including the ones that matter most (an
 unconfirmed address cannot claim an existing account, a locked account cannot
 walk around the lock through a different door, and an outage is a 503 rather
 than a rejected credential).
@@ -33,14 +33,17 @@ Supabase keys is a working product rather than a broken one.
 
 - A Supabase project. Free tier is enough for all of this.
 - A Google Cloud project, **only if** you want the Google button.
+- A LinkedIn developer app, **only if** you want the LinkedIn button. Free,
+  but it has to be associated with a LinkedIn *Page* you administer, which is
+  the step that takes the time.
 - An SMS provider account, **only if** you want the phone button. It costs
   real money per message, which is why it ships off.
 
-Email works with nothing but the project itself. Each of the three is
+Email works with nothing but the project itself. Each of the four is
 independent — turn on what you have and leave the rest off. A button that
 renders and then fails is worse than one that was never there, which is why
-`SUPABASE_AUTH_GOOGLE` and `SUPABASE_AUTH_PHONE` are declarations you make
-rather than something the gateway tries to guess.
+`SUPABASE_AUTH_GOOGLE`, `SUPABASE_AUTH_LINKEDIN` and `SUPABASE_AUTH_PHONE` are
+declarations you make rather than something the gateway tries to guess.
 
 ---
 
@@ -167,7 +170,61 @@ nothing at all.
 
 ---
 
-## 4. A phone number
+## 4. LinkedIn
+
+Same shape as Google, and shorter, because the redirect URL work in step 3(c)
+is already done — that list is per-project, not per-provider, so LinkedIn
+reuses it as it stands.
+
+**The slug is `linkedin_oidc`, not `linkedin`.** Supabase's original LinkedIn
+provider spoke to LinkedIn's v2 API; LinkedIn retired it in favour of Sign In
+with LinkedIn using OpenID Connect, and Supabase shipped the replacement under
+a new name rather than redefining the old one. `provider=linkedin` on a project
+created today comes back `Unsupported provider`. The client sends the right one
+(`shell/assets/supabase-auth.js`), but it is the thing to check first if you
+see that error.
+
+**a. Copy the callback URL.** Supabase dashboard → **Authentication →
+Providers → LinkedIn (OIDC)**. Same
+`https://<project-ref>.supabase.co/auth/v1/callback` as Google.
+
+**b. Make the LinkedIn app.** [LinkedIn Developers](https://www.linkedin.com/developers/apps)
+→ Create app.
+
+- It must be attached to a **LinkedIn Page**. If you do not administer one,
+  make a Page for ValWithProof first; there is no way around this.
+- On the app's **Products** tab, add **Sign In with LinkedIn using OpenID
+  Connect**. This is the step people skip, and without it the app has a client
+  id and secret that authorise nothing. It is granted immediately — no review.
+- On the **Auth** tab, add the Supabase callback URL from (a) under
+  *Authorized redirect URLs for your app*.
+- The scopes `openid`, `profile` and `email` appear on the Auth tab once the
+  product is added. Supabase asks for exactly those; you do not configure them
+  here beyond confirming they are listed.
+
+Copy the **Client ID** and **Primary Client Secret** into the Supabase LinkedIn
+(OIDC) provider page and enable it.
+
+**c. Verify the app.** A new LinkedIn app starts unverified, and an unverified
+app can only be used by the developer who made it. The Products tab has a
+*Verify* button that produces a link for a Page admin to click. Do it before
+you tell anyone the button works.
+
+Then, in `.env`:
+
+```
+SUPABASE_AUTH_LINKEDIN=on
+```
+
+One thing worth being explicit about, because the button invites the opposite
+assumption: signing in with LinkedIn proves control of a LinkedIn account and
+nothing more. A mentor who arrives this way still lands **pending**, with
+`linkedinVerified` off, exactly like one who filled in the form. The badge on a
+mentor profile means a person checked, and this route does not check anything.
+
+---
+
+## 5. A phone number
 
 **Authentication → Providers → Phone**, then pick an SMS provider. Supabase
 supports Twilio, Twilio Verify, MessageBird, Vonage, and TextLocal
@@ -210,7 +267,7 @@ SUPABASE_AUTH_PHONE=on
 
 ---
 
-## 5. Check it, in the order the failures appear
+## 6. Check it, in the order the failures appear
 
 ```
   npm run test:supabase        the gateway's half, against a stand-in Supabase
@@ -222,11 +279,11 @@ That last one is the honest answer to "why is my button not there" — it prints
 exactly what the pages read:
 
 ```json
-{"enabled":true,"url":"…","anonKey":"…","providers":{"email":true,"google":true,"phone":false}}
+{"enabled":true,"url":"…","anonKey":"…","providers":{"email":true,"google":true,"linkedin":true,"phone":false}}
 ```
 
 For the browser half, including the check that no access token is left sitting
-in the address bar after a Google redirect:
+in the address bar after an OAuth redirect:
 
 ```
   npm i playwright && npx playwright install chromium
@@ -242,16 +299,18 @@ Then sign in for real, once per role, and confirm what you land in:
 | Investor | a **pending** application, seeing no founders yet |
 
 That asymmetry is deliberate and is not a bug to fix later. Signing in with
-Google proves an email address. It proves nothing whatsoever about being an
-operator or running a fund, so the verification queue is untouched by this
-route.
+Google or LinkedIn proves an email address. It proves nothing whatsoever about
+being an operator or running a fund, so the verification queue is untouched by
+this route.
 
 ---
 
-## 6. When you deploy
+## 7. When you deploy
 
 - Add the four production redirect URLs, and set **Site URL** to your domain.
 - Add the production origin to the Google client's JavaScript origins.
+- Nothing to change on the LinkedIn app: its only registered URL is Supabase's
+  callback, which does not move when your domain does.
 - Set `PUBLIC_URL` — reset links and the Google Meet callback are built from
   it, and without it they point at localhost.
 - `SUPABASE_URL` and `SUPABASE_ANON_KEY` go in the host's environment, not in
@@ -266,10 +325,12 @@ route.
 
 | What you see | What it is |
 | --- | --- |
-| No Google or phone button at all | `enabled:false` from the config endpoint — one of `SUPABASE_URL` / `SUPABASE_ANON_KEY` is empty, or the switch is `off`. Restart after editing `.env`; it is read once at boot. |
+| No Google, LinkedIn or phone button at all | `enabled:false` from the config endpoint — one of `SUPABASE_URL` / `SUPABASE_ANON_KEY` is empty, or the switch is `off`. Restart after editing `.env`; it is read once at boot. |
 | `Invalid JWT` from Supabase | A `sb_publishable_…` key on an old build that sent it as a Bearer token. Fixed in `shell/assets/supabase-auth.js` — it now sends the key only in `apikey` unless it is a JWT. |
 | `redirect_uri_mismatch` from Google | See below — it has its own section. |
-| Google returns, page does nothing | The page's URL is not on Supabase's Redirect URLs list, so you were bounced to the Site URL. Add all four paths. |
+| Google or LinkedIn returns, page does nothing | The page's URL is not on Supabase's Redirect URLs list, so you were bounced to the Site URL. Add all four paths. |
+| `Unsupported provider: provider is not enabled` on LinkedIn | Either the provider is off in the Supabase dashboard, or something is sending `provider=linkedin` instead of `linkedin_oidc`. |
+| LinkedIn says the app is not authorised | The app is unverified, or **Sign In with LinkedIn using OpenID Connect** was never added on its Products tab. See step 4(b). |
 | "confirm your email or phone number first" | Supabase has the account but has not confirmed the contact. Correct behaviour — open the link or the code. |
 | 503 and "a password sign-in still works" | Supabase was unreachable. Deliberately not reported as a bad credential; nobody should be sent to reset a password that was never the problem. |
 | 429 | The gateway's own brake, per IP, after repeated failures. A minute. |

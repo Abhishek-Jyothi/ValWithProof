@@ -1,9 +1,9 @@
 /* ─────────────────────────────────────────────────────────────────────────
    ValWithProof — Supabase sign-in, in the browser.
 
-   Three ways in — an email and password, Google, and a phone number — and
-   then one thing at the end of all three: hand the access token to this
-   product's own gateway and get a session cookie back.
+   Four ways in — an email and password, Google, LinkedIn, and a phone
+   number — and then one thing at the end of all four: hand the access token
+   to this product's own gateway and get a session cookie back.
 
    ── why this is not supabase-js ──────────────────────────────────────────
 
@@ -195,7 +195,7 @@
     });
   }
 
-  /* ═══════════════════════════════════════════════════════════ Google ══
+  /* ══════════════════════════════════════════ Google and LinkedIn ══
      A redirect, not a popup.
 
      A popup is nicer when it works and is blocked by default in enough
@@ -209,18 +209,45 @@
 
      `role` is carried through sessionStorage rather than in the redirect URL,
      because Supabase requires every redirect target to be on an allow-list
-     and a per-role URL means three entries to keep in step. */
+     and a per-role URL means three entries to keep in step. And because the
+     role is stored rather than encoded, the SECOND provider cost nothing:
+     `completeRedirect` below is the same code whichever button was pressed —
+     what comes back is an access token either way, and by then it no longer
+     matters where it came from.
+
+     ── on the LinkedIn slug ────────────────────────────────────────────────
+     `linkedin_oidc`, not `linkedin`. The bare name was Supabase's original
+     provider against LinkedIn's old v2 API; LinkedIn retired that in favour
+     of Sign In with LinkedIn using OpenID Connect, and Supabase added the
+     replacement under a new name rather than changing what the old one meant.
+     `provider=linkedin` on a project configured today comes back
+     "Unsupported provider", which is why the slug is kept here next to the
+     flag name rather than derived from it. */
 
   var ROLE_KEY = 'vwp.supabase.role';
 
-  function signInWithGoogle(role) {
+  /* flag on /api/auth/supabase/config → the slug Supabase Auth answers to. */
+  var OAUTH = {
+    google: { slug: 'google', label: 'Google' },
+    linkedin: { slug: 'linkedin_oidc', label: 'LinkedIn' },
+  };
+
+  /**
+   * Leave for a provider's consent screen.
+   *
+   * `name` is the key on `config().providers`, not the Supabase slug — a
+   * caller asks for 'linkedin' and this knows the rest.
+   */
+  function signInWithOAuth(name, role) {
     return config().then(function (c) {
-      if (!c.enabled || !c.providers.google) {
-        return { ok: false, error: 'Google sign-in is not switched on for this install.' };
+      var p = OAUTH[name];
+      if (!p) return { ok: false, error: 'Unknown sign-in provider: ' + name };
+      if (!c.enabled || !c.providers[name]) {
+        return { ok: false, error: p.label + ' sign-in is not switched on for this install.' };
       }
       try { sessionStorage.setItem(ROLE_KEY, role); } catch (e) { /* read back defensively below */ }
       var back = location.origin + location.pathname;
-      location.href = auth('/authorize?provider=google&redirect_to=' + encodeURIComponent(back));
+      location.href = auth('/authorize?provider=' + p.slug + '&redirect_to=' + encodeURIComponent(back));
       /* Never resolves in practice — the page is leaving. Returned so a
          caller that awaits this does not sit on a pending promise if the
          navigation is blocked. */
@@ -228,8 +255,11 @@
     });
   }
 
+  function signInWithGoogle(role) { return signInWithOAuth('google', role); }
+  function signInWithLinkedIn(role) { return signInWithOAuth('linkedin', role); }
+
   /**
-   * Finish a Google sign-in, if this page load is the far side of one.
+   * Finish an OAuth sign-in, if this page load is the far side of one.
    *
    * Returns null when the URL carries no token, so a page can call this on
    * every load without branching first.
@@ -267,7 +297,9 @@
     signUpWithPassword: signUpWithPassword,
     sendPhoneCode: sendPhoneCode,
     verifyPhoneCode: verifyPhoneCode,
+    signInWithOAuth: signInWithOAuth,
     signInWithGoogle: signInWithGoogle,
+    signInWithLinkedIn: signInWithLinkedIn,
     completeRedirect: completeRedirect,
   };
 }(window));

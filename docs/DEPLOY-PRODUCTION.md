@@ -90,11 +90,17 @@ client; Supabase's page tells you the callback URL to paste into it. Then:
 
 - Set `SUPABASE_AUTH_GOOGLE=on` on Render.
 
+**LinkedIn** — Authentication → Providers → **LinkedIn (OIDC)**, with a
+LinkedIn developer app that has the *Sign In with LinkedIn using OpenID
+Connect* product added and Supabase's callback URL on its Auth tab. The
+redirect URLs above are per-project, so LinkedIn needs no additions there. Set
+`SUPABASE_AUTH_LINKEDIN=on` on Render. See `docs/SUPABASE-AUTH.md` §4.
+
 **Phone** — Authentication → Providers → Phone, plus an SMS provider (Twilio,
 MessageBird, and others). This costs money per message, which is why it ships
 off. Set `SUPABASE_AUTH_PHONE=on` when you have one configured.
 
-Those two variables are a **declaration**, not a discovery. Supabase does not
+Those three variables are a **declaration**, not a discovery. Supabase does not
 tell an anonymous caller which providers are enabled, so the gateway renders
 exactly the buttons you say work — and a Google button that opens a
 "provider is not enabled" page is worse than no Google button.

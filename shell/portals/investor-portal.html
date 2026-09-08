@@ -332,8 +332,9 @@ function SupabaseWays({role, onIn, onError}){
 
   useEffect(()=>{
     if(!window.VWPSupabase) return;
-    /* Coming back FROM Google. Checked before the config, because this page
-       load is the second half of a sign-in that already happened. */
+    /* Coming back FROM an OAuth provider — Google or LinkedIn, the same code
+       either way. Checked before the config, because this page load is the
+       second half of a sign-in that already happened. */
     window.VWPSupabase.completeRedirect(role).then(out => {
       if(!out) return;
       if(out.ok) return onIn();
@@ -344,11 +345,13 @@ function SupabaseWays({role, onIn, onError}){
 
   if(!cfg || !cfg.enabled) return null;
   const p = cfg.providers || {};
-  if(!p.google && !p.phone) return null;
+  if(!p.google && !p.linkedin && !p.phone) return null;
 
-  const google = () => {
-    setBusy('google');
-    window.VWPSupabase.signInWithGoogle(role).then(out => {
+  /* One handler for both OAuth doors. `busy` holds the provider key, so the
+     button that was pressed is the one that changes its label. */
+  const leaveFor = (provider) => () => {
+    setBusy(provider); onError('');
+    window.VWPSupabase.signInWithOAuth(provider, role).then(out => {
       if(out && !out.ok){ setBusy(''); onError(out.error) }
     });
   };
@@ -376,7 +379,7 @@ function SupabaseWays({role, onIn, onError}){
   return <div>
     <div className="orline">OR CONTINUE WITH</div>
 
-    {p.google && <button type="button" className="alt" disabled={Boolean(busy)} onClick={google}>
+    {p.google && <button type="button" className="alt" disabled={Boolean(busy)} onClick={leaveFor('google')}>
       <svg viewBox="0 0 48 48" aria-hidden="true">
         <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.2-.4-4.7H24v8.9h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"/>
         <path fill="#34A853" d="M24 46c6 0 11-2 14.5-5.2l-7.1-5.5a13.6 13.6 0 0 1-20.3-7.1H3.8v5.7A22 22 0 0 0 24 46z"/>
@@ -384,6 +387,19 @@ function SupabaseWays({role, onIn, onError}){
         <path fill="#EA4335" d="M24 9.9c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3A21.1 21.1 0 0 0 24 2 22 22 0 0 0 3.8 14.1l7.3 5.7A13.1 13.1 0 0 1 24 9.9z"/>
       </svg>
       {busy==='google' ? 'Taking you to Google…' : 'Continue with Google'}
+    </button>}
+
+    {/* A neutral glyph, not LinkedIn's mark — their brand guidelines want their
+        own supplied asset, so swap in the file from brand.linkedin.com if you
+        want the official button art. */}
+    {p.linkedin && <button type="button" className="alt" disabled={Boolean(busy)} onClick={leaveFor('linkedin')}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="2.5" y="7" width="19" height="13" rx="2"/>
+        <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/>
+        <path d="M2.5 12h19"/>
+      </svg>
+      {busy==='linkedin' ? 'Taking you to LinkedIn…' : 'Continue with LinkedIn'}
     </button>}
 
     {p.phone && !showPhone && <button type="button" className="alt" onClick={()=>setShowPhone(true)}>

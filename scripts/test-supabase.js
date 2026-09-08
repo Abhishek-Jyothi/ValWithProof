@@ -138,7 +138,9 @@ async function run() {
     !JSON.stringify(cfg.json).includes('service_role')
     && !JSON.stringify(cfg.json).toLowerCase().includes('service-role'));
   ok('  it lists which ways in are on',
-    cfg.json?.providers?.google === true && cfg.json?.providers?.phone === true);
+    cfg.json?.providers?.google === true && cfg.json?.providers?.phone === true
+    && cfg.json?.providers?.linkedin === true,
+    JSON.stringify(cfg.json?.providers));
 
   /* ══════════════════════════════════════════════════════ a new person ═══ */
   section('Somebody who has never been here');
@@ -166,6 +168,42 @@ async function run() {
   ok('  with a real founder id', Boolean(founderId));
 
   ok('the stub was asked with the anon key', stubSawApiKey === ANON, `saw: ${stubSawApiKey}`);
+
+  /* ── LinkedIn ─────────────────────────────────────────────────────────
+     The gateway does not know or care which OAuth provider issued a token,
+     and that is the property worth pinning: LinkedIn had to add nothing on
+     this side of the exchange. What IS specific to it is the photo — LinkedIn
+     sends the standard OpenID `picture` claim rather than the `avatar_url`
+     most Supabase providers write, and a build that only reads `avatar_url`
+     drops it silently. */
+  const liToken = addUser(`linkedin-${stamp}`, {
+    provider: 'linkedin_oidc',
+    fullName: 'Devika Rao',
+    raw: {
+      email: `devika.${stamp}@example.test`,
+      email_confirmed_at: new Date().toISOString(),
+      user_metadata: {
+        name: 'Devika Rao',
+        picture: 'https://media.example.test/li.png',
+        email_verified: true,
+      },
+      app_metadata: { provider: 'linkedin_oidc' },
+    },
+  });
+
+  const li = agent();
+  const liIn = await li('/api/auth/supabase', { method: 'POST', body: { accessToken: liToken, role: 'founder' } });
+  ok('a LinkedIn sign-in creates a founder', liIn.status === 201,
+    `HTTP ${liIn.status} ${liIn.text.slice(0, 200)}`);
+  ok('  it names the provider', liIn.json?.provider === 'linkedin_oidc',
+    String(liIn.json?.provider));
+  ok('  and hands back a session that works',
+    (await li('/api/auth/me')).json?.role === 'founder');
+
+  const liAgain = agent();
+  ok('  signing in again is the same account',
+    (await liAgain('/api/auth/supabase', { method: 'POST', body: { accessToken: liToken, role: 'founder' } }))
+      .json?.founder?.founderId === liIn.json?.founder?.founderId);
 
   /* Signing in again is the SAME account, not a second one. */
   const b = agent();
@@ -296,6 +334,39 @@ async function run() {
     `status=${asMentor.json?.mentor?.status}`);
   ok('  with no verification flags set', asMentor.json?.mentor?.idVerified === false);
 
+  /* LinkedIn is the provider that LOOKS like it verifies something. It does
+     not, and a mentor arriving through it must land exactly where one
+     arriving through Google lands — pending, with `linkedinVerified` off. */
+  const liMentorToken = addUser(`li-mentor-${stamp}`, {
+    provider: 'linkedin_oidc',
+    raw: {
+      email: `lim.${stamp}@example.test`,
+      email_confirmed_at: new Date().toISOString(),
+      user_metadata: { name: 'Arjun Menon', picture: 'https://media.example.test/am.png' },
+      app_metadata: { provider: 'linkedin_oidc' },
+    },
+  });
+  const lm = agent();
+  const asLiMentor = await lm('/api/auth/supabase', { method: 'POST', body: { accessToken: liMentorToken, role: 'mentor' } });
+  ok('a mentor can sign in with LinkedIn', asLiMentor.status === 201,
+    `HTTP ${asLiMentor.status} ${asLiMentor.text.slice(0, 200)}`);
+  ok('  THEY LAND PENDING TOO', asLiMentor.json?.mentor?.status === 'pending',
+    `status=${asLiMentor.json?.mentor?.status}`);
+  ok('  AND LINKEDIN IS NOT TREATED AS VERIFICATION',
+    asLiMentor.json?.mentor?.linkedinVerified === false,
+    `linkedinVerified=${asLiMentor.json?.mentor?.linkedinVerified}`);
+  /* Not the provider's photo, and this is the existing rule rather than
+     anything LinkedIn-specific: a profile photograph on this platform is a
+     data URL on the record (see photoOf), so a remote avatar URL from ANY
+     provider is dropped. Pinned here so that if photoOf is ever widened, the
+     decision is made on purpose. */
+  ok('  but the provider photo is NOT hotlinked in',
+    !asLiMentor.json?.mentor?.photo,
+    `photo=${asLiMentor.json?.mentor?.photo}`);
+  ok('  and the name came from the `name` claim',
+    asLiMentor.json?.mentor?.name === 'Arjun Menon',
+    `name=${asLiMentor.json?.mentor?.name}`);
+
   const iToken = addUser(`investor-${stamp}`, {
     raw: {
       email: `iv.${stamp}@example.test`,
@@ -381,6 +452,7 @@ async function main() {
       SUPABASE_URL: `http://127.0.0.1:${STUB_PORT}`,
       SUPABASE_ANON_KEY: ANON,
       SUPABASE_AUTH_GOOGLE: 'on',
+      SUPABASE_AUTH_LINKEDIN: 'on',
       SUPABASE_AUTH_PHONE: 'on',
     },
     stdio: ['ignore', 'pipe', 'pipe'],

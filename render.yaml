@@ -140,9 +140,11 @@ services:
       # Which sign-in buttons to render. Supabase does not tell an anonymous
       # caller which providers are configured, so this is your declaration —
       # and a Google button that opens a provider-not-enabled page is worse
-      # than no Google button.
+      # than no Google button. The same goes for LinkedIn.
       - key: SUPABASE_AUTH_GOOGLE
         value: "on"
+      - key: SUPABASE_AUTH_LINKEDIN
+        value: "off"
       - key: SUPABASE_AUTH_PHONE
         value: "off"
 

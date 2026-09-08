@@ -86,15 +86,16 @@ export function publicConfig() {
     enabled: enabled(),
     url: url(),
     anonKey: anonKey(),
-    /* Which ways in are switched on. Supabase itself decides whether Google
-       and SMS are configured, and it does not expose that to an anonymous
-       caller — so this is an operator's declaration rather than a discovered
-       fact, and the sign-in page renders exactly the buttons that will work.
-       A Google button that opens a provider-not-enabled error page is worse
-       than no Google button. */
+    /* Which ways in are switched on. Supabase itself decides whether Google,
+       LinkedIn and SMS are configured, and it does not expose that to an
+       anonymous caller — so this is an operator's declaration rather than a
+       discovered fact, and the sign-in page renders exactly the buttons that
+       will work. A Google button that opens a provider-not-enabled error page
+       is worse than no Google button, and the same is true of LinkedIn. */
     providers: {
       email: process.env.SUPABASE_AUTH_EMAIL !== 'off',
       google: process.env.SUPABASE_AUTH_GOOGLE === 'on',
+      linkedin: process.env.SUPABASE_AUTH_LINKEDIN === 'on',
       phone: process.env.SUPABASE_AUTH_PHONE === 'on',
     },
   };
@@ -167,6 +168,21 @@ export async function verifyAccessToken(token) {
  *
  * The two confirmation timestamps are the important ones. See `identityOf`.
  */
+/** The provider's photo, if it gave one over https. `avatar_url` is the field
+ *  Google and most others use; `picture` is the OpenID Connect spelling, and
+ *  the one LinkedIn sends — without this line a LinkedIn user's avatar would
+ *  simply not be here.
+ *
+ *  Note what the caller then does with it: a profile photograph on this
+ *  platform is a data URL on the record (photoOf in gateway/server.js), so a
+ *  remote URL is normalised here and dropped there. That is deliberate — the
+ *  portals do not hotlink a third party's CDN — and this function exists so
+ *  the value is right at the point where the rule could change. */
+function avatarOf(meta) {
+  const src = trim(meta.avatar_url) || trim(meta.picture);
+  return /^https:\/\//i.test(src) ? src.slice(0, 400) : '';
+}
+
 function shapeUser(u) {
   const meta = (u.user_metadata && typeof u.user_metadata === 'object') ? u.user_metadata : {};
   return {
@@ -180,7 +196,10 @@ function shapeUser(u) {
        but rendering — it is whatever the person typed, or whatever Google
        had on file. Capped here so a 4 KB "name" cannot reach a JSON store. */
     name: trim(meta.full_name || meta.name || meta.preferred_username).slice(0, 80),
-    avatar: /^https:\/\//i.test(trim(meta.avatar_url)) ? trim(meta.avatar_url).slice(0, 400) : '',
+    /* `avatar_url` is what most providers write. LinkedIn's OIDC claims are
+       the standard ones, so the photo arrives as `picture` and nothing else
+       in this file would have found it. */
+    avatar: avatarOf(meta),
     provider: trim(u.app_metadata?.provider) || 'email',
   };
 }

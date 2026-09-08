@@ -237,7 +237,8 @@ if (PROD && (env('VWP_STORE') || 'json').trim().toLowerCase() !== 'supabase') {
                       at the one moment it is most visible, and the page has
                       already rendered a button promising it works.
    Buttons that lie   SUPABASE_AUTH_GOOGLE=on with no Supabase at all renders
-                      a Google button that cannot do anything.
+                      a Google button that cannot do anything. Same for
+                      LinkedIn and for SMS.
    THE SERVICE-ROLE KEY WHERE THE ANON KEY BELONGS. That key bypasses
                       row-level security completely. Putting it in
                       SUPABASE_ANON_KEY publishes it to every browser that
@@ -292,17 +293,19 @@ if (sbAnon && !sbUrl) {
 }
 
 const wantsGoogle = String(env('SUPABASE_AUTH_GOOGLE') || '').trim() === 'on';
+const wantsLinkedIn = String(env('SUPABASE_AUTH_LINKEDIN') || '').trim() === 'on';
 const wantsPhone = String(env('SUPABASE_AUTH_PHONE') || '').trim() === 'on';
-if ((wantsGoogle || wantsPhone) && !(sbUrl && sbAnon)) {
+if ((wantsGoogle || wantsLinkedIn || wantsPhone) && !(sbUrl && sbAnon)) {
   warn('A sign-in provider is switched on with no Supabase project',
-    'SUPABASE_AUTH_GOOGLE / _PHONE are declarations that those providers work.\n'
-    + 'Without SUPABASE_URL and SUPABASE_ANON_KEY nothing renders, which is safe —\n'
-    + 'but the intent and the configuration disagree.');
+    'SUPABASE_AUTH_GOOGLE / _LINKEDIN / _PHONE are declarations that those\n'
+    + 'providers work. Without SUPABASE_URL and SUPABASE_ANON_KEY nothing renders,\n'
+    + 'which is safe — but the intent and the configuration disagree.');
 }
-if (PROD && sbUrl && sbAnon && !wantsGoogle && !wantsPhone) {
-  note('Supabase sign-in', 'Configured, email only — Google and phone are off.');
+if (PROD && sbUrl && sbAnon && !wantsGoogle && !wantsLinkedIn && !wantsPhone) {
+  note('Supabase sign-in', 'Configured, email only — Google, LinkedIn and phone are off.');
 } else if (sbUrl && sbAnon) {
-  note('Supabase sign-in', `Configured${wantsGoogle ? ' · Google' : ''}${wantsPhone ? ' · phone' : ''}`);
+  note('Supabase sign-in', `Configured${wantsGoogle ? ' · Google' : ''}`
+    + `${wantsLinkedIn ? ' · LinkedIn' : ''}${wantsPhone ? ' · phone' : ''}`);
 }
 
 /* ── the store ─────────────────────────────────────────────────────────── */

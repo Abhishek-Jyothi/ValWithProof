@@ -2,7 +2,7 @@
    The Supabase buttons, in a browser, against a stand-in Supabase.
 
    `test-supabase.js` proves the gateway's half. This proves the other half:
-   that the buttons appear only when they should, that a Google redirect
+   that the buttons appear only when they should, that an OAuth redirect
    completes and lands somebody signed in, that a phone code works, and — the
    one worth the whole harness — that an access token does not stay sitting in
    the address bar afterwards.
@@ -68,6 +68,26 @@ TOKENS.set(GOOGLE_TOKEN, {
   app_metadata: { provider: 'google' },
 });
 
+const LINKEDIN_TOKEN = jwt(`linkedin-${stamp}`);
+TOKENS.set(LINKEDIN_TOKEN, {
+  id: `sb-linkedin-${stamp}`,
+  email: `linkedin.${stamp}@example.test`,
+  email_confirmed_at: new Date().toISOString(),
+  /* The OpenID claim names, which is what LinkedIn actually sends — `name`
+     and `picture`, not `full_name` and `avatar_url`. */
+  user_metadata: { name: 'Devika Rao', picture: 'https://media.example.test/li.png' },
+  app_metadata: { provider: 'linkedin_oidc' },
+});
+
+/* Keyed by the SLUG Supabase answers to, not by the flag name. This is the
+   half of the LinkedIn work that is easy to get wrong and invisible until a
+   real project rejects it: `linkedin` is the retired v2 provider and comes
+   back "Unsupported provider". The stub is strict about it for that reason. */
+const PROVIDER_TOKENS = new Map([
+  ['google', GOOGLE_TOKEN],
+  ['linkedin_oidc', LINKEDIN_TOKEN],
+]);
+
 function body(req) {
   return new Promise((resolve) => {
     let b = '';
@@ -75,6 +95,10 @@ function body(req) {
     req.on('end', () => { try { resolve(JSON.parse(b || '{}')); } catch { resolve({}); } });
   });
 }
+
+/* The last `provider=` the browser asked for, so a test can assert on the
+   slug itself rather than only on the sign-in having worked. */
+let lastAuthorizeProvider = null;
 
 const stub = createServer(async (req, res) => {
   const u = new URL(req.url, STUB);
@@ -99,7 +123,18 @@ const stub = createServer(async (req, res) => {
     /* Implicit flow: bounce straight back with the token in the fragment,
        which is what Supabase does once the provider has said yes. */
     const back = u.searchParams.get('redirect_to') || '/';
-    res.writeHead(302, { location: `${back}#access_token=${GOOGLE_TOKEN}&token_type=bearer&expires_in=3600` });
+    lastAuthorizeProvider = u.searchParams.get('provider') || '';
+    const token = PROVIDER_TOKENS.get(lastAuthorizeProvider);
+    if (!token) {
+      /* What a real project answers for a slug it does not know — an error in
+         the fragment, not an HTTP error. A page that reads only
+         `access_token` would sit there doing nothing. */
+      res.writeHead(302, {
+        location: `${back}#error=invalid_request&error_description=Unsupported+provider`,
+      });
+      return res.end();
+    }
+    res.writeHead(302, { location: `${back}#access_token=${token}&token_type=bearer&expires_in=3600` });
     return res.end();
   }
 
@@ -196,6 +231,8 @@ async function run() {
   await page.goto(`${BASE}/founder`, { waitUntil: 'networkidle' });
   await page.waitForSelector('#btnGoogle', { state: 'visible', timeout: 15000 });
   ok('the Google button appears when the gateway says it is on', true);
+  ok('  and so does the LinkedIn one',
+    await page.locator('#btnLinkedIn').isVisible());
   ok('  and so does the phone one',
     await page.locator('#btnPhone').isVisible());
 
@@ -204,6 +241,8 @@ async function run() {
      into the gateway, then to /app. */
   await page.waitForURL(`${BASE}/app**`, { timeout: 20000 });
   ok('A GOOGLE SIGN-IN LANDS IN THE APP', true);
+  ok('  the slug sent was google', lastAuthorizeProvider === 'google',
+    `sent provider=${lastAuthorizeProvider}`);
 
   /* The one worth the harness. A token in the address bar survives a
      screenshot, a shared link and the back button, and stays valid for an
@@ -223,6 +262,38 @@ async function run() {
 
   await ctx.close();
 
+  /* ════════════════════════════════════════════════════════ LinkedIn ═══ */
+  section('LinkedIn, from the founder door');
+
+  const ctxLi = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+  const pLi = await ctxLi.newPage();
+  watchPage(pLi, pageErrors, ORIGINS, '[linkedin] ');
+
+  /* The one assertion that is really about LinkedIn rather than about OAuth:
+     that the browser sends `linkedin_oidc`. The stub refuses anything else,
+     so a regression to `provider=linkedin` ends up on /founder with an error
+     fragment and this never reaches /app. */
+  await pLi.goto(`${BASE}/founder`, { waitUntil: 'networkidle' });
+  await pLi.waitForSelector('#btnLinkedIn', { state: 'visible', timeout: 15000 });
+  await pLi.locator('#btnLinkedIn').click();
+  await pLi.waitForURL(`${BASE}/app**`, { timeout: 20000 });
+  ok('A LINKEDIN SIGN-IN LANDS IN THE APP', true);
+  ok('  AND THE SLUG SENT WAS linkedin_oidc', lastAuthorizeProvider === 'linkedin_oidc',
+    `sent provider=${lastAuthorizeProvider}`);
+
+  ok('  the access token is not left in the URL either',
+    !pLi.url().includes('access_token'), pLi.url());
+
+  const meLi = await pLi.evaluate(() => fetch('/api/auth/me').then((r) => r.json()));
+  ok('  the session is a real founder', meLi.role === 'founder');
+  ok('  named from the LinkedIn profile', meLi.founder?.name === 'Devika Rao',
+    JSON.stringify(meLi.founder));
+  ok('  and it is a DIFFERENT account from the Google one',
+    Boolean(meLi.founder?.founderId) && meLi.founder?.founderId !== me.founder?.founderId,
+    `${meLi.founder?.founderId} vs ${me.founder?.founderId}`);
+
+  await ctxLi.close();
+
   /* ══════════════════════════════════════════════════════════ phone ═══ */
   section('A phone number, from the investor portal');
 
@@ -233,6 +304,8 @@ async function run() {
   await p2.goto(`${BASE}/investor`, { waitUntil: 'networkidle' });
   await p2.waitForSelector('text=OR CONTINUE WITH', { timeout: 15000 });
   ok('the investor portal offers the same ways in', true);
+  ok('  including LinkedIn',
+    await p2.getByRole('button', { name: 'Continue with LinkedIn' }).isVisible());
 
   await p2.getByRole('button', { name: 'Continue with a phone number' }).click();
   await p2.waitForSelector('#sb-phone', { timeout: 5000 });
@@ -285,6 +358,7 @@ async function run() {
       SUPABASE_URL: '',
       SUPABASE_ANON_KEY: '',
       SUPABASE_AUTH_GOOGLE: '',
+      SUPABASE_AUTH_LINKEDIN: '',
       SUPABASE_AUTH_PHONE: '',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -305,7 +379,9 @@ async function run() {
     await p3.waitForSelector('#form', { timeout: 15000 });
     ok('the password form is exactly where it was', true);
     ok('  and nothing Supabase is offered',
-      !(await p3.locator('#btnGoogle').isVisible()) && !(await p3.locator('#btnPhone').isVisible()));
+      !(await p3.locator('#btnGoogle').isVisible())
+      && !(await p3.locator('#btnLinkedIn').isVisible())
+      && !(await p3.locator('#btnPhone').isVisible()));
 
     /* And it still works. */
     /* By id, not by role. These carry role="tab", which overrides the
@@ -341,6 +417,7 @@ async function main() {
       SUPABASE_URL: STUB,
       SUPABASE_ANON_KEY: ANON,
       SUPABASE_AUTH_GOOGLE: 'on',
+      SUPABASE_AUTH_LINKEDIN: 'on',
       SUPABASE_AUTH_PHONE: 'on',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
