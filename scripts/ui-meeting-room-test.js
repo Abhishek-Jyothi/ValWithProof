@@ -246,6 +246,75 @@ async function main() {
     await page.close();
   }
 
+  /* ══ 3 · answering the call, from the console ═════════════════════════ */
+  console.log('\n  Accept & join, in the mentor console\n  ─────────────────────────────────────────────');
+  {
+    /* The room opens Meet by itself, but from a page that has just loaded —
+       which is a pop-up, and a browser may refuse it. The click that answers
+       the call is the one moment a browser will never refuse, so the call is
+       opened there instead, and the room is told not to do it twice. This
+       drives that click. */
+    const m2 = await browser.newContext();
+    const f2 = await browser.newContext();
+    await stubMeet(m2); await stubMeet(f2);
+    const s2 = `${stamp}b`;
+
+    const mreg = await m2.request.post(`${BASE}/api/auth/mentor/register`, {
+      data: {
+        name: 'Anita Rao', email: `call.m.${s2}@example.test`, password: 'roomroom12345',
+        phone: '9000000002', tzOff: 5.5, sessionMins: 30, priceMode: 'free',
+      },
+    });
+    const mentorId = (await mreg.json()).mentor?.id;
+    await m2.request.patch(`${BASE}/api/mentors/${mentorId}`, { data: { meetLink: LINK } });
+    await actx.request.patch(`${BASE}/api/mentors/${mentorId}`, { data: { status: 'active' } });
+    const terms = await (await m2.request.get(`${BASE}/api/terms?role=mentor`)).json().catch(() => null);
+    if (terms?.terms?.version) {
+      await m2.request.post(`${BASE}/api/terms/accept`, { data: { version: terms.terms.version } });
+    }
+    await f2.request.post(`${BASE}/api/auth/founder/register`, {
+      data: { name: 'Sana Founder', email: `call.f.${s2}@example.test`, password: 'roomroom12345' },
+    });
+
+    const page = await m2.newPage();
+    page.setViewportSize({ width: 1280, height: 900 });
+    const errs = []; const popups = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    page.on('popup', (p) => popups.push(p));
+    await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => sessionStorage.setItem('vwp.session',
+      JSON.stringify({ role: 'mentor', label: 'Mentor', since: Date.now() })));
+    await page.goto(`${BASE}/mentor`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.tabs button.on', { timeout: 25000 });
+    /* The console arms the instant board by beating while it is open. */
+    await sleep(1500);
+
+    const asked = await f2.request.post(`${BASE}/api/instant/request`,
+      { data: { mentorId, goal: 'Ten minutes on onboarding.', sessionMins: 30 } });
+    ok('the founder can ring a console that is open',
+      [200, 201].includes(asked.status()), String(asked.status()));
+
+    await page.waitForSelector('.arrive-go', { timeout: 25000 });
+    ok('the call takes the mentor\'s screen', await seen(page, '.arrive'));
+
+    await page.click('.arrive-go');
+    await sleep(2500);
+    ok('answering opens Google Meet from the click itself',
+      popups.length === 1 && /meet\.google\.com/.test(popups[0].url()),
+      popups.map((p) => p.url()).join(' | ') || 'no pop-up');
+
+    await page.waitForURL(/\/meeting\?/, { timeout: 25000 });
+    await page.waitForSelector('.stage-in', { timeout: 25000 });
+    await sleep(1500);
+    ok('  and the workspace opens beside it', await seen(page, '.briefstage'));
+    ok('  without opening the call a second time',
+      popups.length === 1, popups.map((p) => p.url()).join(' | '));
+    ok('  so there is nothing to apologise for', !await seen(page, '.blocked'));
+
+    ok('nothing threw in the page', errs.length === 0, errs.slice(0, 3).join(' | '));
+    await m2.close(); await f2.close();
+  }
+
   await mctx.close();
   await fctx.close();
   await actx.close();
