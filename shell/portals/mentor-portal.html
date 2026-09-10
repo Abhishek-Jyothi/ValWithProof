@@ -917,6 +917,49 @@ tr:last-child td{border-bottom:0}
 .whymissing{flex:1;min-width:190px;font-size:11.5px;color:var(--muted);margin:0;text-align:right;
   line-height:1.45}
 
+/* ═════════════════════════════ the session setup step ══
+   What stands between signing in and the console for a mentor with no Meet
+   link on their record.
+
+   Fixed and full-viewport rather than a card in the page, because it is not
+   a notice. It is the one job standing between an application and a session
+   that can actually take place, and it was previously said in a banner
+   somebody could scroll past for a fortnight. The console is behind it and
+   one click away — "I'll do this later" — so nobody is trapped; what is
+   removed is the option of not noticing.                                   */
+.setup{position:fixed;inset:0;z-index:70;overflow-y:auto;background:var(--bg);
+  padding-bottom:56px;-webkit-overflow-scrolling:touch}
+.setup-in{width:100%;max-width:720px;margin:0 auto;padding:0 22px}
+.setup-head{text-align:center;padding:46px 0 28px}
+.setup-head .mk{width:46px;height:46px;border-radius:14px;margin:0 auto 16px;display:block;
+  object-fit:contain}
+.setup-head .eyebrow{display:block;font-size:11px;font-weight:800;letter-spacing:.7px;
+  color:var(--g600);margin-bottom:9px}
+.setup-head h1{font-size:26px;letter-spacing:-.7px;margin:0 0 10px}
+.setup-head p{margin:0 auto;max-width:52ch;font-size:13.5px;color:var(--muted);line-height:1.62}
+
+/* Two numbered rules over the page, so the one required field and the two
+   optional ones do not read as three of the same thing. */
+.setup-step{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:800;
+  letter-spacing:.6px;color:var(--muted);margin:0 0 11px}
+.setup-step i{width:21px;height:21px;border-radius:999px;display:grid;place-items:center;
+  background:var(--g100);color:var(--g700);font-size:11px;font-weight:800;font-style:normal;flex:none}
+.setup-step.done i{background:var(--g600);color:#fff}
+.setup-step em{font-style:normal;font-weight:700;color:#C0CFCD;letter-spacing:.3px}
+
+.setup-acts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:24px}
+.setup-later{background:none;border:0;padding:6px 2px;font-size:12.5px;font-weight:600;
+  color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.setup-later:hover{color:var(--ink2)}
+.setup-acts .why{font-size:12px;color:var(--muted);margin:0}
+
+@media(max-width:620px){
+  .setup-in{padding:0 14px}
+  .setup-head{padding:28px 0 20px}
+  .setup-head h1{font-size:21px}
+  .setup-head .mk{width:40px;height:40px;margin-bottom:12px}
+}
+
 /* Each paid session, with the date it happened and when the money clears. */
 .payses .when{font-size:11px;color:var(--muted);font-weight:600}
 
@@ -2368,6 +2411,138 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
   </div>;
 }
 
+/* ══════════════════════════════ Session setup, once ═══════
+   A mentor finishes applying and is put straight into the console. The
+   console's first screen is a wall of founder briefs with an "Offer a
+   session" button on each — offered by somebody whose sessions cannot
+   happen, because a meeting here runs in the mentor's OWN Google Meet room
+   and a fresh record has no link on it.
+
+   So this stands in between, once, and asks for the link. Three things it
+   deliberately is:
+
+     A SCREEN, not a banner. The same sentence lived in a warning strip that
+     could be scrolled past indefinitely, and was.
+
+     NOT A GATE. "I'll do this later" opens the console with everything
+     working. A mentor who wants to read their requests first is not wrong,
+     and a step that cannot be left is a step people learn to resent.
+
+     ASKED ONCE. Held against the record, not against a counter: the moment
+     a link exists this never appears again, on any device. "Later" is
+     remembered for the tab, so it does not re-ask on every re-render, and
+     it is gone by the next sign-in — which is the point, because the job
+     still is not done.
+   ═══════════════════════════════════════════════════════════════════════ */
+const SETUP_LATER_KEY='vwp.mentor.setupLater';
+
+function MentorSetupGate({me,patchMentor,notify,children}){
+  /* Decided once, at mount, and then held.
+
+     Not recomputed from me.meetLink on every render, and that is the whole
+     trick: saving the link is the FIRST field on this screen, and a screen
+     that vanishes the instant it is filled would throw the mentor into the
+     console mid-sentence, with the length and the price they were about to
+     set still unread. It closes when they say it closes. */
+  const [open,setOpen]=useState(()=>{
+    if(me.meetLink) return false;
+    try{ if(sessionStorage.getItem(SETUP_LATER_KEY)===me.id) return false }catch(e){}
+    return true;
+  });
+
+  const later=()=>{
+    /* This tab only, and against this mentor's id: "later" should hold for
+       the afternoon rather than for ever, and it must not follow a different
+       account signed in on the same machine afterwards. */
+    try{ sessionStorage.setItem(SETUP_LATER_KEY,me.id) }catch(e){}
+    setOpen(false);
+  };
+
+  /* The fee as the applicant was shown it — same source as the application
+     form, deliberately, so the first two screens of this product do not
+     quote a mentor two different numbers. */
+  const plat=usePlatformTerms();
+  const feePct=Number(plat.platformFeePct)||20;
+  const additive=plat.feeModel==='additive';
+  const price=me.priceMode==='paid'?Number(me.sessionPriceInr||0):0;
+  const keep=additive?price:Math.round(price*(1-feePct/100));
+  const total=additive?Math.round(price*(1+feePct/100)):price;
+  const ready=Boolean(me.meetLink);
+
+  if(!open) return children;
+
+  return <div className="setup" role="dialog" aria-modal="true"
+              aria-label="Set up your sessions">
+    <div className="setup-in">
+
+      <div className="setup-head">
+        <img className="mk" src="/assets/logo.svg" alt="" aria-hidden="true"/>
+        <span className="eyebrow">◆ ONE THING BEFORE YOU START</span>
+        <h1>Set up your sessions</h1>
+        <p>Every meeting on ValwithProof happens in <b>your own</b> Google Meet room. Until there is
+          a link on your profile there is no room to open — a founder can book you, and the Join
+          button on both sides leads nowhere. It takes a minute, and you do it once.</p>
+      </div>
+
+      <div className={'setup-step'+(ready?' done':'')}>
+        <i>{ready?'✓':'1'}</i> YOUR MEETING ROOM <em>— REQUIRED</em></div>
+      <MeetLinkCard me={me} patchMentor={patchMentor} notify={notify}/>
+
+      <div className="setup-step"><i>2</i> WHAT KIND OF SESSION <em>— CHANGE IT ANY TIME</em></div>
+      <div className="grid g2">
+
+        <div className="card pad">
+          <h2>Meeting length</h2>
+          <p className="help" style={{marginBottom:13}}>The room counts down from this, and founders
+            see it before they book — a 15-minute answer and a 60-minute teardown are different
+            products.</p>
+          <div className="row wrap" style={{gap:8}}>
+            {MEETING_MINS.map(m=>
+              <button key={m} className={'btn '+((me.sessionMins||45)===m?'p':'')}
+                onClick={()=>patchMentor(me.id,{sessionMins:m})}>{m} min</button>)}
+          </div>
+        </div>
+
+        <div className="card pad">
+          <h2>Session price</h2>
+          <p className="help" style={{marginBottom:13}}>Free is a real answer and the default — a
+            first session that costs nothing is how most mentors here get their first review.</p>
+          <div className="row wrap" style={{gap:8}}>
+            <button className={'btn '+((me.priceMode||'free')==='free'?'p':'')}
+              onClick={()=>patchMentor(me.id,{priceMode:'free',sessionPriceInr:0})}>Free</button>
+            <button className={'btn '+(me.priceMode==='paid'?'p':'')}
+              onClick={()=>patchMentor(me.id,{priceMode:'paid',
+                sessionPriceInr:me.sessionPriceInr||me.minPrice||2000})}>Paid</button>
+          </div>
+          {me.priceMode==='paid' && <>
+            <label className="f" style={{marginTop:14}}>Price per session (₹)</label>
+            <input className="inp" type="number" min="0" step="100" value={me.sessionPriceInr||0}
+              onChange={e=>patchMentor(me.id,
+                {sessionPriceInr:Math.max(0,Number(e.target.value)||0)})}/>
+            <div className="banner" style={{marginTop:14,marginBottom:0}}><span>◆</span>
+              <div>Founders pay <b>{inr(total)}</b>; you keep <b>{inr(keep)}</b>{additive
+                ? <> — the {feePct}% platform fee is added on top of your price rather than taken
+                    out of it.</>
+                : <> — the {feePct}% platform fee comes out of the price you set.</>}</div></div>
+          </>}
+          {(me.priceMode||'free')==='free' && <div className="banner"
+            style={{marginTop:14,marginBottom:0}}><span>✓</span>
+            <div>Sessions are <b>free</b>. Nothing is charged and nothing is held.</div></div>}
+        </div>
+
+      </div>
+
+      <div className="setup-acts">
+        <button className="btn p" disabled={!ready} onClick={()=>setOpen(false)}>
+          Open my console</button>
+        <button className="setup-later" onClick={later}>I'll do this later</button>
+        {!ready && <p className="why">Paste your Meet link above and this is done.</p>}
+      </div>
+
+    </div>
+  </div>;
+}
+
 /* ═══════════════ MENTOR PORTAL ═══════════════ */
 
 function MentorPortal(props){
@@ -2387,7 +2562,15 @@ function MentorPortal(props){
      each. Clause 1 of these terms is what accepting one COMMITS a mentor to,
      and clause 2 is what they will be paid for it. Showing that after the
      first Accept is showing it too late. */
-  return <MentorTermsGate me={me}><MentorConsole me={me} {...props}/></MentorTermsGate>;
+  /* Terms first, then setup. Both are once-only and both sit in front of
+     the console, but they are not the same kind of thing and the order says
+     so: the terms are what this mentor is agreeing to, and there is no point
+     asking anybody to configure a session they have not agreed to run. */
+  return <MentorTermsGate me={me}>
+    <MentorSetupGate me={me} patchMentor={props.patchMentor} notify={props.notify}>
+      <MentorConsole me={me} {...props}/>
+    </MentorSetupGate>
+  </MentorTermsGate>;
 }
 
 /* ══════════════════════════════════════════════════ Mentor terms ═══════
@@ -4321,24 +4504,12 @@ function ProposeSheet({booking,me,onSend,onClose}){
 function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setSession,bookings,setBookings,meetings,
   refreshMeetingState,setRoom,prefs,notify,acctIntent,setAcctIntent}){
   const t=tierOf(me);
-  /* Where this console opens.
-
-     Browse founder ideas is the tab a working mentor CHOOSES, and it stays
-     the landing tab for everybody who is set up to take a session. A mentor
-     who has just applied is not: there is no Meet link on the record yet, so
-     a booking accepted from Browse would confirm into a room that does not
-     exist, and the Join button on both sides would have nowhere to go.
-
-     Session setup is the one screen that fixes that, so a console with no
-     link opens there instead — and keeps opening there, on every visit,
-     until the link is saved. It is not a gate: every tab is one click away
-     and nothing here is blocked. It is only the console refusing to open on
-     a page that assumes work the mentor has not been able to do yet.
-
-     Lazily initialised, and it can be: MentorPortal holds the console back
-     until load.ready, so `me` is the registry record on the first paint
-     rather than a placeholder that would land on Browse and then jump. */
-  const [tab,setTab]=useState(()=>me.meetLink?'browse':'setup');
+  /* Browse founder ideas, always. The missing Meet link is asked for in
+     front of this console now (MentorSetupGate), not by choosing a different
+     landing tab — a mentor who reaches the console has either done the job
+     or explicitly said "later", and dropping somebody who said later onto
+     the tab they just declined is an argument, not a nudge. */
+  const [tab,setTab]=useState('browse');
 
   /* Recomputed every render and read by the banner further down. Deliberately
      the same test the instant board uses for its 'no_link' blocker — two

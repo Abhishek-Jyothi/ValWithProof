@@ -20,46 +20,98 @@
   --g900:#08312D; --g700:#0B6A61; --g600:#0E7C70; --g500:#119488; --g100:#CCF5EF; --g50:#F0FBF9;
 }
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
-  display:grid;place-items:center;padding:24px;
+body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
   -webkit-font-smoothing:antialiased}
 button{font:inherit;cursor:pointer}
 
-.card{width:100%;max-width:430px}
-.head{text-align:center;margin-bottom:24px}
-.head .mk{width:52px;height:52px;border-radius:15px;margin:0 auto 14px;
-  background:linear-gradient(140deg,var(--g600),var(--g900));color:#fff;display:grid;place-items:center;
-  font-size:22px;font-weight:800;box-shadow:0 8px 22px rgba(15, 33, 55,.22)}
-.head h1{font-size:21px;margin:0 0 5px;letter-spacing:-.45px}
-.head p{margin:0;font-size:13px;color:var(--muted)}
+/* ── the two doors ────────────────────────────────────────────────────────
+   This was a 430px card holding two list rows, floating in the middle of a
+   1900px screen: the first decision anybody makes about this product, taken
+   in about a tenth of the space it had.
 
-.box{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;
-  box-shadow:0 10px 34px rgba(15, 33, 55,.07)}
-.boxlabel{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.6px;margin:0 0 13px}
+   It is the whole window now. Not for grandeur — because the choice is
+   binary and mutually exclusive, and a split screen SAYS that in a way a
+   stacked list does not. Two halves, one light and one dark, each a target
+   the size of half a monitor.
 
-.role{display:flex;align-items:center;gap:13px;width:100%;text-align:left;text-decoration:none;
-  border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:14px 15px;
-  margin-bottom:10px;transition:border-color .14s,box-shadow .14s,transform .14s}
-.role:hover{border-color:var(--g500);box-shadow:0 5px 18px rgba(14, 124, 112,.13);transform:translateY(-1px)}
-.role:focus-visible{outline:2px solid var(--g500);outline-offset:2px}
-.role .ic{width:38px;height:38px;border-radius:11px;background:var(--g100);color:var(--g700);
-  display:grid;place-items:center;flex:none}
-.role .tx{flex:1;min-width:0}
-.role .tx b{display:block;font-size:14px;letter-spacing:-.2px}
-.role .tx span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
-.role .ar{color:#C3D5D3;flex:none}
-.role:hover .ar{color:var(--g600)}
+   The grid is three bands: the mark, the doors, the footnote. The doors are
+   the only row that grows, so the page fills whatever height it is given
+   without either strip stretching. Below 760px the columns collapse into
+   rows and the split becomes over-and-under, which is the same statement
+   turned ninety degrees.
+   ────────────────────────────────────────────────────────────────────────── */
+.doors{min-height:100vh;min-height:100dvh;
+  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto}
 
-.foot{display:flex;align-items:center;margin-top:16px}
-.foot .note{flex:1;font-size:11.5px;color:var(--muted);line-height:1.5}
-.admin{border:1px solid transparent;background:transparent;color:#B7C9C7;border-radius:9px;
+.brand{grid-column:1/-1;text-align:center;padding:38px 24px 28px}
+.brand .mk{width:54px;height:54px;border-radius:16px;margin:0 auto 14px;display:block;
+  object-fit:contain}
+.brand h1{font-size:23px;margin:0 0 5px;letter-spacing:-.5px}
+.brand p{margin:0;font-size:13px;color:var(--muted)}
+.brand .eyebrow{display:block;font-size:11px;font-weight:800;letter-spacing:.7px;
+  color:var(--muted);margin-top:14px}
+
+.door{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:18px;text-align:center;text-decoration:none;padding:56px 32px;position:relative;
+  transition:background .18s ease}
+.door:focus-visible{outline:2px solid var(--g500);outline-offset:-4px}
+
+.door.founder{background:var(--panel);color:var(--ink);border-right:1px solid var(--line)}
+.door.founder:hover{background:var(--g50)}
+/* The mentor half is the dark one. Two panels that differ only in their
+   wording are one panel printed twice; a founder and a mentor should be able
+   to tell which side is theirs from across the room. */
+.door.mentor{background:linear-gradient(155deg,var(--g700) 0%,var(--g900) 100%);color:#fff}
+.door.mentor:hover{background:linear-gradient(155deg,var(--g600) 0%,#0A3D38 100%)}
+
+.door .ic{width:78px;height:78px;border-radius:23px;display:grid;place-items:center;flex:none;
+  transition:transform .18s ease}
+.door.founder .ic{background:var(--g100);color:var(--g700)}
+.door.mentor .ic{background:rgba(255,255,255,.13);color:#fff}
+.door:hover .ic{transform:translateY(-3px)}
+
+.door .tx{display:block;max-width:32ch}
+.door .tx b{display:block;font-size:27px;font-weight:750;letter-spacing:-.7px;line-height:1.15}
+.door .tx span{display:block;font-size:14px;margin-top:9px}
+.door.founder .tx span{color:var(--muted)}
+.door.mentor .tx span{color:#A9D5D0}
+
+.door .go{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
+  border-radius:999px;padding:11px 20px;border:1px solid;
+  transition:background .18s ease,color .18s ease,border-color .18s ease}
+.door.founder .go{border-color:var(--line);color:var(--g700);background:#fff}
+.door.founder:hover .go{background:var(--g600);border-color:var(--g600);color:#fff}
+.door.mentor .go{border-color:rgba(255,255,255,.3);color:#fff;background:rgba(255,255,255,.09)}
+.door.mentor:hover .go{background:#fff;border-color:#fff;color:var(--g900)}
+.door .go svg{transition:transform .18s ease}
+.door:hover .go svg{transform:translateX(3px)}
+
+.foot{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:20px 24px 26px}
+.foot .note{font-size:11.5px;color:var(--muted);line-height:1.5;text-align:center}
+
+/* Discreet on purpose — see the note on the click handler below. Parked in
+   the corner of the window rather than in the footnote, so it is out of the
+   reading line of the two choices that are actually on offer. */
+.admin{position:fixed;right:14px;bottom:12px;z-index:2;
+  border:1px solid transparent;background:transparent;color:#B7C9C7;border-radius:9px;
   padding:7px 9px;line-height:0;transition:color .14s,background .14s,border-color .14s}
 .admin:hover{color:var(--g700);background:var(--g50);border-color:var(--line)}
 .admin:focus-visible{outline:2px solid var(--g500);outline-offset:2px;color:var(--g700)}
-/* The brand badge is the real mark now, not a letter in a box. Keeping the
-   size and radius from the rules above and letting the artwork fill it. */
-.mk,.mark,.rbrand .mk,.logo .mark{object-fit:contain;background:none!important;color:transparent}
+
+@media(max-width:760px){
+  .doors{grid-template-columns:1fr;grid-template-rows:auto 1fr 1fr auto}
+  .brand{padding:26px 20px 20px}
+  .brand .mk{width:44px;height:44px;margin-bottom:11px}
+  .brand h1{font-size:19px}
+  .door{padding:30px 22px;gap:13px}
+  .door.founder{border-right:0;border-bottom:1px solid var(--line)}
+  .door .ic{width:56px;height:56px;border-radius:17px}
+  .door .ic svg{width:24px;height:24px}
+  .door .tx b{font-size:21px}
+  .door .tx span{font-size:13px;margin-top:6px}
+}
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
      same in all five documents — keyboard focus, disabled and pressed
@@ -68,61 +120,61 @@ button{font:inherit;cursor:pointer}
 </head>
 <body>
 
-<div class="card">
-  <div class="head">
+<main class="doors">
+
+  <header class="brand">
     <img class="mk" src="/assets/logo.svg" alt="" aria-hidden="true">
     <h1>Sign in to ValwithProof</h1>
     <p>Choose how you are joining.</p>
-  </div>
+    <span class="eyebrow">CONTINUE AS</span>
+  </header>
 
-  <div class="box">
-    <p class="boxlabel">CONTINUE AS</p>
+  <a class="role door founder" href="/founder" data-role="founder">
+    <span class="ic">
+      <svg width="33" height="33" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5v5h5"/><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M8.5 13h7M8.5 17h4.5"/></svg>
+    </span>
+    <span class="tx"><b>Founder</b><span>Validate an idea and book mentors</span></span>
+    <span class="go">Continue as Founder
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
+    </span>
+  </a>
 
-    <a class="role" href="/founder" data-role="founder">
-      <span class="ic">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5v5h5"/><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M8.5 13h7M8.5 17h4.5"/></svg>
-      </span>
-      <span class="tx"><b>Founder</b><span>Validate an idea and book mentors</span></span>
-      <span class="ar">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
-      </span>
-    </a>
+  <a class="role door mentor" href="/mentor" data-role="mentor">
+    <span class="ic">
+      <svg width="33" height="33" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg>
+    </span>
+    <span class="tx"><b>Mentor</b><span>Manage your profile, slots and sessions</span></span>
+    <span class="go">Continue as Mentor
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
+    </span>
+  </a>
 
-    <a class="role" href="/mentor" data-role="mentor">
-      <span class="ic">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg>
-      </span>
-      <span class="tx"><b>Mentor</b><span>Manage your profile, slots and sessions</span></span>
-      <span class="ar">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
-      </span>
-    </a>
+  <!-- The investor door used to stand here, beside the other two. It is
+       gone on purpose, and the portal behind it is not.
 
-    <!-- The investor door used to stand here, beside the other two. It is
-         gone on purpose, and the portal behind it is not.
+       An investor is not self-serve: an administrator creates the account
+       and hands over the credentials. So a third choice here was offering a
+       door that answers "apply and wait" to everybody who tries it — a dead
+       end dressed as an option, and the most common way to reach it was
+       curiosity rather than intent.
 
-         An investor is not self-serve: an administrator creates the account
-         and hands over the credentials. So a third choice on this card was
-         offering a door that answers "apply and wait" to everybody who tries
-         it — a dead end dressed as an option, and the most common way to
-         reach it was curiosity rather than intent.
+       /investor still serves the portal, and an investor who was given an
+       account signs in there directly (bookmark, or the link in the mail
+       the administrator sends). Removing the picker entry removes the
+       invitation, not the door. -->
 
-         /investor still serves the portal, and an investor who was given an
-         account signs in there directly (bookmark, or the link in the mail
-         the administrator sends). Removing the picker entry removes the
-         invitation, not the door. -->
+  <footer class="foot">
+    <span class="note">Every role signs in with an account. Mentors are verified before they appear.</span>
+  </footer>
 
-    <div class="foot">
-      <span class="note">Every role signs in with an account. Mentors are verified before they appear.</span>
-      <button class="admin" id="adminBtn" type="button"
-        aria-label="Administrator access" title="Administrator access">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="12" cy="5.4" r="1.85"/><circle cx="12" cy="12" r="1.85"/><circle cx="12" cy="18.6" r="1.85"/>
-        </svg>
-      </button>
-    </div>
-  </div>
-</div>
+</main>
+
+<button class="admin" id="adminBtn" type="button"
+  aria-label="Administrator access" title="Administrator access">
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <circle cx="12" cy="5.4" r="1.85"/><circle cx="12" cy="12" r="1.85"/><circle cx="12" cy="18.6" r="1.85"/>
+  </svg>
+</button>
 
 <script>
 /* ── the session ───────────────────────────────────────────────────────────
@@ -162,7 +214,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.role[data-role]'), func
     /* Investors are accounts too, and for the same reason: an introduction
        they asked for belongs to a person, not to a browser tab. The portal
        at /investor writes the marker once the password has checked out.
-       There is no investor tile on this card any more — the guard stays
+       There is no investor tile on this page any more — the guard stays
        because /investor is still a real door, reached directly. */
     if (a.dataset.role === 'investor') return;
     signIn(a.dataset.role, a.querySelector('.tx b').textContent);

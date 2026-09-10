@@ -108,7 +108,17 @@ input,textarea,select{font:inherit;color:inherit}
    adds around a call — the brief, chat, files, notes, recommendations — is in
    the sidebar and stays exactly where it was. */
 .stagewrap{display:grid;grid-template-columns:auto minmax(0,1fr);min-height:0}
-.stage{padding:18px;min-height:0;display:grid;place-items:center;overflow-y:auto}
+/* The stage used to hold exactly one centred card and could size itself
+   around it. It holds a document now — a brief, of whatever length the
+   founder wrote — so it is a scroller with the content centred by `margin:
+   auto` on the inner block rather than by grid placement. That difference is
+   not cosmetic: a grid-centred child taller than its container is clipped at
+   the TOP and cannot be scrolled back to, which is exactly the shape a long
+   brief has. */
+.stage{padding:18px;min-height:0;overflow-y:auto;display:flex}
+.stage-in{margin:auto;width:min(560px,100%);display:flex;flex-direction:column;
+  align-items:stretch;gap:12px}
+.stage-in.wide{width:min(760px,100%)}
 .joinbox{width:min(560px,100%);text-align:center;padding:34px 32px;border-radius:20px;
   background:var(--stage);border:1px solid var(--line)}
 .joinbox .mark{width:64px;height:64px;margin:0 auto 18px;border-radius:18px;display:grid;
@@ -129,6 +139,47 @@ input,textarea,select{font:inherit;color:inherit}
 /* The mentor's way out of that state, without leaving the room. */
 .setlink{display:flex;gap:8px;margin:4px auto 0;max-width:420px}
 .setlink .inp{flex:1;text-align:center}
+
+/* ── the brief, on the stage ────────────────────────────────────────────
+   What fills the middle of this page during a call.
+
+   It used to be a card saying "Video runs on Google Meet" with a Join
+   button — a doorway, in the space you look at for the whole session, to a
+   room you had already been let into. The call opens on its own now, so the
+   doorway had nothing left to do and this took its place: the founder's
+   brief, at a size a person can actually read, which is what the mentor
+   wanted the moment the call connected.                                    */
+.briefstage{background:var(--stage);border:1px solid var(--line);border-radius:20px;
+  padding:26px 28px;text-align:left}
+.briefstage h2{margin:0 0 6px;font-size:18px;font-weight:680;letter-spacing:-.01em}
+.briefstage .lede{margin:0 0 20px;font-size:12.5px;color:var(--ink-3);line-height:1.6}
+.briefstage .grid2{display:grid;grid-template-columns:1fr 1fr;gap:15px 24px}
+.briefstage .fld{min-width:0}
+.briefstage .fld.full{grid-column:1/-1}
+.briefstage .k{display:block;font-size:10.5px;font-weight:700;letter-spacing:.5px;
+  color:var(--ink-3);margin-bottom:5px;text-transform:uppercase}
+.briefstage .v{font-size:13.5px;line-height:1.65;color:var(--ink);white-space:pre-wrap;
+  word-break:break-word}
+.briefstage .v.dim{color:var(--ink-3);white-space:normal}
+.briefstage .sect{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+.briefstage .foot{margin:22px 0 0;padding-top:18px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--ink-3);line-height:1.6}
+
+/* Opening the call for somebody is a pop-up, and a browser is entitled to
+   refuse one it was not asked for. When that happens the honest answer is a
+   button and a sentence, said once at the top — not the panel this replaced
+   reinstated under a different name. */
+.blocked{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:13px 15px;border-radius:14px;margin-bottom:18px;
+  background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.32);
+  font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.blocked b{color:#FDE68A}
+.blocked .grow{flex:1;min-width:200px}
+
+@media (max-width:700px){
+  .briefstage{padding:20px 18px}
+  .briefstage .grid2{grid-template-columns:1fr}
+}
 
 /* ── side panel ─────────────────────────────────────────────────────── */
 .side{width:390px;border-right:1px solid var(--line);background:var(--panel);
@@ -311,8 +362,7 @@ textarea.inp{min-height:78px;resize:vertical}
   .stagewrap{grid-template-columns:minmax(0,1fr)}
   .side{position:fixed;left:0;top:60px;bottom:74px;width:min(390px,100%);z-index:50;
     border-right:1px solid var(--line);box-shadow:0 0 0 100vmax rgba(4,7,13,.6)}
-  .stage{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
-  .rtopic{display:none}
+    .rtopic{display:none}
 }
 /* The brand badge is the real mark now, not a letter in a box. Keeping the
    size and radius from the rules above and letting the artwork fill it. */
@@ -502,15 +552,9 @@ const meetOk = v => MEET_RE.test(String(v||'').trim().split('?')[0]);
 
    A Join button that opens a Meet error page would be the worst of the three,
    so it is never rendered. */
-function JoinCard({meeting, role, themName, themHere, joined, onJoin, onSetLink, notify}){
-  const link = joinUrlOf(meeting);
+function JoinCard({meeting, role, themName, onSetLink}){
   const [draft,setDraft] = useState('');
   const [busy,setBusy] = useState(false);
-
-  const copy = async () => {
-    try{ await navigator.clipboard.writeText(link); notify('Meet link copied'); }
-    catch(e){ notify('Could not copy — select the link and copy it'); }
-  };
 
   const save = async () => {
     const v = draft.trim();
@@ -521,22 +565,16 @@ function JoinCard({meeting, role, themName, themHere, joined, onJoin, onSetLink,
     setDraft('');
   };
 
-  if(link) return <div className="joinbox">
-    <div className="mark"><MeetGlyph/></div>
-    <h2>{joined ? 'Your call is in the other tab' : 'Video runs on Google Meet'}</h2>
-    <p className="sub">{joined
-      ? 'Leave this tab open beside it — the brief, chat, files and notes all live here, and this is where the mentor writes up recommendations afterwards.'
-      : 'The call opens in a new tab. Keep this one open next to it: the brief, chat, files and notes are here.'}</p>
-    <div className="link">{link.replace(/^https:\/\//,'')}</div>
-    <div className="acts">
-      <a className="btn p big" href={link} target="_blank" rel="noopener noreferrer" onClick={onJoin}>
-        {joined ? 'Reopen Google Meet' : 'Join Google Meet'} ↗</a>
-      <button className="btn big" onClick={copy}>Copy link</button>
-    </div>
-    <p className="foot">{themHere
-      ? themName + ' has this workspace open.'
-      : themName + ' has not opened the workspace yet. They may already be in the Meet call — it is worth joining and looking.'}</p>
-  </div>;
+  /* The branch that used to stand here — "Video runs on Google Meet", the
+     link, a Join button and a Copy button — is gone. The call opens by
+     itself the moment this room does, so a card whose whole job was to
+     announce a door the visitor had already walked through was occupying
+     the middle of the screen for the length of the session. BriefStage has
+     that space now; this card is only ever the three states where there is
+     nothing to join yet.
+
+     Which is why link-present never reaches here: the stage routes on
+     joinUrlOf() and only calls this when it is empty. */
 
   /* Over. Said plainly, and with no door — neither side, and not the mentor
      either, because the room may already belong to their next session. What
@@ -577,6 +615,118 @@ function JoinCard({meeting, role, themName, themHere, joined, onJoin, onSetLink,
       there is nothing to reload.</p>
     <p className="foot">Everything else is ready: your brief, the chat, files and notes are all in the
       sidebar. Sending them a message in Chat is the fastest way to prompt them.</p>
+  </div>;
+}
+
+/* ═══════════════ THE STAGE, DURING A CALL ═══════════════
+   The founder's brief, at reading size, in the middle of the screen.
+
+   This is the half of the change that makes the other half honest. Opening
+   Google Meet automatically is only an improvement if the tab left behind
+   has something in it; otherwise the mentor comes back to an empty room
+   with a button that reopens the tab they are already in.
+
+   Read-only for BOTH sides, deliberately. The founder's editor for these
+   fields is one click away in the sidebar, and two live editors bound to one
+   record — each holding its own draft, each saving over the other — is the
+   bug that would be shipped by making this one editable too.
+   ═══════════════════════════════════════════════════════════════════════ */
+function BriefStage({meeting, blocked, link, onJoin, onOpenBrief}){
+  const s = meeting.startup || {};
+  const decks = (meeting.files || []).filter(x => x.by === 'founder');
+  const links = s.links || [];
+  const filled = s.name || s.oneLiner || s.traction || s.asks;
+  const mentor = ROLE === 'mentor';
+
+  const F = ({k, v, full}) => <div className={'fld' + (full ? ' full' : '')}>
+    <span className="k">{k}</span>
+    <div className={'v' + (v ? '' : ' dim')}>{v || '—'}</div>
+  </div>;
+
+  return <div className="briefstage">
+
+    {blocked && <div className="blocked">
+      <span className="grow"><b>Your browser held the Meet tab back.</b> It blocks windows a page
+        opens on its own, which is the right instinct. Open it from here — after once, it stops
+        asking for this site.</span>
+      <a className="btn p" href={link} target="_blank" rel="noopener noreferrer" onClick={onJoin}>
+        Open Google Meet ↗</a>
+    </div>}
+
+    <h2>{mentor ? 'Before you meet' : 'Your brief'}</h2>
+    <p className="lede">{mentor
+      ? 'What ' + meeting.founderName + ' filled in ahead of this session. The call is open in the '
+        + 'other tab — this is the ten minutes of it you get back by reading this first.'
+      : 'What ' + meeting.mentorName + ' reads before and during the session. The call is open in '
+        + 'the other tab; two minutes here buys you ten of it back.'}</p>
+
+    {/* What this session was actually asked for.
+
+        It lives on the meeting from the moment the founder rang, and the
+        side panel shows it to the FOUNDER only — `OTHER === 'mentor'` — so
+        the one person who needs it before the first minute, the mentor who
+        just answered a call from a stranger, was the one person never shown
+        it. It is the first line of the brief here, and it is above the
+        filled/empty split on purpose: a founder who typed one sentence into
+        the ring and nothing else has still told you the most useful thing
+        about the next half hour. */}
+    {meeting.goal && <div className="fld full" style={{marginBottom:18}}>
+      <span className="k">{mentor ? 'What they asked for' : 'What you asked for'}</span>
+      <div className="v">{meeting.goal}</div>
+    </div>}
+
+    {!filled
+      ? <div className="v dim">
+          {mentor
+            ? 'Nothing filled in yet. It appears here the moment ' + meeting.founderName
+              + ' writes it — this updates on its own, with nothing to reload.'
+            : 'You have not filled this in yet. Your mentor is reading this space.'}
+          {!mentor && <button className="btn sm" style={{marginLeft:10}} onClick={onOpenBrief}>
+            Fill it in</button>}
+        </div>
+      : <>
+          <div className="grid2">
+            <F k="Startup" v={s.name}/>
+            <F k="Stage" v={s.stage}/>
+            <F k="In one line" v={s.oneLiner} full/>
+            <F k="Traction so far" v={s.traction} full/>
+            <F k={mentor ? 'What they want from you' : 'What you want from them'} v={s.asks} full/>
+          </div>
+          {links.length > 0 && <div className="sect">
+            <span className="k">Links</span>
+            {links.map((l, i) => <div className="v" key={i}>
+              <a href={/^https?:/.test(l) ? l : 'https://' + l}
+                 target="_blank" rel="noopener noreferrer">{l}</a>
+            </div>)}
+          </div>}
+          {!mentor && <div className="sect" style={{paddingTop:16}}>
+            <button className="btn sm" onClick={onOpenBrief}>Edit your brief</button>
+          </div>}
+        </>}
+
+    <div className="sect">
+      <span className="k">{mentor ? 'Their documents' : 'What you have shared'}</span>
+      <div style={{marginTop:9}}>
+        {decks.length
+          ? decks.map(x => {
+              const k = FILE_KINDS.find(y => y.k === x.kind) || FILE_KINDS[3];
+              return <div className="file" key={x.id}>
+                <span className="ico">{k.ico}</span>
+                <span className="meta"><span className="nm">{x.name}</span>
+                  <span className="sub"><span className={'kind ' + x.kind}>{k.label}</span>
+                    {' · '}{kb(x.bytes)}</span></span>
+                <a className="btn sm" href={x.data} download={x.name}
+                   target="_blank" rel="noopener">Open</a>
+              </div>;
+            })
+          : <div className="v dim">Nothing shared yet.</div>}
+      </div>
+    </div>
+
+    <p className="foot">The call itself runs in Google Meet, in the other tab. Everything around it
+      stays here — chat, files, notes, and {mentor
+        ? 'the recommendations you write up afterwards.'
+        : 'whatever your mentor writes up afterwards.'}</p>
   </div>;
 }
 
@@ -1115,6 +1265,52 @@ function Room({meeting, setMeeting}){
     api.say(meeting.id, {by:'system', text:`${meName} joined the Google Meet call`}).catch(()=>{});
   };
 
+  /* ── the call opens itself ──────────────────────────────────────────────
+     Answering a call and then being shown a button that says "Join" is one
+     click too many, at the one moment nobody has a spare one: the other
+     person is already in the room. The link is known the instant this page
+     has the meeting, so it is opened.
+
+     Once per meeting per tab, and remembered in sessionStorage rather than
+     in a ref alone — a ref does not survive the refresh somebody reaches
+     for when a call looks stuck, and flinging a second Meet tab at a person
+     already in the call is the failure this guard exists for. It is per
+     TAB, so opening the room again tomorrow opens the call again.
+
+     A browser may refuse: this is a pop-up by every definition a pop-up
+     blocker uses, and window.open hands back null when it is blocked. That
+     is not an error to retry — it is a state to say out loud, with a button
+     that carries a real click behind it.
+
+     Which is also why the 'noopener' feature string is NOT passed here, and
+     the opener is severed by hand instead. Per spec, window.open with
+     noopener returns null on SUCCESS as well as on refusal — the two become
+     indistinguishable, and every successful open would draw the blocked
+     banner. Assigning null to the returned window's `opener` is the same
+     protection and leaves the return value meaning what it says. */
+  const [popupBlocked,setPopupBlocked] = useState(false);
+  const autoOpened = useRef(false);
+  const meetUrl = joinUrlOf(meeting);
+  useEffect(() => {
+    if(!meetUrl || autoOpened.current) return;
+    autoOpened.current = true;
+    const key = 'vwp.meet.opened.' + meeting.id;
+    let already = false;
+    try{ already = sessionStorage.getItem(key) === '1' }catch(e){ /* private mode */ }
+    if(already){ setJoined(true); return }
+    let win = null;
+    try{ win = window.open(meetUrl, '_blank') }catch(e){ win = null }
+    if(win){
+      /* `opener` is cross-origin writable by the opener, which is the whole
+         point of it: the new tab cannot reach back into this one. */
+      try{ win.opener = null }catch(e){ /* already severed, or refused */ }
+      try{ sessionStorage.setItem(key, '1') }catch(e){ /* it opens again next time */ }
+      onJoin();
+    }else{
+      setPopupBlocked(true);
+    }
+  }, [meetUrl, meeting.id]);
+
   /* A mentor pasting their link from inside the room. It goes to their profile
      first — that is where every future booking reads it from, and fixing this
      one meeting while leaving the next one broken is not a fix. The meeting's
@@ -1268,10 +1464,11 @@ function Room({meeting, setMeeting}){
         </div>
       </aside>
       <div className="stage">
-        {/* The banner. Above the join card rather than over it, because the
-            first thing somebody does after reading "they are here" is press
-            Join, and a notice that covers the button it is telling you to
-            press is an obstacle wearing the costume of an announcement. */}
+        <div className={'stage-in'+(meetUrl?' wide':'')}>
+        {/* The banner, above whatever the stage is showing rather than over
+            it. It announces an arrival; a notice that covers the thing it is
+            telling you about is an obstacle wearing the costume of an
+            announcement. */}
         {arrived && <div className="arrived" role="status" aria-live="polite">
           <span className="arrived-ic" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"
@@ -1287,8 +1484,18 @@ function Room({meeting, setMeeting}){
           <button className="arrived-x" onClick={()=>setArrived(false)}
             aria-label="Dismiss">×</button>
         </div>}
-        <JoinCard meeting={meeting} role={ROLE} themName={themName} themHere={themHere}
-          joined={joined} onJoin={onJoin} onSetLink={setMeetLink} notify={notify}/>
+        {/* Two different jobs, and only one of them is ever live.
+
+            With a link there is nothing to announce — the call is already
+            open in the other tab — so the stage carries the brief. Without
+            one there is no call at all, and JoinCard is the three honest
+            versions of that: the mentor pastes a link, the founder waits on
+            one, or the meeting is over. */}
+        {meetUrl
+          ? <BriefStage meeting={meeting} blocked={popupBlocked} link={meetUrl}
+              onJoin={onJoin} onOpenBrief={()=>open(ROLE==='mentor'?'brief':'startup')}/>
+          : <JoinCard meeting={meeting} role={ROLE} themName={themName} onSetLink={setMeetLink}/>}
+        </div>
       </div>
 
     </div>
