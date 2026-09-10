@@ -537,52 +537,15 @@ export function mountBell(host, {
   async function answer(r, how) {
     busy = r.id;
     paint();
-
-    /* ── Google Meet opens from the CLICK ───────────────────────────────
-       Join now used to hand the person to the workspace and leave the
-       workspace to open the call. The workspace does open it — but from a
-       page that has just loaded, which is a pop-up by every definition a
-       pop-up blocker uses, and every browser is entitled to refuse it. The
-       person who just answered a ringing phone then sits looking at a
-       notice explaining why the call did not open.
-
-       This runs BEFORE the first await, so the browser still counts it as
-       something the person did. That is the whole trick, and it is why the
-       URL cannot be waited for: the room was reserved when the request was
-       created, minutes ago, and its address has been sitting on the request
-       row ever since. Nothing needs to be asked.
-
-       The handle is kept. If the answer does not land — the window closed,
-       the network went — the tab we opened is closed again, because leaving
-       somebody alone in a Meet room for a call that was refused is worse
-       than not opening it. */
-    let meetWin = null;
-    const meetUrl = how === 'accept' && r.meet?.state === 'ready' ? (r.meet.url || '') : '';
-    if (meetUrl) {
-      try { meetWin = window.open(meetUrl, '_blank'); } catch { meetWin = null; }
-      /* Severed by hand rather than with the 'noopener' feature string:
-         that returns null on success as well as on refusal, and the handle
-         is what closes the tab if this goes wrong. */
-      if (meetWin) { try { meetWin.opener = null; } catch { /* cross-origin */ } }
-    }
-
     try {
       const out = await post(`/api/instant/${encodeURIComponent(r.id)}/${how}`);
       invites = invites.filter((x) => x.id !== r.id);
       callLayer.hide(r.id);
       if (how === 'accept' && out.meetingId) {
         const role = r.initiator === 'mentor' ? 'founder' : 'mentor';
-        /* Tell the room it has already been done. Same origin and the same
-           tab, so the workspace this is about to navigate to reads the same
-           sessionStorage — without this it opens a SECOND Meet tab a second
-           later. */
-        if (meetWin) {
-          try { sessionStorage.setItem(`vwp.meet.opened.${out.meetingId}`, '1'); } catch { /* private mode */ }
-        }
         enterRoom(out.meetingId, role);
         return;
       }
-      if (meetWin) { try { meetWin.close(); } catch { /* already gone */ } }
       /* The panel stays open. Declining one invitation is not a reason to
          close the list — there may be another one behind it, and closing was
          also hiding the repaint, so the card that had just been declined was
@@ -592,9 +555,7 @@ export function mountBell(host, {
     } catch (err) {
       /* The answer did not land — the window closed, or the network went. The
          card comes down either way: leaving a live-looking Join button over a
-         request the server has already refused is worse than saying so. And
-         the call tab goes with it; there is no meeting to be early for. */
-      if (meetWin) { try { meetWin.close(); } catch { /* already gone */ } }
+         request the server has already refused is worse than saying so. */
       callLayer.hide(r.id);
       toast(err.message);
     } finally {

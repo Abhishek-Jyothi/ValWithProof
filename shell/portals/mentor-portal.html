@@ -4924,45 +4924,17 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      window where the mentor has said yes to a room that does not exist. */
   const answer=async(r,how)=>{
     setAnswering(r.id);
-
-    /* The call opens from the CLICK, not from the page this is about to
-       navigate to. The room opens Google Meet by itself, but it does it from
-       a page that has just loaded — a pop-up, which any browser may refuse,
-       leaving a mentor who has just answered a ringing phone reading a
-       notice about why the call did not open.
-
-       Run before the first await, so the browser still counts it as
-       something the mentor did. The room was reserved when the founder rang
-       and its address is already on the request, so there is nothing to wait
-       for. See the same three lines in features/experts/public/js/bell.js —
-       this is the founder's half of the same handshake. */
-    let meetWin=null;
-    const meetUrl = how==='accept' && r.meet?.state==='ready' ? (r.meet.url||'') : '';
-    if(meetUrl){
-      try{ meetWin=window.open(meetUrl,'_blank') }catch(e){ meetWin=null }
-      /* Not the 'noopener' feature string: it returns null on success as
-         well as on refusal, and the handle is what closes this tab again if
-         the answer does not land. */
-      if(meetWin){ try{ meetWin.opener=null }catch(e){} }
-    }
-
     try{
       const res=await fetch('/api/instant/'+encodeURIComponent(r.id)+'/'+how,{method:'POST'});
       const out=await res.json();
       if(!res.ok) throw new Error(out.error||('gateway answered '+res.status));
       setRequests(list=>list.filter(x=>x.id!==r.id));
       if(how==='accept' && out.meetingId){
-        /* Tell the room it is already done — same origin, same tab, so the
-           workspace reads this back and does not open a second Meet tab. */
-        if(meetWin){ try{ sessionStorage.setItem('vwp.meet.opened.'+out.meetingId,'1') }catch(e){} }
         location.href='/meeting?id='+encodeURIComponent(out.meetingId)+'&role=mentor&home=/mentor';
         return;
       }
-      if(meetWin){ try{ meetWin.close() }catch(e){} }
       notify(how==='accept'?'Joining…':'Declined — '+r.founderName.split(' ')[0]+' has been refunded');
     }catch(e){
-      /* No meeting to be early for. */
-      if(meetWin){ try{ meetWin.close() }catch(e2){} }
       notify('Could not answer that request — '+e.message);
     }finally{ setAnswering(null); }
   };
