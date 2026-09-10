@@ -1036,6 +1036,48 @@ function TabStrip({children}){
      widths are what this component exists to measure. */
   useEffect(measure);
 
+  /* Keep the tab that is ON inside the part of the strip you can see.
+
+     The strip is now honest about being scrollable and was still lying about
+     where you are. The console can open on a tab that is seventh in the row —
+     a mentor with no Meet link opens on Session setup — and on a window
+     narrow enough to need the arrows at all, that highlight sits off the
+     right-hand edge behind one of them. What the mentor sees is the row
+     starting at Browse founder ideas with nothing selected, and a panel
+     underneath it belonging to a tab that is not on screen.
+
+     Keyed on the active tab CHANGING, tracked by position rather than by
+     node: the children are rebuilt on every render, and treating that as a
+     change would drag the strip back to the current tab every time a red
+     count lands on Requests — including mid-gesture, while the mentor is
+     scrolling it somewhere else on purpose. */
+  const activeAt = useRef(-1);
+  useEffect(()=>{
+    const n = ref.current;
+    if (!n) return;
+    const kids = Array.prototype.slice.call(n.children);
+    let i = -1;
+    for (let k = 0; k < kids.length; k++){
+      if (kids[k].classList && kids[k].classList.contains('on')) { i = k; break }
+    }
+    if (i < 0 || i === activeAt.current) return;
+    activeAt.current = i;
+    /* Measured off rectangles rather than offsetLeft, which is relative to
+       whichever ancestor happens to be positioned and is not something this
+       component should have to know about. */
+    const cr = n.getBoundingClientRect();
+    const er = kids[i].getBoundingClientRect();
+    const left = er.left - cr.left + n.scrollLeft;
+    const right = left + er.width;
+    /* A tab flush against the edge stops underneath an arrow, which is the
+       same as being hidden. 44px is that arrow plus its fade. */
+    const pad = 44;
+    if (left < n.scrollLeft + pad)
+      n.scrollTo({left: Math.max(0, left - pad), behavior:'smooth'});
+    else if (right > n.scrollLeft + n.clientWidth - pad)
+      n.scrollTo({left: right - n.clientWidth + pad, behavior:'smooth'});
+  });
+
   const slide = (dir) => {
     const n = ref.current;
     if (!n) return;
@@ -3719,11 +3761,12 @@ function BrowseIdeas({me,notify}){
         that a mentor read it — once per mentor, however often you come back. Offering is free and does
         not expire.</div></div>
 
-    {me.status==='active' && !me.meetLink && <div className="banner warn" style={{marginTop:0}}><span>⚠</span>
-      <div><b>Add your Google Meet link before you offer.</b> Accepting an offer opens your room, and
-        there is nothing to open until it is set — <a href="#" onClick={e=>{e.preventDefault();
-          const b=[...document.querySelectorAll('.tabs button')].find(x=>x.textContent.includes('Session setup'));
-          if(b) b.click();}}>Session setup</a>.</div></div>}
+    {/* The missing Meet link used to be said again here, in a second warn
+        banner directly under the one above. The console says it now — on
+        every tab, for a pending application as well as an active one, and
+        with a button rather than an anchor that has to go looking for the
+        tab by its label. Two warnings about one missing field is one of them
+        being ignored. `canOffer` above still gates the buttons. */}
 
     {err && <div className="banner warn" style={{marginTop:0}}><span>⚠</span><div>{err}</div></div>}
 
@@ -4278,7 +4321,30 @@ function ProposeSheet({booking,me,onSend,onClose}){
 function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setSession,bookings,setBookings,meetings,
   refreshMeetingState,setRoom,prefs,notify,acctIntent,setAcctIntent}){
   const t=tierOf(me);
-  const [tab,setTab]=useState('browse');
+  /* Where this console opens.
+
+     Browse founder ideas is the tab a working mentor CHOOSES, and it stays
+     the landing tab for everybody who is set up to take a session. A mentor
+     who has just applied is not: there is no Meet link on the record yet, so
+     a booking accepted from Browse would confirm into a room that does not
+     exist, and the Join button on both sides would have nowhere to go.
+
+     Session setup is the one screen that fixes that, so a console with no
+     link opens there instead — and keeps opening there, on every visit,
+     until the link is saved. It is not a gate: every tab is one click away
+     and nothing here is blocked. It is only the console refusing to open on
+     a page that assumes work the mentor has not been able to do yet.
+
+     Lazily initialised, and it can be: MentorPortal holds the console back
+     until load.ready, so `me` is the registry record on the first paint
+     rather than a placeholder that would land on Browse and then jump. */
+  const [tab,setTab]=useState(()=>me.meetLink?'browse':'setup');
+
+  /* Recomputed every render and read by the banner further down. Deliberately
+     the same test the instant board uses for its 'no_link' blocker — two
+     different answers to "is this mentor reachable" is how one screen ends up
+     congratulating a mentor the other is still waiting on. */
+  const needsSetup=!me.meetLink;
   /* The call this mentor has started and is waiting on. Null the rest of the
      time. Cleared by the live stream below when the answer lands, by the
      sheet's own clock when it rings out, and by Cancel. */
@@ -5013,6 +5079,33 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
     {me.status==='active' && <div className="banner" style={{marginTop:14}}><span>✓</span>
       <div><b>Verified.</b> Your profile is live and founders can book you.</div></div>}
+
+    {/* The other half of "can this mentor take a meeting", and the half the
+        three banners above never covered.
+
+        Verification is an administrator's job and a mentor can only wait on
+        it. This one is theirs, and it is the one that actually stops a
+        session happening: every meeting runs in the mentor's own Google Meet
+        room, so with no link on the record there is no room — free, paid or
+        instant, the booking confirms and the Join button leads nowhere.
+
+        Drawn for a pending application too, on purpose. The instant board's
+        'One step from going live' card is behind status==='active', which
+        means the mentor most likely to be missing a link, the one who signed
+        up ten seconds ago, is the only one who was never told. Waiting on an
+        administrator is a good moment to do the one-minute job that is not
+        waiting on anybody.
+
+        Not drawn on the Session setup tab itself: the card there says the
+        same thing against the field that fixes it, which says it better. */}
+    {needsSetup && tab!=='setup' && <div className="banner warn" style={{marginTop:14}}><span>!</span>
+      <div><b>You cannot take meetings yet.</b> Every session you run happens in your own Google Meet
+        room, and there is no link on your profile. Founders can still book you once you are verified,
+        but the room will not open until you add one — it takes a minute, and the same link is reused
+        for every founder and every session.
+        <div style={{marginTop:10}}>
+          <button className="btn sm p" onClick={()=>setTab('setup')}>Add your meeting link</button>
+        </div></div></div>}
 
     {/* A founder is asking for a session, right now.
 
