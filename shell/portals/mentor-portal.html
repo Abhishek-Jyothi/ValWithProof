@@ -4828,6 +4828,94 @@ function RingingSheet({call,onCancel,onDone}){
   </div>;
 }
 
+/* ═══════════════ being rung ═══════════════
+   The other end of RingingSheet above, and deliberately the same card.
+
+   A founder ringing a mentor already took the founder's whole screen. The
+   mentor's side of that same call was the `.arrive` strip further down this
+   file: right as a queue, wrong as a ring. A mentor reading Earnings, or
+   scrolled halfway down Browse, had a person sitting on the other end of a
+   three-minute window somewhere off-screen — and the product's one promise
+   about this feature is the word "instant".
+
+   The strip stays. It is the list, it survives a Hide, and it is where a
+   second request waits. This is the layer on top of it, and Hide is an
+   escape hatch rather than an answer: the request stays live, stays in the
+   strip, and the clock keeps running. Declining somebody by pressing Escape
+   is not a thing this should be able to do.
+
+   The clock is the sheet's own, ticking every 500ms rather than riding the
+   console's one-second `now`, because this is the number a person is reading
+   while they decide. */
+function IncomingRingSheet({request,answering,onAnswer,onHide}){
+  const [left,setLeft]=useState(Math.max(0,(request.expiresAt||0)-Date.now()));
+
+  useEffect(()=>{
+    const t=setInterval(()=>{
+      setLeft(Math.max(0,(request.expiresAt||0)-Date.now()));
+    },500);
+    return ()=>clearInterval(t);
+  },[request.id]);
+
+  /* Rang out while it was on screen. The gateway expires the row and refunds
+     the founder on its own; the strip's own filter drops it a moment later.
+     Nothing is answered here — a sheet showing 0:00 over two live buttons is
+     offering something the server will refuse. */
+  if(left<=0) return null;
+
+  const mmss=(ms)=>{const t=Math.max(0,Math.round(ms/1000));
+    return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+  const initials=String(request.founderName||'').trim().split(/\s+/).filter(Boolean)
+    .slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase()||'\u00B7';
+  const busy=answering===request.id;
+
+  return <div className="ringwrap" role="dialog" aria-modal="true"
+              aria-label={'Incoming session request from '+(request.founderName||'a founder')}>
+    <div className="ringsheet">
+      <div className="ringsheet-top">
+        <div className="ringsheet-brand">
+          <span className="mark">V</span>
+          <b>ValWithProof</b>
+          <i/>
+          <span>Instant session</span>
+        </div>
+        <div className="ringsheet-who">
+          <span className="ringsheet-face">{initials}</span>
+          <div className="ringsheet-whotext">
+            <div className="ringsheet-name">{request.founderName||'A founder'}</div>
+            <div className="ringsheet-what">wants to meet right now</div>
+          </div>
+        </div>
+      </div>
+      <div className="ringsheet-body">
+        {request.goal && <div className="ringsheet-goal">{request.goal}</div>}
+        <div className="ringsheet-meta">
+          <span className="ringsheet-note">
+            {[request.founderCompany,(Number(request.sessionMins)||30)+' min'].filter(Boolean).join(' \u00B7 ')}
+            {Number(request.priceInr)>0
+              ? <> · <b>{inr(request.priceInr)} already paid</b> — declining refunds it in full.</>
+              : <> · free session.</>}
+          </span>
+          <span className={'ringsheet-clock'+(left<45000?' urgent':'')}>{mmss(left)}</span>
+        </div>
+        <div className="ringsheet-act">
+          <button className="btn" onClick={()=>onAnswer(request,'decline')} disabled={busy}>
+            Decline
+          </button>
+          <button className="btn p" style={{flex:1.5}}
+                  onClick={()=>onAnswer(request,'accept')} disabled={busy}>
+            {busy?'Joining\u2026':'Join now'}
+          </button>
+        </div>
+        <button className="setup-later" style={{marginTop:6}} onClick={onHide}
+                title="Hide this — the request stays in your console and the clock keeps running">
+          Hide
+        </button>
+      </div>
+    </div>
+  </div>;
+}
+
 function ProposeSheet({booking,me,onSend,onClose}){
   const [slot,setSlot]=useState(null);
   const [note,setNote]=useState('');
@@ -5281,6 +5369,9 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      is exactly the browser behaviour we want. */
   const [requests,setRequests]=useState([]);
   const [answering,setAnswering]=useState(null);
+  /* Rings this mentor has pressed Hide on. Ids, not a boolean: hiding one
+     request must not hide the next person who calls. */
+  const [ringsHidden,setRingsHidden]=useState(()=>new Set());
   /* `muted`, `mutedRef` and `audioRef` were here. Muting is one setting for
      the whole console, not a property of this strip — it lives in
      localStorage and is read by playTone(), and the switch for it is in the
@@ -5791,6 +5882,19 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     {ringing && <RingingSheet call={ringing}
       onCancel={m=>{setRinging(null);notify(m);}}
       onDone={m=>{setRinging(null);notify(m);}}/>}
+
+    {/* Being rung. Only when this mentor is not already ringing somebody
+        else: two call sheets stacked on one z-index is a coin toss about
+        which one a person answers, and the gateway refuses the second call
+        anyway. The oldest unanswered request wins — whoever has been waiting
+        longest. */}
+    {!ringing && (() => {
+      const r=requests
+        .filter(x=>!ringsHidden.has(x.id) && x.expiresAt>Date.now())
+        .sort((a,b)=>(a.expiresAt||0)-(b.expiresAt||0))[0];
+      return r ? <IncomingRingSheet request={r} answering={answering} onAnswer={answer}
+        onHide={()=>setRingsHidden(s=>new Set(s).add(r.id))}/> : null;
+    })()}
 
     {load.error && <div className="banner warn" style={{marginTop:14}}><span>⚠</span>
       <div><b>Not in touch with the gateway.</b> {load.error}. What you see below may be out of date,

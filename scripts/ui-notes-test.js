@@ -354,6 +354,116 @@ try {
   }
   await page.screenshot({ path: join(SHOTS, '09-mentor-rung.png') });
 
+  /* ══ the mentor is rung on the WHOLE screen ════════════════════════════
+     The strip above is the queue and stays. What the founder had and the
+     mentor did not was a call that takes the window — so a mentor reading
+     Earnings, or scrolled past the top of Browse, had somebody waiting on a
+     three-minute fuse somewhere off-screen. */
+  const sheet = page.locator('.ringwrap .ringsheet');
+  ok('THE MENTOR GETS THE FULL-SCREEN SHEET, not only the strip',
+    await sheet.count() === 1, `${await sheet.count()} sheets`);
+
+  const sheetText = await sheet.count() ? await sheet.innerText() : '';
+  ok('  it names the founder', /Ravi|wants to meet right now/i.test(sheetText),
+    sheetText.slice(0, 140).replace(/\n/g, ' · '));
+  ok('  the answer is JOIN NOW',
+    await page.locator('.ringsheet-act button:has-text("Join now")').count() === 1);
+  ok('  with a decline beside it',
+    await page.locator('.ringsheet-act button:has-text("Decline")').count() === 1);
+  /* Case-insensitive on purpose: `.ringsheet-brand b` is uppercased in CSS,
+     so innerText reads VALWITHPROOF. What matters is that the mark and the
+     words are on the card, not their casing. */
+  ok('  and it carries the brand, so it is not a browser dialog',
+    /valwithproof/i.test(sheetText) && /instant session/i.test(sheetText));
+
+  /* The clock, asserted as a clock rather than as a string that looks like
+     one: read it twice, a second and a half apart, and require it to have
+     gone DOWN. A frozen 2:59 is the failure this catches. */
+  const clock = page.locator('.ringsheet-clock');
+  const readClock = async () => {
+    const t = (await clock.innerText()).trim();
+    const m = /^(\d+):(\d{2})$/.exec(t);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  };
+  ok('  the countdown is on the sheet, in m:ss', (await readClock()) !== null,
+    await clock.innerText().catch(() => '(none)'));
+  const t1 = await readClock();
+  await sleep(1600);
+  const t2 = await readClock();
+  ok('  AND IT IS ACTUALLY COUNTING DOWN', t1 !== null && t2 !== null && t2 < t1,
+    `${t1}s → ${t2}s`);
+  ok('  from inside the three-minute window', t1 !== null && t1 > 0 && t1 <= 180,
+    `${t1}s`);
+
+  /* The reason the sheet exists, asserted as geometry and modality rather
+     than by changing tab. The strip it replaces was rendered inside one
+     tab's own panel, so a mentor on Earnings never saw it; this is a fixed
+     layer over the window that the console cannot be used behind. Which is
+     what being on a call should mean — and is why the tab underneath is
+     unreachable until it is answered or hidden. */
+  const layer = await page.evaluate(() => {
+    const l = document.querySelector('.ringwrap');
+    if (!l) return null;
+    const r = l.getBoundingClientRect();
+    const cs = getComputedStyle(l);
+    return {
+      fixed: cs.position === 'fixed',
+      coversW: r.width >= window.innerWidth - 1,
+      coversH: r.height >= window.innerHeight - 1,
+      modal: l.getAttribute('aria-modal') === 'true',
+      labelled: (l.getAttribute('aria-label') || '').length > 0,
+    };
+  });
+  ok('  IT IS A FIXED LAYER OVER THE WHOLE WINDOW, not a panel inside a tab',
+    Boolean(layer) && layer.fixed && layer.coversW && layer.coversH, JSON.stringify(layer));
+  ok('  announced as a modal dialog naming who is calling',
+    Boolean(layer) && layer.modal && layer.labelled, JSON.stringify(layer));
+
+  /* And the console behind it really is out of reach. A tab that still takes
+     a click under a ringing call is a call somebody walks away from without
+     answering. */
+  const earnings = page.locator('button:text-is("Earnings")').first();
+  let blocked = false;
+  try {
+    await earnings.click({ timeout: 1500 });
+  } catch {
+    blocked = true;
+  }
+  ok('  and the console underneath cannot be clicked while it rings', blocked,
+    'the Earnings tab took a click through the ring');
+  await page.screenshot({ path: join(SHOTS, '10-mentor-ring-sheet.png') });
+
+  /* Hide is an escape hatch, not an answer. Closing the sheet must leave the
+     request live and in the queue — a mentor who presses Hide has not
+     declined anybody and has not refunded their money. */
+  const hide = page.locator('.ringsheet button:has-text("Hide")').first();
+  ok('  there is a way out that is not an answer', await hide.count() === 1);
+  if (await hide.count()) {
+    await hide.click();
+    await sleep(700);
+  }
+  ok('  Hide takes the sheet down', await page.locator('.ringwrap .ringsheet').count() === 0,
+    'the sheet stayed up');
+  const stillQueued = await page.evaluate(async () => {
+    const r = await fetch('/api/instant/inbox', { cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    return Array.isArray(d.requests) ? d.requests.length : -1;
+  });
+  ok('  and the request is STILL LIVE — Hide declined nobody', stillQueued >= 1,
+    `${stillQueued} in the inbox`);
+  /* The other half of Hide: the console comes back. A layer that blocks the
+     page and a Hide that does not release it is a trap. */
+  let freed = true;
+  try {
+    await page.locator('button:text-is("Earnings")').first().click({ timeout: 3000 });
+  } catch {
+    freed = false;
+  }
+  ok('  and the console is usable again once it is hidden', freed,
+    'the console was still blocked after Hide');
+  ok('  while the request stays in the strip, where it can still be answered',
+    await page.locator('.arrive').count() >= 1, `${await page.locator('.arrive').count()} cards`);
+
   /* Put it back — a live request left ringing would outlive this run. */
   await fp.locator('.ringlayer .ring-no:has-text("Cancel")').first().click().catch(() => {});
   await sleep(1200);

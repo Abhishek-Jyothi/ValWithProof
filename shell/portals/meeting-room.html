@@ -1207,7 +1207,16 @@ function Room({meeting, setMeeting}){
     catch(e){ notify(e.message) }
   };
 
-  const endsAt = (meeting.startedAt || meeting.createdAt) + meeting.durationMin*60000;
+  /* 45 is the product's default session, and this falls back to it rather
+     than trusting the record. Every creation path sets durationMin today —
+     a booking from the mentor's length, an instant call from sessionMins,
+     the open /api/meetings route from its own default — but rows restored
+     from the state mirror predate some of that, and an undefined here makes
+     `endsAt` NaN. mmss(NaN) is the string "NaN:NaN", which the header then
+     prints beside the word "remaining" for the whole session. A clock that
+     is approximately right beats one that is visibly broken. */
+  const mins = Number(meeting.durationMin) > 0 ? Number(meeting.durationMin) : 45;
+  const endsAt = (meeting.startedAt || meeting.createdAt) + mins*60000;
   const left = endsAt - now;
   const clockClass = left < 0 ? 'over' : left < 5*60000 ? 'warn' : '';
 
