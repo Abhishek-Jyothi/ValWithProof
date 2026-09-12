@@ -239,7 +239,13 @@ try {
   ok('and the page does not scroll sideways', Boolean(narrow) && !narrow.scrollsSideways,
     JSON.stringify(narrow));
   await page.screenshot({ path: join(SHOTS, '04-console-phone.png') });
-  await ctx.close();
+  /* The console stays OPEN and goes back to laptop width. Its presence
+     heartbeat is what puts this mentor on the instant board, and the ring
+     test below needs somebody actually at their desk — a mentor marked
+     available by a fixture is exactly the lie presence was written to
+     remove. */
+  await page.setViewportSize({ width: 1360, height: 1000 });
+  await sleep(600);
 
   /* ══ the founder's own session setup ══════════════════════════════════ */
   console.log('\n  Founder app — Session setup\n  ─────────────────────────────────────────────');
@@ -290,7 +296,64 @@ try {
     (await fp.locator('#view').innerText()).slice(0, 140));
   ok('and the unfinished mark comes off the tab', await fp.locator('#tabs .count.dot').count() === 0);
   await fp.screenshot({ path: join(SHOTS, '06-founder-session-saved.png') });
+
+  /* ══ Start now, from the directory ════════════════════════════════════
+     The row of mentors who are at their desk has a Start now button, and it
+     used to mint a room and open it in a new tab — no request, no clock, no
+     Cancel, and a mentor who had agreed to nothing. It rings now, the same
+     way the profile page does, and both go through call.js.
+
+     This drives BOTH ends: the founder presses the button, and the assertion
+     that matters is that a card appears on the mentor's console. A ring that
+     only shows the caller a spinner is the failure this replaces. */
+  console.log('\n  Browse — Start now rings\n  ─────────────────────────────────────────────');
+
+  /* Free for this one, so the paywall is not what is under test. */
+  await page.evaluate(([id]) => fetch(`/api/mentors/${id}`, {
+    method: 'PATCH', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ priceMode: 'free', sessionPriceInr: 0 }),
+  }).then((r) => r.status), [reg.id]);
+  await sleep(2500);
+
+  await fp.goto(`${BASE}/f/experts/#/browse`, { waitUntil: 'domcontentloaded' });
+  await sleep(2500);
+  const startNow = fp.locator('button:has-text("Start now")').first();
+  ok('the mentor is on the at-their-desk row', await startNow.count() === 1,
+    `${await startNow.count()} found`);
+
+  if (await startNow.count()) {
+    await startNow.click();
+    await sleep(3000);
+  }
+
+  const ring = fp.locator('.ringlayer .ringcard');
+  ok('pressing it puts the ringing card on the founder screen', await ring.count() === 1,
+    `${await ring.count()} cards`);
+  const ringText = await ring.count() ? await ring.innerText() : '';
+  ok('the card names who is being rung', /Asha/.test(ringText), ringText.slice(0, 120).replace(/\n/g, ' · '));
+  ok('and says it is ringing rather than that it is over', /Ringing/i.test(ringText));
+  ok('with a way out that is not an answer',
+    await fp.locator('.ringlayer .ring-no:has-text("Cancel")').count() === 1);
+  ok('no new tab was opened behind it', fctx.pages().length === 1, `${fctx.pages().length} pages`);
+  await fp.screenshot({ path: join(SHOTS, '08-founder-ringing.png') });
+
+  /* The other end. This is the whole point of the change. */
+  await sleep(1500);
+  const arrive = page.locator('.arrive');
+  ok('and the mentor console is rung', await arrive.count() >= 1, `${await arrive.count()} cards`);
+  if (await arrive.count()) {
+    const a = await arrive.first().innerText();
+    ok('naming the founder and what they want', /wants to meet now/i.test(a),
+      a.slice(0, 120).replace(/\n/g, ' · '));
+  }
+  await page.screenshot({ path: join(SHOTS, '09-mentor-rung.png') });
+
+  /* Put it back — a live request left ringing would outlive this run. */
+  await fp.locator('.ringlayer .ring-no:has-text("Cancel")').first().click().catch(() => {});
+  await sleep(1200);
+
   await fctx.close();
+  await ctx.close();
 
   /* ══ the admin's payout queue ═════════════════════════════════════════
      The list a person works through. Asserted for what it SAYS rather than

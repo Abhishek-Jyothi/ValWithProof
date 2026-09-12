@@ -8,8 +8,8 @@ import { stars, atOffset, upcomingDays, dateKey, dateLabel, DAY_NAMES,
          empty, errorBar, spinner, priceRange, linkOrText } from '../format.js';
 import { toast, openModal, closeModal } from '../ui.js';
 import { navigate, viewToken, isStale } from '../router.js';
-import { requestPayment, withPayment } from '../pay.js';
-import * as callLayer from '../ring.js';
+import { withPayment } from '../pay.js';
+import { ringMentor } from '../call.js';
 
 /* Which part of the founder's day an hour falls in. The boundaries are the
    ones people use when they say "morning" — not thirds of a clock.
@@ -1132,123 +1132,10 @@ export async function mentorView(root, id) {
     }
   }
 
-  /**
-   * Start a meeting with a mentor who is available right now.
-   *
-   * Posts to the gateway, which owns both the room and the paywall. For a
-   * paid mentor with nothing paid for, that answers 402 and the product shell
-   * takes over: it shows the fee breakdown, takes the payment, and retries
-   * this exact request. From here that is invisible — one fetch simply takes
-   * longer — which is why there is no payment code in this file.
-   */
-  /**
-   * Ask for a session now.
-   *
-   * No longer opens a room: a founder walking into a stranger's call and
-   * hoping was the thing that made this feel uncertain for both sides. This
-   * asks, and the mentor answers.
-   *
-   * Everything after the POST is the product shell's — it holds the live
-   * connection, draws the waiting state over this frame, and takes the
-   * founder into the room the moment the answer is yes. A paid mentor
-   * answers 402 here and the shell's payment sheet retries this exact
-   * request, which is why there is still no payment code in this file.
-   */
-  async function startInstant() {
-    try {
-      const res = await fetch('/api/instant/request', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          mentorId: m.id,
-          sessionMins: m.sessionMins ?? 45,
-          goal: goal || state.brief?.idea || '',
-          founderCompany: state.account?.company ?? '',
-        }),
-      });
-      /* ── the paywall ──────────────────────────────────────────────────
-         The gateway has answered 402 with a server-computed quote since the
-         money layer was written, and this used to say "Payment cancelled —
-         nothing was requested" and stop. Nothing had been cancelled: nothing
-         had ever been offered. The shell draws the sheet, takes the money,
-         and this request is made again — once — with the ticket now in
-         hand. */
-      if (res.status === 402) {
-        const detail = await res.json().catch(() => null);
-        const paid = detail ? await requestPayment(detail) : false;
-        if (!paid) {
-          toast(detail
-            ? 'Nothing was charged, and nothing was requested.'
-            : 'This mentor charges for sessions. Open Experts inside ValWithProof to pay.');
-          return;
-        }
-        return startInstant();
-      }
-      if (res.status === 401) { toast('Sign in as a founder to request a session.'); return; }
-      const out = await res.json().catch(() => ({}));
-      if (res.status === 409) { toast(out.detail || 'They are not available right now.'); return; }
-      /* Google would not give us a room, or this deploy has no way to make
-         one. Nothing was charged — the gateway refunds before it answers —
-         and saying so is the difference between a founder retrying and a
-         founder wondering where their money went. */
-      if (res.status === 503) {
-        toast(out.detail || 'Could not start the meeting. Nothing was charged — try again in a moment.');
-        return;
-      }
-      if (!res.ok) throw new Error(out.error || `gateway answered ${res.status}`);
-
-      /* ── already in one? ───────────────────────────────────────────────
-         The gateway answers 200 with `replayed` when these two are already
-         in a meeting: a second click, a second tab, a page that was left
-         open. There is nothing to wait for — the room exists and this
-         founder belongs in it — so go, rather than showing a waiting state
-         for an answer that arrived days ago.
-
-         The URL is the one the gateway returned. This file does not build
-         meeting URLs and must not start: every founder–mentor pair has
-         exactly one room, and it is the server that knows which. */
-      if (out.replayed && out.meeting?.joinUrl) {
-        toast('You are already in a meeting with ' + m.name.split(' ')[0]);
-        window.open(out.meeting.joinUrl, '_blank', 'noopener');
-        return;
-      }
-      /* ── the caller's half of the ring ────────────────────────────────
-         A toast that says "waiting for them to accept" scrolls away in four
-         seconds, and then a founder who has just paid is looking at a mentor
-         profile with no evidence that anything is happening. They are on a
-         call: give them the call.
-
-         The same card the person being rung sees, from the other end — who,
-         how long is left, and a way out. bell.js takes it down when the
-         answer arrives, because that is where the live stream is; this file
-         only puts it up. */
-      const req = out?.request;
-      if (req?.id) {
-        callLayer.showOutgoing({ ...req, withName: m.name }, {
-          onCancel: async (r) => {
-            try {
-              await fetch(`/api/instant/${encodeURIComponent(r.id)}/cancel`, {
-                method: 'POST', credentials: 'same-origin',
-              });
-              toast('Cancelled — nothing was charged.');
-            } catch {
-              toast('Could not cancel that — it will time out on its own.');
-            }
-          },
-          /* Three minutes with no answer. The gateway has already expired the
-             request and released the money by the time anybody looks; this is
-             the screen saying so rather than a card that sits there. */
-          onExpire: () => toast(`${m.name.split(' ')[0]} did not answer — nothing was charged.`),
-        });
-        return;
-      }
-      toast(`Asked ${m.name.split(' ')[0]} — waiting for them to accept`);
-    } catch (err) {
-      toast(`Could not send the request: ${err.message}`);
-    }
-  }
-
+  /* The ask, the payment, the clock and the card all live in call.js, because
+     the "at their desk now" row on Browse starts the same conversation and
+     used to start it a completely different way — see the head of that file. */
+  const startInstant = () => ringMentor(m, { goal });
 
   function updateBar() {
     if (!bar) return;

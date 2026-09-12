@@ -13,15 +13,8 @@ import { state } from '../store.js';
 import { portrait } from '../portrait.js';
 import { stars, tierPill, verifiedBadge, empty } from '../format.js';
 import { navigate, onLeave } from '../router.js';
-import { requestPayment } from '../pay.js';
-import { toast } from '../ui.js';
 import { api } from '../api.js';
-
-/* The shell is this origin now — everything is behind one host — so the room
-   and the gateway API are plain paths. `home` still arrives on the URL and is
-   still where "change idea" goes, but it is no longer how anything finds the
-   gateway. */
-const SHELL = '';
+import { ringMentor } from '../call.js';
 
 /* Kept between visits within the session, so going into a profile and coming
    back does not throw away the filter you just set. */
@@ -29,69 +22,16 @@ const view = { q: '', domain: '', topic: '', sort: 'fit', onlyNow: false };
 
 const isAvailableNow = (m) => (m.availableUntil ?? 0) > Date.now();
 
-/* Reading a meeting is gated on knowing its id, the way any meeting link is —
- * so the id has to be unguessable, or the gate is a formality. A timestamp is
- * not: a mentor id is public and the millisecond is a small range to sweep.
- * This adds ~80 bits of real randomness, which a determined guesser cannot. */
-function meetingToken(n = 16) {
-  try {
-    const a = new Uint8Array(n);
-    (self.crypto || window.crypto).getRandomValues(a);
-    return Array.from(a, (b) => (b % 36).toString(36)).join('');
-  } catch {
-    return (Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, n);
-  }
-}
+/* ── ringing somebody from the directory ────────────────────────────────
+   This row used to POST `/api/meetings` itself: mint a room, open it in a new
+   tab, leave a toast. That is the behaviour the instant handshake exists to
+   replace — nobody had agreed to anything, the founder sat in a room alone,
+   and because no request existed there was no clock, no Cancel and nothing to
+   refund.
 
-/** Start a meeting with a mentor who is available right now.
- *
- *  This creates the meeting on the gateway rather than booking a slot here:
- *  an instant meeting has no slot, and the room is the product's, not this
- *  app's. The mentor is already in their console watching for it. */
-async function startInstant(m) {
-  const id = `mt-now-${m.id}-${meetingToken()}`;
-  try {
-    const res = await fetch(`${SHELL}/api/meetings`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        id,
-        mentorId: m.id,
-        mentorName: m.name,
-        founderName: state.account?.name ?? 'Founder',
-        founderCompany: state.account?.company ?? '',
-        founderEmail: state.account?.email ?? '',
-        topic: 'Instant meeting',
-        goal: state.brief?.idea ?? '',
-        durationMin: m.sessionMins ?? 30,
-        priceInr: m.priceMode === 'paid' ? (m.sessionPriceInr ?? 0) : 0,
-        status: 'live',
-        startedAt: Date.now(),
-      }),
-    });
-    /* A mentor who charges. The gateway refuses the room before it exists and
-       hands back its own quote; the shell's sheet takes the payment and this
-       runs again, once, with the ticket in hand. */
-    if (res.status === 402) {
-      const detail = await res.json().catch(() => null);
-      const paid = detail ? await requestPayment(detail) : false;
-      if (!paid) {
-        toast(detail
-          ? 'Nothing was charged, and no meeting was started.'
-          : `${m.name.split(' ')[0]} charges for sessions — open Experts inside ValWithProof to pay.`);
-        return;
-      }
-      return startInstant(m);
-    }
-    if (!res.ok) throw new Error(`gateway answered ${res.status}`);
-    /* target=_top: this app runs inside the product shell's frame, and a room
-       opened inside a frame is a room inside a sidebar. */
-    window.open(`${SHELL}/meeting?id=${encodeURIComponent(id)}&role=founder`, '_blank', 'noopener');
-    toast(`Starting a meeting with ${m.name.split(' ')[0]} — they are notified`);
-  } catch (err) {
-    toast(`Could not start the meeting: ${err.message}`);
-  }
-}
+   The profile page has done it properly for a while. This is the same button
+   in a different place, so it is now the same call: see call.js. */
+const startInstant = (m) => ringMentor(m, { goal: state.brief?.idea ?? '' });
 
 export function browseView(root) {
   const all = state.mentors ?? [];

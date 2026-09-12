@@ -105,6 +105,14 @@ carries `canRing`, which is false for a founder who has not set up a room of
 their own — an invitation opens the founder's room, so there would be nothing to
 open.
 
+The founder's half of the ask — the 402 paywall, the 409/503 sentences, the
+already-in-a-meeting replay and the outgoing ring card — lives in
+`features/experts/public/js/call.js` and nowhere else. Both places a founder
+can start one (the mentor's profile, and the at-their-desk row on Browse) call
+`ringMentor()`. Browse used to POST `/api/meetings` itself and open the room in
+a new tab: no request, no clock, no Cancel, nothing to refund, and a mentor who
+had agreed to nothing.
+
 ### Duplicate prevention, both halves
 
 The request store dedupes on a live *request* — one unanswered ask per
