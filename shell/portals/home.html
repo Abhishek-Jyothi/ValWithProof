@@ -21,13 +21,38 @@
      product and it belongs to somebody with an account: a textarea on a page
      you cannot submit from is an invitation to type a paragraph and lose it.
      ───────────────────────────────────────────────────────────────────── -->
+<!-- ── the link, when it is not being clicked on this page ─────────────────
+     This page gets shared: in a WhatsApp group of student founders, in a
+     LinkedIn post, in the email that follows a talk at a college. Without the
+     tags below, every one of those renders as a bare blue URL — no title, no
+     sentence, no image — next to competitors that render as a card. The page
+     was already good; it was invisible the moment it left the browser.
+
+     `og:url` and the canonical are the apex on https. The product answers on
+     one origin and should be indexed under one name.
+     ───────────────────────────────────────────────────────────────────── -->
+<link rel="canonical" href="https://valwithproof.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://valwithproof.com/">
+<meta property="og:site_name" content="ValWithProof">
+<meta property="og:title" content="Validate your startup idea with proof, not opinions">
+<meta property="og:description" content="An evidence-backed report, a working prototype, the right APIs, and answers from operators who have shipped something like it — before you write a line of code.">
+<meta property="og:image" content="https://valwithproof.com/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ValWithProof — validate your startup idea with proof, not opinions">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Validate your startup idea with proof, not opinions">
+<meta name="twitter:description" content="An evidence-backed report, a working prototype, the right APIs, and answers from operators who have shipped something like it — before you write a line of code.">
+<meta name="twitter:image" content="https://valwithproof.com/assets/og.png">
+<meta name="theme-color" content="#0E7C70">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" sizes="180x180">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- The product's stylesheet, not a second one. Every band, card, step and
      team tile below is the same component the app shell uses, so this page
      cannot drift away from the product it is describing. -->

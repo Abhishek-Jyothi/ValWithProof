@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>ValwithProof — Sign in</title>
+<title>ValWithProof — Sign in</title>
 <!-- The mark, said three ways. A tab shows the SVG; anything that cannot
      read one falls back to the .ico, which is multi-size and is also what a
      search engine's crawler asks for at the origin root; iOS uses the 180px
@@ -13,15 +13,29 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<!-- The typeface, loaded HERE as well as on the marketing page.
+
+     Five of these eight documents named Inter fourth in a system-font stack
+     and loaded no webfont at all, so the product changed typeface between the
+     page that sells it and the door you sign in at — Inter on the landing
+     page, San Francisco or Segoe on the front door. Nobody names that when
+     they see it; it just reads as two different products.
+
+     One face, named in one token, loaded on every document. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#F6F9F9; --panel:#fff; --ink:#0F2137; --ink2:#3D4F5C; --muted:#5F727C;
   --line:#DDE9E7; --line2:#EBF3F2;
   --g900:#08312D; --g700:#0B6A61; --g600:#0E7C70; --g500:#119488; --g100:#CCF5EF; --g50:#F0FBF9;
+  --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  font-family:var(--font);
   -webkit-font-smoothing:antialiased}
 button{font:inherit;cursor:pointer}
 
@@ -124,7 +138,7 @@ button{font:inherit;cursor:pointer}
 
   <header class="brand">
     <img class="mk" src="/assets/logo.svg" alt="" aria-hidden="true">
-    <h1>Sign in to ValwithProof</h1>
+    <h1>Sign in to ValWithProof</h1>
     <p>Choose how you are joining.</p>
     <span class="eyebrow">CONTINUE AS</span>
   </header>

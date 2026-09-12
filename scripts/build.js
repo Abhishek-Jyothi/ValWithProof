@@ -167,6 +167,48 @@ function writePolicyPages() {
   }
 }
 
+/**
+ * What a crawler is allowed to read, and the four pages worth reading.
+ *
+ * Written here rather than committed as files for the same reason the policy
+ * pages are: they belong to the deploy, and a sitemap listing a page that the
+ * build did not produce is worse than no sitemap.
+ *
+ * Everything behind a sign-in is disallowed — not as a security measure,
+ * which it is not, but because a portal in an index is a search result that
+ * lands a stranger on somebody's console and reads as a broken product. The
+ * four public pages are the whole crawlable surface.
+ */
+const PUBLIC_PAGES = ['/', '/sign-in', '/terms', '/privacy'];
+const PRIVATE_PATHS = ['/app', '/founder', '/mentor', '/admin', '/investor', '/intros',
+  '/meeting', '/f/', '/go/', '/api/'];
+
+function writeCrawlerFiles() {
+  const robots = [
+    'User-agent: *',
+    ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`),
+    'Allow: /',
+    '',
+    'Sitemap: https://valwithproof.com/sitemap.xml',
+    '',
+  ].join('\n');
+  writeFileSync(join(DIST, 'robots.txt'), robots);
+  say(`${'robots.txt'.padEnd(24)} written  ${kb(robots.length)}  · ${PRIVATE_PATHS.length} paths kept out of the index`);
+
+  /* No lastmod. A date that is really "whenever this was last deployed" tells
+     a crawler the terms changed every time a button moved, and one that is
+     wrong is worse than one that is absent. */
+  const sitemap = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...PUBLIC_PAGES.map((p) => `  <url><loc>https://valwithproof.com${p}</loc></url>`),
+    '</urlset>',
+    '',
+  ].join('\n');
+  writeFileSync(join(DIST, 'sitemap.xml'), sitemap);
+  say(`${'sitemap.xml'.padEnd(24)} written  ${kb(sitemap.length)}  · ${PUBLIC_PAGES.length} public pages`);
+}
+
 /** Everything under shell/ that is not a portal is copied as-is. */
 function copyStatic() {
   const skip = new Set(['portals']);
@@ -214,6 +256,7 @@ function main() {
 
   copyStatic();
   writePolicyPages();
+  writeCrawlerFiles();
 
   const portalDir = join(SHELL, 'portals');
   const portals = existsSync(portalDir)

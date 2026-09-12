@@ -6,7 +6,7 @@
 <!-- Says which role this page is, on every request it makes. Must come
      before anything that fetches — see the head of the file. -->
 <script src="/assets/role.js"></script>
-<title>ValwithProof — Admin Portal</title>
+<title>ValWithProof — Admin Portal</title>
 <!-- The mark, said three ways. A tab shows the SVG; anything that cannot
      read one falls back to the .ico, which is multi-size and is also what a
      search engine's crawler asks for at the origin root; iOS uses the 180px
@@ -38,6 +38,18 @@
 <script src="/vendor/react.min.js"></script>
 <script src="/vendor/react-dom.min.js"></script>
 <script src="/vendor/babel.min.js" data-vwp-jsx-compiler></script>
+<!-- The typeface, loaded HERE as well as on the marketing page.
+
+     Five of these eight documents named Inter fourth in a system-font stack
+     and loaded no webfont at all, so the product changed typeface between the
+     page that sells it and the door you sign in at — Inter on the landing
+     page, San Francisco or Segoe on the front door. Nobody names that when
+     they see it; it just reads as two different products.
+
+     One face, named in one token, loaded on every document. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#F6F9F9; --panel:#fff; --ink:#0F2137; --ink2:#3D4F5C; --muted:#5F727C;
@@ -46,10 +58,12 @@
   --gold:#B45309; --gold-soft:#FEF3C7;
   --danger:#DC2626; --danger-soft:#FEE2E2; --warn:#B45309; --warn-soft:#FEF3C7;
   --info:#0B6A61; --info-soft:#E6F5F3;
+  --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  font-family:var(--font);
   -webkit-font-smoothing:antialiased}
 button{font:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
@@ -625,7 +639,7 @@ function AdminLogin({onAuth}){
       <div className="gatehead">
         <img className="mk" src="/assets/logo.svg" alt="" aria-hidden="true"/>
         <h1>Administrator sign-in</h1>
-        <p>ValwithProof admin console — restricted access</p>
+        <p>ValWithProof admin console — restricted access</p>
       </div>
 
       <form className="gatebox" onSubmit={submit} autoComplete="off" noValidate>
@@ -865,7 +879,7 @@ function App(){
   return <>
     <div className="topbar"><div className="topbar-in">
       <div className="logo"><img className="mark" src="/assets/logo.svg" alt="" aria-hidden="true"/>
-        <span>ValwithProof<small>ADMIN PORTAL</small></span></div>
+        <span>ValWithProof<small>ADMIN PORTAL</small></span></div>
       {/* One place per job, and they are genuinely different jobs. Verification
           is a queue you work through; support is a conversation you answer;
           money is a ledger you reconcile; meetings is a thing you watch.

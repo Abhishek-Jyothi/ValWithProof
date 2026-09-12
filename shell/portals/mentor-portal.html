@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>ValwithProof — Mentor Portal</title>
+<title>ValWithProof — Mentor Portal</title>
 <!-- The mark, said three ways. A tab shows the SVG; anything that cannot
      read one falls back to the .ico, which is multi-size and is also what a
      search engine's crawler asks for at the origin root; iOS uses the 180px
@@ -87,6 +87,18 @@
 <script src="/vendor/react.min.js"></script>
 <script src="/vendor/react-dom.min.js"></script>
 <script src="/vendor/babel.min.js" data-vwp-jsx-compiler></script>
+<!-- The typeface, loaded HERE as well as on the marketing page.
+
+     Five of these eight documents named Inter fourth in a system-font stack
+     and loaded no webfont at all, so the product changed typeface between the
+     page that sells it and the door you sign in at — Inter on the landing
+     page, San Francisco or Segoe on the front door. Nobody names that when
+     they see it; it just reads as two different products.
+
+     One face, named in one token, loaded on every document. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#F6F9F9; --panel:#fff; --ink:#0F2137; --ink2:#3D4F5C; --muted:#5F727C;
@@ -95,10 +107,12 @@
   --gold:#B45309; --gold-soft:#FEF3C7;
   --danger:#DC2626; --danger-soft:#FEE2E2; --warn:#B45309; --warn-soft:#FEF3C7;
   --info:#0B6A61; --info-soft:#E6F5F3;
+  --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  font-family:var(--font);
   -webkit-font-smoothing:antialiased}
 button{font:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
@@ -2350,7 +2364,7 @@ function App(){
   return <>
     <div className="topbar"><div className="topbar-in">
       <div className="logo"><img className="mark" src="/assets/logo.svg" alt="" aria-hidden="true"/>
-        <span>ValwithProof<small>MENTOR PORTAL</small></span></div>
+        <span>ValWithProof<small>MENTOR PORTAL</small></span></div>
       <div className="spacer"/>
       {/* Everything belonging to "you", in one place.
 
@@ -2369,7 +2383,7 @@ function App(){
       {me
         ? <AccountMenu me={me} setSession={setSession} notify={notify}
                        onIntent={setAcctIntent}/>
-        : <><div className="whoami"><b>Apply as mentor</b>ValwithProof</div>
+        : <><div className="whoami"><b>Apply as mentor</b>ValWithProof</div>
             <button className="btn sm" onClick={exitPortal}>Leave</button></>}
     </div></div>
 
@@ -2596,7 +2610,7 @@ function MentorSetupGate({me,patchMentor,notify,children}){
         <img className="mk" src="/assets/logo.svg" alt="" aria-hidden="true"/>
         <span className="eyebrow">◆ ONE THING BEFORE YOU START</span>
         <h1>Set up your sessions</h1>
-        <p>Every meeting on ValwithProof happens in <b>your own</b> Google Meet room. Until there is
+        <p>Every meeting on ValWithProof happens in <b>your own</b> Google Meet room. Until there is
           a link on your profile there is no room to open — a founder can book you, and the Join
           button on both sides leads nowhere. It takes a minute, and you do it once.</p>
       </div>
@@ -2971,7 +2985,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
         stages:['MVP live','Early revenue'],expertise:f.expertise,
         resume:f.resume,minPrice:+f.minPrice,maxPrice:+f.maxPrice,
         currency:f.currency,photo:f.photo||'',
-        bio:'New to ValwithProof — profile under review.',wins:['No meetings delivered yet'],
+        bio:'New to ValWithProof — profile under review.',wins:['No meetings delivered yet'],
         avail:av({0:[4,5],1:[4,9],2:[5],3:[4,10],4:[9],5:[],6:[10]})
       });
       adoptMentor(mentor);
@@ -5287,7 +5301,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
   /* The tab title, so a backgrounded console still says what happened. */
   useEffect(()=>{
-    const base='ValwithProof — Mentor';
+    const base='ValWithProof — Mentor';
     if(!requests.length){ document.title=base; return; }
     let on=true;
     const t=setInterval(()=>{ document.title=(on?'● Meeting request':base); on=!on; },1100);
@@ -6654,7 +6668,7 @@ function SupportBot({who,onClose,notify}){
   return <div className="chatwin" ref={bodyRef}>
     <div className="cwh">
       <span style={{fontSize:17}}>🛟</span>
-      <div style={{flex:1}}><div className="t">ValwithProof Support</div>
+      <div style={{flex:1}}><div className="t">ValWithProof Support</div>
         <div className="s">{pane==='chat'?'Answers instantly · opens a real ticket':'Your tickets with the admin team'}</div></div>
       <button className="x" style={{background:'rgba(255,255,255,.2)',color:'#fff'}} onClick={onClose}>✕</button>
     </div>
