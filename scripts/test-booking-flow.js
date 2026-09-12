@@ -84,19 +84,40 @@ ok('a founder signs up', su.status < 300, `status ${su.status}`);
 head('TERMS — the gate is on the server, not on the checkbox');
 
 const docF = await call('f', 'GET', '/api/terms?role=founder');
-ok('the founder terms are readable', docF.status === 200 && docF.data.terms?.clauses?.length === 4,
-  `status ${docF.status}`);
-ok('clause 1 is the 50% refund, verbatim',
-  /only 50% of the paid session amount will be refunded/.test(docF.data.terms.clauses[0].body),
-  docF.data.terms?.clauses?.[0]?.body?.slice(0, 70));
-ok('clause 2 is mentor privacy',
-  /must not ask mentors to share personal information/.test(docF.data.terms.clauses[1].body));
-ok('clause 3 disclaims product development',
-  /Neither the platform nor the Mentor is responsible for complete product development/
-    .test(docF.data.terms.clauses[2].body),
-  docF.data.terms?.clauses?.[2]?.body?.slice(0, 90));
-ok('clause 4 puts implementation on the founder',
-  /responsible for evaluating and implementing any advice/.test(docF.data.terms.clauses[3].body));
+ok('the founder terms are readable', docF.status === 200 && (docF.data.terms?.clauses?.length ?? 0) >= 6,
+  `status ${docF.status} clauses=${docF.data.terms?.clauses?.length}`);
+
+/* Asserted by SUBSTANCE, across the whole document, rather than by position.
+   These clauses have been split and renumbered more than once — they went
+   from four to seven when the fee model became inclusive — and every time,
+   `clauses[2]` tested the ordering rather than the promise. What must not
+   quietly disappear is each PROMISE below; where it sits is the document
+   owner's business. */
+const saysF = (re) => re.test((docF.data.terms?.clauses ?? []).map((c) => String(c?.body ?? '')).join('\n'));
+
+ok('the fee is INCLUSIVE — the listed price is the whole price',
+  saysF(/nothing is added at checkout/i) && saysF(/20% platform fee/i) && saysF(/remaining 80%/i),
+  'the inclusive-fee promise is not in the founder terms');
+ok('paying reserves a time and does NOT confirm the session',
+  saysF(/does not confirm the session/i),
+  'the terms no longer say that paying is not a confirmation');
+ok('a decline refunds in full, platform fee included',
+  saysF(/the full amount .{0,40}including the platform fee.{0,40} is refunded automatically/i),
+  'the decline refund is no longer stated as a full refund');
+ok('cancelling 24h ahead is a full refund, and inside 24h is half',
+  saysF(/cancels 24 hours or more before the session starts, the full amount is refunded/i)
+  && saysF(/within 24 hours of the start time, 50% of the amount is refunded/i),
+  'the cancellation ladder has changed');
+ok('a mentor no-show refunds the founder and keeps no fee',
+  saysF(/mentor cancels or does not attend, the Founder is refunded in full/i)
+  && saysF(/retains no fee/i),
+  'the mentor-no-show promise is missing');
+ok('mentor privacy is still in there',
+  saysF(/must not ask mentors to share personal information/i));
+ok('and the product-development disclaimer',
+  saysF(/responsible for complete product development/i));
+ok('and implementation is still the founder\u2019s',
+  saysF(/responsible for evaluating and implementing any advice/i));
 ok('and the founder has not accepted them yet', docF.data.accepted === false, `accepted=${docF.data.accepted}`);
 
 const blocked = await call('f', 'POST', '/api/expert/book', { mentorId, source: 'experts', topic: 'Ops' });
@@ -266,10 +287,19 @@ ok('a founder cannot read a mentor payout page', fReads.status === 403, `status 
 const badUpi = await call('m', 'PUT', '/api/payout/setup', { method: 'upi', holderName: 'Slot Mentor', upiId: 'not-a-upi' });
 ok('a malformed UPI id is refused', badUpi.status === 400, `status ${badUpi.status} ${JSON.stringify(badUpi.data).slice(0, 90)}`);
 
-const badIfsc = await call('m', 'PUT', '/api/payout/setup', {
-  method: 'bank', holderName: 'Slot Mentor', accountNumber: '123456789', ifsc: 'NOPE',
+/* Under manual payouts there is no bank door at all, and that is the point:
+   the number is stored four digits at a time, so a bank record is a
+   destination a human being cannot actually transfer to. Refused at the form
+   rather than discovered by an administrator with money to send. */
+const bankRefused = await call('m', 'PUT', '/api/payout/setup', {
+  method: 'bank', holderName: 'Slot Mentor', accountNumber: '50100234567890', ifsc: 'HDFC0001234',
 });
-ok('a malformed IFSC is refused', badIfsc.status === 400, `status ${badIfsc.status}`);
+ok('BANK DETAILS ARE REFUSED — payouts go by UPI',
+  bankRefused.status === 400 && /upi/i.test(JSON.stringify(bankRefused.data)),
+  `status ${bankRefused.status} ${JSON.stringify(bankRefused.data).slice(0, 110)}`);
+ok('and the refusal says what to do instead',
+  /Add a UPI id/i.test(JSON.stringify(bankRefused.data)),
+  JSON.stringify(bankRefused.data).slice(0, 140));
 
 const badPan = await call('m', 'PUT', '/api/payout/setup', {
   method: 'upi', holderName: 'Slot Mentor', upiId: 'slot@okhdfcbank', pan: 'NOTAPAN',
@@ -280,19 +310,21 @@ const noName = await call('m', 'PUT', '/api/payout/setup', { method: 'upi', upiI
 ok('a payout with no account holder is refused', noName.status === 400, `status ${noName.status}`);
 
 const saved = await call('m', 'PUT', '/api/payout/setup', {
-  method: 'bank', holderName: 'Slot Mentor',
-  accountNumber: '50100234567890', ifsc: 'HDFC0001234', bankName: 'HDFC Bank', pan: 'ABCDE1234F',
+  method: 'upi', holderName: 'Slot Mentor', upiId: 'slot@okhdfcbank', pan: 'ABCDE1234F',
 });
-ok('valid bank details save', saved.status === 200 && saved.data.payout?.configured === true, `status ${saved.status}`);
-ok('the account number comes back MASKED, never in full',
-  saved.data.payout?.accountMasked?.endsWith('7890') && !JSON.stringify(saved.data).includes('50100234567890'),
-  saved.data.payout?.accountMasked);
-ok('and so does the PAN', saved.data.payout?.panMasked?.endsWith('234F') && !JSON.stringify(saved.data).includes('ABCDE1234F'),
+ok('a valid UPI id saves', saved.status === 200 && saved.data.payout?.configured === true, `status ${saved.status}`);
+ok('and comes back in full — it is the destination, not a secret',
+  saved.data.payout?.upiId === 'slot@okhdfcbank', saved.data.payout?.upiId);
+ok('the PAN comes back MASKED, never in full',
+  saved.data.payout?.panMasked?.endsWith('234F') && !JSON.stringify(saved.data).includes('ABCDE1234F'),
   saved.data.payout?.panMasked);
-ok('the IFSC is kept in full — it is not a secret', saved.data.payout?.ifsc === 'HDFC0001234', saved.data.payout?.ifsc);
+ok('and this record can actually be paid from', saved.data.payout?.legacy === false,
+  `legacy=${saved.data.payout?.legacy} supersededBy=${saved.data.payout?.supersededBy}`);
 
 const reread = await call('m', 'GET', '/api/payout/setup');
-ok('a re-read never returns the raw account number', !JSON.stringify(reread.data).includes('50100234567890'));
+ok('a re-read never returns the raw PAN', !JSON.stringify(reread.data).includes('ABCDE1234F'));
+ok('and the UPI id survived the round trip', reread.data.payout?.upiId === 'slot@okhdfcbank',
+  reread.data.payout?.upiId);
 
 console.log('\n──────────────────────────────────────────────');
 console.log(fail ? `\x1b[31m  ${fail} failed\x1b[0m, ${pass} passed.` : `\x1b[32m  ${pass} passed, 0 failed.\x1b[0m`);

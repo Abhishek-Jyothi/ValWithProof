@@ -296,9 +296,18 @@ ok('a confirmed session cannot be withdrawn — that is a cancellation',
 
 head('INSTANT INVITE — a pending request is not a meeting');
 
-/* An instant invitation needs the mentor's own room, and a founder they have
-   already met — which f1 is, having just had a session confirmed with them. */
+/* An instant invitation needs a founder the mentor has already met — which f1
+   is, having just had a session confirmed with them — and a room on BOTH
+   sides. The person who was CALLED hosts, so this ring lands in the founder's
+   room; the mentor's link is set too because the reverse direction is tested
+   further down. */
 await call('a', 'PATCH', `/api/mentors/${mentorId}`, { meetLink: 'https://meet.google.com/abc-defg-hij' });
+const f1Room = await call('f1', 'PATCH', '/api/founder/profile', {
+  meetLink: 'meet.google.com/bok-ingf-low',
+});
+ok('the founder has a room, so they can be rung',
+  Boolean(f1Room.data?.profile?.meetLink),
+  `status ${f1Room.status} ${JSON.stringify(f1Room.data?.profile?.meetLink)}`);
 const founderId = (await call('m', 'GET', '/api/mentor/bookings')).data?.bookings
   ?.find((b) => b.id === bookingA)?.founderId;
 ok('the mentor can see who booked them', Boolean(founderId), String(founderId));

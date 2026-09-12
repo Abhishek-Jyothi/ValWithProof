@@ -642,6 +642,16 @@ export async function handleMoney(req, res, url, path, ctx) {
       platformFeePct: p.expertPlatformFeePct,
       feeModel: p.expertFeeModel,
       payoutHoldHours: p.payoutHoldHours,
+      /* Which arrangement this deployment runs, and how long a payout sent by
+         hand has to arrive. Every sentence on the mentor's Payment setup
+         screen that says WHEN or HOW money reaches them branches on these
+         two, and the screen reads them off THIS response — so omitting them
+         meant it fell back to its defaults and said "an administrator sends
+         it by UPI" on a deployment that had been switched to Route, where
+         nothing of the kind happens. It was right by accident, in one
+         direction only. */
+      payoutMode: p.payoutMode,
+      payoutDueHours: p.payoutDueHours,
       earnings: {
         sessions: earned.length,
         earnedPaise: sum(earned),

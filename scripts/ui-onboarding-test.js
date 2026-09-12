@@ -201,7 +201,8 @@ async function main() {
     ok('the setup step stands in front of the console', await seen(page, '.setup'));
     ok('  the console is not behind it, half-visible', !await seen(page, '.tabs button.on'));
     ok('  the Meet link is the first thing on it',
-      await seen(page, '.setup h2:has-text("Your Google Meet link")'));
+      await seen(page, '.setup h2:has-text("Session setup")')
+      && await seen(page, '.setup input[placeholder^="meet.google.com"]'));
     ok('  and it says why, in the mentor\'s own terms',
       /own Google Meet room/.test(await page.textContent('.setup-head')));
     ok('  length and price are on it too, marked as changeable',

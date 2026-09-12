@@ -153,7 +153,10 @@ async function main() {
   {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    /* The role picker is at /sign-in. `/` is the marketing page in front of
+       it — the front door was split in two, and for a while this block was
+       counting role tiles on the half that has none. */
+    await page.goto(`${BASE}/sign-in`, { waitUntil: 'domcontentloaded' });
     const roles = await page.$$eval('.role[data-role]', (ns) => ns.map((n) => n.dataset.role));
     ok('two doors, not three', roles.length === 2, roles.join(','));
     ok('  founder', roles.includes('founder'));
@@ -229,6 +232,13 @@ async function main() {
     await gate.waitFor({ state: 'visible', timeout: 25000 });
     await page.locator('input[type=checkbox]').first().check();
     await gate.click();
+    /* Session setup stands in front of the console for a mentor with no Meet
+       link — the intended first screen, and not what this block is about. Take
+       the escape hatch and carry on into the console behind it. */
+    const setupLater = page.locator('button', { hasText: /I'll do this later/i }).first();
+    await setupLater.waitFor({ state: 'visible', timeout: 25000 });
+    await setupLater.click();
+
     await page.locator('button:text-is("Availability")').waitFor({ state: 'visible', timeout: 25000 });
     await page.click('button:text-is("Availability")');
     await sleep(600);
@@ -298,7 +308,21 @@ async function main() {
     ok('  and is saved whole', (await openHours()) === painted,
       `screen ${painted} / server ${await openHours()}`);
 
-    await (await page.$$('.daytools button:text-is("Clear")'))[0].click();
+    /* Whichever day the pattern actually opened. `Clear` is correctly disabled
+       on a day with nothing on it, and "Apply to these days" applies to the
+       days that are SELECTED — which need not include the first column. The
+       old `[0]` waited thirty seconds on a disabled button and called the
+       product broken. */
+    const clears = page.locator('.daytools button:text-is("Clear")');
+    let clearedOne = false;
+    for (let i = 0, n = await clears.count(); i < n; i += 1) {
+      if (!await clears.nth(i).isEnabled()) continue;
+      await clears.nth(i).click();
+      clearedOne = true;
+      break;
+    }
+    ok('a day the pattern opened offers Clear', clearedOne,
+      'every Clear was disabled, so the pattern opened nothing');
     await sleep(900);
     const after = (await page.$$('.slot.mine')).length;
     ok('Clear empties one day and leaves the rest', after > 0 && after < painted,
@@ -424,6 +448,14 @@ async function main() {
     /* And the app inside it has to have booted its own modules. */
     await framed.waitForSelector('body *', { timeout: 20000 }).catch(() => {});
     await sleep(1500);
+
+    /* The person who was CALLED hosts, so a mentor ringing a founder lands in
+       the FOUNDER's room. A founder with no Meet link cannot be rung at all —
+       the correct refusal, and for a while read here as a broken ring. */
+    const fRoom = await fctx.request.patch(`${BASE}/api/founder/profile`, {
+      data: { meetLink: 'meet.google.com/con-sole-abc' },
+    });
+    ok('the founder has a room to be rung into', fRoom.status() === 200, String(fRoom.status()));
 
     const inv = await mctx.request.post(`${BASE}/api/instant/invite`, {
       data: { founderId, goal: 'Fifteen minutes on your pricing page.', sessionMins: 30 },

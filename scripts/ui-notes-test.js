@@ -28,7 +28,13 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const SHOTS = process.env.SHOTS || join(tmpdir(), 'vwp-shots');
 mkdirSync(SHOTS, { recursive: true });
 
-const { chromium } = await import('playwright');
+let chromium;
+try {
+  ({ chromium } = await import('playwright'));
+} catch {
+  console.log('\n  Playwright is not installed — skipping the browser test.\n');
+  process.exit(0);
+}
 
 let passed = 0; const failures = [];
 const ok = (label, cond, detail = '') => {

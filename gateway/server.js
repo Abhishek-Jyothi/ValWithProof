@@ -8,7 +8,9 @@
    node:http only, zero dependencies — the same constraint two of the four
    features hold themselves to.
 
-     GET  /                       sign-in — the role picker, and the front door
+     GET  /                       the public page — what the product is, for a
+                                  reader who has not signed in
+     GET  /sign-in                the role picker, and the front door
      GET  /mentor                 mentor portal
      GET  /admin                  admin console  (username + password of its own)
      GET  /app                    app shell   (also /app/reports, /app/apis, …)

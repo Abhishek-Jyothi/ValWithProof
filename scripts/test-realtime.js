@@ -194,11 +194,19 @@ if (req2.status !== 201) {
 
 head('RINGING — the caller is told, and the room is already there');
 
-/* An invitation opens the mentor's own room, so there has to be one. */
+/* Both sides need a room, because the person who was CALLED hosts: a mentor
+   ringing a founder lands in the FOUNDER's room, not their own. A founder
+   with no link cannot be rung at all, which is the correct refusal and was
+   for a while read here as a broken ring. */
 await call('a', 'PATCH', `/api/mentors/${mentorId}`, {
   meetLink: 'https://meet.google.com/abc-defg-hij',
   availableUntil: Date.now() + 30 * 60 * 1000,
 });
+const fRoom = await call('f', 'PATCH', '/api/founder/profile', {
+  meetLink: 'meet.google.com/rea-ltim-exy',
+});
+ok('the founder has a room to be rung into', Boolean(fRoom.data?.profile?.meetLink),
+  `status ${fRoom.status} ${JSON.stringify(fRoom.data?.profile?.meetLink)}`);
 
 const founderId = (await call('m', 'GET', '/api/mentor/bookings')).data?.bookings?.[0]?.founderId;
 ok('the mentor knows who they met', Boolean(founderId), String(founderId));

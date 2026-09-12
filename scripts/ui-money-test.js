@@ -148,64 +148,86 @@ async function main() {
     await page.locator('input[type=checkbox]').first().check();
     await gate.click();
 
+    /* A mentor with no Meet link opens on the Session setup step, which
+       covers the console. That is the intended first screen — so take the
+       escape hatch a real mentor in a hurry takes, and carry on into the
+       console behind it. */
+    const later = page.locator('button', { hasText: /I'll do this later/i }).first();
+    await later.waitFor({ state: 'visible', timeout: 25000 });
+    ok('a new mentor is asked to set up their sessions first', await later.isVisible());
+    await later.click();
+
     const tab = page.locator('button:text-is("Payment setup")');
     await tab.waitFor({ state: 'visible', timeout: 25000 });
     ok('the console offers a Payment setup tab', await tab.isVisible());
     await tab.click();
-    await page.waitForSelector('text=Payment & payout setup', { timeout: 20000 });
+    await page.waitForSelector('.card.pad h2:has-text("Payment setup")', { timeout: 20000 });
 
-    ok('it opens on NOT_STARTED, said in words',
-      await page.isVisible('text=Not configured'),
+    ok('it opens with nothing on file, said in words',
+      /No payout details yet/i.test(await page.textContent('body')),
       (await page.textContent('.card.pad'))?.slice(0, 90));
     ok('  and says what the split is',
       /80%/.test(await page.textContent('body')));
     ok('  and that a no-show refunds the founder in full',
       /do not attend/i.test(await page.textContent('body')));
+    ok('  and that a person sends it, by hand, to a UPI id',
+      /by UPI, by hand/i.test(await page.textContent('body')));
 
-    /* The save button is the gate. It must not be pressable until the form
-       is a real bank account AND the terms are ticked — Razorpay refuses the
-       account otherwise, and a button that submits into a 400 is a button
-       that lies. */
-    const save = page.locator('button', { hasText: /Create my payout account/i }).first();
+    /* NO BANK FIELDS. An account number is stored four digits at a time, so a
+       bank record is a destination nobody can transfer to by hand — and the
+       server refuses one outright under manual payouts. A form offering a
+       field the server will 400 is a form that lies, so the fields must not
+       be on the page at all.
+
+       Asked of the FIELDS rather than of the page's text: this portal ships
+       its own compiled source in a <script>, and `textContent('body')`
+       happily includes it. */
+    ok('THE FORM ASKS FOR NO ACCOUNT NUMBER', await page.locator('#poAcct').count() === 0);
+    ok('  nor a confirmation of one', await page.locator('#poAcct2').count() === 0);
+    ok('  and no IFSC', await page.locator('#poIfsc').count() === 0);
+    ok('  and the page knows which payout mode it is in',
+      /by UPI, by hand/i.test(await page.locator('.console-main').innerText()));
+
+    /* The save button is the gate: not pressable until the UPI id is real,
+       because a button that submits into a 400 is a button that lies. */
+    const save = page.locator('button', { hasText: /Save payout details/i }).first();
     ok('SAVE IS DISABLED ON AN EMPTY FORM', await save.isDisabled());
 
-    await page.fill('input >> nth=0', 'Priya Nair');                      // name on the account
-    const inputs = page.locator('.card.pad input');
-    await inputs.nth(1).fill('HDFC Bank');
-    await inputs.nth(2).fill('50100234567890');
-    await inputs.nth(3).fill('HDFC0001234');
-    ok('  still disabled with the terms unticked', await save.isDisabled());
+    await page.fill('#poUpi', 'not-a-upi');
+    await sleep(250);
+    ok('  and stays disabled on a malformed UPI id', await save.isDisabled());
+    ok('  which the field says out loud', /looks like name@bank/i.test(await page.textContent('body')));
 
-    await page.locator('.card.pad input[type=checkbox]').first().check();
-    await sleep(200);
-    ok('  and enabled once they are ticked', await save.isEnabled());
+    await page.fill('#poUpi', 'priya@okhdfcbank');
+    await sleep(250);
 
-    /* A bad IFSC must not even be submittable. */
-    await inputs.nth(3).fill('NOPE');
-    await sleep(200);
-    ok('a malformed IFSC disables it again', await save.isDisabled());
-    await inputs.nth(3).fill('HDFC0001234');
-    await sleep(200);
+    /* The name is pre-filled from the mentor's own account, which is the
+       right default — so this clears it to check the rule is still there
+       underneath, rather than assuming an empty field. */
+    const holder = page.locator('.card.pad input').nth(1);
+    ok('  the name on the account is pre-filled from the profile',
+      (await holder.inputValue()).length > 1, await holder.inputValue());
+    await holder.fill('');
+    await sleep(250);
+    ok('  and clearing it disables the save again', await save.isDisabled());
+
+    await holder.fill('Priya Nair');
+    await sleep(250);
+    ok('  enabled once the UPI id and the name are both real', await save.isEnabled());
 
     await save.click();
-    await page.waitForSelector('text=Razorpay account:', { timeout: 20000 });
-    ok('SAVING REACHES THE GATEWAY AND THE STATE MOVES',
-      await page.isVisible('text=Active'),
+    await page.waitForSelector('text=Ready to be paid', { timeout: 20000 });
+    ok('SAVING REACHES THE GATEWAY AND THE PAGE SAYS SO',
+      /Ready to be paid/i.test(await page.textContent('body')),
       (await page.textContent('.card.pad'))?.slice(0, 120));
-    ok('  and it says the deployment is simulated, rather than pretending',
-      /simulated/i.test(await page.textContent('body')));
+    ok('  and it names the destination back to the mentor',
+      (await page.content()).includes('priya@okhdfcbank'));
 
-    /* The promise the page itself makes. */
-    const dom = await page.content();
-    ok('THE ACCOUNT NUMBER IS NOWHERE ON THE PAGE AFTER SAVING',
-      !dom.includes('50100234567890'));
-    ok('  only the last four digits, so the mentor can recognise it',
-      dom.includes('••••7890'));
-
-    const stored = await (await ctx.request.get(`${BASE}/api/payout/account`)).json();
-    ok('  and the server agrees it is active', stored.account?.state === 'ACTIVE', stored.account?.state);
-    ok('  and holds no account number either',
-      !JSON.stringify(stored).includes('50100234567890'));
+    const stored = await (await ctx.request.get(`${BASE}/api/payout/setup`)).json();
+    ok('  and the server has it', stored.payout?.configured === true, JSON.stringify(stored.payout));
+    ok('  as a UPI id, not a bank account', stored.payout?.method === 'upi', stored.payout?.method);
+    ok('  that money can actually be sent from', stored.payout?.legacy === false,
+      `legacy=${stored.payout?.legacy}`);
 
     ok('nothing threw in the page', errs.length === 0, errs.slice(0, 3).join(' · '));
     await ctx.close();

@@ -17,7 +17,7 @@
    messaging and the profile page all work on them unchanged.
    ───────────────────────────────────────────────────────────── */
 
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,13 +26,23 @@ const here = dirname(fileURLToPath(import.meta.url));
 const REGISTRY_FILE =
   process.env.VWP_MENTOR_REGISTRY || join(here, '..', '..', '..', 'data', 'mentors.json');
 
-/* Re-read at most this often. A verification should show up in the founder's
-   shortlist within a few seconds without anybody restarting anything, and
-   reading a small JSON file every few seconds costs nothing. */
+/* How often to bother ASKING whether the file changed — not how stale the
+   shortlist may be. A stat below decides that, and it costs a fraction of a
+   parse.
+
+   The difference is not academic. The booking route resolves its mentor
+   through this cache, so for as long as it was a plain time window a founder
+   who clicked a mentor an administrator had just verified was told "Mentor
+   not found" — the mentor was in the registry, active, and invisible for up
+   to TTL_MS. Verification now shows up on the next request. */
 const TTL_MS = 4000;
 
 let cached = [];
 let readAt = 0;
+/* mtime and size as of the last successful parse. Size is in there because
+   two writes inside one millisecond are possible and a length change is the
+   cheapest way to notice the second one. */
+let stamp = '';
 let warned = false;
 
 /* `faceFor` was here. It derived a skin tone, a hair colour, a hairstyle, a
@@ -142,21 +152,40 @@ export async function registrySessions(id) {
   }
 }
 
+/** The registry file's identity right now, or '' if it cannot be read.
+ *  Cheap enough to ask on every call; a parse is not. */
+async function stampOf() {
+  try {
+    const s = await stat(REGISTRY_FILE);
+    return `${s.mtimeMs}:${s.size}`;
+  } catch {
+    return '';
+  }
+}
+
 /** Drop the cache so the next read reflects a write that just happened. */
 export function invalidateRegistry() {
   readAt = 0;
+  stamp = '';
 }
 
 /** Verified mentors only. Returns [] rather than throwing — a missing or
  *  broken registry must not take "Find a mentor" down with it. */
 export async function verifiedMentors() {
-  if (Date.now() - readAt < TTL_MS) return cached;
+  /* Inside the window, one stat decides it: same file, same answer. A stat
+     that fails (the registry is missing, or the disk is busy) keeps the
+     cache rather than emptying the shortlist. */
+  if (Date.now() - readAt < TTL_MS) {
+    const now = await stampOf();
+    if (!now || now === stamp) return cached;
+  }
   readAt = Date.now();
   try {
     const parsed = JSON.parse(await readFile(REGISTRY_FILE, 'utf8'));
     cached = Array.isArray(parsed)
       ? parsed.filter((m) => m && m.status === 'active' && m.id && m.name).map(toExpertsMentor)
       : [];
+    stamp = await stampOf();
     warned = false;
   } catch (err) {
     if (err.code !== 'ENOENT' && !warned) {
