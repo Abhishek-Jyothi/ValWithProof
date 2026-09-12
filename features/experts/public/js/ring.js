@@ -133,19 +133,38 @@ function card(kind, request, handlers) {
         el('span.ring-dots', el('i'), el('i'), el('i')),
         el('span', 'Ringing…')));
 
+  /* ── whose screen this is ─────────────────────────────────────────────
+     A layer that has taken the whole window without saying who it belongs to
+     is the thing people close on reflex. The card said the caller's name and
+     nothing about the product, on a white panel any site could have drawn,
+     and the founder it was shown to read it as something going wrong in the
+     page rather than as their own marketplace ringing them.
+
+     So the mark goes at the top, above the name, on the mark's own ground.
+     Two lines of nine-point type is all it takes, and it is the difference
+     between a browser dialog and a phone call from somewhere you trust. */
+  const brand = el('div.ring-brand',
+    el('span.mark', 'V'),
+    el('b', 'ValWithProof'),
+    el('i'),
+    el('span', 'Instant session'));
+
   return el('div.ringcard',
-    el('div.ring-who',
-      el('span.ring-face', initialsOf(theirs)),
-      el('div', { style: { minWidth: 0 } },
-        el('div.ring-name', theirs || 'Someone'),
-        el('div.ring-what', kind === 'incoming'
-          ? 'wants to meet right now'
-          : 'is being rung right now'))),
-    request.goal ? el('p.ring-goal', request.goal) : null,
-    el('div.ring-meta',
-      el('span.ring-money', money),
-      el('span.ring-left', clock, el('small', 'left to answer'))),
-    actions,
+    el('div.ring-top',
+      brand,
+      el('div.ring-who',
+        el('span.ring-face', initialsOf(theirs)),
+        el('div.ring-whotext',
+          el('div.ring-name', theirs || 'Someone'),
+          el('div.ring-what', kind === 'incoming'
+            ? 'wants to meet right now'
+            : 'is being rung right now')))),
+    el('div.ring-body',
+      request.goal ? el('p.ring-goal', request.goal) : null,
+      el('div.ring-meta',
+        el('span.ring-money', money),
+        el('span.ring-left', clock, el('small', 'left to answer'))),
+      actions),
     /* An escape hatch that is not an answer. Closing the card must not
        silently decline somebody — the request stays live, it stays in the
        bell, and the clock keeps running. */
