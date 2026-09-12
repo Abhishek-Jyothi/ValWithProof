@@ -780,6 +780,27 @@ const PRESENCE_BEAT_MS = Math.max(15000, Math.round(PRESENCE_WINDOW_MS / 4));
    desk is correct — after a restart nobody's console is connected either. */
 const mentorBeats = new Map();
 
+/* How recently a live beat has to have landed for a LEAVING beat to be read
+   as stale rather than as somebody going.
+ *
+ * The console sends its leaving beat with `keepalive`, which browsers may
+ * deliver on a slower path than an ordinary fetch. So a console that tears its
+ * beat down and immediately rebuilds it — which React does on any dependency
+ * change, not only on unmount — can land the pair out of order: the re-arm
+ * first, the stale leave second. The mentor is then off the board with their
+ * console open, and nothing puts them back until the next beat a minute later.
+ * A founder who presses Start now in that window is told they are not at their
+ * desk, which is the "sometimes" in "ringing does not work sometimes".
+ *
+ * A person who actually closes a tab does not send a beat a moment afterwards.
+ * So this ordering is not ambiguous, and the cost of reading it the safe way is
+ * bounded and already accepted everywhere else here: a mentor who really did
+ * leave stays on the board for the rest of the window, and a ring that finds
+ * nobody expires in three minutes and refunds itself. Being briefly stale is
+ * the failure this product has already chosen; being invisible while present
+ * is the one it cannot afford. */
+const PRESENCE_LEAVE_GRACE_MS = 4000;
+
 /**
  * Everything that has to be true before a founder may ring this mentor.
  *
@@ -816,6 +837,21 @@ function markMentorPresence(mentorId, { leaving = false } = {}) {
   const now = Date.now();
   const before = mentors[i];
   const wasAvailable = (before.availableUntil ?? 0) > now;
+
+  /* A leaving beat that arrives on the heels of a live one is the reordering
+     described at PRESENCE_LEAVE_GRACE_MS, not a mentor closing a tab. Answer
+     with the truth and change nothing. */
+  const lastBeat = mentorBeats.get(mentorId) ?? 0;
+  if (leaving && now - lastBeat < PRESENCE_LEAVE_GRACE_MS) {
+    return {
+      live: (before.availableUntil ?? 0) > now,
+      blocker: instantBlocker(before),
+      availableUntil: before.availableUntil ?? 0,
+      beatMs: PRESENCE_BEAT_MS,
+      windowMs: PRESENCE_WINDOW_MS,
+      ignoredStaleLeave: true,
+    };
+  }
 
   if (leaving) mentorBeats.delete(mentorId); else mentorBeats.set(mentorId, now);
 

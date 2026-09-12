@@ -253,6 +253,52 @@ try {
   await page.setViewportSize({ width: 1360, height: 1000 });
   await sleep(600);
 
+  /* ══ the board does not flicker when the record changes ════════════════
+     The bug behind "ringing does not work, and not every time".
+
+     The console's beat used to live in an effect keyed on the mentor's
+     status, instantOff and meetLink as well as their id — and React runs an
+     effect's cleanup on any dependency change, not only on unmount. The
+     cleanup sends a leaving beat. So saving a Meet link took the mentor OFF
+     the instant board and put them back, and because the leaving beat is sent
+     with `keepalive` the pair could land out of order and leave them off it
+     with the console wide open.
+
+     Driven here as the mentor actually does it: change the record, then ask
+     the server whether they are still reachable. scripts/test-presence.js
+     pins the server's half of the same fix over HTTP. */
+  const onBoard = async () => {
+    const d = await page.evaluate(async () => {
+      const r = await fetch('/api/mentor/presence', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      return r.ok ? r.json() : null;
+    });
+    return d;
+  };
+  const before = await onBoard();
+  ok('the open console puts this mentor on the instant board',
+    Boolean(before) && before.live === true && before.availableUntil > Date.now(),
+    JSON.stringify(before));
+
+  /* A change to one of the three values the ring is gated on. */
+  await page.evaluate(async () => {
+    const me = await (await fetch('/api/auth/me')).json();
+    await fetch('/api/mentors/' + encodeURIComponent(me.mentor.id), {
+      method: 'PATCH', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ meetLink: 'https://meet.google.com/xyz-abcd-efg' }),
+    });
+  });
+  await sleep(2500);
+
+  const after = await onBoard();
+  ok('AND CHANGING THE MEET LINK DOES NOT KNOCK THEM OFF IT',
+    Boolean(after) && after.live === true && after.availableUntil > Date.now(),
+    JSON.stringify(after));
+  ok('  with no reason given for not being rungable',
+    Boolean(after) && after.blocker === null, String(after && after.blocker));
+
   /* ══ the founder's own session setup ══════════════════════════════════ */
   console.log('\n  Founder app — Session setup\n  ─────────────────────────────────────────────');
   const fctx = await browser.newContext({ viewport: { width: 1280, height: 950 } });

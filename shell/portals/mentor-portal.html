@@ -5284,6 +5284,9 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      are not. */
   const [presence,setPresence]=useState(null);
   const beatMs=useRef(60000);
+  /* The live beat function, so the watcher below can fire one without being
+     the thing that owns the loop. */
+  const beatRef=useRef(null);
 
   useEffect(()=>{
     if(!me || me.status!=='active') return;
@@ -5312,17 +5315,73 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         }
       }catch(e){ /* offline; the window expires on its own, which is correct */ }
     };
+    beatRef.current=beat;
     beat(false);
     /* Deliberately NOT paused when the tab is hidden. A backgrounded console
        still receives the stream, still flashes its title and still plays the
        tone — a mentor reading email in another tab is reachable, and dropping
        them off the board would make the product wrong about the commonest
        case there is. */
-    const t=setInterval(()=>beat(false),beatMs.current);
+
+    /* A self-scheduling timeout rather than setInterval, because the interval
+       captured `beatMs.current` at the moment it was created — which is always
+       the initial 60000, since the first beat has not answered yet. It matched
+       what the server publishes by luck. Lower VWP_PRESENCE_WINDOW_MS and the
+       console would have gone on beating once a minute against a window that
+       expired sooner, and every mentor would have flickered. Read per tick, so
+       the published number is actually the one used. */
+    let timer=null;
+    const loop=()=>{
+      timer=setTimeout(async()=>{
+        if(!alive) return;
+        await beat(false);
+        if(alive) loop();
+      },beatMs.current);
+    };
+    loop();
+
     const bye=()=>beat(true);
     window.addEventListener('pagehide',bye);
-    return ()=>{ alive=false; clearInterval(t); window.removeEventListener('pagehide',bye); beat(true); };
-  },[me&&me.id,me&&me.status,me&&me.instantOff,me&&me.meetLink]);
+    return ()=>{
+      alive=false;
+      clearTimeout(timer);
+      window.removeEventListener('pagehide',bye);
+      /* Still sent, because a genuine unmount is a genuine leave. The server
+         ignores it when a live beat has just landed, which is what a
+         dependency change looks like from its side — see
+         PRESENCE_LEAVE_GRACE_MS in gateway/server.js. */
+      beat(true);
+    };
+    /* KEYED ON THE MENTOR'S ID ALONE.
+     *
+     * It used to depend on status, instantOff and meetLink as well, and
+     * React runs an effect's cleanup on any dependency change — so saving a
+     * Meet link, flipping instant off and on, or a poll that momentarily
+     * could not find this mentor in the list each took them off the instant
+     * board and put them back. Founders watched mentors flicker; a founder
+     * who pressed Start now mid-flicker was told nobody was there.
+     *
+     * The three values still matter, and nothing is lost by dropping them:
+     * the server reads all three off the mentor's record on every beat, via
+     * instantBlocker(), so a saved link or a flipped toggle takes effect on
+     * the next beat without this loop restarting. And `blocker` below already
+     * reads them straight from `me` for the status line, which is why the
+     * console still says the right thing the instant one of them changes. */
+  },[me&&me.id]);
+
+  /* The three values the ring is gated on, propagated as a BEAT rather than
+     as a restart.
+   *
+   * Dropping them from the loop above would otherwise mean a mentor who turns
+   * instant off stays ringable until the next beat — up to a minute of calls
+   * they have just said they do not want. So they are watched here instead,
+   * in an effect with no cleanup: there is no teardown, so there is nothing
+   * that can send a leaving beat, which is the whole fault this is fixing.
+   * The first run doubles the loop's opening beat, which costs nothing —
+   * markMentorPresence only writes when a founder could tell the difference. */
+  useEffect(()=>{
+    if(beatRef.current) beatRef.current(false);
+  },[me&&me.status,me&&me.instantOff,me&&me.meetLink]);
 
   /* Why this console is not live, in one word. Trust the server's answer where
      there is one — it is the same function the ring itself is gated on — and
