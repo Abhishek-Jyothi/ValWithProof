@@ -235,9 +235,39 @@ console.log('    contacts:', JSON.stringify(contacts.data).slice(0,400));
 const founderId = (contacts.data?.contacts ?? [])[0]?.founderId ?? fr.data?.founder?.id ?? fr.data?.account?.id ?? fr.data?.id;
 ok('the mentor has the founder as a contact', (contacts.data?.contacts ?? []).length > 0, `status ${contacts.status}`);
 
+/* ── whose room, in this direction ──────────────────────────────────────
+   The person who was CALLED is the host, so a mentor's invitation opens the
+   FOUNDER's Google Meet room. A founder who has not done their own session
+   setup therefore has no door, and the ring is refused before anybody's
+   screen lights up — checked here first, because "it worked" is not evidence
+   of anything if it would also have worked with nothing set. */
+const noRoom = await call('m', 'POST', '/api/instant/invite', { founderId, goal: 'follow up', sessionMins: 20 });
+ok('a founder with no room of their own cannot be rung',
+  noRoom.status === 409 && noRoom.data?.error === 'founder_no_video',
+  `status ${noRoom.status} ${JSON.stringify(noRoom.data).slice(0,200)}`);
+
+const setup = await call('f', 'PATCH', '/api/founder/profile', { meetLink: 'meet.google.com/zxc-vbnm-asd' });
+ok('the founder can set up their own meeting room',
+  setup.status === 200 && setup.data?.profile?.meetLink === 'https://meet.google.com/zxc-vbnm-asd',
+  `status ${setup.status} ${JSON.stringify(setup.data?.profile?.meetLink)}`);
+
+const junk = await call('f', 'PATCH', '/api/founder/profile', { meetLink: 'https://zoom.us/j/123456' });
+ok('a link that is not Google Meet is refused rather than stored',
+  junk.data?.profile?.meetLink === '', JSON.stringify(junk.data?.profile?.meetLink));
+await call('f', 'PATCH', '/api/founder/profile', { meetLink: 'meet.google.com/zxc-vbnm-asd' });
+
+const listed = await call('m', 'GET', '/api/mentor/contacts');
+ok('the picker now says the founder can be rung',
+  (listed.data?.contacts ?? []).some((c) => c.founderId === founderId && c.canRing === true),
+  JSON.stringify(listed.data?.contacts?.[0]?.canRing));
+
 const invited = await call('m', 'POST', '/api/instant/invite', { founderId, goal: 'follow up', sessionMins: 20 });
 ok('the mentor can invite that founder', invited.status === 201 || invited.status === 200,
   `status ${invited.status} ${JSON.stringify(invited.data).slice(0,300)}`);
+ok('and the room is the FOUNDER\'s own, not the mentor\'s',
+  (invited.data?.request?.meet?.url ?? invited.data?.meeting?.googleMeetUrl ?? '')
+    === 'https://meet.google.com/zxc-vbnm-asd',
+  JSON.stringify(invited.data?.request?.meet?.url ?? invited.data?.meeting?.googleMeetUrl));
 const invId = invited.data?.request?.id;
 const gotInvite = await fTap.wait('instant-invite', (d) => d?.id === invId, 6000);
 ok('the founder is rung over the live stream', Boolean(gotInvite), `events: ${fTap.seen.map(x=>x.ev).join(',') || 'none'}`);

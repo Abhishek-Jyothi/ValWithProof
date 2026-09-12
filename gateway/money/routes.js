@@ -487,7 +487,34 @@ export async function handleMoney(req, res, url, path, ctx) {
     if (action === 'payout') {
       const g = adminOnly(session); if (g) return deny(g);
       const body = await readBody(req).catch(() => ({}));
+      const manualMode = (await pricing()).payoutMode === 'manual';
       try {
+        /* ── under manual payouts there is nothing to release ─────────────
+           The money moves when a person sends it, so the only true thing
+           this route can do is RECORD that they did. Falling through to
+           `releaseToMentor` would tell an administrator the payout had been
+           handled when all that happened was a row changing colour.
+
+           The reference is required rather than encouraged. It is the UPI
+           transaction id or the bank UTR, and it is the only evidence the
+           platform will ever hold that a mentor was actually paid — a payout
+           marked paid with nothing behind it is worse than one still showing
+           as owed, because the queue stops asking about it. */
+        if (manualMode && !body?.manual) {
+          json(res, 400, {
+            error: 'reference_required',
+            detail: 'Payouts are made by hand on this deployment. Send the money, then record it here '
+              + 'with { manual: true, reference: "<UPI txn id or bank UTR>" }.',
+          });
+          return true;
+        }
+        if (manualMode && !String(body?.reference ?? '').trim()) {
+          json(res, 400, {
+            error: 'reference_required',
+            detail: 'A payment reference is required — the UPI transaction id or the bank UTR.',
+          });
+          return true;
+        }
         if (body?.manual) {
           const next = await experts.markPayoutPaid(bookingId, { by: session.sub, reference: body?.reference ?? '' });
           await ledger.setPayoutStatus(bookingId, { status: 'PAID', detail: `recorded by hand · ${String(body?.reference ?? '').slice(0, 60)}` }).catch(() => {});
@@ -631,7 +658,20 @@ export async function handleMoney(req, res, url, path, ctx) {
       /* The individual sessions, so a number a mentor disagrees with can be
          traced to the hour that produced it. */
       sessions: rows
-        .filter((b) => b.paymentStatus !== 'draft' && b.paymentStatus !== 'payment_cancelled')
+        /* Only bookings where money actually reached the platform.
+
+           This used to exclude `draft` and `payment_cancelled` and let
+           everything else through. `payment_pending` and `payment_failed`
+           passed that test, so a booking a founder opened checkout on and
+           abandoned — no payment attempt at all — was rendered by the mentor
+           console as "founder paid <the full price>", and counted toward a
+           payout that had no money behind it.
+
+           An inclusion list, and the same one the founder's own receipts use
+           above, so the two sides of a session cannot disagree about whether
+           it was paid for, and a payment status added later stays hidden
+           until somebody decides it is money. */
+        .filter((b) => ['paid', 'partially_refunded', 'refunded'].includes(b.paymentStatus))
         .sort((a, b) => b.createdAt - a.createdAt)
         .map((b) => ({
           bookingId: b.id,
@@ -642,6 +682,12 @@ export async function handleMoney(req, res, url, path, ctx) {
           outcome: b.outcome ?? null,
           ledgerStatus: byBooking.get(b.id)?.status ?? null,
           transferId: byBooking.get(b.id)?.razorpayTransferId ?? null,
+          /* When the platform said it would have paid this by. Null until the
+             session is judged, and only ever set under manual payouts. A
+             mentor is entitled to see the deadline that was made to them,
+             including after it has gone past. */
+          dueAt: byBooking.get(b.id)?.dueAt ?? null,
+          reference: b.payoutReference ?? null,
           display: {
             founderPaid: formatInr(b.founderTotalPaise),
             platformFee: formatInr(b.platformFeePaise),
@@ -670,6 +716,19 @@ export async function handleMoney(req, res, url, path, ctx) {
 
   if (path === '/api/payout/account' && (req.method === 'POST' || req.method === 'PUT')) {
     if (session?.role !== 'mentor') { json(res, session ? 403 : 401, { error: 'mentors only' }); return true; }
+    /* Route onboarding, on a deployment that does not pay through Route. The
+       console does not draw this form under manual payouts, so reaching here
+       means an old tab or a direct POST — and the worst outcome would be a
+       mentor completing a days-long Razorpay KYC that nothing will ever use.
+       Refused with the sentence that tells them what to do instead. */
+    if ((await pricing()).payoutMode === 'manual') {
+      json(res, 409, {
+        error: 'manual_payouts',
+        detail: 'Payouts on this platform are sent by hand over UPI. Add your UPI id under '
+          + 'Payment setup — there is no bank account to register.',
+      });
+      return true;
+    }
     const body = await readBody(req).catch(() => ({}));
     const mentor = mentorById(session.sub);
     if (!mentor) { json(res, 404, { error: 'unknown mentor' }); return true; }
@@ -1039,6 +1098,79 @@ export async function handleMoney(req, res, url, path, ctx) {
         spentPaise: rows.reduce((t, r) => t + r.spentPaise, 0),
         display: { spent: formatInr(rows.reduce((t, r) => t + r.spentPaise, 0)) },
       },
+    });
+    return true;
+  }
+
+  /* ══════════════════════════════════ what the platform owes, right now ══
+     THE QUEUE A PERSON WORKS THROUGH.
+
+     Under manual payouts there is no transfer engine — the mechanism is
+     somebody opening a banking app — so the product's whole contribution is
+     this list: who is owed, how much, where to send it, and when it was
+     promised by. Everything a payout needs in one row, so nobody has to open
+     three screens to send ₹800.
+
+     Ordered by deadline rather than by date: the question this answers is
+     "what is late", and the oldest promise is the most broken one. `overdue`
+     is computed here rather than in the console, so the admin page and the
+     mentor's earnings page cannot disagree about whether a payout is late.
+
+     Read-only. Recording a payment is POST /api/expert/:id/payout, which
+     takes the reference and moves the state machine — this route cannot
+     change anything, which is what makes it safe to poll.
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path === '/api/payouts/due' && req.method === 'GET') {
+    const g = adminOnly(session); if (g) return deny(g);
+    await experts.refreshPayouts();
+    const p = await pricing();
+    const now = Date.now();
+
+    const rows = (await experts.allBookings())
+      .filter((b) => b.payoutStatus === 'eligible' && b.mentorPayoutPaise > 0);
+    const ledgerRows = await ledger.payouts();
+    const byBooking = new Map(ledgerRows.map((r) => [r.bookingId, r]));
+
+    const out = [];
+    for (const b of rows) {
+      const mentor = mentorById(b.mentorId);
+      const dueAt = byBooking.get(b.id)?.dueAt ?? null;
+      out.push({
+        bookingId: b.id,
+        mentorId: b.mentorId,
+        mentorName: mentor?.name ?? b.mentorId,
+        mentorEmail: mentor?.email ?? '',
+        sessionAt: b.paidAt ?? b.createdAt,
+        outcome: b.outcome ?? null,
+        grossPaise: b.founderTotalPaise,
+        platformFeePaise: b.platformFeePaise,
+        mentorPaise: b.mentorPayoutPaise,
+        dueAt,
+        /* A deadline that has gone past. Null dueAt is not overdue — it is a
+           row from before deadlines were recorded, and calling it late would
+           be inventing a promise nobody made. */
+        overdue: Boolean(dueAt && dueAt < now),
+        /* Where to send it. See experts.payoutDestination(): the UPI id
+           whole, the bank fields as masked as they are stored. */
+        destination: await experts.payoutDestination(b.mentorId),
+        display: {
+          gross: formatInr(b.founderTotalPaise),
+          fee: formatInr(b.platformFeePaise),
+          mentor: formatInr(b.mentorPayoutPaise),
+        },
+      });
+    }
+
+    out.sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity));
+    json(res, 200, {
+      payoutMode: p.payoutMode,
+      payoutDueHours: p.payoutDueHours,
+      platformFeePct: p.expertPlatformFeePct,
+      count: out.length,
+      overdue: out.filter((r) => r.overdue).length,
+      totalPaise: out.reduce((t, r) => t + r.mentorPaise, 0),
+      display: { total: formatInr(out.reduce((t, r) => t + r.mentorPaise, 0)) },
+      payouts: out,
     });
     return true;
   }

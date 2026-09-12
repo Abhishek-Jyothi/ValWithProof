@@ -81,6 +81,15 @@ export function paymentsMode() {
  * the payments line, rather than discovered from a support ticket.
  */
 export function payoutsMode() {
+  /* How mentors are actually paid, first — because under manual payouts
+     nothing below this line is true of a single rupee. Reading "simulated"
+     on a deployment that pays real people by UPI every day is the kind of
+     boot line that teaches somebody to ignore boot lines. */
+  if (process.env.VWP_PAYOUT_MODE !== 'route') {
+    const hours = Number(process.env.VWP_PAYOUT_DUE_HOURS) || 48;
+    return `by hand over UPI, within ${hours}h of a delivered session `
+      + '— see the payout queue in the admin console';
+  }
   if (!isLive()) return 'simulated — the whole payout lifecycle runs, no money moves';
   if (process.env.RAZORPAY_ROUTE === 'off') {
     return 'RAZORPAY_ROUTE=off — mentors\' shares stay in the platform balance and are recorded as owed';

@@ -1468,6 +1468,57 @@ function slotStartMs(booking) {
   return Number.isFinite(midnight) ? midnight + hour * 3600000 : null;
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   THE HOUR THEY ALREADY AGREED ON.
+
+   Instant availability is presence: the mentor's console is open, so a ring
+   has somewhere to land. That is the right rule for a stranger pressing a
+   button on a profile, and it is the wrong rule for the one case where these
+   two people have already agreed to meet — a confirmed booking, and the
+   clock has reached it.
+
+   At that moment "are they at their desk" is not the question anybody is
+   asking. The question is "are you there?", and the honest way to ask it is
+   to ring. So a booked slot that is happening NOW opens the instant path for
+   that pair and for nobody else: it is not a mentor going on the board, it is
+   two people with an appointment being allowed to call each other about it.
+
+   THE WINDOW is deliberately the same one the founder's meeting card already
+   uses, so the product does not hold two opinions about when a session is
+   happening:
+
+     opens   JOIN_OPENS_MS before the slot — the room is already worth opening
+     closes  the session's length plus SLOT_GRACE_MS — the same 45 minutes an
+             overrunning conversation is given everywhere else
+
+   CONFIRMED ONLY. A pending request is not an appointment; a booking the
+   mentor has not accepted must not let either side ring the other.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** How early a booked slot starts counting as "now". Matches the founder's card. */
+const SLOT_OPENS_EARLY_MS = 10 * 60_000;
+
+/**
+ * Is this founder and this mentor inside a slot they both agreed to?
+ *
+ * Returns the booking when they are and null when they are not, so a caller
+ * can say WHICH session it is rather than merely that there is one.
+ */
+async function bookedSlotNow(founderId, mentorId, now = Date.now()) {
+  if (!founderId || !mentorId) return null;
+  let rows;
+  try { rows = await expertsBookingsFor(mentorId); } catch { return null; }
+  const mins = Number(mentors.find((m) => m.id === mentorId)?.sessionMins) || 45;
+  return rows.find((b) => {
+    if (b.founderId !== founderId) return false;
+    if (b.status !== 'confirmed') return false;
+    const start = slotStartMs(b);
+    if (start === null) return false;
+    return now >= start - SLOT_OPENS_EARLY_MS
+      && now <= start + mins * 60_000 + SLOT_GRACE_MS;
+  }) ?? null;
+}
+
 /**
  * One mentor's real bookings, read from the Experts feature and stamped with
  * the room id and the founder who actually booked, where the ownership ledger
@@ -1778,6 +1829,58 @@ async function aggregateHealth() {
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
+   One person, two accounts.
+
+   Founder credentials and mentor credentials live in separate buckets keyed
+   by email, so the same human signing up on both sides gets two ids in two
+   namespaces that no id comparison can ever equate. Every guard in the
+   instant flow was an id comparison. Which is why a founder who had also
+   listed themselves as a mentor could ring themselves: the store saw two
+   different parties, addressed the invitation to the founder id, and the
+   founder's own tab took the call.
+
+   It is not a harmless curiosity. The card says "<your name> wants to meet
+   right now" over a blurred page with a three-minute clock on it, and the
+   only honest reading of that screen is that the product is broken.
+
+   So identity here is the CREDENTIAL, not the id. Two accounts are the same
+   person when they were opened with the same email, linked to the same
+   Supabase user, or verified on the same phone number — the three things a
+   sign-in door actually proves. Anything softer (a matching display name)
+   would refuse two real people who happen to share one, which is a worse
+   failure than the one being fixed.
+
+   Returns false when either side cannot be resolved. A guard that cannot see
+   both credentials must not be the thing that blocks a legitimate meeting.
+   ══════════════════════════════════════════════════════════════════════════ */
+function sameHuman(mentorId, founderId) {
+  if (!mentorId || !founderId) return false;
+  const m = credBySub('mentor', mentorId);
+  const f = credBySub('founder', founderId);
+  if (!m || !f) return false;
+
+  const email = (v) => String(v ?? '').trim().toLowerCase();
+  /* The bucket key is the confirmed email on both sides. Phone-only signups
+     are filed under a synthetic key, so the cred's own fields are checked too
+     rather than the key alone. */
+  if (email(m.email) && email(m.email) === email(f.email)) return true;
+  if (email(m.cred?.email) && email(m.cred?.email) === email(f.cred?.email)) return true;
+  if (m.cred?.supabaseId && m.cred.supabaseId === f.cred?.supabaseId) return true;
+  const phone = (v) => String(v ?? '').replace(/[^0-9]/g, '');
+  if (phone(m.cred?.phone).length >= 8 && phone(m.cred?.phone) === phone(f.cred?.phone)) return true;
+  return false;
+}
+
+/* The answer both directions give. One message, because it is one mistake:
+   the person is signed in on both sides of their own marketplace and has
+   pressed the button on themselves. */
+const selfRing = (res) => json(res, 409, {
+  error: 'self_ring',
+  detail: 'That mentor account and this founder account belong to the same person, '
+    + 'so there is nobody on the other end of the call.',
+});
+
+/* ══════════════════════════════════════════════════════════════════════════
    Starting an instant meeting.
 
    ONE implementation, reachable under two names: /api/instant/request, which
@@ -1795,6 +1898,11 @@ async function startInstantMeeting(req, res) {
 
   const mentor = mentors.find((m) => m.id === String(body?.mentorId ?? ''));
   if (!mentor) return json(res, 404, { error: 'unknown mentor' });
+
+  /* Before the room, the price and the ticket: is the mentor on the other end
+     of this the person pressing the button? See sameHuman(). First, because
+     everything below it either charges somebody or rings somebody. */
+  if (sameHuman(mentor.id, s.sub)) return selfRing(res);
 
   /* ── already in one? ──────────────────────────────────────────────────
      Before availability, before price, before anything: are these two
@@ -1824,7 +1932,17 @@ async function startInstantMeeting(req, res) {
     });
   }
 
-  if ((mentor.availableUntil ?? 0) <= Date.now()) {
+  /* ── the hour they already agreed on ─────────────────────────────────
+     Read once, and used twice below: it decides whether this founder may ring
+     at all, and — the half that costs money if it is got wrong — whether this
+     ring is a purchase or a way into something already bought. */
+  const slot = await bookedSlotNow(s.sub, mentor.id);
+
+  /* Presence, OR an appointment. See bookedSlotNow(): a booking these two
+     confirmed, whose hour has arrived, is a stronger claim on the instant
+     path than a heartbeat is — they are not strangers deciding whether to
+     interrupt each other, they are two people who arranged this. */
+  if ((mentor.availableUntil ?? 0) <= Date.now() && !slot) {
     return json(res, 409, {
       error: 'not_available',
       detail: `${mentor.name.split(' ')[0]} is not marked available right now. Book a time instead.`,
@@ -1859,11 +1977,24 @@ async function startInstantMeeting(req, res) {
     });
   }
 
-  /* Pay first, so acceptance is instant. Same ticket the booking flow uses,
-     so one payment is one session however it was reached. */
+  /* ── who pays for this one ──────────────────────────────────────────────
+     Pay first, so acceptance is instant. Same ticket the booking flow uses,
+     so one payment is one session however it was reached.
+
+     UNLESS this is the booked slot itself. That session was paid for when it
+     was booked, and the ticket was spent then too — the meter consumes it to
+     let the booking through (see money/meter.js). So asking the ticket store
+     again here finds nothing, and the founder would be shown a payment sheet
+     for the hour they have already bought and are currently sitting in.
+
+     Inside the slot the ring is therefore free and carries no ticket: there
+     is nothing to charge and, just as importantly, nothing to refund if the
+     mentor does not pick up — the booking's own outcome rules already decide
+     what a session nobody attended is worth, and a second refund path
+     pointed at the same money is how a founder gets paid back twice. */
   const q = await quoteFor(mentor, { sessionMins: body?.sessionMins });
   let ticket = null;
-  if (q.isPaid) {
+  if (q.isPaid && !slot) {
     ticket = await claimPaidBooking(s.sub, mentor.id);
     if (!ticket) return json(res, 402, paymentRequired(q, mentor.id, { instant: true }));
   }
@@ -1878,7 +2009,10 @@ async function startInstantMeeting(req, res) {
     goal: body?.goal ?? '',
     sessionMins: q.sessionMins,
     expertBookingId: ticket?.id ?? null,
-    priceInr: Math.round(q.founderTotalPaise / 100),
+    /* Zero inside a booked slot, and that is not cosmetic: this number is
+       what the mentor's ring card shows as "already paid", and what a refund
+       would be computed from. Neither is true of a session being re-entered. */
+    priceInr: ticket ? Math.round(q.founderTotalPaise / 100) : 0,
   });
 
   /* ── exactly one Google Meet room, and here is why ────────────────────
@@ -1994,14 +2128,27 @@ async function inviteToInstantMeeting(req, res) {
   const mentor = mentors.find((m) => m.id === s.sub);
   if (!mentor) return json(res, 404, { error: 'unknown mentor' });
 
-  /* The room is the mentor's, on this path as on every other one. Said before
-     anything else happens, so a mentor who has not set one up is told what to
-     fix rather than watching a founder's screen ring for a dead link. */
+  /* ── whose room ─────────────────────────────────────────────────────────
+     THE PERSON WHO WAS CALLED IS THE HOST.
+
+     Not "the mentor", which is what this said before. The rule underneath it
+     was never about roles: a Meet room belongs to whoever created it, so the
+     only person who can admit the other one is its owner — and the owner has
+     to be somebody who is AT A SCREEN when the ring lands. On the founder's
+     path that is the mentor, and it still is. On this path it is the founder:
+     they are the one being interrupted, they are the one who will be sitting
+     in their own room, and a mentor arriving as a guest at a door the founder
+     can open is the arrangement that works.
+
+     The mentor's own link is checked too, and first. It is not the room for
+     this call, but it is the thing that says this mentor is set up to take
+     sessions at all, and a mentor who has skipped setup should not be
+     inviting anybody anywhere. */
   if (!mentor.meetLink) {
     return json(res, 409, {
       error: 'no_video',
-      detail: 'Add your Google Meet link in your profile first — an instant meeting opens your room, '
-        + 'and there is nothing to open until it is set.',
+      detail: 'Finish your session setup first — add your Google Meet link, and instant meetings '
+        + 'in both directions become available.',
     });
   }
 
@@ -2012,6 +2159,25 @@ async function inviteToInstantMeeting(req, res) {
     /* One answer for "no such founder" and "not one of yours". Telling those
        apart is how a mentor discovers who else is on the platform. */
     return json(res, 404, { error: 'unknown founder', detail: 'You can only invite founders you have met or messaged.' });
+  }
+
+  /* contactsForMentor() drops this person already, so reaching here means the
+     id came from somewhere other than the picker. A list rendered in a browser
+     is not a permission — see the comment on this handler. */
+  if (sameHuman(mentor.id, founderId)) return selfRing(res);
+
+  /* The founder's room — the one this call will actually open. Read before
+     anything is created, so a founder who has not finished their own session
+     setup produces a sentence the mentor can act on rather than a ring into
+     a room that does not exist. */
+  const founderRoom = await founderMeetLink(founderId);
+  if (!founderRoom) {
+    return json(res, 409, {
+      error: 'founder_no_video',
+      detail: `${(contact.founderName || 'They').split(' ')[0]} has not set up their meeting room yet, `
+        + 'so there is nothing to open. Send them a message — they can add a Meet link in Session setup '
+        + 'in a minute, and then you can ring them.',
+    });
   }
 
   /* Already talking? Then this press means "take me to it", the same as it
@@ -2074,7 +2240,7 @@ async function inviteToInstantMeeting(req, res) {
      own record. The try/catch that guards this on the founder's path is there
      because that path once called Google; this one never has. */
   const ready = await instant.attachMeet(request.id, {
-    url: mentor.meetLink, spaceId: '', provider: 'mentor-link',
+    url: founderRoom, spaceId: '', provider: 'founder-link',
   }) ?? request;
 
   publish('instant-invite', ready, (c) => c.role === 'founder' && c.sub === founderId);
@@ -2392,6 +2558,11 @@ async function contactsForMentor(mentorId) {
 
   const add = (founderId, patch) => {
     if (!founderId) return;
+    /* A mentor who also has a founder account has a thread, a booking or a
+       meeting with themselves from testing their own product, and every one
+       of those sources would offer it here. Dropped at the door rather than
+       in each of the three loops below. */
+    if (sameHuman(mentorId, founderId)) return;
     const prior = byFounder.get(founderId) ?? { founderId, founderName: '', founderCompany: '', why: '', at: 0 };
     byFounder.set(founderId, {
       ...prior,
@@ -2463,9 +2634,31 @@ async function contactsForMentor(mentorId) {
       ...c,
       founderName: c.founderName || who?.name || 'A founder',
       founderCompany: c.founderCompany || who?.company || '',
+      /* Can this person actually be rung? A mentor's invitation opens the
+         FOUNDER's room, so a founder who has not finished their session setup
+         has no door — and finding that out by pressing Ring and reading an
+         error is finding it out too late. The picker greys them out instead
+         and says why, which is the same courtesy the founder's side has had
+         about mentors since presence existed. */
+      canRing: Boolean(await founderMeetLink(c.founderId)),
     });
   }
   return out.sort((a, b) => b.at - a.at);
+}
+
+/**
+ * A founder's own Google Meet room, or ''.
+ *
+ * The mirror of `meetLinkOf` on the mentor side. Reads the profile store
+ * rather than the credential, because a room is something a person sets up
+ * and not something an account has.
+ */
+async function founderMeetLink(founderId) {
+  if (!founderId) return '';
+  try {
+    const profile = await founders.get(founderId);
+    return founders.normaliseMeetLink(profile?.meetLink);
+  } catch { return ''; }
 }
 
 const server = createServer(async (req, res) => {
@@ -4634,6 +4827,11 @@ const server = createServer(async (req, res) => {
 
   if (path.startsWith('/api/expert/')
       || path.startsWith('/api/payments/') || path.startsWith('/api/payout/')
+      /* The plural is the admin's payout queue, and it is deliberately not
+         under /api/payout/ — that prefix is the MENTOR's own setup, and a
+         route whose answer is every mentor's money should not sit one
+         character away from the routes a mentor may call. */
+      || path.startsWith('/api/payouts/')
       || path.startsWith('/api/admin/')) {
     const handled = await handleMoney(req, res, url, path, {
       json,
@@ -5536,6 +5734,39 @@ const server = createServer(async (req, res) => {
     return startInstantMeeting(req, res);
   }
 
+  /* ── may I ring this mentor right now, and why ──────────────────────────
+     The founder's mentor page used to answer this on its own, out of the one
+     field it had: `availableUntil` off the directory record. That field knows
+     about presence and nothing else, so during a session these two had booked
+     and paid for, the Instant option sat greyed out with "they are not at
+     their desk" written under it.
+
+     Asked of the server instead, because the second half of the answer — a
+     confirmed booking whose hour has arrived — lives in a store the browser
+     has no business reading. One round trip, the same answer the POST would
+     give, so the button and the route cannot disagree. */
+  if (path === '/api/instant/ready' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'founder') return json(res, s ? 403 : 401, { error: 'sign in as a founder' });
+    const mentor = mentors.find((m) => m.id === String(url.searchParams.get('mentorId') ?? ''));
+    if (!mentor) return json(res, 404, { error: 'unknown mentor' });
+    if (sameHuman(mentor.id, s.sub)) {
+      return json(res, 200, { ready: false, reason: 'self', present: false, booked: null });
+    }
+    const present = (mentor.availableUntil ?? 0) > Date.now();
+    const slot = present ? null : await bookedSlotNow(s.sub, mentor.id);
+    const blocker = instantBlocker(mentor);
+    return json(res, 200, {
+      ready: !blocker && (present || Boolean(slot)),
+      /* Which of the two reasons it is open, so the page can say the right
+         sentence. A booked slot is a different fact from a mentor being at
+         their desk and reads differently to the person looking at it. */
+      reason: blocker ? blocker : present ? 'present' : slot ? 'booked_slot' : 'away',
+      present,
+      booked: slot ? { bookingId: slot.id, date: slot.date, utcHour: slot.utcHour } : null,
+    });
+  }
+
   /* Both of these are asked by both roles now, and the role is taken from the
      session rather than from which URL was called. `inbox` is what you must
      answer; `mine` is what you asked for and are waiting on. A mentor has both
@@ -5565,7 +5796,14 @@ const server = createServer(async (req, res) => {
       instant.incomingFor(s.role, s.sub),
       instant.outgoingFor(s.role, s.sub),
     ]);
-    return json(res, 200, { incoming, outgoing });
+    /* The guards above stop a self-ring being created. This drops one that
+       already exists — a row written before they were added, or by a path
+       that has not learnt about them yet. Without it, a founder who rang
+       themselves before this fix keeps being rung by their own reload for the
+       three minutes the request has left to live, which is the bug still
+       happening as far as they are concerned. */
+    const mine = (r) => !sameHuman(r.mentorId, r.founderId);
+    return json(res, 200, { incoming: incoming.filter(mine), outgoing: outgoing.filter(mine) });
   }
 
   if (path.startsWith('/api/instant/') && req.method === 'POST') {

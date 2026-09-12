@@ -242,6 +242,10 @@ input,select,textarea{font:inherit;color:inherit}
 .invite-who:hover{background:var(--g50)}
 .invite-who.on{background:var(--g50);border-color:var(--g600)}
 .invite-who:focus-visible{outline:2px solid var(--g600);outline-offset:-2px}
+/* Somebody who cannot be rung: still listed, because knowing they are there
+   and why they are unreachable is the useful half. See `canRing`. */
+.invite-who.off{opacity:.55;cursor:not-allowed}
+.invite-who.off:hover{background:transparent}
 .invite-ini{width:32px;height:32px;border-radius:10px;background:var(--g100);color:var(--g900);
   display:grid;place-items:center;font-size:12px;font-weight:800}
 .invite-who b{display:block;font-size:13px;color:var(--ink);overflow:hidden;
@@ -352,6 +356,46 @@ input,select,textarea{font:inherit;color:inherit}
   padding:1px 7px;font-size:11px;font-weight:700}
 .tabs .count.red{background:var(--danger-soft);color:var(--danger)}
 
+/* ── the console's two columns ─────────────────────────────────────────────
+   Sidebar and main screen. One grid, one breakpoint, and no second copy of
+   the navigation in the markup: the same TabStrip that draws the horizontal
+   strip on a phone is turned on its side here.
+
+   Why 1000px: the main column must not drop below roughly 700px, because the
+   panels inside it are themselves two-up grids (`.g2` gives way at 760px) and
+   a sidebar that squeezes the content into a single column on a laptop has
+   taken more than it gave.
+
+   The sidebar is sticky rather than scrolling with the page. Every one of
+   these ten sections is somewhere a mentor moves BETWEEN — answer a request,
+   check the confirmed list, look at earnings — and a navigation you have to
+   scroll back up to reach is one that gets used once per page load.
+
+   `align-items:start` on the grid, not `stretch`: without it the nav column
+   is stretched to the height of whatever panel is showing, and `position:
+   sticky` inside a full-height box has nothing to stick against. */
+.console{display:block}
+.console-main{min-width:0}
+
+@media(min-width:1001px){
+  .console{display:grid;grid-template-columns:214px minmax(0,1fr);gap:26px;align-items:start}
+  .console>.tabwrap{position:sticky;top:74px;margin-bottom:0}
+  .console .tabs{flex-direction:column;gap:2px;overflow:visible;
+    border-bottom:0;border-right:1px solid var(--line);padding-right:12px;
+    -webkit-mask-image:none;mask-image:none}
+  .console .tabs button{display:flex;align-items:center;gap:8px;width:100%;
+    text-align:left;padding:9px 11px;border-radius:9px;border-bottom:0;margin-bottom:0;
+    white-space:normal;line-height:1.35}
+  /* The selected row is a filled block rather than an underline: an underline
+     under a vertical list reads as a separator between two items. */
+  .console .tabs button.on{color:var(--g700);background:var(--g50);border-bottom-color:transparent}
+  .console .tabs button:hover:not(.on){color:var(--ink2);background:var(--bg)}
+  /* Counts go to the far end of the row, where the eye scans for them, rather
+     than trailing the label at whatever width it happens to end. */
+  .console .tabs .count{margin-left:auto}
+  .console .tabnav{display:none}
+}
+
 .card{background:var(--panel);border:1px solid var(--line);border-radius:13px}
 .pad{padding:17px}
 h1{font-size:21px;margin:0 0 4px;letter-spacing:-.45px}
@@ -365,6 +409,24 @@ h3{font-size:13px;margin:0 0 8px}
 .g2{grid-template-columns:repeat(2,1fr)}
 @media(max-width:1000px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}}
 @media(max-width:760px){.g4,.g2{grid-template-columns:1fr}}
+
+/* ── how to set up a session ───────────────────────────────────────────────
+   A numbered procedure rather than prose, because it is read out of order: a
+   mentor comes back to this page months later having done step one already,
+   and a numeral you can point at is easier to re-enter than a paragraph. The
+   disc is a list marker the eye can find; the real list marker is suppressed
+   so the number and the text can be laid out as two columns. */
+.howto{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.howto li{display:flex;gap:11px;align-items:flex-start;font-size:13px;color:var(--ink2);line-height:1.5}
+.howto li i{flex:none;width:22px;height:22px;border-radius:999px;display:grid;place-items:center;
+  font-style:normal;background:var(--g100);color:var(--g700);font-size:11.5px;font-weight:700}
+.howto li span{padding-top:2px}
+.howto a{color:var(--g700);font-weight:600}
+
+/* A promise that has gone past. Not red-alarming — nobody's money is lost,
+   the platform is simply late — but not the same grey as everything else
+   either, because grey is how a missed deadline stops being noticed. */
+.payses .meta.late{color:var(--danger);font-weight:600}
 
 .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;
   padding:8px 14px;font-size:13px;font-weight:600}
@@ -436,28 +498,45 @@ h3{font-size:13px;margin:0 0 8px}
    doing right now, not a thing on your list. */
 .ringwrap{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;
   background:rgba(15,33,55,.55);backdrop-filter:blur(3px)}
-.ringsheet{width:100%;max-width:370px;background:var(--panel);border-radius:18px;
-  border:1px solid var(--line);padding:22px;box-shadow:0 24px 60px rgba(15,33,55,.28);
+.ringsheet{width:100%;max-width:370px;background:var(--panel);border-radius:14px;
+  border:1px solid var(--line);overflow:hidden;box-shadow:0 24px 60px rgba(15,33,55,.28);
   animation:ringpop .2s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes ringpop{from{transform:translateY(10px) scale(.97);opacity:0}to{transform:none;opacity:1}}
-.ringsheet-who{display:flex;gap:13px;align-items:center}
+/* The mark's two colours, in the mark's direction — the same band the founder
+   sees on their half of this call. A white sheet with a teal button on it is a
+   browser dialog; this is the product ringing somebody. */
+.ringsheet-top{background:linear-gradient(140deg,var(--navy,#0F2137) 0%,#0B4F49 60%,var(--g600) 100%);
+  padding:16px 24px 24px;color:#fff}
+.ringsheet-brand{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.ringsheet-brand .mark{width:20px;height:20px;border-radius:6px;flex:none;display:grid;
+  place-items:center;background:rgba(255,255,255,.14);color:var(--teal,#2DD4BF);
+  font-size:11px;font-weight:700;line-height:1}
+.ringsheet-brand b{font-size:11px;font-weight:500;color:#fff;letter-spacing:.1em;text-transform:uppercase}
+.ringsheet-brand span{font-size:11px;font-weight:500;color:var(--teal,#2DD4BF);
+  letter-spacing:.1em;text-transform:uppercase}
+.ringsheet-brand i{width:1px;height:11px;background:rgba(255,255,255,.3);flex:none}
+.ringsheet-who{display:flex;gap:12px;align-items:center}
+.ringsheet-whotext{min-width:0}
+/* Navy ink on teal, not the reverse: --teal under white text is 1.86:1. */
 .ringsheet-face{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;
-  font-weight:800;font-size:17px;color:#fff;background:linear-gradient(135deg,var(--g500),var(--g700));
+  font-weight:700;font-size:18px;color:var(--navy,#0F2137);background:var(--teal,#2DD4BF);
   animation:ringpulse 1.6s ease-in-out infinite}
-@keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(17,148,136,.45)}70%{box-shadow:0 0 0 12px rgba(17,148,136,0)}}
-.ringsheet-name{font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.3px}
-.ringsheet-what{font-size:12.5px;color:var(--muted);margin-top:2px}
-.ringsheet-goal{margin:14px 0 0;padding:11px 12px;border-radius:11px;background:var(--bg);
-  border:1px solid var(--line2);font-size:12.5px;line-height:1.55;color:var(--ink2)}
-.ringsheet-meta{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
-  margin-top:14px;padding-top:13px;border-top:1px solid var(--line2)}
-.ringsheet-note{font-size:11.5px;color:var(--muted);line-height:1.5;flex:1}
-.ringsheet-clock{font-size:19px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+@keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(45,212,191,.5)}70%{box-shadow:0 0 0 12px rgba(45,212,191,0)}}
+.ringsheet-name{font-size:18px;font-weight:600;color:#fff;letter-spacing:-.015em;line-height:1.3;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ringsheet-what{font-size:14px;font-weight:400;color:rgba(255,255,255,.74);margin-top:4px;line-height:1.3}
+.ringsheet-body{padding:24px}
+.ringsheet-goal{margin:0 0 16px;padding:12px;border-radius:10px;background:var(--well,#F1F6F5);
+  border:1px solid var(--line2);font-size:14px;line-height:1.55;color:var(--ink2)}
+.ringsheet-meta{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.ringsheet-note{font-size:13px;color:var(--muted);line-height:1.55;flex:1;min-width:0}
+.ringsheet-clock{font-size:24px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;
+  letter-spacing:-.018em;flex:none}
 .ringsheet-clock.urgent{color:var(--danger)}
-.ringsheet-act{display:flex;gap:9px;margin-top:16px;align-items:center}
+.ringsheet-act{display:flex;gap:8px;margin-top:24px;align-items:center}
 .ringsheet-wait{flex:1.5;display:flex;gap:8px;align-items:center;justify-content:center;
-  font-size:13px;font-weight:700;color:var(--g700);background:var(--g50);border:1px solid var(--g100);
-  border-radius:11px;padding:12px 14px}
+  font-size:15px;font-weight:500;color:var(--g700);background:var(--g50);border:1px solid var(--g100);
+  border-radius:10px;padding:12px 16px}
 .ringsheet-dots{display:inline-flex;gap:3px}
 .ringsheet-dots i{width:5px;height:5px;border-radius:50%;background:var(--g600);
   animation:ringdot 1.1s ease-in-out infinite}
@@ -468,7 +547,11 @@ h3{font-size:13px;margin:0 0 8px}
   .ringsheet,.ringsheet-face,.ringsheet-dots i{animation:none}
 }
 @media (max-width:420px){.ringsheet-act{flex-direction:column-reverse}
-  .ringsheet-act>*{width:100%;flex:none}}
+  .ringsheet-act>*{width:100%;flex:none}
+  .ringsheet-top{padding:12px 16px 16px}
+  .ringsheet-body{padding:16px}
+  .ringsheet-face{width:46px;height:46px;font-size:15px}
+  .ringsheet-name{font-size:16px}}
 .arrive{position:relative;display:flex;gap:16px;align-items:center;
   margin:0 0 16px;padding:18px 20px;border-radius:15px;
   background:linear-gradient(135deg,var(--g900) 0%,#0B4D46 100%);
@@ -1368,15 +1451,30 @@ function InviteSheet({me,notify,onClose,onRinging}){
           </div>
         : contacts.length
           ? <div className="invite-list">
+              {/* `canRing` is the gateway's answer, not a guess made here.
+
+                   A mentor's invitation opens the FOUNDER's Google Meet room —
+                   the person being called is the one who can admit the other —
+                   so a founder who has not finished their own session setup has
+                   no door, and this ring would land on a dead link. Greyed out
+                   with the reason on it rather than left live: discovering it
+                   by pressing Ring and reading an error is discovering it after
+                   you have already interrupted somebody. */}
               {contacts.map(c=>
                 <button key={c.founderId} type="button"
-                        className={'invite-who'+(picked===c.founderId?' on':'')}
+                        className={'invite-who'+(picked===c.founderId?' on':'')+(c.canRing===false?' off':'')}
                         aria-pressed={picked===c.founderId?'true':'false'}
+                        disabled={c.canRing===false}
+                        title={c.canRing===false
+                          ? 'They have not set up their meeting room yet, so there is nothing to open.'
+                          : undefined}
                         onClick={()=>setPicked(c.founderId)}>
                   <span className="invite-ini">{initials(c.founderName)}</span>
                   <span style={{minWidth:0}}>
                     <b>{c.founderName}</b>
-                    <span className="invite-why">{[c.founderCompany,c.why].filter(Boolean).join(' · ')}</span>
+                    <span className="invite-why">{c.canRing===false
+                      ? 'No meeting room set up yet — message them instead'
+                      : [c.founderCompany,c.why].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className="invite-tick">{picked===c.founderId?'✓':''}</span>
                 </button>)}
@@ -2486,7 +2584,7 @@ function MentorSetupGate({me,patchMentor,notify,children}){
 
       <div className={'setup-step'+(ready?' done':'')}>
         <i>{ready?'✓':'1'}</i> YOUR MEETING ROOM <em>— REQUIRED</em></div>
-      <MeetLinkCard me={me} patchMentor={patchMentor} notify={notify}/>
+      <SessionSetupPanel me={me} patchMentor={patchMentor} notify={notify}/>
 
       <div className="setup-step"><i>2</i> WHAT KIND OF SESSION <em>— CHANGE IT ANY TIME</em></div>
       <div className="grid g2">
@@ -3186,12 +3284,11 @@ function MeetLinkCard({me,patchMentor,notify}){
     notify('Meet link removed');
   };
 
-  return <div className="card pad" style={{marginBottom:14}}>
-    <h2>Your Google Meet link</h2>
-    <p className="help" style={{marginBottom:13}}>Every session you take happens here. Open
-      {' '}<a href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer">meet.google.com/new</a>,
-      copy the link from the address bar, and paste it below. It is reusable — one link, every
-      founder, every session. You are the host, so you can let people in.</p>
+  return <div className="card pad" style={{marginBottom:0}}>
+    <h2>Session setup</h2>
+    <p className="help" style={{marginBottom:13}}>Every session you take happens in your own Google Meet
+      room. Paste the link below — it is reusable, one link for every founder and every session, and you
+      are the host so you can let people in. The three steps are on the right.</p>
 
     <div className="row" style={{gap:8,alignItems:'stretch'}}>
       <input className="inp" style={{flex:1}} value={v} placeholder="meet.google.com/abc-defg-hij"
@@ -3215,6 +3312,50 @@ function MeetLinkCard({me,patchMentor,notify}){
     {saved && !dirty && <div className="banner" style={{marginTop:14,marginBottom:0}}><span>✓</span>
       <div>Founders join at <b>{saved.replace(/^https:\/\//,'')}</b>. It is on every confirmed booking,
         in the calendar invitation, and on the Join button in the meeting workspace.</div></div>}
+  </div>;
+}
+
+/* ── where the link COMES FROM ────────────────────────────────────────────
+   The field beside this one asks for a URL that does not exist yet.
+
+   That is the whole reason this card is a card and not a sentence under the
+   input. Nobody has a Google Meet link lying around: you have to go and make
+   one, and making one is three clicks on a different site. A form that asks
+   for something you must leave the page to obtain, without saying where to go
+   or what you are looking for when you get there, is a form people close.
+
+   So the two sit side by side — what to paste on the left, where to get it on
+   the right — and the same pair is drawn in both places a mentor meets this
+   question: the setup screen that stands in front of the console on day one,
+   and the Session setup tab they come back to when the link changes.
+
+   Deliberately three steps and no more. "Open a browser", "sign in to Google"
+   and "keep the tab open" are all true and none of them is the part anybody
+   gets stuck on. */
+function MeetHowTo(){
+  return <div className="card pad" style={{marginBottom:0}}>
+    <h2>How to set up a session</h2>
+    <ol className="howto">
+      <li><i>1</i><span>Open <a href="https://meet.google.com/new" target="_blank"
+        rel="noopener noreferrer">meet.google.com/new</a></span></li>
+      <li><i>2</i><span>Copy the meeting link out of the address bar</span></li>
+      <li><i>3</i><span>Paste it into the box on the left and save</span></li>
+    </ol>
+    <div className="banner" style={{marginTop:16,marginBottom:0}}><span>◆</span>
+      <div><b>This is what lets you attend an online meeting with a founder.</b> Until there is a link
+        here, a booking still confirms and the Join button on both sides leads nowhere — and founders
+        cannot ring you at all.</div></div>
+    <p className="help" style={{margin:'12px 0 0',fontSize:11.5}}>The link does not expire, and nobody
+      can get into the room while you are not in it.</p>
+  </div>;
+}
+
+/** The pair, as one block. One place decides the layout, so the two screens
+ *  that show it cannot drift apart. */
+function SessionSetupPanel({me,patchMentor,notify}){
+  return <div className="grid g2" style={{alignItems:'start'}}>
+    <MeetLinkCard me={me} patchMentor={patchMentor} notify={notify}/>
+    <MeetHowTo/>
   </div>;
 }
 
@@ -4003,6 +4144,183 @@ function BrowseIdeas({me,notify}){
   </>;
 }
 
+/* ── where to send it, when a person is doing the sending ────────────────
+   The Razorpay Route form below asks for a bank account because Route
+   settles to one. This asks for a UPI id because a human being makes this
+   transfer from their phone, and a UPI id is the address that transfer goes
+   to.
+
+   That difference is also why this form is short and that one is long. Route
+   needs enough about a mentor to open a regulated account in their name — a
+   legal name, an account number typed twice, an IFSC, terms accepted — and
+   every one of those fields exists because Razorpay will refuse the account
+   without it. A UPI id is one string, it is designed to be given out, and it
+   either works or it is rejected by the payer's own app in the second before
+   any money moves.
+
+   WHAT IS NOT ASKED FOR, deliberately: a bank account number. A hand payout
+   needs a destination, not a secret, and this product stopped storing account
+   numbers for good reasons that did not stop being good when payouts changed
+   shape. A mentor who can only take a bank transfer is a support conversation
+   rather than a plaintext account number in a JSON file. */
+function ManualPayout({me,data,notify,reload}){
+  const saved=data.payout||{configured:false};
+  const [upi,setUpi]=useState(saved.upiId||'');
+  const [holder,setHolder]=useState(saved.holderName||me.name||'');
+  const [pan,setPan]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [err,setErr]=useState('');
+
+  /* The same shape the server checks, asked here so a typo is caught while
+     the mentor is still looking at the field. The server's answer is the one
+     that counts. */
+  const vUpi=/^[a-z0-9._-]{2,}@[a-z]{2,}$/.test(upi.trim().toLowerCase());
+  const vHolder=holder.trim().length>1;
+  const vPan=!pan.trim()||/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan.trim().toUpperCase());
+  const dirty=upi.trim().toLowerCase()!==(saved.upiId||'')||holder.trim()!==(saved.holderName||'');
+  const missing=[!vHolder&&'the name on the account',!vUpi&&'a valid UPI id',
+    !vPan&&'a PAN in the right shape'].filter(Boolean);
+  const ok=missing.length===0;
+
+  const save=async()=>{
+    if(busy||!ok) return;
+    setBusy(true); setErr('');
+    try{
+      const r=await fetch('/api/payout/setup',{
+        method:'PUT',credentials:'same-origin',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({method:'upi',upiId:upi.trim().toLowerCase(),
+          holderName:holder.trim(),pan:pan.trim().toUpperCase()}),
+      });
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.detail||d.error||('the server answered '+r.status));
+      setPan('');
+      notify('Payout details saved');
+      await reload();
+    }catch(e){ setErr(e.message) }
+    finally{ setBusy(false) }
+  };
+
+  const hours=data.payoutDueHours||48;
+
+  /* ── where a founder's money goes, as a shape ─────────────────────────
+     The same computation the Route card does, and deliberately the same
+     picture: this is the sentence mentors ask about most, and it should not
+     look like a different product depending on how the platform happens to
+     move the money. What differs is the last line — who sends it, and by
+     when — because that is what actually changed. */
+  const listed=me.priceMode==='paid'?Number(me.sessionPriceInr||0):0;
+  const inclusive=data.feeModel!=='additive';
+  const founderPays=inclusive?listed:Math.round(listed*(1+data.platformFeePct/100));
+  const yours=inclusive?Math.round(listed*(1-data.platformFeePct/100)):listed;
+  const platformCut=Math.max(0,founderPays-yours);
+  const yoursPct=founderPays>0?Math.round((yours/founderPays)*100):100-data.platformFeePct;
+
+  return <div className="card pad">
+    <h2>Payment setup</h2>
+    <p className="help" style={{marginBottom:14}}>Where ValWithProof sends your share. A founder pays
+      the platform for the session; we pass on your {100-data.platformFeePct}% by UPI, by hand, within
+      {' '}{hours} hours of the session taking place.</p>
+
+    <div className={'paystate '+(saved.configured?'ok':'warn')}>
+      <span className="ico" aria-hidden="true">{saved.configured?'✓':'!'}</span>
+      <div><b>{saved.configured?'Ready to be paid':'No payout details yet'}</b>
+        <span className="say">{saved.configured
+          ? 'Your share is sent to '+saved.upiId+' after each session.'
+          : 'Add your UPI id below. Sessions you deliver are still recorded and still owed to you — '
+            +'there is just nowhere to send the money until this is filled in.'}</span></div>
+    </div>
+
+    <ol className="paysteps">
+      <li className={saved.configured?'done':'now'}>
+        <b>Your UPI id</b><span>Entered once, below</span></li>
+      <li className={saved.configured?'now':''}>
+        <b>You deliver the session</b><span>Your share becomes owed</span></li>
+      <li><b>We pay you</b><span>By hand, within {hours} hours</span></li>
+    </ol>
+
+    {listed>0
+      ? <div className="split">
+          <div className="split-top">
+            <span className="amt">{inr(founderPays)}</span>
+            <span className="lbl">is what a founder pays ValWithProof for one {me.sessionMins||45}-minute
+              session{inclusive?' — exactly the price you set':' — your price plus the fee'}</span>
+          </div>
+          <div className="split-bar">
+            <i className="yours" style={{width:yoursPct+'%'}}/>
+            <i className="fee" style={{width:(100-yoursPct)+'%'}}/>
+          </div>
+          <div className="split-key">
+            <span><i style={{background:'var(--g600)'}}/>You get <b>{inr(yours)}</b></span>
+            <span><i style={{background:'#CBDDDA'}}/>Platform fee <b>{inr(platformCut)}</b>
+              {' '}({data.platformFeePct}%)</span>
+          </div>
+          <p className="split-note">Founders pay ValWithProof, never you directly. Your {inr(yours)} is
+            yours once the session has actually taken place, and we send it to your UPI id within
+            {' '}{hours} hours of that. If you do not attend you are paid nothing and the founder is
+            refunded in full.</p>
+        </div>
+      : <div className="split"><p className="split-note" style={{margin:0}}>Your sessions are free, so
+          nothing is charged and nothing is owed. Adding a UPI id costs nothing and it is here for the
+          day you start charging — set a price under <b>Session setup</b>.</p></div>}
+
+    <div className="fieldrow">
+      <label className="f" htmlFor="poUpi">UPI id
+        {upi&&<small className={vUpi?'good':'bad'}>{vUpi?'✓':'looks like name@bank'}</small>}</label>
+      <input id="poUpi" className={'inp '+(upi?(vUpi?'good':'bad'):'')} value={upi}
+        autoComplete="off" placeholder="yourname@okhdfcbank" spellCheck={false}
+        onChange={e=>setUpi(e.target.value)}
+        onKeyDown={e=>{ if(e.key==='Enter') save() }}/>
+      <p className="help" style={{margin:'5px 0 0',fontSize:11}}>In your UPI app under "my UPI ID" or
+        "profile". Money sent to a mistyped id can go to a stranger, so check it against your app rather
+        than against your memory.</p></div>
+
+    <div className="fieldrow">
+      <label className="f" htmlFor="poHolder">Name on the account
+        {holder&&<small className={vHolder?'good':'bad'}>{vHolder?'✓':'too short'}</small>}</label>
+      <input id="poHolder" className={'inp '+(holder?(vHolder?'good':'bad'):'')} value={holder}
+        maxLength={120} autoComplete="name" onChange={e=>setHolder(e.target.value)}/>
+      <p className="help" style={{margin:'5px 0 0',fontSize:11}}>What your UPI app shows when somebody
+        pays you — it is how we check the transfer is going to the right person.</p></div>
+
+    <div className="fieldrow">
+      <label className="f" htmlFor="poPan">PAN <small>optional</small>
+        {pan&&<small className={vPan?'good':'bad'}>{vPan?'✓':'five letters, four digits, one letter'}</small>}</label>
+      <input id="poPan" className={'inp '+(pan?(vPan?'good':'bad'):'')} value={pan} maxLength={10}
+        autoComplete="off" placeholder="ABCDE1234F" style={{textTransform:'uppercase',letterSpacing:'.5px'}}
+        onChange={e=>setPan(e.target.value.toUpperCase())}/>
+      {/* Only the last four digits are kept. Said next to the field rather
+          than in a footnote, because "give us your PAN" is a large ask and
+          the answer to it is small. */}
+      <p className="help" style={{margin:'5px 0 0',fontSize:11}}>Only the last four digits are stored —
+        enough for our records, useless to anybody else.</p></div>
+
+    {err && <div className="banner warn" style={{marginTop:12}}><span>⚠</span><div>{err}</div></div>}
+
+    <div className="row wrap" style={{marginTop:16,gap:10,alignItems:'center',justifyContent:'flex-end'}}>
+      {!ok && <p className="whymissing">Still needs {missing.length>1
+        ? <>{missing.slice(0,-1).join(', ')} and {missing[missing.length-1]}</>
+        : missing[0]}.</p>}
+      {ok && <div style={{flex:1}}/>}
+      <button className="btn p" disabled={!ok||busy||(!dirty&&saved.configured)} onClick={save}>
+        {busy?'Saving…':saved.configured?'Update payout details':'Save payout details'}</button>
+    </div>
+
+    {/* The promise, and what it is made of. A mentor is entitled to know that
+        the thing paying them is a person rather than a machine, because it
+        changes what they should do when it is late — chase, rather than wait
+        for a retry that is not coming. */}
+    <div className="banner" style={{marginTop:16,marginBottom:0}}><span>◆</span>
+      <div><b>Payouts are sent by hand.</b> There is no automatic transfer: after a session is delivered,
+        your share is added to a queue and an administrator sends it by UPI within {hours} hours. Every
+        payment is recorded against the session with its transaction reference, and you can see the
+        deadline for each one on the right. If one is late, say so — nothing is going to retry itself.</div></div>
+
+    <p className="help" style={{margin:'12px 0 0',fontSize:11.5}}>Nothing on this card is shown on your
+      profile or to founders.</p>
+  </div>;
+}
+
 function PayoutSetup({me,notify}){
   const [data,setData]=useState(null);
   const [err,setErr]=useState('');
@@ -4075,6 +4393,14 @@ function PayoutSetup({me,notify}){
   const acc=data.account||{state:'NOT_STARTED',canReceive:false,requirements:[]};
   const legacy=data.payout;
   const owed=e.duePaise>0||e.heldPaise>0;
+  /* Which arrangement this deployment runs, straight from the gateway rather
+     than inferred from whether some other field is empty. Under 'manual' the
+     platform holds the whole payment and a person sends the mentor's share by
+     UPI; under 'route' Razorpay holds it and releases it. Everything on this
+     screen that says WHEN or HOW money arrives branches on this one word. */
+  const manual=data.payoutMode!=='route';
+  const dueHours=data.payoutDueHours||48;
+  const configured=manual?Boolean(data.payout?.configured):acc.canReceive;
 
   /* One state, one sentence. Written out rather than derived so each one says
      what the mentor should DO, which "PENDING" on its own never does. */
@@ -4132,19 +4458,26 @@ function PayoutSetup({me,notify}){
       <div className="stat"><div className="n">{e.display.earned}</div>
         <div className="l">Earned across {e.sessions} session{e.sessions===1?'':'s'}</div>
         <div className="d up">your {100-data.platformFeePct}% share</div></div>
-      <div className="stat"><div className="n">{e.display.due}</div><div className="l">Payable now</div>
-        <div className="d up">cleared the {data.payoutHoldHours}h hold</div></div>
-      <div className="stat"><div className="n">{e.display.held}</div><div className="l">Still on hold</div>
-        <div className="d">{data.payoutHoldHours}h after each session ends</div></div>
+      <div className="stat"><div className="n">{e.display.due}</div><div className="l">Owed to you now</div>
+        <div className="d up">{manual?'we send this within '+dueHours+'h':'cleared the '+data.payoutHoldHours+'h hold'}</div></div>
+      <div className="stat"><div className="n">{e.display.held}</div>
+        <div className="l">{manual?'Not payable yet':'Still on hold'}</div>
+        <div className="d">{manual
+          ? 'sessions that have not been judged delivered'
+          : data.payoutHoldHours+'h after each session ends'}</div></div>
       <div className="stat"><div className="n">{e.display.paid}</div><div className="l">Already paid out</div></div>
     </div>
 
-    {!acc.canReceive && owed && <div className="banner warn" style={{marginTop:0}}><span>⚠</span>
-      <div><b>{e.display.due} is payable and there is nowhere to send it.</b> Your payout account is
-        {' '}{STATE.tag.toLowerCase()} — nothing can be settled until it is active.</div></div>}
+    {!configured && owed && <div className="banner warn" style={{marginTop:0}}><span>⚠</span>
+      <div><b>{e.display.due} is owed to you and there is nowhere to send it.</b> {manual
+        ? 'Add your UPI id below — the money is yours either way, it just cannot leave until there is '
+          +'an address to send it to.'
+        : <>Your payout account is {STATE.tag.toLowerCase()} — nothing can be settled until it is
+            active.</>}</div></div>}
 
     <div className="grid g2">
-      <div className="card pad">
+      {manual && <ManualPayout me={me} data={data} notify={notify} reload={load}/>}
+      {!manual && <div className="card pad">
         <div className="payhd">
           <div className="grow"><h2>Payment &amp; payout setup</h2></div>
           <button className="btn sm" disabled={checking||acc.state==='NOT_STARTED'} onClick={recheck}>
@@ -4191,9 +4524,10 @@ function PayoutSetup({me,notify}){
                   {' '}({data.platformFeePct}%)</span>
               </div>
               <p className="split-note">Founders pay ValWithProof, never you directly. Your share becomes
-                yours only once the session has actually taken place, and it is released
-                {' '}{data.payoutHoldHours} hours after it ends. If you do not attend you are paid nothing
-                and the founder is refunded in full.</p>
+                yours only once the session has actually taken place{manual
+                  ? <>, and we send it to you by UPI within {dueHours} hours of that</>
+                  : <>, and it is released {data.payoutHoldHours} hours after it ends</>}. If you do not
+                attend you are paid nothing and the founder is refunded in full.</p>
             </div>
           : <div className="split"><p className="split-note" style={{margin:0}}>Your sessions are free, so
               nothing is charged and nothing is settled. A payout account still costs nothing to set up,
@@ -4308,7 +4642,7 @@ function PayoutSetup({me,notify}){
           Your account number is sent to Razorpay and is not stored by ValWithProof — only the last four
           digits are kept, so you can tell which account you used. Nothing here is ever shown on your
           profile or to founders.</p>
-      </div>
+      </div>}
 
       <div className="card pad">
         <h2>Session by session</h2>
@@ -4333,11 +4667,22 @@ function PayoutSetup({me,notify}){
                     {x.payoutStatus==='pending'&&x.payoutEligibleAt
                       ? <div className="meta">clears {dstr(x.payoutEligibleAt)}</div>
                       : null}
+                    {/* The promise, per session, including when it has gone
+                        past. A deadline that quietly disappears once it is
+                        missed is not a deadline — it is a deadline for the
+                        side that made it. */}
+                    {x.payoutStatus==='eligible'&&x.dueAt
+                      ? <div className={'meta'+(x.dueAt<Date.now()?' late':'')}>
+                          {x.dueAt<Date.now()?'was due ':'due by '}{dstr(x.dueAt)}</div>
+                      : null}
+                    {x.payoutStatus==='paid'&&x.reference
+                      ? <div className="meta">ref {x.reference}</div>
+                      : null}
                   </div>
                   <span className={'tkbadge '+(x.payoutStatus==='paid'?'':x.payoutStatus==='eligible'?'':'pending')}>
                     {x.payoutStatus==='paid'?'Paid out'
                       :x.payoutStatus==='processing'?'On its way'
-                      :x.payoutStatus==='eligible'?'Payable now'
+                      :x.payoutStatus==='eligible'?(manual?(x.dueAt&&x.dueAt<Date.now()?'Overdue':'Owed to you'):'Payable now')
                       :x.payoutStatus==='failed'?'Transfer failed'
                       :x.payoutStatus==='reversed'?'Returned to the founder'
                       :x.payoutStatus==='withheld'?'Withheld'
@@ -4409,28 +4754,41 @@ function RingingSheet({call,onCancel,onDone}){
 
   return <div className="ringwrap" role="dialog" aria-modal="true">
     <div className="ringsheet">
-      <div className="ringsheet-who">
-        <span className="ringsheet-face">{initials}</span>
-        <div style={{minWidth:0}}>
-          <div className="ringsheet-name">{call.name}</div>
-          <div className="ringsheet-what">is being rung right now</div>
+      {/* The same band the founder's card carries, for the same reason and in
+          the same two colours: the two halves of one call should not look
+          like two different products. See `.ring-top` in the Experts sheet. */}
+      <div className="ringsheet-top">
+        <div className="ringsheet-brand">
+          <span className="mark">V</span>
+          <b>ValWithProof</b>
+          <i/>
+          <span>Instant session</span>
+        </div>
+        <div className="ringsheet-who">
+          <span className="ringsheet-face">{initials}</span>
+          <div className="ringsheet-whotext">
+            <div className="ringsheet-name">{call.name}</div>
+            <div className="ringsheet-what">is being rung right now</div>
+          </div>
         </div>
       </div>
-      {call.goal && <div className="ringsheet-goal">{call.goal}</div>}
-      <div className="ringsheet-meta">
-        <span className="ringsheet-note">
-          They see who is calling and what it is about. Nothing is charged —
-          you are offering the time.
-        </span>
-        <span className={'ringsheet-clock'+(left<45000?' urgent':'')}>{mmss(left)}</span>
-      </div>
-      <div className="ringsheet-act">
-        <button className="btn" onClick={cancel} disabled={cancelling}>
-          {cancelling?'Cancelling…':'Cancel'}
-        </button>
-        <div className="ringsheet-wait">
-          <span className="ringsheet-dots"><i/><i/><i/></span>
-          <span>Ringing…</span>
+      <div className="ringsheet-body">
+        {call.goal && <div className="ringsheet-goal">{call.goal}</div>}
+        <div className="ringsheet-meta">
+          <span className="ringsheet-note">
+            They see who is calling and what it is about. Nothing is charged —
+            you are offering the time.
+          </span>
+          <span className={'ringsheet-clock'+(left<45000?' urgent':'')}>{mmss(left)}</span>
+        </div>
+        <div className="ringsheet-act">
+          <button className="btn" onClick={cancel} disabled={cancelling}>
+            {cancelling?'Cancelling…':'Cancel'}
+          </button>
+          <div className="ringsheet-wait">
+            <span className="ringsheet-dots"><i/><i/><i/></span>
+            <span>Ringing…</span>
+          </div>
         </div>
       </div>
     </div>
@@ -5425,6 +5783,23 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           : 'per '+(me.sessionMins||45)+'-min session'}</div></div>}
     </div>
 
+    {/* ── the console, in two columns ───────────────────────────────────────
+        Ten destinations. As a horizontal strip they were a row that scrolled
+        sideways on a laptop and wrapped onto three lines on a phone, and in
+        both shapes the same three — Confirmed, History, Profile — were the
+        ones that fell off the end, because they are last in a list whose
+        order is not negotiable.
+
+        A vertical list has no end to fall off. It also reads as what it is:
+        not tabs across one screen, but the sections of a console, which is
+        what a mentor is actually navigating.
+
+        Below 1000px it goes back to being the strip — a sidebar on a phone is
+        either a drawer nobody opens or a column that eats half the width. Same
+        markup, same component, same measuring code; the orientation is a CSS
+        decision and TabStrip's arrows disappear on their own once there is no
+        horizontal overflow to scroll. */}
+    <div className="console">
     <TabStrip>
       {/* First, and the landing tab. Everything else in this console is an
           obligation somebody else created — a request to answer, a meeting to
@@ -5448,6 +5823,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       <button className={tab==='payout'?'on':''} onClick={()=>setTab('payout')}>Payment setup</button>
       <button className={tab==='prof'?'on':''} onClick={()=>setTab('prof')}>Profile & credentials</button>
     </TabStrip>
+
+    <div className="console-main">
 
     {tab==='browse' && <BrowseIdeas me={me} notify={notify}/>}
 
@@ -5517,8 +5894,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         The Meet link is first and full width because it is the one setting a
         session cannot happen without. Length and price only decide what kind
         of session it is. */}
-    {tab==='setup' && <><MeetLinkCard me={me} patchMentor={patchMentor} notify={notify}/>
-    <div className="grid g2">
+    {tab==='setup' && <><SessionSetupPanel me={me} patchMentor={patchMentor} notify={notify}/>
+    <div className="grid g2" style={{marginTop:14}}>
       <div className="card pad">
         <h2>Meeting length</h2>
         <p className="help" style={{marginBottom:13}}>The room counts down from this. Founders see it
@@ -5919,6 +6296,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         <button className="btn sm" style={{marginTop:12}} onClick={()=>setEditing(true)}>Edit range</button>
       </div>
     </div>}
+    </div>{/* console-main */}
+    </div>{/* console */}
   </>;
 }
 

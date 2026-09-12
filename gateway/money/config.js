@@ -39,9 +39,48 @@ const num = (key, fallback) => {
   return Number.isFinite(v) ? v : fallback;
 };
 
+/* ── how the mentor's share actually reaches them ────────────────────────
+   Read before DEFAULTS because the dispute window's default depends on it.
+
+     'manual'  the platform holds the whole payment and pays the mentor by
+               hand — a UPI transfer made by a person — within
+               `payoutDueHours`. Nothing is allocated at the provider, and a
+               payout becomes an item on somebody's list rather than an API
+               call. This is what the product does today.
+
+     'route'   Razorpay Route. The mentor's share is allocated to a linked
+               account in their own name as a held transfer at capture, and
+               released when the session is judged delivered. The code for it
+               is intact and every path still branches on this flag, so
+               turning it back on is one environment variable rather than a
+               re-implementation.
+
+   WHY MANUAL IS THE DEFAULT: Route requires each mentor to complete a
+   Razorpay linked-account onboarding — bank details, KYC, an activation that
+   takes days and can be refused — before the platform can pay them a rupee.
+   For a platform paying a handful of mentors a month that is a large amount
+   of machinery, owned by somebody else, standing between a person and money
+   they have earned. A UPI transfer is thirty seconds.
+
+   WHAT IS GIVEN UP, said plainly because it is real: a hand transfer is a
+   promise rather than a mechanism. Nothing stops the platform being late.
+   The product answers that the only way software can — it writes down what
+   is owed, to whom, and when it was due, and shows it to both sides — but
+   the discipline is a person's. */
+const PAYOUT_MODE = process.env.VWP_PAYOUT_MODE === 'route' ? 'route' : 'manual';
+
 /* ──────────────────────────────────────────────────────────── the defaults ── */
 
 export const DEFAULTS = {
+  payoutMode: PAYOUT_MODE,
+
+  /* How long after a session becomes payable the platform has to have paid.
+
+     This is a PROMISE, not a mechanism — see PAYOUT_MODE above. It is on the
+     mentor's terms, on their earnings page and on the admin's queue, and a
+     payout past it is drawn as overdue rather than quietly ageing. */
+  payoutDueHours: num('VWP_PAYOUT_DUE_HOURS', 48),
+
   /* ── experts: real money ────────────────────────────────────────────────
      The platform's cut, as a percentage of the mentor's own price. The
      mentor sets their price (features already carry `sessionPriceInr` on
@@ -111,7 +150,17 @@ export const DEFAULTS = {
 
      Set it to 0 to release the mentor's share the moment the meeting passes
      the completion rules. */
-  payoutHoldHours: num('VWP_PAYOUT_HOLD_HOURS', 72),
+  /* Zero under manual payouts, and that is a considered trade rather than an
+     oversight. The hold exists so a dispute has somewhere to happen before
+     the money is gone; the promise made to mentors is payment within 48
+     hours of the session, and a 72-hour window inside a 48-hour promise is
+     two rules that cannot both be kept. Under manual payouts the money is
+     still in the platform's own balance until a person sends it, so the
+     window a dispute needs is the one before somebody presses Record payment
+     — which is the same window, owned by a human rather than a timer. Route
+     mode keeps the 72 hours, because there the release is automatic and
+     nobody is looking. */
+  payoutHoldHours: num('VWP_PAYOUT_HOLD_HOURS', PAYOUT_MODE === 'manual' ? 0 : 72),
 
   /* ── what each way a meeting can end is worth ──────────────────────────
      One table, seven outcomes, and every one of them names BOTH numbers —
@@ -177,6 +226,7 @@ export const ADMIN_EDITABLE = new Set([
   'expertDefaultSessionMins',
   'refundPolicy',
   'payoutHoldHours',
+  'payoutDueHours',
   'outcomes',
   'completion',
 ]);

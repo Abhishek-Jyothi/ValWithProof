@@ -1310,22 +1310,42 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
   .mtype-price{width:100%}
 }
 
-/* ── the ring ────────────────────────────────────────────────────────────
+/* ── the ring ───────────────────────────────────────────────────────────────────
    A call takes the screen. See js/ring.js for why a badge on a bell was the
    wrong surface for a three-minute window.
 
-   Above everything, including the bell popover and the payment sheet's own
+   Rebuilt on the tokens, and the last component in this sheet to be. What was
+   here was a white card with a teal button on it, set in numbers decided one
+   line at a time — 13px gaps, 12.5 and 11.5px labels, 11px radii, 800 weights
+   in three places — and carrying nothing that said which product it belonged
+   to. That is a browser dialog wearing one of our colours. A founder whose
+   screen is taken over by it has about three seconds to decide whether this
+   is their marketplace or something that has broken in the page, and a white
+   rectangle gives them nothing to decide with.
+
+   So the call is branded where the eye lands first. The top of the card is
+   the mark’s own navy-to-teal ground — the one surface --teal is legible on
+   (8.72:1) and, with the hero and the topbar mark, one of the few places in
+   this app that gradient is allowed to mean anything. Everything below it is
+   ordinary panel on ordinary tokens, because what happens there — read the
+   goal, watch the clock, press one of two buttons — is ordinary work and
+   must not be shouted at.
+
+   Above everything, including the bell popover and the payment sheet’s own
    backdrop — a call is the only thing in this app that expires while you are
    looking at something else. */
 .ringlayer{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;
-  padding:18px;background:rgba(15,33,55,.55);backdrop-filter:blur(3px);
+  padding:var(--s4);background:rgba(15,33,55,.62);backdrop-filter:blur(4px);
   animation:ringin .16s ease-out}
 .ringlayer[hidden]{display:none}
 body.ringing{overflow:hidden}
 @keyframes ringin{from{opacity:0}to{opacity:1}}
 
-.ringcard{width:100%;max-width:390px;background:var(--panel);border-radius:var(--r-lg);
-  border:1px solid var(--line);padding:22px;position:relative;
+/* `overflow:hidden` is what lets the band run to the card’s rounded corners
+   without a second radius on its own rule that would have to be kept in step
+   with this one. */
+.ringcard{width:100%;max-width:392px;background:var(--panel);border-radius:var(--r-lg);
+  border:1px solid var(--line);position:relative;overflow:hidden;
   box-shadow:var(--e3);animation:ringpop .2s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes ringpop{from{transform:translateY(10px) scale(.97);opacity:0}
   to{transform:none;opacity:1}}
@@ -1333,52 +1353,80 @@ body.ringing{overflow:hidden}
   .ringlayer,.ringcard{animation:none}
 }
 
-.ring-who{display:flex;gap:13px;align-items:center}
-/* Initials rather than a portrait: the request payload carries a name, and a
-   generated face for somebody you are about to meet is a small lie. */
-.ring-face{width:52px;height:52px;border-radius:50%;flex:none;display:grid;
-  place-items:center;font-weight:800;font-size:17px;letter-spacing:.5px;
-  color:#fff;background:linear-gradient(135deg,var(--g500),var(--g700));
-  animation:ringpulse 1.6s ease-in-out infinite}
-@keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(17,148,136,.45)}
-  70%{box-shadow:0 0 0 12px rgba(17,148,136,0)}}
-@media (prefers-reduced-motion:reduce){.ring-face{animation:none}}
-.ring-name{font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.3px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ring-what{font-size:12.5px;color:var(--muted);margin-top:2px}
+/* ── the band ─────────────────────────────────────────────────────────────
+   The mark’s two colours in the mark’s own direction, with --g600 as the
+   third stop so the ramp the rest of the app is painted in is visibly the
+   same family. See the --navy/--teal note at the top of this file. */
+.ring-top{background:linear-gradient(140deg,var(--navy) 0%,#0B4F49 60%,var(--g600) 100%);
+  padding:var(--s4) var(--s6) var(--s6);color:#fff}
 
-.ring-goal{margin:14px 0 0;padding:11px 12px;border-radius:11px;background:var(--bg);
-  border:1px solid var(--line2);font-size:12.5px;line-height:1.55;color:var(--ink2);
+.ring-brand{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s4)}
+.ring-brand .mark{width:20px;height:20px;border-radius:var(--r-sm);flex:none;
+  display:grid;place-items:center;background:rgba(255,255,255,.14);
+  color:var(--teal);font-size:var(--t-eyebrow);font-weight:var(--w-fig);line-height:1}
+.ring-brand b{font-size:var(--t-eyebrow);font-weight:var(--w-ui);color:#fff;
+  letter-spacing:var(--tr-eyebrow);text-transform:uppercase}
+.ring-brand span{font-size:var(--t-eyebrow);font-weight:var(--w-ui);color:var(--teal);
+  letter-spacing:var(--tr-eyebrow);text-transform:uppercase}
+.ring-brand i{width:1px;height:11px;background:rgba(255,255,255,.3);flex:none}
+
+.ring-who{display:flex;gap:var(--s3);align-items:center}
+.ring-whotext{min-width:0}
+/* Initials rather than a portrait: the request payload carries a name, and a
+   generated face for somebody you are about to meet is a small lie.
+
+   Solid --teal on the navy end of the band, which is the one ground it is
+   readable on — as a fill under white text it is 1.86:1 and unusable, which
+   is why it is navy ink on teal here rather than the reverse. */
+.ring-face{width:52px;height:52px;border-radius:var(--r-pill);flex:none;display:grid;
+  place-items:center;font-size:var(--t-h3);font-weight:var(--w-fig);letter-spacing:.02em;
+  color:var(--navy);background:var(--teal);
+  animation:ringpulse 1.6s ease-in-out infinite}
+@keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(45,212,191,.5)}
+  70%{box-shadow:0 0 0 12px rgba(45,212,191,0)}}
+@media (prefers-reduced-motion:reduce){.ring-face{animation:none}}
+.ring-name{font-size:var(--t-h3);font-weight:var(--w-head);color:#fff;
+  letter-spacing:var(--tr-h3);line-height:var(--lh-head);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ring-what{font-size:var(--t-sm);font-weight:var(--w-body);line-height:var(--lh-head);
+  color:rgba(255,255,255,.74);margin-top:var(--s1)}
+
+/* ── the decision ─────────────────────────────────────────────────────── */
+.ring-body{padding:var(--s6)}
+
+.ring-goal{margin:0 0 var(--s4);padding:var(--s3);border-radius:var(--r-md);
+  background:var(--well);border:1px solid var(--line2);
+  font-size:var(--t-sm);line-height:var(--lh-body);color:var(--ink2);
   max-height:104px;overflow:auto}
 
-.ring-meta{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;
-  margin-top:14px;padding-top:13px;border-top:1px solid var(--line2)}
-.ring-money{font-size:11.5px;color:var(--muted);line-height:1.5;flex:1;min-width:0}
+.ring-meta{display:flex;gap:var(--s3);align-items:flex-end;justify-content:space-between}
+.ring-money{font-size:var(--t-xs);font-weight:var(--w-body);color:var(--muted);
+  line-height:var(--lh-body);flex:1;min-width:0}
 .ring-left{display:flex;flex-direction:column;align-items:flex-end;flex:none}
-.ring-left small{font-size:10px;color:var(--muted);letter-spacing:.2px}
+.ring-left small{font-size:var(--t-eyebrow);color:var(--muted);letter-spacing:.2px}
 /* A clock that reflows the card on every tick is the last thing somebody
    with three minutes to answer needs to be watching. Mono, tabular. */
-.ring-clock{font-family:var(--font-mono);font-size:20px;font-weight:var(--w-head);
-  color:var(--ink);font-variant-numeric:tabular-nums;
-  font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.ring-clock{font-family:var(--font-mono);font-size:var(--t-h2);font-weight:var(--w-fig);
+  color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:var(--tr-h2)}
 .ring-clock.urgent{color:var(--danger)}
 
-.ring-act{display:flex;gap:9px;margin-top:16px}
-.ring-yes,.ring-no{flex:1;border-radius:11px;padding:12px 14px;font-size:13.5px;
-  font-weight:700;cursor:pointer;border:1px solid transparent;transition:filter .12s}
-.ring-yes{background:var(--g600);color:#fff;flex:1.5}
+.ring-act{display:flex;gap:var(--s2);margin-top:var(--s6)}
+.ring-yes,.ring-no{flex:1;border-radius:var(--r-md);padding:var(--s3) var(--s4);
+  font-size:var(--t-ui);font-weight:var(--w-ui);cursor:pointer;
+  border:1px solid transparent;transition:filter .12s,background .12s}
+.ring-yes{background:var(--g600);color:#fff;flex:1.5;box-shadow:var(--e1)}
 .ring-yes:hover:not(:disabled){filter:brightness(1.07)}
 .ring-yes:disabled{opacity:.65;cursor:default}
 .ring-no{background:var(--panel);color:var(--ink2);border-color:var(--line)}
-.ring-no:hover{background:var(--bg)}
+.ring-no:hover{background:var(--surface-hover)}
 .ring-yes:focus-visible,.ring-no:focus-visible{outline:2px solid var(--g600);outline-offset:2px}
 
 /* The outgoing half: no Join button, because there is nothing to join yet. */
-.ring-waiting{flex:1.5;display:flex;gap:8px;align-items:center;justify-content:center;
-  font-size:13px;font-weight:700;color:var(--g700);background:var(--g50);
-  border:1px solid var(--g100);border-radius:11px;padding:12px 14px}
+.ring-waiting{flex:1.5;display:flex;gap:var(--s2);align-items:center;justify-content:center;
+  font-size:var(--t-ui);font-weight:var(--w-ui);color:var(--g700);background:var(--g50);
+  border:1px solid var(--g100);border-radius:var(--r-md);padding:var(--s3) var(--s4)}
 .ring-dots{display:inline-flex;gap:3px}
-.ring-dots i{width:5px;height:5px;border-radius:50%;background:var(--g600);
+.ring-dots i{width:5px;height:5px;border-radius:var(--r-pill);background:var(--g600);
   animation:ringdot 1.1s ease-in-out infinite}
 .ring-dots i:nth-child(2){animation-delay:.15s}
 .ring-dots i:nth-child(3){animation-delay:.3s}
@@ -1386,17 +1434,58 @@ body.ringing{overflow:hidden}
   50%{opacity:1;transform:translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){.ring-dots i{animation:none;opacity:.8}}
 
-/* Hide is not Decline. Said in the title attribute too — see ring.js. */
-.ring-dismiss{position:absolute;top:12px;right:12px;background:none;border:0;
-  font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer;padding:4px 7px;
-  border-radius:7px}
-.ring-dismiss:hover{background:var(--bg);color:var(--ink2)}
-.ring-dismiss:focus-visible{outline:2px solid var(--g600);outline-offset:2px}
+/* Hide is not Decline. Said in the title attribute too — see ring.js. It sits
+   on the band now, so it is drawn for a dark ground. */
+.ring-dismiss{position:absolute;top:var(--s3);right:var(--s3);
+  background:rgba(255,255,255,.12);border:0;
+  font-size:var(--t-xs);font-weight:var(--w-ui);color:rgba(255,255,255,.82);
+  cursor:pointer;padding:var(--s1) var(--s2);border-radius:var(--r-sm);
+  transition:background .12s,color .12s}
+.ring-dismiss:hover{background:rgba(255,255,255,.22);color:#fff}
+.ring-dismiss:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* Hide sits over the band rather than in it, so it reserves no width. Below
+   this the eyebrow's second half would run under it — the mark and the name
+   are what that row is for, and they are what survives. */
+@media (max-width:380px){ .ring-brand i,.ring-brand span{display:none} }
 
 @media (max-width:420px){
-  .ringcard{padding:var(--s4);border-radius:var(--r-lg)}
-  .ring-face{width:46px;height:46px;font-size:15px}
-  .ring-name{font-size:16px}
+  .ring-top{padding:var(--s3) var(--s4) var(--s4)}
+  .ring-body{padding:var(--s4)}
+  .ring-face{width:46px;height:46px;font-size:var(--t-ui)}
+  .ring-name{font-size:var(--t-body)}
   .ring-act{flex-direction:column-reverse}
   .ring-yes,.ring-no,.ring-waiting{flex:none;width:100%}
 }
+
+/* ── session setup ─────────────────────────────────────────────────────────
+   The two columns of views/session.js: what to paste, and where to get it.
+
+   `.howto` is a numbered list that looks like a procedure rather than like
+   prose. The numeral is a disc rather than a list marker because the steps
+   are read out of order — somebody comes back to this page having done step
+   one last week — and a disc you can point at is easier to re-enter than a
+   run of small grey digits.
+
+   The two cards stack below 760px on `.g2`'s own breakpoint, and the order is
+   already right: the field first, the instructions under it, which is the
+   order a person on a phone works in. */
+.howto{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s3)}
+.howto li{display:flex;gap:var(--s3);align-items:flex-start;
+  font-size:var(--t-ui);font-weight:var(--w-body);color:var(--ink2);line-height:var(--lh-body)}
+.howto li i{flex:none;width:22px;height:22px;border-radius:var(--r-pill);
+  display:grid;place-items:center;font-style:normal;
+  background:var(--g100);color:var(--g700);font-size:var(--t-xs);font-weight:var(--w-ui)}
+.howto li span{padding-top:2px}
+.howto a{color:var(--g700);font-weight:var(--w-ui)}
+
+/* A field that is telling you, while you type, whether what is in it will be
+   accepted. The same two states the mentor console's payout form uses. */
+.inp.good{border-color:var(--g500)}
+.inp.bad{border-color:rgba(180,83,9,.55);background:var(--warn-soft)}
+
+/* Not a count. See paintChrome() — an unfinished setup is one fact, and a
+   numeral beside it would read as one unread thing. */
+.tabs .count.dot{background:var(--warn-soft);color:var(--warn);
+  min-width:0;width:16px;height:16px;padding:0;display:inline-grid;place-items:center;
+  font-size:10px;line-height:1}

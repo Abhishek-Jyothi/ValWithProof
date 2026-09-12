@@ -160,6 +160,24 @@ export async function mentorView(root, id) {
      later, which is the right way round for something this small. */
   let access = null;
 
+  /* ── may this founder ring this mentor right now ──────────────────────
+     This page used to answer that itself, out of `m.availableUntil` — the
+     presence window off the directory record. That field knows one thing:
+     is the mentor's console open. It is the right answer for a stranger
+     deciding whether to interrupt somebody, and it was the wrong answer in
+     the one case where these two had already agreed to meet: during a
+     session they had booked and paid for, the Instant row sat greyed out
+     saying "they are not at their desk".
+
+     The server answers instead, because the other half of it — a confirmed
+     booking whose hour has arrived — lives in a store this browser cannot
+     read. Null until it replies, and null falls back to the presence field,
+     so the row is never blank while the round trip is in flight.
+
+     Re-asked on a slow timer: a booked slot can BEGIN while this page is
+     open, and the option turning itself on at the hour is the whole point. */
+  let instantReady = null;
+
   render();
 
   fetch(`/api/expert/access?mentorId=${encodeURIComponent(m.id)}&mins=${m.sessionMins ?? 45}`,
@@ -167,6 +185,28 @@ export async function mentorView(root, id) {
     .then(r => (r.ok ? r.json() : null))
     .then(a => { if (a && !isStale(token)) { access = a; render(); } })
     .catch(() => { /* the buttons stay on their neutral labels */ });
+
+  askInstantReady();
+  const readyTimer = setInterval(() => {
+    if (isStale(token)) { clearInterval(readyTimer); return; }
+    askInstantReady();
+  }, 60_000);
+
+  function askInstantReady() {
+    fetch(`/api/instant/ready?mentorId=${encodeURIComponent(m.id)}`,
+      { cache: 'no-store', credentials: 'same-origin' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (!d || isStale(token)) return;
+        /* Only repaint when the answer CHANGED. A render on every poll would
+           throw away a half-filled goal field and a slot the founder had
+           picked, once a minute, for as long as they sat on the page. */
+        const before = instantReady && `${instantReady.ready}:${instantReady.reason}`;
+        instantReady = d;
+        if (before !== `${d.ready}:${d.reason}`) render();
+      })
+      .catch(() => { /* the row falls back to the presence field */ });
+  }
 
   function render() {
     mount(root,
@@ -883,13 +923,22 @@ export async function mentorView(root, id) {
           el('div.mtype-note', note),
           live
             ? el('div.mtype-live', el('span.livedot'),
-                /* "At their desk", not "free for N minutes". The window behind
-                   this number is a presence heartbeat that renews itself while
-                   the mentor's console is open — so counting it down reads as
-                   a deadline that does not exist, and a founder who sees "4 min
-                   left" hurries or gives up for no reason. What the dot
-                   actually means is: their console is open and it will ring. */
-                `${m.name.split(' ')[0]} is at their desk — this rings on their screen`)
+                /* Two different true sentences, and which one it is matters.
+
+                   "At their desk" is presence: the mentor's console is open,
+                   so a ring will land. Deliberately not counted down — the
+                   window behind it renews itself while the tab is open, so
+                   "4 min left" would be a deadline that does not exist.
+
+                   The booked-slot sentence is not about presence at all. It
+                   is the hour these two arranged, and it says so, because a
+                   founder who reads "they are at their desk" during their own
+                   booked session learns nothing they did not already know —
+                   whereas "this is your session, ring them" is an instruction.
+                   See instantReady / inBookedSlot(). */
+                inBookedSlot()
+                  ? 'This is your booked session — ring them to start it'
+                  : `${m.name.split(' ')[0]} is at their desk — this rings on their screen`)
             : null));
     }
 
@@ -906,10 +955,16 @@ export async function mentorView(root, id) {
       typeRow({
         kind: 'instant', key: 'instant', name: 'Instant meeting',
         price: paid ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}` : 'Free',
-        note: paid
-          ? 'Right now, no calendar. You pay to ask; they have three minutes to accept, '
-            + 'and a no or no answer refunds you in full.'
-          : 'Right now, no calendar. They have three minutes to accept.',
+        note: inBookedSlot()
+          /* Inside a booked slot the price sentence would be a lie: this
+             session has already been paid for, and the instant path is being
+             opened as a way INTO it rather than as a second purchase. */
+          ? 'Your booked time is now. Ring them and both of you go straight into the room — '
+            + 'nothing further to pay.'
+          : paid
+            ? 'Right now, no calendar. You pay to ask; they have three minutes to accept, '
+              + 'and a no or no answer refunds you in full.'
+            : 'Right now, no calendar. They have three minutes to accept.',
         live: true,
         on: meetKind === 'instant',
         off: !availableNow(),
@@ -1007,7 +1062,14 @@ export async function mentorView(root, id) {
      called from the render at the top of mentorView, so anything it reaches
      for has to be hoisted. The same reason startInstant and loadQuote
      below are both `function` too. */
-  function availableNow() { return (m.availableUntil ?? 0) > Date.now(); }
+  function availableNow() {
+    if (instantReady) return Boolean(instantReady.ready);
+    return (m.availableUntil ?? 0) > Date.now();
+  }
+
+  /* Are we inside an hour these two agreed on? Only ever true because the
+     server said so — there is no client-side version of this fact. */
+  function inBookedSlot() { return instantReady?.reason === 'booked_slot'; }
 
   /**
    * Ask the gateway what this session actually costs.

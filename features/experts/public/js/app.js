@@ -12,6 +12,7 @@ import { meetingsView } from './views/meetings.js';
 import { messagesView } from './views/messages.js';
 import { browseView } from './views/browse.js';
 import { pitchView } from './views/pitch.js';
+import { sessionView } from './views/session.js';
 
 const view = $('#view');
 
@@ -32,7 +33,12 @@ const TABS = [
      than be told. */
   ['browse', 'Browse mentors', '/browse'],
   ['meetings', 'My meetings', '/meetings'],
-  ['messages', 'Messages', '/messages']
+  ['messages', 'Messages', '/messages'],
+  /* Last, and a section rather than a settings page, because it is the one
+     thing here that decides whether a mentor can reach you at all — see
+     views/session.js. A founder who has not done it is told so on the tab
+     itself; the dot comes off the moment there is a link. */
+  ['session', 'Session setup', '/session']
 ];
 
 /* `embed=1` means the product shell is already drawing a header above this
@@ -78,6 +84,7 @@ async function boot() {
     '/meetings': 'meetings',
     '/browse': 'browse',
     '/messages/:mentorId?': 'messages',
+    '/session': 'session',
     '/pitch': 'pitch'
   }, render);
 
@@ -93,6 +100,7 @@ function render(name, params) {
       case 'browse':   return void browseView(view);
       case 'meetings': return void meetingsView(view);
       case 'messages': return void messagesView(view, params.mentorId);
+      case 'session':  return void sessionView(view);
       case 'pitch':    return void pitchView(view);
       default:         return void matchView(view);
     }
@@ -203,6 +211,9 @@ function paintChrome() {
     const badge =
       key === 'meetings' && live ? el('span.count', live)
       : key === 'messages' && unread ? el('span.count', unread)
+      /* Not a count — there is nothing to count. A dot, because an unfinished
+         setup is one fact and "1" beside it would read as one notification. */
+      : key === 'session' && !state.meetLink ? el('span.count.dot', { title: 'No meeting room set yet' }, '!')
       : null;
     return el('button', {
       class: active === href ? 'on' : '',

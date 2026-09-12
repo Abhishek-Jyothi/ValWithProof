@@ -122,6 +122,21 @@ const gateway = spawn(process.execPath, ['gateway/server.js'], {
     VWP_STORE: 'json',
     VWP_EXPERT_PLATFORM_FEE_PCT: '20',
     VWP_EXPERT_FEE_MODEL: 'inclusive',
+    /* ── this suite is the ROUTE suite ─────────────────────────────────
+       The platform pays mentors by hand now (`payoutMode: 'manual'` in
+       money/config.js): the money sits in the platform's balance and an
+       administrator sends it by UPI, so there is no transfer to create, hold,
+       release or reverse. Everything below this line — held transfers,
+       linked-account onboarding, `transfer.processed` webhooks, reversals —
+       is about the Route arrangement, which is intact, still reachable with
+       one environment variable, and would otherwise go completely untested
+       the day somebody switches it back on.
+
+       So the suite pins the mode it was written for rather than being
+       rewritten into a suite for a different one. The manual path is covered
+       in scripts/test-money.js: owed on delivery, a deadline recorded, no
+       payout without a reference, and the queue clearing when it is paid. */
+    VWP_PAYOUT_MODE: 'route',
     /* Simulated payments: no keys, but a webhook secret, so signatures are
        real and money is not. */
     RAZORPAY_KEY_ID: '',
@@ -767,6 +782,7 @@ async function main() {
         GATEWAY_PORT: '8195', HOST: '127.0.0.1', VWP_DATA_DIR: DATA, VWP_SERVICES: 'none',
         VWP_ADMIN_USER: ADMIN_USER, VWP_ADMIN_PASSWORD: ADMIN_PASSWORD, VWP_ADMIN_ACCOUNTS: '',
         VWP_STORE: 'json', RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '',
+        VWP_PAYOUT_MODE: 'route',
         RAZORPAY_WEBHOOK_SECRET: WEBHOOK_SECRET, VWP_SETTLE_SWEEP_MS: '500', VWP_LOG_LEVEL: 'error',
       },
       stdio: 'ignore',

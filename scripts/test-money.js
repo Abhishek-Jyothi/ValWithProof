@@ -575,13 +575,47 @@ async function run() {
       method: 'POST', body: { force: true, outcome: 'completed', reason: 'delivered outside the product' },
     });
     check('an administrator can force it, on the record', done.status === 200, `status ${done.status}`);
-    check('completing does not immediately release the payout',
-      done.body?.booking?.payoutStatus === 'pending', `payout ${done.body?.booking?.payoutStatus}`);
-    check('a hold window is recorded', Number(done.body?.booking?.payoutEligibleAt) > Date.now(),
-      done.body?.booking?.payoutEligibleAt ? new Date(done.body.booking.payoutEligibleAt).toISOString() : 'none');
+    /* ── what "completed" now means for the money ──────────────────────
+       These three used to assert the Route arrangement: the payout stayed
+       PENDING behind a 72-hour dispute window, and releasing it early was
+       refused. Payouts are made by hand now (config.js `payoutMode`), the
+       promise to mentors is 48 hours, and a 72-hour hold inside a 48-hour
+       promise is two rules that cannot both be kept — so the hold is zero and
+       a delivered session is owed immediately.
 
-    const early = await admin.go(`/api/expert/${booking.id}/payout`, { method: 'POST' });
-    check('a payout inside the hold window is refused', early.status === 409, `status ${early.status}`);
+       The protection that mattered did not move; it changed shape. Nothing is
+       PAID until a person has actually sent the money AND typed the reference
+       for it, and that is what the last two checks here are about. The window
+       a dispute needs is the one before somebody presses Record payment. */
+    check('completing makes the payout owed rather than paid',
+      done.body?.booking?.payoutStatus === 'eligible', `payout ${done.body?.booking?.payoutStatus}`);
+
+    const owed = await admin.go('/api/payouts/due');
+    check('the payout queue is in manual mode', owed.body?.payoutMode === 'manual',
+      `mode ${owed.body?.payoutMode}`);
+    const queued = (owed.body?.payouts ?? []).find((r) => r.bookingId === booking.id);
+    check('the owed session is on the queue', Boolean(queued), queued ? 'listed' : 'missing');
+    check('a deadline was recorded with it', Number(queued?.dueAt) > Date.now(),
+      queued?.dueAt ? new Date(queued.dueAt).toISOString() : 'none');
+
+    /* The one that guards real money: an administrator cannot mark a mentor
+       paid without saying how they paid them. */
+    const noRef = await admin.go(`/api/expert/${booking.id}/payout`, { method: 'POST' });
+    check('a payout with no reference is refused', noRef.status === 400, `status ${noRef.status}`);
+
+    const recorded = await admin.go(`/api/expert/${booking.id}/payout`, {
+      method: 'POST', body: { manual: true, reference: 'UPI-TEST-9911' },
+    });
+    check('recording the transfer with its reference pays it out',
+      recorded.status === 200 && recorded.body?.booking?.payoutStatus === 'paid',
+      `status ${recorded.status} · payout ${recorded.body?.booking?.payoutStatus}`);
+    check('the reference is kept against the session',
+      recorded.body?.booking?.payoutReference === 'UPI-TEST-9911',
+      recorded.body?.booking?.payoutReference ?? 'none');
+
+    const after = await admin.go('/api/payouts/due');
+    check('a paid payout leaves the queue',
+      !(after.body?.payouts ?? []).some((r) => r.bookingId === booking.id), 'gone');
   }
 
   /* ═══════════════════════════════════ one room, both sides ══ */

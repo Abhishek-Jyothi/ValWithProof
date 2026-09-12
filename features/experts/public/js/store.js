@@ -15,6 +15,14 @@ export const state = {
   threads: [],
   pitches: [],
   config: null,
+  /* The founder's own Google Meet room — '' until they set one up.
+
+     Kept here rather than fetched by the page that edits it, because two
+     other places need the answer and neither of them is that page: the tab
+     bar marks Session setup as unfinished, and a mentor cannot ring a founder
+     who has no room. Loaded alongside the rest of the world and updated in
+     place when it is saved, so nothing has to re-poll to stop nagging. */
+  meetLink: '',
   /* ephemeral, not persisted */
   brief: null,
   matchResult: null,
@@ -39,14 +47,29 @@ export function set(patch) {
    this app standalone must not stop being possible because one panel needs a
    service that only exists behind the product. */
 export async function refresh() {
-  const [s, threads] = await Promise.all([
+  const [s, threads, meetLink] = await Promise.all([
     api.state(),
     loadThreads().catch(() => []),
+    loadMeetLink(),
   ]);
-  Object.assign(state, s, { threads, ready: true, error: null });
+  Object.assign(state, s, { threads, meetLink, ready: true, error: null });
   notify();
   return state;
 }
+
+/* The founder's room, off their own profile. Resolves to '' rather than
+   throwing when the gateway is not there: this app still runs standalone, and
+   a missing profile service must not stop the directory from loading. */
+async function loadMeetLink() {
+  try {
+    const r = await fetch('/api/founder/profile', { cache: 'no-store', credentials: 'same-origin' });
+    if (!r.ok) return '';
+    return (await r.json())?.profile?.meetLink ?? '';
+  } catch { return ''; }
+}
+
+/** Called by the session-setup page after a save, so the tab badge follows. */
+export const setMeetLink = (v) => set({ meetLink: String(v ?? '') });
 
 export const mentorById = id => state.mentors.find(m => m.id === id) ?? null;
 export const threadFor = id => state.threads.find(t => t.mentorId === id) ?? null;

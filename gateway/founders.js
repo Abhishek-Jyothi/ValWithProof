@@ -54,6 +54,18 @@ const TEXT = {
      profile, and the reason the wizard asks for it last, when somebody is
      already thinking about the meeting. */
   askingFor:  400,
+  /* ── the founder's own meeting room ────────────────────────────────────
+     A session runs in the room belonging to whoever was CALLED, because that
+     is the person already signed in to it and able to admit the other one.
+     A founder ringing a mentor lands in the mentor's room, which is how this
+     product has always worked; a mentor ringing a founder lands here.
+
+     Validated on the way in (see `shape`) rather than merely stored, and
+     deliberately absent from `publicProfile` — it is a door, not a fact about
+     the company, and no mentor browsing a profile has any reason to hold it.
+     The server hands it to the one mentor who is being taken into the room,
+     at the moment they are taken into it. */
+  meetLink:   200,
 };
 
 const LISTS = {
@@ -160,6 +172,26 @@ const COMPLETENESS = [
   ['photo', (p) => Boolean(p.photo)],
 ];
 
+/* ── is this a Google Meet room? ─────────────────────────────────────────
+   The same question, and the same answer, as the mentor side asks of a
+   mentor's link (`meetLinkOf` in gateway/server.js, MEET_RE in the mentor
+   console). Three copies of a regular expression is two too many, but they
+   live in three deployment units that do not import from one another, so
+   what is shared here is the SHAPE and the note saying they must agree.
+
+   A lookup link is accepted because Google issues them; a Zoom or Teams URL
+   is not, and neither is a bare code. */
+const FOUNDER_MEET_RE = /^https:\/\/meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3}|lookup\/[A-Za-z0-9_-]{1,60})$/i;
+
+/** A stored Meet link, or '' — never a string that only looks like one. */
+export function normaliseMeetLink(raw) {
+  let v = String(raw ?? '').trim().split('?')[0].replace(/\/+$/, '');
+  if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = `https://${v}`;
+  v = v.replace(/^http:\/\//i, 'https://');
+  return FOUNDER_MEET_RE.test(v) ? v : '';
+}
+
 /** Normalise anything into a stored profile. Never trusts a caller's shape. */
 function shape(incoming = {}, previous = {}) {
   const merged = { ...previous, ...incoming };
@@ -181,6 +213,13 @@ function shape(incoming = {}, previous = {}) {
     if (/^[a-z][a-z0-9+.-]*:/i.test(p[key])) { p[key] = ''; continue; }
     p[key] = `https://${p[key]}`;
   }
+
+  /* The room, or nothing. A string that is not a Google Meet link is stored
+     as '' rather than kept — the whole value of this field is that something
+     which reaches a mentor's Join button opens a room, and "almost a link" is
+     the shape that fails at the worst possible moment. The same rule the
+     mentor's link goes through, and said in one place: see meetLinkOf(). */
+  p.meetLink = normaliseMeetLink(merged.meetLink);
 
   p.createdAt = previous.createdAt ?? Date.now();
   p.updatedAt = Date.now();

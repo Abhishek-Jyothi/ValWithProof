@@ -270,6 +270,13 @@ export async function onPaymentCaptured(booking, { paymentId = null, method = nu
 async function holdMentorShare(booking, paymentId) {
   if (!paymentId || !rzp.routeEnabled()) return null;
 
+  /* Manual payouts: nothing is allocated anywhere. The founder's whole
+     payment sits in the platform's balance and the mentor's share is a debt
+     recorded in the ledger rather than money parked at the provider — which
+     is exactly what `holdMode: 'platform'` on the payout row already means,
+     so there is nothing extra to write here. See config.js PAYOUT_MODE. */
+  if ((await pricing()).payoutMode === 'manual') return null;
+
   const account = await accounts.accountFor(booking.mentorId);
   if (!accounts.canReceive(account)) {
     await ledger.audit('payout.deferred', {
@@ -414,6 +421,40 @@ export async function releaseToMentor(bookingId, { by = 'system' } = {}) {
     platformFeePaise: booking.platformFeePaise,
     holdMode: 'platform',
   }).catch(() => { /* it exists, which is the normal case */ });
+
+  /* ── manual payouts: "release" means "it is now owed" ──────────────────
+     There is no transfer to make from here, because the money moves when a
+     person moves it. What this call does instead is the honest half of the
+     same act: it puts the payout into ELIGIBLE — owed, cleared, nothing
+     standing in its way — and stamps the date by which the platform said it
+     would have paid.
+
+     Deliberately NOT claimed. `claimPayout` exists to guarantee that exactly
+     one caller ever gets to move money, and taking that permit here would
+     park the row in PROCESSING with nothing in flight: a payout that looks
+     like it is being sent, for ever, because the thing that would finish it
+     is a human being who has not opened their laptop. The permit is taken by
+     the route that records the hand transfer.
+
+     Idempotent by construction: ELIGIBLE → ELIGIBLE is a no-op in
+     setPayoutStatus, and markDue refuses to move a deadline it already set. */
+  if (p.payoutMode === 'manual') {
+    const dueAt = Date.now() + Math.max(0, Number(p.payoutDueHours) || 0) * 3600_000;
+    await ledger.setPayoutStatus(bookingId, {
+      status: 'ELIGIBLE', holdMode: 'platform',
+      detail: `payable by hand · due ${new Date(dueAt).toISOString()}`,
+    }).catch(() => {});
+    await ledger.markDue(bookingId, dueAt);
+    await experts.markPayoutState(bookingId, { status: 'eligible', detail: 'payable — the platform pays this by hand' }).catch(() => {});
+    await ledger.audit('payout.due', {
+      bookingId, actor: by, amountPaise: booking.mentorPayoutPaise,
+      detail: `manual payout · due ${new Date(dueAt).toISOString()}`,
+    });
+    const row = await ledger.payoutFor(bookingId);
+    log.info(`  [PAYOUT] owed · booking ${bookingId} · ${formatInr(booking.mentorPayoutPaise)}`
+      + ` to mentor ${booking.mentorId} · due ${new Date(dueAt).toISOString()}`);
+    return { ok: true, manual: true, due: true, payout: row };
+  }
 
   const claim = await ledger.claimPayout(bookingId, { by });
   if (!claim.claimed) return { ok: false, reason: claim.reason, payout: claim.row };

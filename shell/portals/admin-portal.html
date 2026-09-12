@@ -1844,12 +1844,29 @@ function MoneyConsole({notify,onAuthLost}){
   const [ref,setRef]=useState({});
   const [busy,setBusy]=useState('');
 
+  /* ── the payout queue ─────────────────────────────────────────────────
+     A second read, and a deliberate one: /api/admin/money answers "what did
+     the platform earn", and this answers the only question that has an action
+     attached to it — who is owed money right now, where does it go, and when
+     did we say we would have sent it.
+
+     It is its own route because under manual payouts the destination is the
+     whole point of the row. An administrator with ₹800 to send needs the UPI
+     id in front of them; sending them to the mentor's profile to find it is
+     three clicks between a person and being paid, repeated every time. */
+  const [queue,setQueue]=useState(null);
+
   const load=async()=>{
     try{ setData(await adminGet('/api/admin/money')); setErr(''); }
     catch(e){ if(e.auth) return onAuthLost(); setErr(e.message); }
+    try{ setQueue(await adminGet('/api/payouts/due')); }
+    catch(e){ /* the rows still render; they just lose the destination */ }
   };
   useEffect(()=>{ load() },[]);
   useEffect(()=>{ const t=setInterval(load,25000); return ()=>clearInterval(t) },[]);
+
+  const manual=!queue||queue.payoutMode!=='route';
+  const owed=useMemo(()=>new Map((queue?.payouts||[]).map(r=>[r.bookingId,r])),[queue]);
 
   const bookings=(data&&data.bookings)||[];
   const shown=useMemo(()=>{
@@ -1889,8 +1906,14 @@ function MoneyConsole({notify,onAuthLost}){
     <h1>Money</h1>
     <p className="sub">Every rupee that moved, and who is owed one. The founder pays the price the
       mentor listed; 80% of it is the mentor's and 20% is the platform's — and the mentor's share is
-      only released once the meeting has passed the completion rules. A mentor who does not attend is
-      paid nothing, the platform keeps nothing, and the founder is refunded in full.</p>
+      only owed once the meeting has passed the completion rules. A mentor who does not attend is
+      paid nothing, the platform keeps nothing, and the founder is refunded in full.
+      {manual?' Payouts are sent by hand: the platform holds the whole payment and somebody transfers '
+        +'the mentor\u2019s share by UPI within '+((queue&&queue.payoutDueHours)||48)+' hours.':''}</p>
+
+    {manual && queue && queue.overdue>0 && <div className="banner warn"><span>⚠</span>
+      <div><b>{queue.overdue} payout{queue.overdue===1?' is':'s are'} past the deadline.</b> Nothing
+        retries itself — these are people waiting on money that is already theirs.</div></div>}
 
     {data&&data.provider&&data.provider.mode!=='live' && <div className="banner warn">
       <span>⚠</span><div><b>Simulated payments.</b> {data.provider.note}</div></div>}
@@ -1907,7 +1930,9 @@ function MoneyConsole({notify,onAuthLost}){
         <div className="d">their own prices</div></div>
       <div className="card stat"><div className="n">{rev.display.payoutsDue}</div>
         <div className="l">Payouts due now</div>
-        <div className="d">past the hold window</div></div>
+        <div className={'d'+(queue&&queue.overdue>0?' dn':'')}>{queue
+          ? (queue.overdue>0?queue.overdue+' overdue':'none overdue')
+          : 'past the hold window'}</div></div>
     </div>}
 
     <div className="tabs">
@@ -1920,7 +1945,9 @@ function MoneyConsole({notify,onAuthLost}){
 
     <Panel busy={data===null} err={err} retry={load} icon="₹"
       empty={data&&!shown.length?(tab==='due'
-        ? 'Nothing is due. A payout becomes due once the session is marked complete and the hold window has passed.'
+        ? (manual
+          ? 'Nobody is owed anything. A payout appears here once a session has been judged delivered — send the money, then record it with its reference.'
+          : 'Nothing is due. A payout becomes due once the session is marked complete and the hold window has passed.')
         : 'No bookings here yet.'):null}>
       <div className="card">
         {shown.map(b=><div className="item" key={b.id}>
@@ -1935,13 +1962,57 @@ function MoneyConsole({notify,onAuthLost}){
             </div>
             <div className="meta">{b.topic||'Session'} · {b.sessionMins} min · {ago(b.createdAt)}
               {b.refundedPaise>0?' · refunded '+paise(b.refundedPaise):''}</div>
+            {/* The promise, per row, and loudly once it is broken. A queue
+                that shows what is owed but not what is late sorts by nothing
+                anybody cares about. */}
+            {b.payoutStatus==='eligible' && owed.get(b.id)?.dueAt
+              ? <div className="meta" style={owed.get(b.id).overdue
+                  ? {color:'var(--danger)',fontWeight:700} : undefined}>
+                  {owed.get(b.id).overdue?'⚠ overdue — was due ':'due by '}
+                  {new Date(owed.get(b.id).dueAt).toLocaleString('en-IN',
+                    {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}
+                </div>
+              : null}
           </div>
           <div style={{textAlign:'right',minWidth:132}}>
             <div style={{fontWeight:800,fontSize:14}}>{paise(b.founderTotalPaise)}</div>
             <div className="help" style={{marginTop:1}}>
               {paise(b.mentorPayoutPaise)} to them · {paise(b.platformFeePaise)} fee</div>
           </div>
-          {b.payoutStatus==='eligible' && <div className="row" style={{gap:6}}>
+          {/* ── paying somebody ────────────────────────────────────────────
+              Under manual payouts there is no Release button, because there
+              is nothing to release: the money is in the platform's balance
+              and it moves when a person sends it. A button that only changed
+              the colour of this row would be the worst possible thing on this
+              screen — it would stop the queue asking about a mentor who has
+              not been paid.
+
+              So the row shows the destination and takes a reference. The
+              reference is required by the route as well, not merely by this
+              form: it is the only evidence the platform will ever hold that
+              the transfer happened. */}
+          {b.payoutStatus==='eligible' && manual && <div style={{minWidth:260}}>
+            {owed.get(b.id)?.destination?.upiId
+              ? <div className="row" style={{gap:6,justifyContent:'flex-end',marginBottom:6}}>
+                  <code style={{fontSize:12,background:'var(--g50)',padding:'3px 7px',borderRadius:6}}>
+                    {owed.get(b.id).destination.upiId}</code>
+                  <button className="btn sm" title="Copy the UPI id"
+                    onClick={()=>navigator.clipboard.writeText(owed.get(b.id).destination.upiId)
+                      .then(()=>notify('UPI id copied'),()=>{})}>Copy</button>
+                </div>
+              : <div className="help" style={{textAlign:'right',marginBottom:6,color:'var(--warn)'}}>
+                  No payout details yet — this mentor has not given a UPI id.</div>}
+            <div className="row" style={{gap:6,justifyContent:'flex-end'}}>
+              <input className="inp" style={{width:150}} placeholder="UPI txn id / UTR"
+                value={ref[b.id]||''} onChange={e=>setRef(r=>({...r,[b.id]:e.target.value}))}/>
+              <button className="btn p sm"
+                disabled={busy===b.id||!(ref[b.id]||'').trim()}
+                title={(ref[b.id]||'').trim()?'':'Send the money first, then paste the reference'}
+                onClick={()=>payout(b,true)}>
+                {busy===b.id?'Recording…':'Record payment'}</button>
+            </div>
+          </div>}
+          {b.payoutStatus==='eligible' && !manual && <div className="row" style={{gap:6}}>
             <button className="btn p sm" disabled={busy===b.id} onClick={()=>payout(b,false)}>
               {busy===b.id?'Releasing…':'Release payout'}</button>
             <input className="inp" style={{width:120}} placeholder="UTR / reference"

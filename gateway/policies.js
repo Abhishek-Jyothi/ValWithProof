@@ -30,10 +30,17 @@
 
    The refund clauses below are not a summary of intent. Each one states what
    gateway/money/config.js actually does, and the numbers are quoted from its
-   defaults — 24 hours, 50%, 100%, 20%, 72 hours. If a default moves, the
-   sentence here moves with it, because a published refund policy that
-   disagrees with the code is the one kind of wrong that costs somebody money
-   and gets the payment account suspended.
+   defaults — 24 hours, 50%, 100%, 20%, and 48 hours to pay a mentor out. If a
+   default moves, the sentence here moves with it, because a published refund
+   policy that disagrees with the code is the one kind of wrong that costs
+   somebody money and gets the payment account suspended.
+
+   The payout clause is the newest example of exactly that. Payouts were made
+   through Razorpay Route and released after a 72-hour dispute window, and the
+   mentor terms said so. They are now made by hand, by UPI, within 48 hours —
+   `payoutMode` and `payoutDueHours` in config.js — and the terms say THAT,
+   with the version bumped so every mentor is asked to accept the arrangement
+   they are actually being paid under.
    ───────────────────────────────────────────────────────────────────────── */
 
 /* Who is behind the site, said once. A terms page that names no operator is
@@ -119,7 +126,12 @@ export const FOUNDER_TERMS = {
 
 export const MENTOR_TERMS = {
   id: 'mentor',
-  version: '2026-09-05',
+  /* Bumped because the payout clause below changed in substance, not in
+     wording: how a mentor is paid, by what route, and by when. MentorTermsGate
+     re-asks on a version change, so every mentor sees the new arrangement
+     before their next session rather than discovering it when the money
+     arrives differently. That is the whole reason the version is a field. */
+  version: '2026-09-12',
   title: 'Mentor Terms & Conditions',
   lede: 'By accepting and conducting a mentoring session, the Mentor agrees to the following terms:',
   clauses: [
@@ -131,11 +143,13 @@ export const MENTOR_TERMS = {
     },
     {
       heading: 'Platform fee and payouts',
-      body: 'ValWithProof retains a 20% platform fee out of the session price the Mentor has set; '
-        + 'the remaining 80% is payable to the Mentor, subject to payment processing, taxes and '
-        + 'other applicable deductions. A Mentor’s share is released 72 hours after the session '
-        + 'has been delivered, once the dispute window has passed, and is paid to a Razorpay '
-        + 'account in the Mentor’s own name.',
+      body: 'The Founder pays ValWithProof the session price the Mentor has set. ValWithProof '
+        + 'retains a 20% platform fee out of that price; the remaining 80% is payable to the '
+        + 'Mentor, subject to taxes and other applicable deductions. Payouts are made by '
+        + 'ValWithProof directly, by UPI transfer to the UPI ID the Mentor has given, within 48 '
+        + 'hours of the session being recorded as delivered. Founders never pay Mentors directly, '
+        + 'and ValWithProof holds the payment until then. Each payout is recorded against the '
+        + 'session with its transaction reference and is visible to the Mentor in their console.',
     },
     {
       heading: 'Not attending',
@@ -183,18 +197,18 @@ export const PRIVACY_POLICY = {
         + 'price and availability. Content you create: the ideas and briefs founders write, '
         + 'messages between founders and mentors, files either side attaches, session notes and '
         + 'ratings. Verification documents: a government-issued identity document, where a mentor '
-        + 'chooses to send one. Payout details: the bank account name, IFSC and account number a '
-        + 'mentor submits to be paid. Technical data: IP address, browser type and timestamps, '
-        + 'recorded when you sign in or a session is held.',
+        + 'chooses to send one. Payout details: the UPI ID and account name a mentor gives us so '
+        + 'that we can pay them, and optionally the last four digits of a PAN. Technical data: IP '
+        + 'address, browser type and timestamps, recorded when you sign in or a session is held.',
     },
     {
       heading: 'What we do not store',
       body: 'We never see or store card numbers, CVVs, UPI PINs or netbanking credentials — those '
-        + 'go directly to Razorpay and never reach our servers. A mentor’s bank account number is '
-        + 'passed straight to Razorpay when the payout account is created and is not written to our '
-        + 'database; we retain only the last four digits and the IFSC, so a mentor can recognise '
-        + 'which account they used. We do not sell personal data to anyone, and we do not use it '
-        + 'for advertising.',
+        + 'go directly to Razorpay and never reach our servers. We do not store mentors’ bank '
+        + 'account numbers at all: payouts are sent to a UPI ID, which is an address rather than a '
+        + 'credential, and where older records hold bank details we retain only the last four '
+        + 'digits and the IFSC. We do not sell personal data to anyone, and we do not use it for '
+        + 'advertising.',
     },
     {
       heading: 'Why we use it',

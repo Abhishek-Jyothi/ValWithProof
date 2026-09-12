@@ -314,6 +314,11 @@ export async function openPayout({ bookingId, mentorId, grossPaise, mentorPaise,
          no active linked account when the payment landed. Says WHERE the
          money is, which is the first question when a payout goes wrong. */
       holdMode,
+      /* When the platform undertook to have paid this by. Null until the
+         session is judged and the payout becomes payable — see markDue().
+         Only meaningful under manual payouts, where nothing moves unless a
+         person moves it, and the whole guarantee is a date. */
+      dueAt: null,
       razorpayTransferId: null,
       razorpayReversalId: null,
       attempts: 0,
@@ -402,6 +407,25 @@ export async function setPayoutStatus(bookingId, { status, transferId = null, re
     const rows = [...store.rows];
     rows[i] = next;
     return { value: { ...store, rows }, out: next };
+  });
+}
+
+/**
+ * Start the clock on a payout somebody has to make by hand.
+ *
+ * Written once and never moved: a deadline that slides every time the row is
+ * touched is not a deadline. A second call on a row that already has one is
+ * a no-op, so a re-settle or a retry cannot buy the platform another
+ * forty-eight hours.
+ */
+export async function markDue(bookingId, dueAt) {
+  if (!bookingId || !Number.isFinite(dueAt)) return null;
+  return mutate(PAYOUTS, EMPTY, (store) => {
+    const i = store.rows.findIndex((r) => r.bookingId === bookingId);
+    if (i < 0 || store.rows[i].dueAt) return { value: undefined, out: store.rows[i] ?? null };
+    const rows = [...store.rows];
+    rows[i] = stamp({ ...rows[i], dueAt }, 'due', new Date(dueAt).toISOString());
+    return { value: { ...store, rows }, out: rows[i] };
   });
 }
 

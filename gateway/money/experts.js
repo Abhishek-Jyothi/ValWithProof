@@ -1005,7 +1005,24 @@ export async function hasPaidSessionWith(founderId, mentorId) {
    a console that suddenly showed "no payout details" would look like data
    loss. Existing records keep whatever they were written with; nothing new is
    ever added to them. The mentor's own page shows a banner pointing at the
-   Route form. */
+   Route form.
+
+   ── AND THEN PAYOUTS WENT BACK TO BEING MADE BY HAND ─────────────────────
+
+   Under `payoutMode: 'manual'` (see config.js) this store is the live one
+   again: it is where a mentor says where to send the money, and it is what an
+   administrator reads when they send it. What did NOT come back is the
+   account number. A hand payout needs a destination, not a secret, and in
+   India the destination is a UPI id — a handle designed to be given out,
+   which is why it can be stored whole and shown to the person making the
+   transfer.
+
+   So under manual payouts a UPI id is REQUIRED and is the destination. Bank
+   fields stay optional and stay truncated to the last four digits and the
+   IFSC: enough for an administrator to confirm they are paying the right
+   person, and not enough to be worth stealing. A mentor who can only take a
+   bank transfer is a support conversation, deliberately, rather than a
+   plaintext account number in a JSON file. */
 
 const PAYOUTS = 'mentor_payouts';
 const PAYOUT_FALLBACK = { mentors: {} };
@@ -1018,8 +1035,9 @@ const mask = (s) => {
 /** What the mentor's own console may see: masked, never the raw number. */
 export async function payoutDetails(mentorId) {
   const store = await readJson(PAYOUTS, PAYOUT_FALLBACK);
+  const manual = (await pricing()).payoutMode === 'manual';
   const d = store.mentors?.[mentorId];
-  if (!d) return { configured: false, method: null };
+  if (!d) return { configured: false, method: null, legacy: !manual };
   /* New records carry only the last four digits; older ones may still carry a
      full number, which is masked on the way out exactly as it always was.
      Neither shape can leave this function unmasked. */
@@ -1035,12 +1053,37 @@ export async function payoutDetails(mentorId) {
     ifsc: d.method === 'bank' ? d.ifsc : null,
     bankName: d.bankName ?? '',
     panMasked: maskedPan,
-    /* Says out loud that this record cannot be paid from. The mentor's console
-       turns it into a sentence; the admin console uses it to explain why a
-       payout is stuck. */
-    legacy: true,
-    supersededBy: 'razorpay_route',
+    /* Under Route this record cannot be paid from, and saying so is what
+       stops a mentor believing they are set up when they are not. Under
+       manual payouts it is the live one and the flag comes off — the same
+       field answering the same question, "can money actually reach this
+       person from what is written here". */
+    legacy: !manual,
+    supersededBy: manual ? null : 'razorpay_route',
     updatedAt: d.updatedAt,
+  };
+}
+
+/**
+ * Where an administrator is to send this mentor's money.
+ *
+ * ADMIN-ONLY, and narrow on purpose: it answers "who am I paying and how",
+ * and it cannot be talked into answering anything else. The UPI id comes back
+ * whole because that is the point of it; the bank fields come back exactly as
+ * masked as they are stored, because there is no unmasked version of them
+ * anywhere in this product.
+ */
+export async function payoutDestination(mentorId) {
+  const d = (await readJson(PAYOUTS, PAYOUT_FALLBACK)).mentors?.[mentorId];
+  if (!d) return null;
+  return {
+    method: d.method,
+    holderName: d.holderName ?? '',
+    upiId: d.upiId ?? '',
+    accountLast4: d.accountLast4 ?? '',
+    ifsc: d.ifsc ?? '',
+    bankName: d.bankName ?? '',
+    updatedAt: d.updatedAt ?? 0,
   };
 }
 
@@ -1055,7 +1098,21 @@ export async function payoutDetails(mentorId) {
  */
 export async function savePayoutDetails(mentorId, input) {
   if (!mentorId) throw Object.assign(new Error('no mentor'), { code: 'NO_MENTOR' });
+  const manual = (await pricing()).payoutMode === 'manual';
   const method = input?.method === 'bank' ? 'bank' : 'upi';
+
+  /* A bank record under manual payouts is a destination nobody can pay to:
+     the number is stored four digits at a time, on purpose, and a person
+     making a transfer by hand needs all of it. Refused here — while the
+     mentor is looking at the form — rather than discovered by an
+     administrator with money to send and nowhere to send it. */
+  if (manual && method === 'bank') {
+    throw Object.assign(
+      new Error('Payouts are sent by UPI. Add a UPI id — bank details can be added underneath it '
+        + 'as a cross-check, but the transfer goes to the UPI id.'),
+      { code: 'UPI_REQUIRED' },
+    );
+  }
   const holderName = String(input?.holderName ?? '').trim().slice(0, 120);
   if (holderName.length < 2) {
     throw Object.assign(new Error('The name on the account is needed.'), { code: 'NO_HOLDER' });

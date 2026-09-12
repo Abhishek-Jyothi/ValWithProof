@@ -135,6 +135,17 @@ ok('founder is on the mentor contact list',
   (contacts.data?.contacts ?? []).some((c) => c.founderId === founderId),
   JSON.stringify(contacts.data).slice(0, 200));
 
+/* A mentor's invitation opens the FOUNDER's room — the person being called is
+   the one who can admit the other — so the founder needs a room of their own
+   before anybody can ring them. One PATCH, the same one their Session setup
+   page makes. This test is about which SESSION answers which request, not
+   about the setup gate (scripts/test-instant-e2e.js covers that), so it is
+   satisfied here rather than asserted. */
+const room = await call('/f/experts', 'PATCH', '/api/founder/profile', { meetLink: 'meet.google.com/rol-etst-abc' });
+ok('the founder has a room of their own',
+  room.status === 200 && Boolean(room.data?.profile?.meetLink),
+  `status ${room.status} ${JSON.stringify(room.data).slice(0, 200)}`);
+
 const invited = await call('/mentor', 'POST', '/api/instant/invite', {
   founderId, goal: 'ten spare minutes', sessionMins: 45,
 });

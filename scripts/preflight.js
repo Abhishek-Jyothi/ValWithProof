@@ -203,7 +203,19 @@ if (!rzpKey) note('Payments', 'Razorpay is not configured — paid sessions will
    the failure is silent. A deployment can take money all day with Route off
    and nobody finds out until a mentor asks where theirs is. */
 const routeOff = (env('RAZORPAY_ROUTE') || '').trim().toLowerCase() === 'off';
-if (rzpKey && routeOff) {
+/* Which arrangement pays mentors. Reported first and plainly, because it is
+   the difference between "the platform sends money" and "a person does" —
+   and under the second one, nothing on this deploy will chase a late payout
+   except somebody reading the admin queue. */
+const payoutMode = env('VWP_PAYOUT_MODE') === 'route' ? 'route' : 'manual';
+const dueHours = (env('VWP_PAYOUT_DUE_HOURS') || '48').trim();
+
+if (payoutMode === 'manual') {
+  note('Payouts', `By hand over UPI, within ${dueHours}h of a session being delivered. `
+    + 'No transfer is created at the provider: the whole payment stays in the platform balance and '
+    + 'an administrator sends the mentor\'s share from the payout queue in the admin console. '
+    + 'Nothing retries itself — a payout nobody sends is a payout nobody made.');
+} else if (rzpKey && routeOff) {
   warn('Razorpay Route is switched off',
     'Payments work; mentors\' shares stay in the platform balance and are recorded as owed. '
     + 'Clear RAZORPAY_ROUTE once Route is activated on the account.');
