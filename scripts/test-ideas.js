@@ -75,6 +75,9 @@ async function makeMentor(who, name) {
   await call(who, '/mentor', 'POST', '/api/auth/mentor/login', { email, password: 'mentor-pass-1' });
   const d = await call(who, '/mentor', 'GET', '/api/terms?role=mentor');
   if (d.data?.terms?.version) await call(who, '/mentor', 'POST', '/api/terms/accept', { version: d.data.terms.version });
+  /* And the Mentor Confidentiality Agreement, which the console asks for
+     next — founder ideas are only readable under it (gateway/security.js). */
+  await call(who, '/mentor', 'POST', '/api/security/nda/sign', {});
   return id;
 }
 const m1 = await makeMentor('m1', 'First Mentor');

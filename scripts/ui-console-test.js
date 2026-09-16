@@ -232,6 +232,13 @@ async function main() {
     await gate.waitFor({ state: 'visible', timeout: 25000 });
     await page.locator('input[type=checkbox]').first().check();
     await gate.click();
+
+    /* The Mentor Confidentiality Agreement comes next, in front of the
+       console, the same way the terms do. */
+    const ndaBtn = page.locator('button', { hasText: /Sign and continue/i }).first();
+    await ndaBtn.waitFor({ state: 'visible', timeout: 25000 });
+    await page.locator('.ndagate input[type=checkbox]').first().check();
+    await ndaBtn.click();
     /* Session setup stands in front of the console for a mentor with no Meet
        link — the intended first screen, and not what this block is about. Take
        the escape hatch and carry on into the console behind it. */
@@ -410,6 +417,15 @@ async function main() {
     await mctx.request.patch(`${BASE}/api/mentors/${mentorId}`, {
       data: { meetLink: 'https://meet.google.com/abc-defg-hij', availableUntil: Date.now() + 3600_000 },
     });
+    /* Only an approved mentor who has signed the Mentor Confidentiality
+       Agreement may ring a founder (gateway/security.js). */
+    const actx = await browser.newContext();
+    await actx.request.post(`${BASE}/api/auth/admin/login`, {
+      data: { user: process.env.VWP_ADMIN_USER || '000001', password: process.env.VWP_ADMIN_PASS || '15081947' },
+    });
+    await actx.request.patch(`${BASE}/api/mentors/${mentorId}`, { data: { status: 'active' } });
+    await actx.close();
+    await mctx.request.post(`${BASE}/api/security/nda/sign`, { data: {} });
 
     const fctx = await browser.newContext();
     const page = await fctx.newPage();

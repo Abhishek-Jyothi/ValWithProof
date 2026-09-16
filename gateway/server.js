@@ -84,6 +84,7 @@ import { startReminders } from './reminders.js';
 import { flush as flushState, mirror as mirrorState, schedulePush } from './state-sync.js';
 import { cancelBooking, markScheduled } from './money/experts.js';
 import * as settlement from './money/settlement.js';
+import * as security from './security.js';
 
 /* ── an unanswered question costs nothing ────────────────────────────────
    A founder pays when they request, so acceptance is instant. The other side
@@ -426,14 +427,28 @@ function proxyRequest(rule, req, res, url, opts = {}) {
 }
 
 /**
- * The idea, written once.
+ * The idea, written once. (Kept per founder in ideas.js now.)
  *
  * Every feature used to ask for it separately, which is what made four
  * features feel like four products. It is entered on the home page, kept here
  * for the life of the process, and handed to each feature as ?idea= when the
  * shell frames it.
  */
-let idea = '';
+/* What a signed-in NON-founder last typed into the shell's idea box, keyed by
+   their session subject. Founders have real idea records (ideas.js); this is
+   only so an administrator trying the shell sees their own text come back.
+   It replaced a single process-wide `idea` string that every caller could
+   read. */
+const guestIdeas = new Map();
+
+/** The idea text that belongs to whoever is asking, or ''. */
+async function ideaOf(session) {
+  if (!session) return '';
+  if (session.role === 'founder') {
+    try { return (await ideas.currentFor(session.sub))?.text ?? ''; } catch { return ''; }
+  }
+  return guestIdeas.get(`${session.role}:${session.sub}`) ?? '';
+}
 
 /* ══════════════════════════════════════════════════════════════════════════
    The mentor registry.
@@ -464,7 +479,12 @@ let idea = '';
 
 const MENTORS_FILE = join(DATA_DIR, 'mentors.json');
 const MAX_MENTORS = 500;
-const STATUSES = ['pending', 'active', 'rejected'];
+/* `suspended` is an administrator's answer to a complaint: the mentor is
+   hidden from founders (the Experts registry only reads `active`), signed out,
+   and their upcoming sessions are cancelled and refunded. It is a status
+   rather than a lock alone because a lock is about the CREDENTIAL, and a
+   suspended mentor must also stop being a listing. See suspendMentor(). */
+const STATUSES = ['pending', 'active', 'rejected', 'suspended'];
 
 /* Control characters are stripped rather than escaped: nothing in a mentor
    profile needs them, and they are what turns a name into a rendering bug. */
@@ -601,6 +621,17 @@ function shapeIdDoc(raw) {
  * mentor actually is, so neither console has to defend itself against a field
  * that is missing, the wrong type, or 4 MB long.
  */
+function shapeSuspension(v) {
+  if (!v || typeof v !== 'object') return null;
+  return {
+    at: num(v.at),
+    by: str(v.by, 60),
+    reason: str(v.reason, 240),
+    prevStatus: STATUSES.includes(v.prevStatus) && v.prevStatus !== 'suspended' ? v.prevStatus : 'active',
+    reportId: str(v.reportId, 60),
+  };
+}
+
 function shapeMentor(raw, prev = {}) {
   const s = { ...prev, ...raw };
   return {
@@ -695,6 +726,11 @@ function shapeMentor(raw, prev = {}) {
        mentor cannot assert one through a profile PATCH, because a document
        nobody uploaded is exactly the claim this field exists to prevent. */
     idDoc: shapeIdDoc(s.idDoc),
+    /* Why this mentor is suspended, by whom, and what they were before — so
+       reinstating puts back the status they actually had rather than
+       guessing. Written only by suspendMentor(); a profile PATCH from the
+       mentor cannot reach it (see the stripped keys in PATCH /api/mentors). */
+    suspension: shapeSuspension(s.suspension),
     resume: text(s.resume, 4000),
     bio: text(s.bio, 1000),
     wins: arr(s.wins, 12, 300),
@@ -812,7 +848,8 @@ const PRESENCE_LEAVE_GRACE_MS = 4000;
 const instantEligible = (m) => Boolean(m)
   && m.status === 'active'
   && Boolean(m.meetLink)
-  && !m.instantOff;
+  && !m.instantOff
+  && security.platformSignedSync(m.id);
 
 /** Why this mentor cannot be rung, in the words the console shows. Null when
  *  there is no reason — which is the only answer that means "you are live". */
@@ -821,6 +858,10 @@ function instantBlocker(m) {
   if (m.status !== 'active') return 'pending';
   if (!m.meetLink) return 'no_link';
   if (m.instantOff) return 'off';
+  /* A ring puts the founder's words on the mentor's screen and, a minute
+     later, the founder in their room. Neither may happen for a mentor who has
+     not signed the confidentiality agreement. */
+  if (!security.platformSignedSync(m.id)) return 'nda';
   return null;
 }
 
@@ -1007,6 +1048,35 @@ function meetingFileAllowed(session, fileId, meetingId) {
   if (session?.role === 'founder' && room.founderId && room.founderId !== session.sub) return false;
   if (session?.role === 'mentor' && room.mentorId && room.mentorId !== session.sub) return false;
   return true;
+}
+
+/**
+ * The meeting rule for files, plus the NDA.
+ *
+ * `meetingFileAllowed` is the capability rule the room has always had. A file
+ * in a founder's room is the founder's material, so it follows the same
+ * confidentiality rule the room record does (meetingFor in the security
+ * block): the mentor on the room needs the NDA confirmed for it, and on a room
+ * that belongs to a founder account a link holder gets nothing.
+ */
+async function meetingFileUnderNda(session, meetingId) {
+  const room = meetings.find((m) => m.id === meetingId);
+  if (!room) return false;
+  if (session?.role === 'admin' || session?.role === 'founder') return true;
+  if (session?.role === 'mentor') {
+    const signed = await security.hasScopeNda(session.sub, security.roomScope(room.id));
+    if (signed) {
+      await security.record({
+        actor: { role: 'mentor', sub: session.sub, name: whoIs(session).name },
+        action: 'meeting.file_opened',
+        target: { kind: 'meeting', id: room.id, label: room.topic },
+        founderId: room.founderId, mentorId: room.mentorId,
+        once: 30 * 60_000,
+      });
+    }
+    return signed;
+  }
+  return !room.founderId;
 }
 
 /**
@@ -1693,7 +1763,21 @@ async function materializeFromExperts(id, session = null) {
      founder — that is the whole of "improve the accuracy of connecting
      founders to mentors". The shared account is the fallback for a guest
      opening a link, where it is the only name anybody has. */
-  const me = session?.role === 'founder' ? founderById(session.sub) : null;
+  /* The ownership ledger knows who actually booked, and it outranks both the
+     caller and the shared account: a room materialised by the MENTOR opening
+     it first used to be written with no founder at all — which made it a
+     guest room anybody holding the link could read and write — and with the
+     shared account's name, company and email on it, which are one particular
+     founder's details shown in every other founder's room. */
+  const ownerId = await bookingOwner(booking.id).catch(() => null);
+  const owner = ownerId ? founderById(ownerId) : null;
+  const me = owner
+    ?? (session?.role === 'founder' && !ownerId ? founderById(session.sub) : null);
+  const meId = ownerId || (me ? session.sub : '');
+  let meCompany = '';
+  if (meId) {
+    try { meCompany = (await founders.get(meId))?.company ?? ''; } catch { /* no profile yet */ }
+  }
 
   /* WHICH payment bought this hour.
 
@@ -1709,10 +1793,10 @@ async function materializeFromExperts(id, session = null) {
     expertBookingId: paidWith ?? '',
     mentorId: booking.mentorId,
     mentorName: mentor.name ?? 'Mentor',
-    founderId: me ? session.sub : '',
-    founderName: me?.name || account.name || 'Founder',
-    founderCompany: account.company ?? '',
-    founderEmail: me?.email || account.email || '',
+    founderId: meId,
+    founderName: me?.name || (meId ? 'Founder' : account.name) || 'Founder',
+    founderCompany: meId ? meCompany : (account.company ?? ''),
+    founderEmail: me?.email || (meId ? '' : account.email) || '',
     topic: booking.topic ?? 'Mentor session',
     goal: booking.goal ?? '',
     date: booking.date ?? '',
@@ -1727,7 +1811,7 @@ async function materializeFromExperts(id, session = null) {
     /* A booking that is done keeps a done room, so its notes and
        recommendations are still readable afterwards. */
     status: booking.status === 'done' ? 'done' : 'scheduled',
-    startup: { name: account.company ?? '', oneLiner: booking.goal ?? '' },
+    startup: { name: meId ? meCompany : (account.company ?? ''), oneLiner: booking.goal ?? '' },
   });
 
   meetings.push(meeting);
@@ -1800,8 +1884,8 @@ async function readBody(req, limit = 60000) {
   return JSON.parse(raw || '{}');
 }
 
-/** The URL that opens a module with the current idea already loaded. */
-function moduleUrl(mod, origin, { embed = false } = {}) {
+/** The URL that opens a module with the CALLER's idea already loaded. */
+function moduleUrl(mod, origin, { embed = false, idea = '' } = {}) {
   const base = origin || mod.origin;
   /* A path, not an origin. Everything is behind one host now, so the feature's
      "change idea" link is simply a link — no port to guess, nothing to rewrite
@@ -1819,7 +1903,7 @@ function moduleUrl(mod, origin, { embed = false } = {}) {
 
 /* Each feature's own status, resolved from its own health endpoint so the
    answer comes from the feature rather than from this file's assumptions. */
-async function aggregateHealth() {
+async function aggregateHealth(idea = '') {
   const services = snapshot();
   const modules = await Promise.all(
     MODULES.map(async (m) => {
@@ -1848,8 +1932,8 @@ async function aggregateHealth() {
         origin,
         /* `url` is what the shell frames, so it is the embedded one. `openUrl`
            is the same feature standing on its own, for the New tab button. */
-        url: moduleUrl(m, origin, { embed: true }),
-        openUrl: moduleUrl(m, origin),
+        url: moduleUrl(m, origin, { embed: true, idea }),
+        openUrl: moduleUrl(m, origin, { idea }),
         services: own.map((s) => ({
           id: s.id, label: s.label, status: s.status, ready: s.ready,
           port: s.port, detail: s.detail, hint: s.hint,
@@ -2012,6 +2096,25 @@ async function startInstantMeeting(req, res) {
       error: 'no_video',
       detail: `${mentor.name.split(' ')[0]} has not set up their meeting room yet, so an instant session `
         + 'cannot start. Book a time instead — they will have added one by then.',
+    });
+  }
+
+  /* ── and may they be rung at all ─────────────────────────────────────────
+     A ring puts the founder's words on the mentor's screen. Presence alone
+     used to decide it, and `availableUntil` is a field a mentor can write for
+     themselves — so a mentor nobody had approved, or one who had never signed
+     the confidentiality agreement, could be rung by setting it. The same
+     blockers the instant board uses, checked where the ring is made — after
+     the room link, which has its own sentence above. */
+  const why = instantBlocker(mentor);
+  if (why === 'pending' || why === 'nda' || isLocked('mentor', mentor.id)) {
+    return json(res, 409, {
+      error: 'not_available',
+      reason: why || 'locked',
+      detail: slot
+        ? `${mentor.name.split(' ')[0]} has not finished setting up their account, so the call cannot ring yet. `
+          + 'Message them — your booked session is unaffected.'
+        : `${mentor.name.split(' ')[0]} cannot take instant meetings right now. Book a time instead.`,
     });
   }
 
@@ -2239,6 +2342,12 @@ async function inviteToInstantMeeting(req, res) {
     });
   }
 
+  /* Inviting a founder is opening their room to yourself; the agreement
+     comes first, and the invitation itself is the confirmation for it. */
+  const blockedInvite = mentorBlocked(mentor.id);
+  if (blockedInvite) return json(res, blockedInvite.status, blockedInvite.body);
+  if (await ndaGate(res, mentor.id)) return;
+
   const { request, replayed } = await instant.create({
     initiator: 'mentor',
     founderId,
@@ -2280,6 +2389,21 @@ async function inviteToInstantMeeting(req, res) {
   const ready = await instant.attachMeet(request.id, {
     url: founderRoom, spaceId: '', provider: 'founder-link',
   }) ?? request;
+
+  const sig = await security.signNda(mentor.id, {
+    scope: security.roomScope(ready.meetingId), method: 'instant-invite',
+    ip: clientIp(req), userAgent: req.headers['user-agent'] ?? '',
+    mentorName: mentor.name, founderId,
+  }).catch(() => null);
+  if (sig && !sig.replayed) {
+    await security.record({
+      actor: { role: 'mentor', sub: mentor.id, name: mentor.name },
+      action: 'nda.confirmed',
+      target: { kind: 'room', id: ready.meetingId, label: 'Instant meeting' },
+      founderId, mentorId: mentor.id, ip: clientIp(req),
+      meta: { version: security.NDA_VERSION, via: 'instant-invite' },
+    });
+  }
 
   publish('instant-invite', ready, (c) => c.role === 'founder' && c.sub === founderId);
   await notify({
@@ -2699,16 +2823,457 @@ async function founderMeetLink(founderId) {
   } catch { return ''; }
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   Protecting a founder's idea — the parts only this file can do.
+
+   gateway/security.js holds the NDA signatures, the audit log and the misuse
+   reports, and decides. What is here is everything that has to READ or
+   CHANGE the records this file owns: whether a mentor may act at all, what a
+   meeting or a booking looks like to somebody who has not confirmed the NDA
+   for it, and what suspending a mentor actually does.
+
+   The shape of the rule, stated once:
+
+     a mentor sees a founder's brief, idea, files, chat or email only when
+       • an administrator has approved them and nobody has suspended them,
+       • they have signed the current Mentor Confidentiality Agreement, and
+       • they have confirmed it for THAT room, booking or idea.
+
+   Everything else about the room — who, when, how long, the Meet link that
+   is the mentor's own anyway — stays visible, so a mentor can decide whether
+   to confirm without being shown the thing the confirmation protects.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** Why this mentor may not touch founder content right now, or null. */
+function mentorBlocked(mentorId) {
+  const m = mentors.find((x) => x.id === mentorId);
+  if (!m) return { status: 404, body: { error: 'unknown mentor' } };
+  if (isLocked('mentor', mentorId)) {
+    return { status: 423, body: lockedAnswer('mentor', mentorId) ?? { error: 'account locked' } };
+  }
+  if (m.status === 'suspended') {
+    return {
+      status: 403,
+      body: { error: 'suspended', detail: 'Your mentor account is suspended. Contact support to have it reviewed.' },
+    };
+  }
+  if (m.status !== 'active') {
+    return {
+      status: 403,
+      body: {
+        error: 'not_verified',
+        detail: 'Your profile is still being verified. Founders’ ideas and briefs open once an administrator has approved you.',
+      },
+    };
+  }
+  return null;
+}
+
+/** 428, in the same shape the terms gate uses, naming what to sign.
+ *  Returns true — it has answered — so callers can write `if (…) return;`. */
+function ndaRequired(res, scope = 'platform') {
+  json(res, 428, {
+    error: 'nda_required',
+    scope,
+    version: security.NDA_VERSION,
+    detail: scope === 'platform'
+      ? 'Sign the Mentor Confidentiality Agreement in your console before opening founder content.'
+      : 'Confirm the confidentiality agreement for this founder before opening their brief.',
+  });
+  return true;
+}
+
+/** False when this mentor holds the platform signature and, if named, the
+ *  scope. Otherwise it answers 428 itself and returns true. */
+async function ndaGate(res, mentorId, scope = null) {
+  if (!await security.hasPlatformNda(mentorId)) return ndaRequired(res, 'platform');
+  if (scope && !await security.hasScopeNda(mentorId, scope)) return ndaRequired(res, scope);
+  return false;
+}
+
+const EMPTY_STARTUP = { name: '', oneLiner: '', stage: '', traction: '', asks: '', links: [] };
+const EMPTY_FOLLOWUP = { requestedBy: '', note: '', when: '', status: '' };
+
+/* A meeting with everything the founder brought taken out of it. */
+const withoutFounderContent = (m, why) => ({
+  ...m,
+  goal: '',
+  founderEmail: '',
+  startup: { ...EMPTY_STARTUP },
+  files: [],
+  chat: [],
+  notes: '',
+  recommendations: [],
+  followUp: { ...EMPTY_FOLLOWUP },
+  redacted: why,
+});
+
+/**
+ * A meeting as THIS caller may see it.
+ *
+ * `publicMeeting` decides about the video link; this decides about the
+ * founder's content, and adds an `nda` block both sides can render from:
+ * the mentor sees whether they still have to confirm, the founder sees
+ * whether and when the mentor did.
+ */
+async function meetingFor(m, session) {
+  const base = publicMeeting(m);
+  if (!base) return base;
+  const scope = security.roomScope(m.id);
+
+  if (session?.role === 'admin') return { ...base, nda: { required: true, scope, viewer: 'admin' } };
+
+  if (session?.role === 'mentor' && m.mentorId && m.mentorId === session.sub) {
+    const scopes = await security.signedScopes(session.sub);
+    const sig = scopes.get(scope);
+    const nda = {
+      required: true,
+      scope,
+      version: security.NDA_VERSION,
+      platformSigned: await security.hasPlatformNda(session.sub),
+      signed: Boolean(sig),
+      signedAt: sig?.at ?? null,
+    };
+    return sig ? { ...base, nda } : { ...withoutFounderContent(base, 'nda'), nda };
+  }
+
+  if (session?.role === 'founder' && (!m.founderId || m.founderId === session.sub)) {
+    const sig = m.mentorId
+      ? (await security.signaturesFor(scope)).find((x) => x.mentorId === m.mentorId)
+      : null;
+    return {
+      ...base,
+      nda: { required: Boolean(m.mentorId), scope, signed: Boolean(sig), signedAt: sig?.at ?? null },
+    };
+  }
+
+  /* Nobody signed in, on a room that belongs to a founder account. The link
+     still opens the room — that is how it has always worked — but the
+     founder's material is not handed to whoever holds a forwarded URL. The
+     room page asks them to sign in. Rooms with no founder account behind
+     them (a guest a mentor invited by link) are unchanged. */
+  if (m.founderId && !isRoomParty(session)) {
+    return { ...withoutFounderContent(base, 'sign_in'), nda: { required: true, scope, signInRequired: true } };
+  }
+  return { ...base, nda: { required: false, scope } };
+}
+
+/* The three roles that can be on a room. Anybody else — nobody signed in, or
+   an investor session that happens to be in this browser — is a link holder,
+   and a link holder does not get a founder's material from an owned room. */
+const isRoomParty = (session) => ['admin', 'mentor', 'founder'].includes(session?.role);
+
+/** Whether this caller may WRITE to a room's shared content. True means it
+ *  has already answered with the refusal. */
+async function roomWriteBlocked(res, m, session) {
+  if (session?.role === 'mentor' && m.mentorId === session.sub) {
+    return ndaGate(res, session.sub, security.roomScope(m.id));
+  }
+  if (m.founderId && !isRoomParty(session)) {
+    json(res, 401, {
+      error: 'sign_in_required',
+      detail: 'Sign in to add to this meeting — it belongs to a founder account.',
+    });
+    return true;
+  }
+  return false;
+}
+
+/** A booking as its mentor may see it, given the scopes they hold. */
+function bookingForMentor(b, scopes) {
+  const sig = scopes.get(security.roomScope(b.roomId));
+  const agreed = ['confirmed', 'done'].includes(b.status);
+  return {
+    ...b,
+    goal: sig ? b.goal : '',
+    briefLocked: !sig,
+    /* The founder's address is for arranging a meeting that exists. Before one
+       is confirmed there is nothing to arrange, and the mentor terms already
+       say contact happens on the platform. */
+    founderEmail: sig && agreed ? (b.founderEmail ?? '') : '',
+    nda: { scope: security.roomScope(b.roomId), signed: Boolean(sig), signedAt: sig?.at ?? null },
+  };
+}
+
+/** What an NDA scope refers to, checked against this mentor. */
+async function resolveNdaScope(scope, session) {
+  const at = scope.indexOf(':');
+  const kind = scope.slice(0, at);
+  const id = scope.slice(at + 1);
+  if (kind === 'room') {
+    const m = meetings.find((x) => x.id === id);
+    if (m) {
+      if (m.mentorId !== session.sub) {
+        return { ok: false, status: 403, error: 'not_your_meeting', detail: 'This meeting belongs to a different mentor.' };
+      }
+      return { ok: true, founderId: m.founderId, label: m.topic || 'Meeting' };
+    }
+    const b = (await expertsBookingsFor(session.sub)).find((x) => x.roomId === id);
+    if (b) return { ok: true, founderId: b.founderId, label: b.topic || 'Booking request', bookingId: b.id };
+    return { ok: false, status: 404, error: 'not_found', detail: 'No meeting or booking of yours has that id.' };
+  }
+  if (kind === 'idea') {
+    const row = await ideas.get(id);
+    if (!row || row.open !== true) return { ok: false, status: 404, error: 'not_found', detail: 'That idea is not open to mentors.' };
+    return { ok: true, founderId: row.founderId, label: ideas.titleOf(row.text) };
+  }
+  return { ok: false, status: 400, error: 'bad_scope' };
+}
+
+/** Who a report is about, resolved from the registries — never from the body. */
+function resolveReportSubject(against, session) {
+  const id = String(against?.id ?? '');
+  const role = String(against?.role ?? '');
+  if (!id) return null;
+  if (role === 'mentor' && session.role === 'founder') {
+    const m = mentors.find((x) => x.id === id);
+    return m ? { role: 'mentor', id: m.id, name: m.name } : null;
+  }
+  if (role === 'founder' && session.role === 'mentor') {
+    const f = founderById(id);
+    return f ? { role: 'founder', id, name: f.name || 'A founder' } : null;
+  }
+  return null;
+}
+
+/**
+ * Suspend a mentor.
+ *
+ * Four things, in the order a founder would want them:
+ *   1. hidden — status `suspended`, which the Experts registry does not list,
+ *      and off the instant board;
+ *   2. signed out and kept out — the credential is locked;
+ *   3. nobody left waiting — pending rings are declined and refunded, and
+ *      every upcoming booking is declined or cancelled and refunded IN FULL,
+ *      because a founder did nothing to deserve a cancellation fee;
+ *   4. everybody told — each affected founder gets a notification.
+ *
+ * A booking the engine refuses to move is reported back rather than
+ * retried: the administrator sees it in the answer and can act by hand.
+ */
+async function suspendMentor(mentorId, { by = '', reason = '', reportId = '', cancelUpcoming = true } = {}) {
+  const i = mentors.findIndex((m) => m.id === mentorId);
+  if (i < 0) return { ok: false, status: 404, error: 'unknown mentor' };
+  const before = mentors[i];
+  if (before.status === 'suspended') {
+    return { ok: false, status: 409, error: 'already_suspended', detail: `${before.name} is already suspended.` };
+  }
+  const wasAvailable = (before.availableUntil ?? 0) > Date.now();
+  mentors[i] = shapeMentor({
+    status: 'suspended',
+    availableUntil: 0,
+    suspension: { at: Date.now(), by, reason, prevStatus: before.status, reportId },
+  }, before);
+  mentors[i].decidedAt = Date.now();
+  saveMentors();
+  const name = mentors[i].name;
+  if (wasAvailable) {
+    publish('availability', {
+      mentorId, name, available: false, until: 0, sessionMins: mentors[i].sessionMins,
+    }, (c) => c.role === 'founder');
+  }
+
+  const lock = credBySub('mentor', mentorId)
+    ? setLock('mentor', mentorId, { locked: true, by, reason: `Suspended: ${reason}` })
+    : null;
+
+  /* Rings in either direction. */
+  let ringsStopped = 0;
+  try {
+    for (const r of await instant.incomingFor('mentor', mentorId)) {
+      try {
+        const out = await instant.respond(r.id, mentorId, 'declined');
+        await refundInstant(out.request, 'the mentor was suspended');
+        publish('instant-update', out.request, (c) => c.role === 'founder' && c.sub === out.request.founderId);
+        ringsStopped += 1;
+      } catch { /* answered or expired in the meantime */ }
+    }
+    for (const r of await instant.outgoingFor('mentor', mentorId)) {
+      if (r.status !== 'pending') continue;
+      const gone = await instant.cancel(r.id, mentorId).catch(() => null);
+      if (gone) {
+        publish('instant-cancelled', gone, (c) => c.role === 'founder' && c.sub === gone.founderId);
+        ringsStopped += 1;
+      }
+    }
+  } catch (err) {
+    log.warn(`  [SECURITY] could not stop rings for ${mentorId} — ${err.message}`);
+  }
+
+  const cancelled = [];
+  const failures = [];
+  let refunded = 0;
+  if (cancelUpcoming) {
+    const port = PROXY.find((x) => x.prefix === '/f/experts')?.port;
+    let rows = [];
+    try { rows = await expertsBookingsFor(mentorId); } catch { rows = []; }
+    for (const b of rows) {
+      if (b.ended || !['pending', 'rescheduled', 'confirmed'].includes(b.status)) continue;
+      const action = b.status === 'confirmed' ? 'cancel' : 'decline';
+      try {
+        const r = await fetch(`http://127.0.0.1:${port}/api/bookings/${encodeURIComponent(b.id)}/${action}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ by: 'mentor', reason: 'The mentor’s account was suspended by ValWithProof.' }),
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!r.ok) { failures.push({ bookingId: b.id, status: r.status }); continue; }
+      } catch (err) {
+        failures.push({ bookingId: b.id, error: err.message });
+        continue;
+      }
+      const paidWith = await bookingPayment(b.id).catch(() => null);
+      let refundError = null;
+      if (paidWith) {
+        try {
+          const out = await cancelAndRefund(paidWith, {
+            by: 'mentor', reason: 'the mentor was suspended', fullRefund: true,
+          });
+          refundError = out?.refundError ?? null;
+          if (!refundError) refunded += 1;
+        } catch (err) {
+          refundError = err.message;
+        }
+      }
+      cancelled.push({ bookingId: b.id, founderId: b.founderId, action, paid: Boolean(paidWith), refundError });
+      if (b.founderId) {
+        publish('booking-update', {
+          bookingId: b.id, action, status: action === 'cancel' ? 'cancelled' : 'declined',
+          mentorId, mentorName: name, at: Date.now(),
+        }, (c) => c.role === 'founder' && c.sub === b.founderId);
+        await notify({
+          role: 'founder',
+          sub: b.founderId,
+          kind: 'booking-cancelled',
+          title: `Your session with ${name} was cancelled`,
+          body: `ValWithProof has suspended this mentor. ${!paidWith
+            ? 'Nothing was charged.'
+            : refundError
+              ? 'Your full refund is being released — we will confirm it shortly.'
+              : 'You have been refunded in full.'}`,
+          href: '/f/experts/#/meetings',
+          dedupeKey: `booking:${b.id}:suspended`,
+        });
+      }
+    }
+  }
+
+  /* Rooms that have not happened yet are called off; rooms in progress are
+     ended. Finished rooms keep their notes and files for the founder. After
+     the bookings, deliberately: a closed room makes its booking read as
+     "over", and an over booking is not one the loop above would cancel. */
+  let roomsClosed = 0;
+  for (let k = 0; k < meetings.length; k += 1) {
+    const mt = meetings[k];
+    if (mt.mentorId !== mentorId || !['scheduled', 'live'].includes(mt.status)) continue;
+    meetings[k] = shapeMeeting(mt.status === 'live'
+      ? { status: 'done', endedAt: Date.now() }
+      : { status: 'cancelled', endedAt: Date.now() }, mt);
+    roomsClosed += 1;
+    publish('meeting-ended', { meetingId: mt.id, at: Date.now() },
+      (c) => c.sub === mt.mentorId || c.sub === mt.founderId);
+  }
+  if (roomsClosed) saveMeetings();
+
+  await notify({
+    role: 'mentor', sub: mentorId, kind: 'account-locked',
+    title: 'Your mentor account was suspended',
+    body: reason || 'An administrator suspended this account. Contact support to have it reviewed.',
+    href: '/mentor',
+    dedupeKey: `account-suspended:${mentorId}`,
+  });
+
+  log.info(`  [SECURITY] suspended mentor ${mentorId} by ${by} — ${cancelled.length} booking(s) called off, `
+    + `${refunded} refunded, ${ringsStopped} ring(s) stopped, ${roomsClosed} room(s) closed`);
+  return {
+    ok: true, id: mentorId, name, status: 'suspended',
+    cancelled, refunded, failures, ringsStopped, roomsClosed,
+    sessionsDropped: lock?.sessionsDropped ?? 0,
+  };
+}
+
+/** Undo a suspension: the status they had before, and their sign-in back. */
+async function reinstateMentor(mentorId, { by = '', note = '' } = {}) {
+  const i = mentors.findIndex((m) => m.id === mentorId);
+  if (i < 0) return { ok: false, status: 404, error: 'unknown mentor' };
+  const before = mentors[i];
+  if (before.status !== 'suspended') {
+    return { ok: false, status: 409, error: 'not_suspended', detail: `${before.name} is not suspended.` };
+  }
+  const status = before.suspension?.prevStatus || 'active';
+  mentors[i] = shapeMentor({ status, suspension: null }, before);
+  mentors[i].decidedAt = Date.now();
+  saveMentors();
+  if (credBySub('mentor', mentorId)) setLock('mentor', mentorId, { locked: false, by, reason: note });
+  await notify({
+    role: 'mentor', sub: mentorId, kind: 'account-unlocked',
+    title: 'Your mentor account was reinstated',
+    body: note || 'An administrator has restored your account. You can sign in again.',
+    href: '/mentor',
+    dedupeKey: `account-suspended:${mentorId}`,
+  });
+  return { ok: true, id: mentorId, name: before.name, status };
+}
+
+/** The context handed to security.handleSecurity. */
+const securityCtx = (req) => ({
+  json,
+  readBody,
+  clientIp,
+  session: sessionFromReq(req),
+  nameOf: (s) => whoIs(s).name,
+  mentorById: (id) => mentors.find((m) => m.id === id) ?? null,
+  mentors: () => mentors,
+  lockStateOf,
+  mentorBlocked,
+  resolveScope: resolveNdaScope,
+  resolveSubject: resolveReportSubject,
+  suspendMentor,
+  reinstateMentor,
+  onReport: async (report) => {
+    publish('security-report', { id: report.id, category: report.category, against: report.against.name },
+      (c) => c.role === 'admin');
+  },
+  onReportStatus: async (r) => {
+    const said = {
+      investigating: 'We are looking into your report.',
+      actioned: 'We reviewed your report and took action.',
+      dismissed: 'We reviewed your report and did not find a breach of our rules.',
+      open: 'Your report is open again.',
+    }[r.status];
+    if (!said || !['founder', 'mentor'].includes(r.reporter.role)) return;
+    await notify({
+      role: r.reporter.role, sub: r.reporter.sub, kind: 'report-update',
+      title: `Your report about ${r.against.name || 'a user'}`,
+      body: r.resolution ? `${said} ${r.resolution}` : said,
+      href: r.reporter.role === 'mentor' ? '/mentor' : '/app',
+      dedupeKey: `report:${r.id}:${r.status}`,
+    });
+  },
+});
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
   const path = url.pathname.replace(/\/{2,}/g, '/').replace(/(.)\/$/, '$1');
 
   res.setHeader('x-content-type-options', 'nosniff');
+  /* Two more headers every response carries. Framing is same-origin only —
+     the shell frames the engines on this origin and nothing else has a reason
+     to frame a page holding a founder's brief. And a meeting URL is the
+     capability to a room, so it must not leak to another site in a Referer. */
+  res.setHeader('x-frame-options', 'SAMEORIGIN');
+  res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
 
   /* ------------------------------------------------------------- proxy -- */
   /* First, because a feature's own paths must not be shadowed by anything
      this file serves. */
   const rule = proxyFor(path);
+  /* Who may reach the Experts engine at all. See expertsProxyDecision() in
+     security.js — the engine has no authentication of its own. */
+  if (rule && path.startsWith('/f/experts/api/')) {
+    const denied = security.expertsProxyDecision(req.method, path, sessionFromReq(req));
+    if (denied) return json(res, denied.status, denied.body);
+  }
   /* Files, not a process. Before the proxy, because a `dir` rule has no port
      to dial and falling through would try to. */
   if (rule?.dir) { await serveBuiltFeature(rule, url, res); return; }
@@ -2862,8 +3427,74 @@ const server = createServer(async (req, res) => {
       });
     }
 
+    /* ── investor pitches have an owner now ─────────────────────────────
+       The engine keeps them in one shared list; see claimPitch() in
+       security.js. Written on the way in, filtered on the way out. */
+    if (path === '/f/experts/api/pitches') {
+      const s = sessionFromReq(req);
+      if (s?.role === 'founder' && req.method === 'GET') {
+        return proxyRequest(rule, req, res, url, {
+          transform: async (buf, status) => {
+            if (status >= 400) return null;
+            try {
+              return Buffer.from(JSON.stringify(
+                await security.filterPitches(JSON.parse(buf.toString('utf8')), s.sub)));
+            } catch { return Buffer.from('[]'); }
+          },
+        });
+      }
+      if (s?.role === 'founder' && req.method === 'POST') {
+        return proxyRequest(rule, req, res, url, {
+          transform: async (buf, status) => {
+            if (status >= 400) return null;
+            try {
+              const made = JSON.parse(buf.toString('utf8'));
+              await security.claimPitch(made?.id ?? made?.pitch?.id, s.sub);
+            } catch { /* not JSON — nothing to claim */ }
+            return null;
+          },
+        });
+      }
+    }
+
+    /* ── a rating belongs to the founder who had the session ─────────── */
+    const RATE = /^\/f\/experts\/api\/bookings\/([^/]+)\/rate$/;
+    if (req.method === 'POST' && RATE.test(path)) {
+      const s = sessionFromReq(req);
+      if (s?.role !== 'admin') {
+        const bookingId = decodeURIComponent(path.match(RATE)[1]);
+        const owner = await bookingOwner(bookingId).catch(() => null);
+        if (!s || owner !== s.sub) return json(res, 404, { error: 'Booking not found' });
+      }
+    }
+
     if (req.method === 'GET' && EXPERTS_SCOPED.has(path)) {
       const s = sessionFromReq(req);
+      /* A mentor reading the engine directly gets their own bookings, with
+         the same NDA redaction the console route applies — never the shared
+         file. */
+      if (s?.role === 'mentor') {
+        return proxyRequest(rule, req, res, url, {
+          transform: async (buf, status) => {
+            if (status >= 400) return null;
+            try {
+              const scopes = await security.signedScopes(s.sub);
+              const scrub = (rows) => rows
+                .filter((b) => b?.mentorId === s.sub)
+                .map((b) => {
+                  const sig = scopes.get(security.roomScope(roomIdForBooking(b)));
+                  return sig ? b : { ...b, goal: '', briefLocked: true };
+                });
+              const data = JSON.parse(buf.toString('utf8'));
+              if (Array.isArray(data)) return Buffer.from(JSON.stringify(scrub(data)));
+              return Buffer.from(JSON.stringify({
+                ...data, account: null, threads: [], pitches: [],
+                bookings: scrub(Array.isArray(data?.bookings) ? data.bookings : []),
+              }));
+            } catch { return Buffer.from('[]'); }
+          },
+        });
+      }
       if (s?.role === 'founder') {
         return proxyRequest(rule, req, res, url, {
           transform: async (buf, status) => {
@@ -2882,6 +3513,12 @@ const server = createServer(async (req, res) => {
                 if (me && data.account) {
                   data.account = { ...data.account, name: me.name || data.account.name, email: me.email || data.account.email };
                 }
+                /* The engine's own thread list is every founder's booking
+                   brief, keyed on mentor alone — the app reads the gateway's
+                   inbox instead (see store.js) and never needed these. And
+                   pitches are filtered to their owner. */
+                data.threads = [];
+                data.pitches = await security.filterPitches(data.pitches ?? [], s.sub);
                 return Buffer.from(JSON.stringify(data));
               }
             } catch { /* leave it alone */ }
@@ -3020,15 +3657,21 @@ const server = createServer(async (req, res) => {
      the record, the per-idea consent that decides whether a mentor may read
      it, and why views are counted as people rather than page loads.
 
-     `idea` — the old variable — survives as the answer for a caller with no
-     founder session: the four feature engines are separate processes reading
-     this route without a cookie, and a signed-out visitor is nobody's
-     founder. It is the fallback, no longer the store.
+     `idea` — the old process-wide variable — is gone. It was written on every
+     save and read back by anybody without a founder session (and folded into
+     the module URLs in /api/health), so one founder's idea leaked to other
+     founders and to unauthenticated callers. The engines never read this
+     route; they are handed the caller's own idea in the framed URL.
      ═══════════════════════════════════════════════════════════════════════ */
 
   if (path === '/api/idea' && req.method === 'GET') {
     const s = sessionFromReq(req);
-    if (s?.role !== 'founder') return json(res, 200, { idea });
+    /* Never the process-wide string. That variable was written on EVERY save,
+       founders included, and handed to any caller without a founder session —
+       so the most recent founder's idea was one unauthenticated GET away. A
+       signed-in non-founder (an administrator trying the shell) gets back what
+       they themselves typed; a stranger gets nothing. */
+    if (s?.role !== 'founder') return json(res, 200, { idea: s ? (guestIdeas.get(`${s.role}:${s.sub}`) ?? '') : '' });
     const row = await ideas.currentFor(s.sub);
     return json(res, 200, { idea: row ? row.text : '', current: row ? ideas.mine(row) : null });
   }
@@ -3046,12 +3689,15 @@ const server = createServer(async (req, res) => {
       return json(res, 400, { error: 'expected {"idea": "..."}' });
     }
     const s = sessionFromReq(req);
-    /* Still set for the feature engines, which read the route without a
-       session and would otherwise see nothing the founder just typed. */
-    idea = text;
-    if (s?.role !== 'founder') return json(res, 200, { idea });
+    if (s?.role !== 'founder') {
+      if (s) {
+        guestIdeas.set(`${s.role}:${s.sub}`, text);
+        if (guestIdeas.size > 500) guestIdeas.delete(guestIdeas.keys().next().value);
+      }
+      return json(res, 200, { idea: text });
+    }
     const row = await ideas.save(s.sub, text);
-    return json(res, 200, { idea, current: row ? ideas.mine(row) : null });
+    return json(res, 200, { idea: text, current: row ? ideas.mine(row) : null });
   }
 
   /* Everything this founder has written. The history under the box. */
@@ -3077,6 +3723,13 @@ const server = createServer(async (req, res) => {
   if (path === '/api/ideas/browse' && req.method === 'GET') {
     const s = sessionFromReq(req);
     if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
+    /* "A VERIFIED MENTOR may find this" is what ideas.js promises a founder
+       who opens an idea. This route checked the role and nothing else, so an
+       application nobody had looked at yet could read every open idea. */
+    const blocked = mentorBlocked(s.sub);
+    if (blocked) return json(res, blocked.status, blocked.body);
+    if (await ndaGate(res, s.sub)) return;
+    const scopes = await security.signedScopes(s.sub);
     const rows = await ideas.browse({ limit: Number(url.searchParams.get('limit')) || 60 });
     const mineOffers = await ideas.offersForMentor(s.sub);
     const byIdea = new Map(mineOffers.filter((o) => o.status !== 'withdrawn').map((o) => [o.ideaId, o]));
@@ -3084,8 +3737,16 @@ const server = createServer(async (req, res) => {
     for (const r of rows) {
       const acct = founderById(r.founderId);
       const profile = await founders.get(r.founderId).catch(() => null);
+      /* The title stays — a mentor has to be able to decide whether to open
+         it — and the text waits until they confirm the NDA for this idea,
+         which is what "Read it" does (POST /api/ideas/:id/view). */
+      const sig = scopes.get(security.ideaScope(r.id));
+      const row = ideas.forMentor(r);
       out.push({
-        ...ideas.forMentor(r),
+        ...row,
+        text: sig ? row.text : '',
+        locked: !sig,
+        nda: { scope: security.ideaScope(r.id), signed: Boolean(sig), signedAt: sig?.at ?? null },
         founder: founders.publicProfile(profile, { name: acct?.name })
           ?? { name: acct?.name ?? 'A founder', photo: '', company: '', oneLiner: '' },
         /* So the console can show "Offered" instead of a second button that
@@ -3129,11 +3790,54 @@ const server = createServer(async (req, res) => {
     }
 
     /* A mentor opened it. Counted once per mentor — see recordView(). */
+    /* Opening an idea IS confirming the NDA for it: the console's "Read it"
+       button says so, the signature is written first, and only then is the
+       text handed over and the read recorded. */
     if (action === 'view' && req.method === 'POST') {
       if (s.role !== 'mentor') return json(res, 403, { error: 'mentors only' });
+      const blocked = mentorBlocked(s.sub);
+      if (blocked) return json(res, blocked.status, blocked.body);
+      if (await ndaGate(res, s.sub)) return;
+      const open = await ideas.get(ideaId);
+      if (!open || open.open !== true) return json(res, 404, { error: 'unknown idea' });
+      const mentor = mentors.find((m) => m.id === s.sub);
+      const scope = security.ideaScope(open.id);
+      let signature;
+      let replayed;
+      try {
+        ({ signature, replayed } = await security.signNda(s.sub, {
+          scope, method: 'idea-read', ip: clientIp(req), userAgent: req.headers['user-agent'] ?? '',
+          mentorName: mentor?.name, founderId: open.founderId,
+        }));
+      } catch (err) {
+        return json(res, err.code === 'NDA_REQUIRED' ? 428 : 400, {
+          error: err.code === 'NDA_REQUIRED' ? 'nda_required' : (err.code ?? 'bad_request'),
+          detail: err.message,
+        });
+      }
+      if (!replayed) {
+        await security.record({
+          actor: { role: 'mentor', sub: s.sub, name: mentor?.name },
+          action: 'nda.confirmed',
+          target: { kind: 'idea', id: open.id, label: ideas.titleOf(open.text) },
+          founderId: open.founderId, mentorId: s.sub, ip: clientIp(req),
+          meta: { version: security.NDA_VERSION },
+        });
+      }
       const row = await ideas.recordView(ideaId, s.sub);
       if (!row) return json(res, 404, { error: 'unknown idea' });
-      return json(res, 200, { ok: true });
+      await security.record({
+        actor: { role: 'mentor', sub: s.sub, name: mentor?.name },
+        action: 'idea.read',
+        target: { kind: 'idea', id: open.id, label: ideas.titleOf(open.text) },
+        founderId: open.founderId, mentorId: s.sub, ip: clientIp(req),
+        once: 30 * 60_000,
+      });
+      return json(res, 200, {
+        ok: true,
+        text: open.text,
+        nda: { scope, signed: true, signedAt: signature.at },
+      });
     }
 
     /* ── "I would like to talk about this" ───────────────────────────────
@@ -3151,6 +3855,9 @@ const server = createServer(async (req, res) => {
           detail: 'Your profile is still being verified. Offers go out under a verified name.',
         });
       }
+      const blockedOffer = mentorBlocked(s.sub);
+      if (blockedOffer) return json(res, blockedOffer.status, blockedOffer.body);
+
       if (!mentor.meetLink) {
         return json(res, 409, {
           error: 'no_video',
@@ -3160,6 +3867,11 @@ const server = createServer(async (req, res) => {
       }
       const row = await ideas.get(ideaId);
       if (!row || row.open !== true) return json(res, 404, { error: 'unknown idea' });
+      /* An offer is about an idea the mentor has read — which means read under
+         the NDA. Offering on a title alone is not a thing a founder should
+         receive. Asked after the idea is known to be open, so a closed idea
+         answers the same 404 to everybody. */
+      if (await ndaGate(res, s.sub, security.ideaScope(row.id))) return;
 
       let body = {};
       try { body = await readBody(req); } catch { /* a bare offer is fine */ }
@@ -3243,6 +3955,17 @@ const server = createServer(async (req, res) => {
           }));
           saveMeetings();
         }
+      }
+
+      /* The mentor confirmed the NDA for this idea before they could offer on
+         it; the room the founder just opened for that offer is the same
+         conversation, so the confirmation carries over — recorded as its own
+         line, with the method saying where it came from. */
+      if (meetingId && await security.hasScopeNda(existing.mentorId, security.ideaScope(existing.ideaId))) {
+        await security.signNda(existing.mentorId, {
+          scope: security.roomScope(meetingId), method: 'offer-accepted',
+          mentorName: existing.mentorName, founderId: s.sub,
+        }).catch((err) => log.warn(`  [SECURITY] could not carry the NDA into ${meetingId} — ${err.message}`));
       }
 
       let out;
@@ -3666,7 +4389,21 @@ const server = createServer(async (req, res) => {
     }
     if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
 
-    let incoming = { ...raw, id: undefined };
+    /* A suspension is written by suspendMentor() and nothing else — not by a
+       profile PATCH from anybody, administrators included, because the status
+       alone would hide the mentor without signing them out or refunding the
+       founders waiting on them. */
+    let incoming = { ...raw, id: undefined, suspension: undefined };
+    delete incoming.suspension;
+    if (isAdmin && incoming.status !== undefined && incoming.status !== mentors[i].status
+        && (incoming.status === 'suspended' || mentors[i].status === 'suspended')) {
+      return json(res, 409, {
+        error: 'use_the_suspension_controls',
+        detail: incoming.status === 'suspended'
+          ? 'Suspend a mentor from Trust & Safety, so their sessions are cancelled and refunded too.'
+          : 'Reinstate a suspended mentor from Trust & Safety, so their sign-in is restored too.',
+      });
+    }
     let revoked = [];
     if (!isAdmin) {
       /* Everything a non-administrator is not allowed to assert about itself.
@@ -3761,8 +4498,10 @@ const server = createServer(async (req, res) => {
     const s = sessionFromReq(req);
     if (!s) return json(res, 401, { error: 'sign in to list meetings' });
     if (s.role === 'mentor') {
-      return json(res, 200, { meetings: meetings.filter((m) => m.mentorId === s.sub) });
+      const mine = meetings.filter((m) => m.mentorId === s.sub);
+      return json(res, 200, { meetings: await Promise.all(mine.map((m) => meetingFor(m, s))) });
     }
+    if (s.role !== 'admin') return json(res, 403, { error: 'administrators only' });
     const wanted = url.searchParams.get('mentorId');
     const list = wanted ? meetings.filter((m) => m.mentorId === wanted) : meetings;
     return json(res, 200, { meetings: list });
@@ -3815,7 +4554,7 @@ const server = createServer(async (req, res) => {
         : [];
 
     return json(res, 200, {
-      meetings: live.map(publicMeeting),
+      meetings: await Promise.all(live.map((m) => meetingFor(m, s))),
       pending: pending.map(publicRequest),
     });
   }
@@ -3839,6 +4578,10 @@ const server = createServer(async (req, res) => {
         error: 'forbidden',
         detail: 'This meeting belongs to a different account.',
       });
+    }
+    /* The mentor walks into a founder's room under the NDA, or not at all. */
+    if (s?.role === 'mentor' && meeting.mentorId === s.sub) {
+      if (await ndaGate(res, s.sub, security.roomScope(meeting.id))) return;
     }
     if (meeting.status === 'done' || meeting.status === 'cancelled') {
       return json(res, 409, {
@@ -3880,6 +4623,13 @@ const server = createServer(async (req, res) => {
       };
     }
     saveMeetings();
+    await security.record({
+      actor: s ? { role: s.role, sub: s.sub, name: whoIs(s).name } : { role: 'guest', sub: '', name: 'Link holder' },
+      action: 'meeting.joined',
+      target: { kind: 'meeting', id, label: meeting.topic },
+      founderId: meeting.founderId, mentorId: meeting.mentorId, ip: clientIp(req),
+      once: 30 * 60_000,
+    });
     console.log(`[MEET] join id=${id} as=${s?.role ?? 'link-holder'} url=${joinUrl}`);
     return json(res, 200, {
       success: true,
@@ -3945,9 +4695,24 @@ const server = createServer(async (req, res) => {
     /* Upsert on id, so a room that opens twice does not create two meetings. */
     const existing = raw.id ? meetings.findIndex((m) => m.id === raw.id) : -1;
     if (existing >= 0) {
-      meetings[existing] = shapeMeeting(raw, meetings[existing]);
+      const who = sessionFromReq(req);
+      const room = meetings[existing];
+      /* The same door rules as reading the room: an account that is not on
+         it may not write to it, and the mentor on it writes under the NDA. */
+      if ((who?.role === 'founder' && room.founderId && room.founderId !== who.sub)
+          || (who?.role === 'mentor' && room.mentorId && room.mentorId !== who.sub)) {
+        return json(res, 403, { error: 'not your meeting' });
+      }
+      if (await roomWriteBlocked(res, room, who)) return;
+      /* Nobody re-points an existing room at a different mentor by naming one
+         in the body — that was a way to hand a founder's room to a stranger. */
+      if (who?.role !== 'admin') delete raw.mentorId;
+      /* A console that could not read the brief sends it back empty; an empty
+         string must not overwrite the founder's words. */
+      for (const k of ['goal', 'founderEmail', 'founderCompany']) if (raw[k] === '') delete raw[k];
+      meetings[existing] = shapeMeeting(raw, room);
       saveMeetings();
-      return json(res, 200, { meeting: meetings[existing] });
+      return json(res, 200, { meeting: await meetingFor(meetings[existing], who) });
     }
 
     /* ── the instant-meeting paywall ──────────────────────────────────────
@@ -4010,6 +4775,11 @@ const server = createServer(async (req, res) => {
       if (me?.email) raw.founderEmail = me.email;
     }
 
+    /* A mentor opening a room names themselves, not somebody else. */
+    if (opener?.role === 'mentor' && raw.mentorId && raw.mentorId !== opener.sub) {
+      return json(res, 403, { error: 'not your meeting', detail: 'A mentor can only open rooms of their own.' });
+    }
+
     const meeting = shapeMeeting(raw);
     meetings.push(meeting);
     saveMeetings();
@@ -4029,7 +4799,7 @@ const server = createServer(async (req, res) => {
       at: Date.now(),
     }, (c) => c.role === 'mentor' && c.sub === meeting.mentorId);
 
-    return json(res, 201, { meeting });
+    return json(res, 201, { meeting: await meetingFor(meeting, opener) });
   }
   if (path.startsWith('/api/meetings/')) {
     const rest = path.slice('/api/meetings/'.length).split('/');
@@ -4080,11 +4850,27 @@ const server = createServer(async (req, res) => {
       });
     }
     if (req.method === 'GET' && rest.length === 1) {
-      console.log(`[MEETING] join  id=${room.id}  meet=${room.meetLink || '(mentor has set no link)'}  `
-        + `mentor=${room.mentorId}  founder=${room.founderId || '(guest)'}  as=${asker?.role ?? 'link-holder'}`);
+      const view = await meetingFor(meetings[i], asker);
+      /* One line per person per visit, not per poll. */
+      if (!view.redacted) {
+        const opened = await security.record({
+          actor: asker ? { role: asker.role, sub: asker.sub, name: whoIs(asker).name }
+            : { role: 'guest', sub: '', name: 'Link holder' },
+          action: 'meeting.opened',
+          target: { kind: 'meeting', id: room.id, label: room.topic },
+          founderId: room.founderId, mentorId: room.mentorId, ip: clientIp(req),
+          once: 30 * 60_000,
+        });
+        if (opened) {
+          console.log(`[MEETING] open  id=${room.id}  meet=${room.meetLink || '(mentor has set no link)'}  `
+            + `mentor=${room.mentorId}  founder=${room.founderId || '(guest)'}  as=${asker?.role ?? 'link-holder'}`);
+        }
+      }
+      return json(res, 200, { meeting: view });
     }
 
-    if (rest.length === 1 && req.method === 'GET') return json(res, 200, { meeting: publicMeeting(meetings[i]) });
+    /* Everything below writes to the room. */
+    if (await roomWriteBlocked(res, room, asker)) return;
 
     /* Append-only sub-resources. A whole-record PATCH would drop whichever
        message or file the other side added between this window's last read
@@ -4097,7 +4883,7 @@ const server = createServer(async (req, res) => {
       if (!msg.text && !msg.files.length) return json(res, 400, { error: 'empty message' });
       meetings[i].chat = [...meetings[i].chat, msg].slice(-MAX_CHAT);
       saveMeetings();
-      return json(res, 201, { message: msg, meeting: publicMeeting(meetings[i]) });
+      return json(res, 201, { message: msg, meeting: await meetingFor(meetings[i], asker) });
     }
     if (rest[1] === 'files' && req.method === 'POST') {
       let raw;
@@ -4110,7 +4896,13 @@ const server = createServer(async (req, res) => {
       if (!file.data) return json(res, 400, { error: 'file has no contents' });
       meetings[i].files = [...meetings[i].files, file];
       saveMeetings();
-      return json(res, 201, { file, meeting: publicMeeting(meetings[i]) });
+      await security.record({
+        actor: asker ? { role: asker.role, sub: asker.sub, name: whoIs(asker).name } : { role: 'guest', sub: '', name: 'Link holder' },
+        action: 'meeting.file_shared',
+        target: { kind: 'meeting', id: meetings[i].id, label: file.name },
+        founderId: meetings[i].founderId, mentorId: meetings[i].mentorId, ip: clientIp(req),
+      });
+      return json(res, 201, { file, meeting: await meetingFor(meetings[i], asker) });
     }
 
     if (rest.length === 1 && (req.method === 'PATCH' || req.method === 'POST')) {
@@ -4123,6 +4915,10 @@ const server = createServer(async (req, res) => {
          of this file now; a block-scoped shadow of an import reads like a bug
          even when it is not one. */
       const { chat: _chat, files: _files, id: _ignored, ...safe } = raw;
+      /* Same as the upsert: the mentor on a room is not a field a participant
+         can edit. */
+      if (asker?.role !== 'admin') delete safe.mentorId;
+      for (const k of ['goal', 'founderEmail', 'founderCompany']) if (safe[k] === '') delete safe[k];
       const before = meetings[i];
       meetings[i] = shapeMeeting(safe, meetings[i]);
       /* The one place attendance is written. Computed from the two records
@@ -4159,7 +4955,7 @@ const server = createServer(async (req, res) => {
            worth holding for it. */
         await announceArrival(before, meetings[i]);
       }
-      return json(res, 200, { meeting: publicMeeting(meetings[i]) });
+      return json(res, 200, { meeting: await meetingFor(meetings[i], asker) });
     }
     return json(res, 405, { error: 'method not allowed' });
   }
@@ -4660,6 +5456,14 @@ const server = createServer(async (req, res) => {
      so putting these first costs nothing and putting them second would work
      by accident rather than by design. */
 
+  /* ── trust & safety ─────────────────────────────────────────────────────
+     Above the accounts routes and the money dispatcher, both of which also
+     answer under /api/admin/. See gateway/security.js. */
+  if (path.startsWith('/api/security/') || path === '/api/admin/security'
+      || path.startsWith('/api/admin/security/')) {
+    if (await security.handleSecurity(req, res, url, path, securityCtx(req))) return;
+  }
+
   if (path.startsWith('/api/admin/accounts')) {
     const s = sessionFromReq(req);
     if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrator sign-in required' });
@@ -4985,7 +5789,15 @@ const server = createServer(async (req, res) => {
   if (path === '/api/mentor/bookings' && req.method === 'GET') {
     const s = sessionFromReq(req);
     if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
-    return json(res, 200, { bookings: await expertsBookingsFor(s.sub) });
+    /* Every request is listed — who, when, what topic — so a mentor knows
+       what is waiting. What the founder wrote waits for the NDA; see
+       bookingForMentor(). */
+    const scopes = await security.signedScopes(s.sub);
+    const rows = await expertsBookingsFor(s.sub);
+    return json(res, 200, {
+      bookings: rows.map((b) => bookingForMentor(b, scopes)),
+      nda: { version: security.NDA_VERSION, platformSigned: await security.hasPlatformNda(s.sub) },
+    });
   }
 
   /* ── the founder accepts a time the MENTOR proposed ─────────────────────
@@ -5247,6 +6059,16 @@ const server = createServer(async (req, res) => {
     const before = mine.find((b) => b.id === bookingId);
     if (!before) return json(res, 404, { error: 'not one of your bookings' });
 
+    /* Saying yes to a founder — accepting a time or offering another — is
+       taking their brief on, so it happens under the NDA for that booking.
+       Saying no needs nothing: declining is how a mentor who will not sign
+       gets the founder their money back. */
+    if (action === 'confirm' || action === 'reschedule') {
+      const blocked = mentorBlocked(s.sub);
+      if (blocked) return json(res, blocked.status, blocked.body);
+      if (await ndaGate(res, s.sub, security.roomScope(before.roomId))) return;
+    }
+
     let body = {};
     try { body = await readBody(req); } catch { /* confirm takes an optional slot */ }
 
@@ -5375,6 +6197,12 @@ const server = createServer(async (req, res) => {
           }
         }
 
+        await security.record({
+          actor: { role: 'mentor', sub: s.sub, name: whoIs(s).name },
+          action: `booking.${effective}`,
+          target: { kind: 'booking', id: bookingId, label: after.topic || before.topic },
+          founderId, mentorId: s.sub, ip: clientIp(req),
+        });
         log.info(`  [BOOKING] ${effective} · ${bookingId} · mentor ${s.sub} → founder ${founderId || '(unknown)'}`);
       }
 
@@ -5728,7 +6556,8 @@ const server = createServer(async (req, res) => {
          own staging tray is a 404 for the person who just chose the image. */
       files.uploadedBy(s, fileId)
       || (s && chat.mayReadFile(s, fileId))
-      || meetingFileAllowed(s, fileId, q.get('meeting') ?? '')
+      || (meetingFileAllowed(s, fileId, q.get('meeting') ?? '')
+        && await meetingFileUnderNda(s, q.get('meeting') ?? ''))
       || (s && support.mayReadFile(s, fileId))
       || idDocumentAllowed(s, fileId)
     );
@@ -5866,6 +6695,14 @@ const server = createServer(async (req, res) => {
     }
 
     if (action === 'accept' || action === 'decline') {
+      /* A mentor answering yes walks into the founder's room, so the platform
+         agreement has to be in place first. The ring stays pending on a 428;
+         the console shows the agreement and answers again. */
+      if (action === 'accept' && s.role === 'mentor') {
+        const blocked = mentorBlocked(s.sub);
+        if (blocked) return json(res, blocked.status, blocked.body);
+        if (await ndaGate(res, s.sub)) return;
+      }
       let out;
       try {
         /* Also either role. instant.respond() matches on the RECIPIENT's id
@@ -5879,6 +6716,25 @@ const server = createServer(async (req, res) => {
       const r = out.request;
 
       if (r.status === 'accepted') {
+        /* "Join now" on the ring sheet says it confirms the NDA for this
+           founder; this is where that becomes a record. For a ring the mentor
+           sent, it was recorded when they sent it. */
+        if (s.role === 'mentor') {
+          const sig = await security.signNda(r.mentorId, {
+            scope: security.roomScope(r.meetingId), method: 'instant-accept',
+            ip: clientIp(req), userAgent: req.headers['user-agent'] ?? '',
+            mentorName: r.mentorName, founderId: r.founderId,
+          }).catch((err) => { log.warn(`  [SECURITY] NDA for ${r.meetingId} not recorded — ${err.message}`); return null; });
+          if (sig && !sig.replayed) {
+            await security.record({
+              actor: { role: 'mentor', sub: r.mentorId, name: r.mentorName },
+              action: 'nda.confirmed',
+              target: { kind: 'room', id: r.meetingId, label: 'Instant meeting' },
+              founderId: r.founderId, mentorId: r.mentorId, ip: clientIp(req),
+              meta: { version: security.NDA_VERSION, via: 'instant-accept' },
+            });
+          }
+        }
         /* Build the room NOW, before answering, so the founder's client can
            navigate straight into it on the event rather than asking for
            something that does not exist yet. "Immediately" has to mean the
@@ -6101,7 +6957,12 @@ const server = createServer(async (req, res) => {
   if (path.startsWith('/api/logs/')) {
     return json(res, 200, { id: path.slice(10), lines: logs(path.slice(10)) });
   }
-  if (path === '/api/health') return json(res, 200, await aggregateHealth());
+  /* The module URLs in this answer carry an idea, and it is the caller's own:
+     a founder's current idea, an administrator's scratch text, or nothing for
+     a health probe. It used to be one process-wide string — the last thing
+     ANY founder saved — which put one founder's idea into another founder's
+     framed feature, and into the answer of an unauthenticated health check. */
+  if (path === '/api/health') return json(res, 200, await aggregateHealth(await ideaOf(sessionFromReq(req))));
 
   /* ------------------------------------------- open a feature on its own */
   if (path.startsWith('/go/')) {
@@ -6110,7 +6971,7 @@ const server = createServer(async (req, res) => {
     /* Carries the idea, so a feature opened in its own tab behaves the same
        as one opened in the shell. A path on this origin, not a loopback port —
        the whole point of the proxy. */
-    res.writeHead(302, { location: moduleUrl(target) });
+    res.writeHead(302, { location: moduleUrl(target, undefined, { idea: await ideaOf(sessionFromReq(req)) }) });
     return res.end();
   }
 
@@ -6321,6 +7182,17 @@ settlement.useMeetingSource((expertBookingId) =>
    quiet about. A mentor who did not turn up produces a founder's refund here
    without anybody having to complain first. */
 settlement.startSettlement();
+
+/* Who has signed the current Mentor Confidentiality Agreement, read once so
+   the instant-meeting blocker can answer without a round trip. A store that
+   cannot be read leaves the set empty, which fails closed: nobody is ringable
+   until they sign again, rather than everybody being ringable unsigned. */
+try {
+  const n = await security.primeNdaCache();
+  log.info(`  [SECURITY] ${n} mentor(s) on the current NDA (${security.NDA_VERSION})`);
+} catch (err) {
+  log.warn(`  [SECURITY] could not read NDA signatures — ${err.message}`);
+}
 
 startReminders({
   mentorById: (id) => mentors.find((m) => m.id === id) ?? null,

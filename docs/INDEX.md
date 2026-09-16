@@ -50,6 +50,9 @@ file is named so you can check.
   meeting room, Google Meet, attendance, notifications and reminders.
 - **[MONEY.md](MONEY.md)** — the fee model, the ledger, Razorpay Route,
   settlement, refunds, payouts and the audit trail.
+- **[SECURITY.md](SECURITY.md)** — protecting a founder's idea: mentor
+  verification, the Mentor NDA, role-based access, the hash-chained access
+  record, misuse reports and suspension.
 
 ### Running it
 

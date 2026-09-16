@@ -111,6 +111,9 @@ async function makeMeeting(mctx, fctx, actx, stamp) {
     },
   });
   await actx.request.patch(`${BASE}/api/mentors/${mentorId}`, { data: { status: 'active' } });
+  /* And the Mentor Confidentiality Agreement, which the console asks for
+     before it opens — nobody who has not signed it can be rung. */
+  await mctx.request.post(`${BASE}/api/security/nda/sign`, { data: {} });
   await mctx.request.post(`${BASE}/api/mentor/presence`, { data: {} });
 
   await fctx.request.post(`${BASE}/api/auth/founder/register`, {

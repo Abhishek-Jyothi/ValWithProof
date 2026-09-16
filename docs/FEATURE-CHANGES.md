@@ -35,9 +35,42 @@ outside:
     landing-page copy.
 16. **Three notification icons** in the founder's bell, for three kinds of event
     the product did not have when the icon set was written.
+17. **The mentor profile tells the truth, and carries the security layer** —
+    see `docs/SECURITY.md`.
 
 Below is every file touched and why. `node scripts/verify.js` checks the current
 state against `docs/features.sha256`, which was re-baselined after these edits.
+
+---
+
+## 17. The mentor profile, and the security layer
+
+**`features/experts/public/js/views/mentor.js`**, **`public/css/app.css`**,
+**`public/js/app.js`**.
+
+The profile a founder reads before booking said several things that were not
+true, and it is where a founder decides whether to share an idea — so it is
+also where the security layer (`gateway/security.js`, `docs/SECURITY.md`) has
+to be visible.
+
+| Was | Now |
+|---|---|
+| Hero badge hard-coded to "✓ ID · LinkedIn · Company verified" | lists only the checks the registry record has (`✓ ID verified`, or "Verification in progress"), plus "🔒 NDA signed" when the mentor has signed |
+| `0.0★ · 0 REVIEWS`, `0 yrs`, `100% COMPLETION` for a mentor with no sessions | `New · NO REVIEWS YET`, the experience band, `— COMPLETION` |
+| About printed "Advisory areas / Domains / Works with" headings over nothing | empty sections are left out; a missing bio is said once |
+| Reliability boxes showed `100% ON TIME` and `~0h REPLY TIME` with no sessions | `—`, with "No sessions yet" |
+| Languages row blank | `—` |
+| Two-column grid was an inline style, so on a phone the sticky booking column slid over the page | `.profile-grid` / `.profile-side`, one column under 900px |
+| Topic drop-down empty for a mentor with no advisory areas | offers the default topic |
+| — | **Confidentiality & safety** card: the mentor's NDA status and date from `GET /api/security/trust/:id`, what is protected, **Privacy & activity** (the founder's access record) and **Report misuse** |
+| — | booking card: "Only after confirming the NDA for your meeting" |
+| App boot on a 401 showed an error bar reading `sign_in_required` | "Sign in to continue", because the engine's data is no longer served to signed-out callers |
+
+No behaviour of the booking flow, the slot picker, the payment path or the
+instant ring changed. Re-baseline after this with
+`node scripts/verify.js --write` on a checkout that holds only tracked files
+under `features/` — the walk hashes whatever is on disk, including local data
+and the Reports index.
 
 ---
 

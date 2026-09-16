@@ -24,10 +24,15 @@ npm test
 runs, in order:
 
 ```
-check-portals · test-join-alert --boot · test-accounts --boot
-test-mentor-id-and-link --boot · test-payments
-test-supabase · test-store-supabase
+check-portals · test-security --boot · test-join-alert --boot
+test-accounts --boot · test-mentor-id-and-link --boot · test-presence --boot
+test-payments · test-supabase · test-store-supabase
 ```
+
+A test that drives a mentor signs the Mentor Confidentiality Agreement first
+(`POST /api/security/nda/sign`), and confirms it for a room or booking before
+acting in it — the same two steps the console asks a real mentor for. See
+[SECURITY.md](SECURITY.md).
 
 `--boot` means the script starts its own gateway on a throwaway `VWP_DATA_DIR`
 and stops it afterwards. Scripts without it expect a gateway already running at
@@ -44,6 +49,8 @@ npm run test:portals      # do the JSX portals still parse?
 npm run test:accounts     # locks, unlocks, adding, the investor role
 npm run test:id           # ID documents, and an ended session is not a door
 npm run test:join         # does the other side actually get told?
+npm run test:security     # NDA, roles, redaction, reports, suspension, the log
+node scripts/ui-security-test.js   # the same, in a browser
 npm run test:supabase     # sign-in against a Supabase that is not there
 npm run test:store        # the Supabase driver's compare-and-swap
 npm run test:ui           # all five Playwright harnesses

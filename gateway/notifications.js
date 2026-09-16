@@ -97,6 +97,10 @@ export const KINDS = {
   'account-locked': { ring: false, icon: 'lock', title: 'Account locked' },
   'account-unlocked': { ring: false, icon: 'check', title: 'Account restored' },
   'investor-intro': { ring: false, icon: 'spark', title: 'Investor interest' },
+  /* An administrator worked a misuse report this person filed. Quiet, and
+     drawn with the lock both consoles already have — it is a safety matter,
+     and a new icon name would draw as a dot in any console that predates it. */
+  'report-update': { ring: false, icon: 'lock', title: 'Trust & Safety' },
 };
 
 const kindOf = (k) => KINDS[k] ?? { ring: false, icon: 'dot', title: 'Update' };

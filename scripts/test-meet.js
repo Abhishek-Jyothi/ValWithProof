@@ -204,6 +204,13 @@ try {
     body: { availableUntil: Date.now() + 3600000, priceMode: 'free', sessionPriceInr: 0, sessionMins: 30,
             meetLink: MENTOR_ROOM },
   });
+  /* And the two the security layer adds (gateway/security.js): an
+     administrator has approved them, and they have signed the Mentor
+     Confidentiality Agreement. A ring to anybody else is refused. */
+  const approver = new Client('approver');
+  await approver.go('/api/auth/admin/login', { method: 'POST', body: { user: 'admin', password: 'meet-suite-admin-pw' } });
+  await approver.go(`/api/mentors/${mentor.id}`, { method: 'PATCH', body: { status: 'active' } });
+  await mentorC.go('/api/security/nda/sign', { method: 'POST', body: {} });
 
   /* ══════════════════════════════ NO ROOM, NO SESSION ══ */
   section('NO LINK — the product will not invent a room to fill the gap');

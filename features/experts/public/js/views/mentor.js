@@ -178,7 +178,20 @@ export async function mentorView(root, id) {
      open, and the option turning itself on at the hour is the whole point. */
   let instantReady = null;
 
+  /* ── what the platform says about this mentor ─────────────────────────
+     Verification and whether they have signed the Mentor Confidentiality
+     Agreement, from gateway/security.js. Null until it answers; the page
+     paints from the registry flags in the meantime, which say the same
+     thing about verification and nothing about the NDA. */
+  let trust = null;
+
   render();
+
+  fetch(`/api/security/trust/${encodeURIComponent(m.id)}`,
+    { cache: 'no-store', credentials: 'same-origin' })
+    .then(r => (r.ok ? r.json() : null))
+    .then(t => { if (t && !isStale(token)) { trust = t; render(); } })
+    .catch(() => { /* the safety card says what it can without it */ });
 
   fetch(`/api/expert/access?mentorId=${encodeURIComponent(m.id)}&mins=${m.sessionMins ?? 45}`,
     { cache: 'no-store', credentials: 'same-origin' })
@@ -232,27 +245,45 @@ export async function mentorView(root, id) {
         el('button.btn.sm', { onclick: () => navigate('/match') }, '← Back')),
       hero(),
       accessBar(),
-      el('div.grid', { style: { gridTemplateColumns: '1.45fr 1fr', marginTop: '16px', alignItems: 'start' } },
+      /* Two columns on a laptop, one on a phone. The columns used to be an
+         inline style, which no media query can override, so on a 390px
+         screen the sticky booking column slid over the page beside it. */
+      el('div.grid.profile-grid', { style: { marginTop: '16px', alignItems: 'start' } },
         el('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0 } },
           aboutCard(), proofCard(), careerCard(), quotesCard(), schedulerCard()),
-        el('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px', position: 'sticky', top: '74px' } },
-          bookingCard(), verificationCard(), contactCard())));
+        el('div.profile-side', { style: { display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0 } },
+          bookingCard(), safetyCard(), verificationCard(), contactCard())));
   }
 
   function hero() {
+    /* The badge says what was checked and nothing more. It was a constant —
+       "ID · LinkedIn · Company verified" — printed above a Verification card
+       that listed two of those three as Pending, which is the one place on
+       this page a founder cannot afford to be told something untrue. */
+    const checked = [['ID', m.idVerified], ['LinkedIn', m.linkedinVerified], ['Company', m.companyVerified]]
+      .filter(([, ok]) => ok).map(([k]) => k);
+    const hasHistory = Number(m.sessions) > 0;
+    const hasReviews = Number(m.reviews) > 0;
+    const years = Number(m.years) > 0 ? `${m.years} yrs` : (m.band || '—');
+    const role = [m.occupation, m.company].filter(Boolean).join(' · ');
     return el('div.hero',
       portrait(m, { size: 124, ring: true }),
       el('div', { style: { flex: 1, minWidth: '260px' } },
         el('div.row.wrap', { style: { gap: '8px', marginBottom: '7px' } },
           heroTag('◆ Business mentor'),
-          heroTag('✓ ID · LinkedIn · Company verified')),
+          heroTag(checked.length ? `✓ ${checked.join(' · ')} verified` : 'Verification in progress'),
+          trust?.nda?.signed ? heroTag('🔒 NDA signed') : null),
         el('h1', m.name),
-        el('div.role', `${m.occupation} · ${m.company}`),
+        role ? el('div.role', role) : null,
         el('div.kv',
-          kv(`${m.rating.toFixed(1)}★`, `${m.reviews} REVIEWS`),
-          kv(`${m.years} yrs`, 'EXPERIENCE'),
+          /* A new mentor has no rating, not a rating of zero, and has no
+             completion record rather than a perfect one. Printing 0.0★ and
+             100% for somebody with no sessions reads as a bad review and a
+             flawless history at the same time. */
+          kv(hasReviews ? `${m.rating.toFixed(1)}★` : 'New', hasReviews ? `${m.reviews} REVIEWS` : 'NO REVIEWS YET'),
+          kv(years, 'EXPERIENCE'),
           kv(m.sessions, 'MEETINGS'),
-          kv(`${m.completion}%`, 'COMPLETION'),
+          kv(hasHistory ? `${m.completion}%` : '—', 'COMPLETION'),
           kv(m.tier.tier, 'TIER'))));
   }
 
@@ -322,16 +353,26 @@ export async function mentorView(root, id) {
   }
 
   function aboutCard() {
+    /* Three headings with nothing under them looked like a page that failed
+       to load. A section with nothing in it is left out; a profile with
+       nothing at all says so once. */
+    const first = m.name.split(' ')[0];
+    const groups = [
+      ['Advisory areas', m.expertise ?? [], 'span.tag.g'],
+      ['Domains', m.domains ?? [], 'span.tag'],
+      ['Works with', m.stages ?? [], 'span.tag'],
+    ].filter(([, items]) => items.length);
     return el('div.card.pad',
       el('h2', 'About'),
-      el('p', { style: { fontSize: '13.5px', marginTop: '8px' } }, m.bio),
-      el('div.divider', { style: { margin: '14px 0' } }),
-      el('h3', 'Advisory areas'),
-      el('div.row.wrap', { style: { gap: '6px' } }, (m.expertise ?? []).map(e => el('span.tag.g', e))),
-      el('h3', { style: { marginTop: '14px' } }, 'Domains'),
-      el('div.row.wrap', { style: { gap: '6px' } }, (m.domains ?? []).map(d => el('span.tag', d))),
-      el('h3', { style: { marginTop: '14px' } }, 'Works with'),
-      el('div.row.wrap', { style: { gap: '6px' } }, (m.stages ?? []).map(s => el('span.tag', s))));
+      m.bio
+        ? el('p', { style: { fontSize: '13.5px', marginTop: '8px' } }, m.bio)
+        : el('p.help', { style: { marginTop: '8px' } },
+          `${first} has not written a bio yet. Message them to ask what they help founders with.`),
+      groups.length ? el('div.divider', { style: { margin: '14px 0' } }) : null,
+      groups.map(([title, items, tag], i) => [
+        el('h3', { style: i ? { marginTop: '14px' } : null }, title),
+        el('div.row.wrap', { style: { gap: '6px' } }, items.map(x => el(tag, x))),
+      ]));
   }
 
   /* Declarations, not const arrows — render() runs before this point. */
@@ -498,7 +539,11 @@ export async function mentorView(root, id) {
         el('div.divider', { style: { margin: '16px 0' } }),
         el('label.f', 'Meeting topic'),
         el('select.inp', { onchange: e => { topic = e.target.value; } },
-          (m.expertise ?? []).map(x => el('option', { value: x, selected: topic === x }, x))),
+          /* A mentor who has not listed advisory areas still has a topic —
+             the default the booking falls back to — rather than an empty
+             drop-down. */
+          ((m.expertise ?? []).length ? m.expertise : [topic]).map(x =>
+            el('option', { value: x, selected: topic === x }, x))),
         el('div', { style: { marginTop: '12px' } },
           el('label.f', 'What do you want out of this meeting?'),
           el('textarea.inp', {
@@ -1044,6 +1089,7 @@ export async function mentorView(root, id) {
           [['📹', `${mins} minutes on video — link created instantly`],
            ['💬', 'Direct messages with your mentor, before and after'],
            ['📄', 'They read your brief before you meet'],
+           ['🔒', 'Only after confirming the NDA for your meeting'],
            ['🔁', 'Cancel any time before it starts']].map(([i, t]) =>
             el('div.row', { style: { gap: '8px', alignItems: 'flex-start' } },
               el('span', i), el('span', { style: { color: 'var(--ink2)' } }, t))))),
@@ -1298,11 +1344,139 @@ export async function mentorView(root, id) {
         el('span', { style: { color: ok ? 'var(--g600)' : '#bcccc3', fontWeight: 800 } }, ok ? '✓' : '○'),
         el('span', { style: { flex: 1, fontSize: '12.5px' } }, label),
         el('span', { class: `tag ${ok ? 'g' : 'w'}` }, ok ? 'Verified' : 'Pending'))),
+      /* Reliability is a record, and a mentor with no sessions has none —
+         "100% on time" and "~0h reply" for somebody who has never met anyone
+         are numbers with nothing behind them. */
       el('div.trust', { style: { gridTemplateColumns: 'repeat(2,1fr)' } },
-        el('div.tbox', el('div.n', `${m.onTime}%`), el('div.l', 'ON TIME')),
+        el('div.tbox', el('div.n', Number(m.sessions) > 0 ? `${m.onTime}%` : '—'), el('div.l', 'ON TIME')),
         el('div.tbox', el('div.n', m.cancels12mo), el('div.l', 'CANCELS/12MO')),
-        el('div.tbox', el('div.n', `~${m.replyHrs}h`), el('div.l', 'REPLY TIME')),
-        el('div.tbox', el('div.n', m.references ?? 0), el('div.l', 'REFERENCES'))));
+        el('div.tbox', el('div.n', Number(m.replyHrs) > 0 ? `~${m.replyHrs}h` : '—'), el('div.l', 'REPLY TIME')),
+        el('div.tbox', el('div.n', m.references ?? 0), el('div.l', 'REFERENCES'))),
+      Number(m.sessions) > 0 ? null
+        : el('div.help', { style: { marginTop: '8px' } },
+          'No sessions yet — these fill in after their first meetings.'));
+  }
+
+  /* ── confidentiality & safety ─────────────────────────────────────────
+     What protects the founder's idea with THIS mentor, said on the page where
+     they decide whether to share it. Everything here is enforced by the
+     gateway (gateway/security.js); the card only reports it. */
+  function safetyCard() {
+    const first = m.name.split(' ')[0];
+    const nda = trust?.nda;
+    const when = nda?.signedAt
+      ? new Date(nda.signedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+      : '';
+    const status = !trust
+      ? el('div.safe-status', el('span.safe-dot'), 'Checking the agreement…')
+      : nda?.signed
+        ? el('div.safe-status.ok', el('span.safe-dot'),
+          el('span', el('b', `${first} signed the ${nda.title || 'Mentor NDA'}`),
+            ` on ${when} (version ${nda.version}).`))
+        : el('div.safe-status.wait', el('span.safe-dot'),
+          el('span', el('b', `${first} has not signed the NDA yet.`),
+            ' They cannot read anything you send until they do.'));
+    return el('div.card.pad.safecard',
+      el('h3', 'Confidentiality & safety'),
+      status,
+      el('ul.safe-list',
+        (trust?.protections ?? [
+          'They cannot read your brief, idea, files or meeting room until they confirm the NDA for you.',
+          'Your email address is shown to them only after a meeting is confirmed.',
+          'Every confirmation and every opening is recorded.',
+        ]).map(t => el('li', t))),
+      el('div.row.wrap', { style: { gap: '8px', marginTop: '12px' } },
+        el('button.btn.sm', { type: 'button', onclick: openActivity }, 'Privacy & activity'),
+        el('button.btn.sm.dg', { type: 'button', onclick: openReport }, '⚑ Report misuse')));
+  }
+
+  function openReport() {
+    const first = m.name.split(' ')[0];
+    const cats = trust?.reportCategories ?? [
+      { id: 'idea_theft', label: 'Idea theft or copying' },
+      { id: 'nda_breach', label: 'Shared my information / NDA breach' },
+      { id: 'off_platform', label: 'Asked to pay or meet off the platform' },
+      { id: 'harassment', label: 'Harassment or abusive behaviour' },
+      { id: 'fake_profile', label: 'Fake or misleading profile' },
+      { id: 'other', label: 'Something else' },
+    ];
+    let category = '';
+    let details = '';
+    const err = el('div.help', { style: { color: 'var(--danger)', minHeight: '16px' } });
+    const send = el('button.btn.p', { type: 'button', disabled: true, onclick: submit }, 'Send report');
+    const sync = () => { send.disabled = !category || details.trim().length < 10; };
+
+    async function submit() {
+      send.disabled = true;
+      send.textContent = 'Sending…';
+      err.textContent = '';
+      try {
+        const r = await fetch('/api/security/reports', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ against: { role: 'mentor', id: m.id }, category, details }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.detail || d.error || `the server answered ${r.status}`);
+        closeModal();
+        toast(d.detail || 'Report sent — an administrator will review it.');
+      } catch (e) {
+        err.textContent = e.message;
+        send.textContent = 'Send report';
+        sync();
+      }
+    }
+
+    openModal(el('div',
+      el('h2', `Report ${first}`),
+      el('p.help', { style: { marginBottom: '12px' } },
+        'Only ValWithProof administrators see this. It is not shared with the mentor. '
+        + 'If an administrator finds a breach they can suspend the mentor and refund your sessions, '
+        + 'and you will be told what happened.'),
+      el('label.f', { for: 'rep-cat' }, 'What happened'),
+      el('select#rep-cat.inp', { onchange: e => { category = e.target.value; sync(); } },
+        el('option', { value: '' }, 'Choose one…'),
+        cats.map(c => el('option', { value: c.id }, c.label))),
+      el('label.f', { for: 'rep-det', style: { marginTop: '12px' } }, 'Details'),
+      el('textarea#rep-det.inp', {
+        rows: 5, maxLength: 2000,
+        placeholder: 'What was said or done, and when. Mention the meeting or message if there was one.',
+        oninput: e => { details = e.target.value; sync(); },
+      }),
+      err,
+      el('div.row', { style: { marginTop: '12px', justifyContent: 'flex-end', gap: '8px' } },
+        el('button.btn', { type: 'button', onclick: closeModal }, 'Cancel'),
+        send)));
+  }
+
+  async function openActivity() {
+    const body = el('div.act-list', el('p.help', 'Loading…'));
+    openModal(el('div',
+      el('h2', 'Privacy & activity'),
+      el('p.help', { style: { marginBottom: '10px' } },
+        'Every time a mentor confirms the NDA for one of your ideas or meetings, opens it, or joins it, '
+        + 'it is written here. The record is append-only and checked for tampering.'),
+      body,
+      el('div.row', { style: { marginTop: '14px', justifyContent: 'flex-end' } },
+        el('button.btn', { type: 'button', onclick: closeModal }, 'Close'))));
+    try {
+      const r = await fetch('/api/security/activity?limit=60', { cache: 'no-store', credentials: 'same-origin' });
+      if (!r.ok) throw new Error(`the server answered ${r.status}`);
+      const { activity = [] } = await r.json();
+      if (!activity.length) {
+        return mount(body, el('p.help', 'Nothing yet. When a mentor reads one of your ideas or opens a meeting with you, it appears here.'));
+      }
+      mount(body, activity.map(e => el('div.act-row',
+        el('span.act-when', new Date(e.at).toLocaleString('en-IN',
+          { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })),
+        el('span.act-what',
+          el('b', e.actor?.name || (e.actor?.role === 'guest' ? 'Someone with the link' : 'Someone')),
+          ` ${ACTIVITY_WORDS[e.action] ?? e.action.replace(/[._]/g, ' ')}`,
+          e.target?.label ? el('span.act-target', ` · ${e.target.label}`) : null))));
+    } catch (e) {
+      mount(body, el('p.help', `Could not load your activity — ${e.message}`));
+    }
   }
 
   function contactCard() {
@@ -1324,7 +1498,7 @@ export async function mentorView(root, id) {
       ['Company', el('span', m.company)],
       ['Experience band', el('span', m.band)],
       ['Time zone', el('span', m.tz)],
-      ['Languages', el('span', (m.langs ?? []).join(', '))],
+      ['Languages', el('span', (m.langs ?? []).join(', ') || '—')],
     ];
     return el('div.card.pad',
       el('h3', 'Contact & profile'),
@@ -1335,6 +1509,22 @@ export async function mentorView(root, id) {
         'Email and phone are shared once a meeting is confirmed.'));
   }
 }
+
+/* How an access-record line reads to the founder it is about. */
+const ACTIVITY_WORDS = {
+  'nda.confirmed': 'confirmed the NDA for',
+  'idea.read': 'read your idea',
+  'meeting.opened': 'opened the meeting room',
+  'meeting.joined': 'joined the call',
+  'meeting.file_shared': 'shared a file in',
+  'meeting.file_opened': 'opened a file in',
+  'booking.confirm': 'accepted your request',
+  'booking.reschedule': 'proposed another time',
+  'booking.decline': 'declined your request',
+  'booking.complete': 'marked the session complete',
+  'report.filed': 'filed a report',
+  'report.updated': 'updated a report',
+};
 
 const heroTag = text => el('span.tag', {
   style: { background: 'rgba(255,255,255,.16)', color: '#fff', borderColor: 'transparent' } }, text);

@@ -89,6 +89,8 @@ const fDoc = await call('f', 'GET', '/api/terms?role=founder');
 if (fDoc.data?.terms?.version) await call('f', 'POST', '/api/terms/accept', { version: fDoc.data.terms.version });
 
 await call('m', 'POST', '/api/auth/mentor/login', { email: shared, password: 'mentor-pass-1' });
+
+await call('m', 'POST', '/api/security/nda/sign', {});   // the Mentor Confidentiality Agreement
 const mDoc = await call('m', 'GET', '/api/terms?role=mentor');
 if (mDoc.data?.terms?.version) await call('m', 'POST', '/api/terms/accept', { version: mDoc.data.terms.version });
 

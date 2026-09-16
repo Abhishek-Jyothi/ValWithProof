@@ -220,9 +220,18 @@ async function openRoom(client, mentorId, id) {
   return r.body?.meeting ?? null;
 }
 
-const beThere = (client, meetingId, role) => client.go(`/api/meetings/${meetingId}`, {
-  method: 'PATCH', body: { presence: { [role]: { here: true, at: Date.now() } } },
-});
+/* A mentor stands in a founder's room only under the Mentor Confidentiality
+   Agreement, confirmed for that room (gateway/security.js) — the console does
+   this before the room opens, so the test does it before the mentor arrives.
+   Idempotent, so every arrival may ask. */
+const beThere = async (client, meetingId, role) => {
+  if (role === 'mentor') {
+    await client.go('/api/security/nda/sign', { method: 'POST', body: { scope: `room:${meetingId}` } });
+  }
+  return client.go(`/api/meetings/${meetingId}`, {
+    method: 'PATCH', body: { presence: { [role]: { here: true, at: Date.now() } } },
+  });
+};
 
 const leave = (client, meetingId, role) => client.go(`/api/meetings/${meetingId}`, {
   method: 'PATCH', body: { presence: { [role]: { here: false, at: Date.now() } } },
@@ -247,6 +256,7 @@ async function main() {
     method: 'POST', body: { name: 'Expert A', email: 'expert.a@test.dev', password: 'mentor-password-77' },
   });
   const registeredMentor = (await mentorA.go('/api/auth/me')).body?.mentor?.id ?? null;
+  await mentorA.go('/api/security/nda/sign', { method: 'POST', body: {} });
 
   /* Priced and verified by an administrator, because the meeting cases need a
      mentor who is BOTH the seller of a ₹1,000 session and the holder of a

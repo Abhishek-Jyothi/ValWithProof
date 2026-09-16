@@ -136,6 +136,11 @@ try {
   });
   const mentorId = reg.data?.mentor?.id;
   ok('the mentor applies', reg.status === 201 && Boolean(mentorId), `status ${reg.status}`);
+  /* A mentor who has not signed the Mentor Confidentiality Agreement cannot be
+     rung (instantBlocker says 'nda'); the console gates on it before any
+     heartbeat, so this does too. */
+  const nda = await call('m', 'POST', '/api/security/nda/sign', {});
+  ok('the mentor signs the confidentiality agreement', nda.status === 201, `status ${nda.status}`);
 
   /* Asserted, not assumed. Everything below needs an active mentor, and an
      active mentor needs an administrator — so a failed sign-in here has to

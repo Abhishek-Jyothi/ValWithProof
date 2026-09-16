@@ -242,7 +242,20 @@ export async function handleMoney(req, res, url, path, ctx) {
      this request that returns somebody else's unpaid session. */
   if (path === '/api/payments/pending' && req.method === 'GET') {
     const g = founderOnly(session); if (g) return deny(g);
-    const rows = await experts.listUnpaid(session.sub);
+    /* Only drafts that could still be paid for. A draft is a snapshot of a
+       price, and the mentor it was for may since have stopped charging,
+       changed their price, or been suspended — the Pay Now bar was offering
+       a ₹2,000 checkout on the profile of a mentor who is now free. Those are
+       left alone in the store (the ledger keeps what happened) and simply not
+       offered again. */
+    const payable = (b) => {
+      if (typeof mentorById !== 'function') return true;
+      const m = mentorById(b.mentorId);
+      return Boolean(m) && m.status === 'active'
+        && m.priceMode === 'paid' && Number(m.sessionPriceInr) > 0;
+    };
+    const rows = (await experts.listUnpaid(session.sub))
+      .filter((b) => b.paymentStatus === 'payment_pending' && b.pendingSince ? true : payable(b));
     json(res, 200, {
       pending: rows.map((b) => ({
         bookingId: b.id,
@@ -295,6 +308,18 @@ export async function handleMoney(req, res, url, path, ctx) {
          who was gated at booking time and reopened an older draft from the
          Pay Now bar would otherwise walk straight past it. */
       const t = await termsGate(); if (t) return deny(t);
+      /* A draft for a mentor who no longer sells this session. Payments
+         already in flight are left to finish — only a fresh order is refused. */
+      if (booking.paymentStatus === 'draft' && typeof mentorById === 'function') {
+        const m = mentorById(booking.mentorId);
+        if (!m || m.status !== 'active' || m.priceMode !== 'paid' || !(Number(m.sessionPriceInr) > 0)) {
+          json(res, 409, {
+            error: 'no_longer_offered',
+            detail: 'This mentor no longer offers that paid session. Nothing was charged — book again from their profile.',
+          });
+          return true;
+        }
+      }
       if (['payment_cancelled', 'refunded'].includes(booking.paymentStatus)) {
         json(res, 409, {
           error: 'payment_closed',

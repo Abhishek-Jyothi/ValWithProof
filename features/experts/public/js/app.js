@@ -55,6 +55,19 @@ async function boot() {
   try {
     await refresh();
   } catch (err) {
+    /* The gateway answers 401 to a signed-out visitor now — the engine's
+       data is every founder's bookings, and it no longer goes to strangers
+       (gateway/security.js). That is a session to restore, not an error to
+       retry, so it says so and offers the door. */
+    if (err?.status === 401) {
+      return mount(view, el('div.card.pad', { style: { maxWidth: '460px', margin: '40px auto', textAlign: 'center' } },
+        el('h2', 'Sign in to continue'),
+        el('p.help', { style: { margin: '8px 0 16px' } },
+          'Your session has ended. Sign in again to see your mentors, meetings and messages.'),
+        el('button.btn.p', {
+          onclick: () => { try { top.location.assign('/founder'); } catch { window.location.assign('/founder'); } },
+        }, 'Sign in')));
+    }
     return mount(view, errorBar(err, boot));
   }
 

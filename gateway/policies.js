@@ -1,7 +1,8 @@
 /* ─────────────────────────────────────────────────────────────────────────
    ValWithProof — the published documents, and the page that renders them.
 
-   Three documents: the founder's terms, the mentor's terms, and the privacy
+   Four documents: the founder's terms, the mentor's terms, the mentor's
+   confidentiality agreement (NDA), and the privacy
    policy. They are here rather than in `terms.js` for one reason — this file
    imports NOTHING. `terms.js` reaches into the money layer's store, because
    its job is recording who agreed to what; a build script that only wants to
@@ -179,11 +180,88 @@ export const MENTOR_TERMS = {
   ],
 };
 
+/* ═══════════════════════════════════════════════════════════ mentor NDA ══
+   The confidentiality agreement a mentor signs before a founder's idea is
+   put in front of them.
+
+   Two layers, both recorded by gateway/security.js:
+
+     platform   signed once per VERSION, in the mentor console, before the
+                console will show a single founder brief or idea;
+     per room   confirmed again for each meeting, booking and idea the mentor
+                opens. The founder can see when that happened.
+
+   The per-room confirmation is not a formality stacked on the first one. The
+   platform signature says "I accept these obligations"; the room signature
+   says "and I accepted them for THIS founder, at THIS time" — which is the
+   record a founder needs if an idea ever turns up somewhere it should not.
+
+   Written as obligations a mentor can actually meet during a 15-minute call,
+   not as a boilerplate NDA. A clause nobody could comply with is one nobody
+   reads. */
+
+export const MENTOR_NDA = {
+  id: 'mentor-nda',
+  version: '2026-09-16',
+  title: 'Mentor Confidentiality Agreement (NDA)',
+  lede: 'Founders share unreleased ideas, plans and documents with you through ValWithProof. '
+    + 'Before you read any of it, you agree to the following — for every founder, every brief, '
+    + 'every idea and every meeting on the platform:',
+  clauses: [
+    {
+      heading: 'What is confidential',
+      body: 'Everything a Founder shares with you through the platform is Confidential '
+        + 'Information: their idea, brief, pitch, product plans, customers, metrics, files, '
+        + 'messages, and anything said in a session. It stays confidential unless it was already '
+        + 'public, or you can show you knew it before the Founder shared it.',
+    },
+    {
+      heading: 'Use it only to advise',
+      body: 'You may use Confidential Information only to advise that Founder. You must not build, '
+        + 'invest in, pitch, sell, or help anybody else build the Founder’s idea or a close copy of '
+        + 'it using what you learned, and you must not approach the Founder’s customers, partners or '
+        + 'team using that information.',
+    },
+    {
+      heading: 'Do not disclose or copy',
+      body: 'You must not share Confidential Information with anyone, publish it, post it, or feed '
+        + 'it into a public AI tool. You must not record a session, screenshot, download or keep '
+        + 'copies of a Founder’s files beyond what you need to prepare for and hold the session, '
+        + 'unless the Founder agrees in writing on the platform.',
+    },
+    {
+      heading: 'Keep it on the platform',
+      body: 'Talk to Founders through ValWithProof and the meeting room it opens. Do not ask for a '
+        + 'Founder’s personal contact details before a meeting is confirmed, and do not move the '
+        + 'relationship off the platform to avoid these obligations or the platform’s fees.',
+    },
+    {
+      heading: 'Records',
+      body: 'You agree that ValWithProof records when you sign this agreement, when you confirm it '
+        + 'for a meeting, booking or idea, and when you open a Founder’s brief, idea, files or '
+        + 'meeting room. The Founder can see those records for their own ideas and meetings.',
+    },
+    {
+      heading: 'Breach',
+      body: 'A Founder can report a suspected breach from the platform. ValWithProof may suspend '
+        + 'your listing while it investigates, cancel and fully refund your upcoming sessions, and '
+        + 'remove you from the platform. This does not limit any remedy the Founder has against you '
+        + 'under law.',
+    },
+    {
+      heading: 'How long it lasts',
+      body: 'These obligations continue for three years after your last session with that Founder, '
+        + 'and for as long as the information remains a trade secret. They survive the closing of '
+        + 'your account.',
+    },
+  ],
+};
+
 /* ═══════════════════════════════════════════════════════════════ privacy ══ */
 
 export const PRIVACY_POLICY = {
   id: 'privacy',
-  version: '2026-09-05',
+  version: '2026-09-16',
   title: 'Privacy Policy',
   lede: `${OPERATOR.platform} is operated by ${OPERATOR.legalName}, ${OPERATOR.constitution} based in `
     + `${OPERATOR.jurisdiction}. This policy describes what personal data the platform collects, why, `
@@ -242,8 +320,12 @@ export const PRIVACY_POLICY = {
       body: 'Traffic is encrypted in transit. Passwords are stored hashed and are never readable, '
         + 'by us or by anybody else. Uploaded files are served only to the people party to the '
         + 'conversation they belong to, and are checked on upload rather than trusted by their '
-        + 'file name. No system is perfectly secure, and we will tell affected users promptly if '
-        + 'a breach puts their data at risk.',
+        + 'file name. A mentor cannot read a founder’s brief, idea, files or meeting room until they '
+        + 'have signed the Mentor Confidentiality Agreement and confirmed it for that founder, and a '
+        + 'founder’s email address is shown to a mentor only once a meeting is confirmed. Each of '
+        + 'those confirmations and openings is written to an access record the founder can see for '
+        + 'their own ideas and meetings. No system is perfectly secure, and we will tell affected '
+        + 'users promptly if a breach puts their data at risk.',
     },
     {
       heading: 'Your choices',
@@ -373,8 +455,9 @@ ${sections}
 /** The two pages the product publishes. */
 export const termsPage = () => renderPolicyPage({
   title: 'Terms & Conditions',
-  docs: [FOUNDER_TERMS, MENTOR_TERMS],
-  intro: 'Founders and mentors agree to different things, so both sets of terms are on this page. '
+  docs: [FOUNDER_TERMS, MENTOR_TERMS, MENTOR_NDA],
+  intro: 'Founders and mentors agree to different things, so both sets of terms are on this page, '
+    + 'followed by the confidentiality agreement every mentor signs before reading a founder’s idea. '
     + 'You are asked to accept the one that applies to you when you first use the platform, and '
     + 'again whenever the version changes.',
 });

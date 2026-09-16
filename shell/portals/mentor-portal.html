@@ -1122,6 +1122,20 @@ tr:last-child td{border-bottom:0}
   .payhd .btn{width:100%}
   .whymissing{text-align:left;margin:0}
 }
+/* ── the Mentor Confidentiality Agreement, on the cards that need it ───────
+   See MentorNdaGate and gateway/security.js. A locked brief is a calm panel
+   with one button, not a warning: nothing is wrong, one step is missing. */
+.ndagate .eyebrow{display:block;font-size:11px;font-weight:800;letter-spacing:.7px;
+  text-transform:uppercase;color:var(--g700)}
+.ndalock{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:9px;padding:10px 12px;
+  border-radius:10px;background:var(--well,#F1F6F5);border:1px dashed rgba(14,124,112,.35);
+  font-size:12.5px;line-height:1.5;color:var(--ink2)}
+.ndalock .grow{flex:1;min-width:200px}
+.ndalock b{color:var(--ink)}
+.ndalock-ic{flex:none;font-size:15px}
+.ndaok{margin-top:7px;font-size:11px;font-weight:600;color:var(--g700)}
+.ideacard-x.ndalocked{color:var(--muted);font-style:italic;-webkit-line-clamp:unset}
+.ringsheet-nda{margin:14px 0 0;font-size:12.5px;line-height:1.5;color:var(--g700);font-weight:500}
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
      same in all five documents — keyboard focus, disabled and pressed
@@ -2697,11 +2711,128 @@ function MentorPortal(props){
      the console, but they are not the same kind of thing and the order says
      so: the terms are what this mentor is agreeing to, and there is no point
      asking anybody to configure a session they have not agreed to run. */
+  /* The confidentiality agreement sits between the terms and the setup: the
+     terms are what a mentor agrees to do, the NDA is what they agree NOT to
+     do with what founders show them, and the console behind both is a list
+     of founders' ideas and briefs. */
   return <MentorTermsGate me={me}>
-    <MentorSetupGate me={me} patchMentor={props.patchMentor} notify={props.notify}>
-      <MentorConsole me={me} {...props}/>
-    </MentorSetupGate>
+    <MentorNdaGate me={me}>
+      <MentorSetupGate me={me} patchMentor={props.patchMentor} notify={props.notify}>
+        <MentorConsole me={me} {...props}/>
+      </MentorSetupGate>
+    </MentorNdaGate>
   </MentorTermsGate>;
+}
+
+/* ══════════════════════════════════════ Mentor Confidentiality Agreement ═══
+   Signed once per version, in front of the console, the same way the terms
+   are. Unlike the terms, a document that could not be fetched does NOT wave
+   the mentor through: every founder brief and idea behind this gate is
+   refused by the gateway without a signature anyway (gateway/security.js),
+   so an "offline" pass would only open a console full of locked cards.
+
+   Per-founder confirmations happen later, on the card that holds the
+   founder's words — the request, the idea, the meeting room. */
+function signNdaScope(scope){
+  return fetch('/api/security/nda/sign',{
+    method:'POST',credentials:'same-origin',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({scope}),
+  }).then(async r=>{
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.detail||d.error||('the server answered '+r.status));
+    return d;
+  });
+}
+
+function MentorNdaGate({me,children}){
+  const [doc,setDoc]=useState(null);
+  const [state,setState]=useState('checking');   // checking | needed | done | error
+  const [ticked,setTicked]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [err,setErr]=useState('');
+
+  const check=async()=>{
+    setState('checking'); setErr('');
+    try{
+      const r=await fetch('/api/security/nda',{cache:'no-store',credentials:'same-origin'});
+      if(!r.ok) throw new Error('the server answered '+r.status);
+      const d=await r.json();
+      setDoc(d.document);
+      setState(d.signed?'done':'needed');
+    }catch(e){ setErr(e.message); setState('error') }
+  };
+  useEffect(()=>{ check() },[me.id]);
+
+  const sign=async()=>{
+    setBusy(true); setErr('');
+    try{
+      const r=await fetch('/api/security/nda/sign',{
+        method:'POST',credentials:'same-origin',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({version:doc&&doc.version}),
+      });
+      const d=await r.json().catch(()=>({}));
+      if(r.status===409){
+        setDoc(d.document||doc); setTicked(false);
+        setErr('The agreement was just updated. Please read it again.');
+        return;
+      }
+      if(!r.ok) throw new Error(d.detail||('the server answered '+r.status));
+      setState('done');
+    }catch(e){ setErr('Could not record your signature — '+e.message) }
+    finally{ setBusy(false) }
+  };
+
+  if(state==='done') return children;
+  if(state==='checking') return <div className="card pad" style={{maxWidth:640,margin:'0 auto'}}>
+    <p className="help" style={{margin:0}}>Checking your confidentiality agreement…</p></div>;
+  if(state==='error') return <div className="card pad" style={{maxWidth:640,margin:'0 auto'}}>
+    <div className="banner warn" style={{margin:0}}><span>⚠</span>
+      <div><b>Could not load the confidentiality agreement.</b> {err}
+        <button className="btn sm" style={{marginLeft:8}} onClick={check}>Try again</button></div></div>
+  </div>;
+
+  return <div className="card pad ndagate" style={{maxWidth:680,margin:'0 auto'}}>
+    <div className="eyebrow">🔒 Protecting founders' ideas</div>
+    <h2 style={{margin:'6px 0 4px',fontSize:19,letterSpacing:'-.01em'}}>{doc.title}</h2>
+    <p className="help" style={{margin:'0 0 12px'}}>{doc.lede}</p>
+
+    <ol style={{margin:0,listStyle:'none',display:'flex',flexDirection:'column',gap:11,
+      maxHeight:320,overflowY:'auto',borderTop:'1px solid var(--line)',
+      borderBottom:'1px solid var(--line)',padding:'12px 8px 12px 0'}}>
+      {doc.clauses.map((c,i)=>
+        <li key={i} style={{fontSize:12.5,lineHeight:1.6,color:'var(--ink2)'}}>
+          <b style={{color:'var(--ink)',fontWeight:650}}>{i+1}. {c.heading}:</b> {c.body}
+        </li>)}
+    </ol>
+
+    <div className="banner" style={{marginTop:12,marginBottom:0}}><span>◆</span>
+      <div>You will also confirm this agreement for <b>each founder</b> — on their request, idea or
+        meeting room — before their words are shown to you. Founders can see when you did.</div></div>
+
+    {err && <div className="banner warn" style={{marginTop:12}}><span>⚠</span><div>{err}</div></div>}
+
+    <label style={{display:'flex',alignItems:'flex-start',gap:10,marginTop:14,
+      fontSize:12.5,lineHeight:1.5,cursor:'pointer'}}>
+      <input type="checkbox" checked={ticked} disabled={busy}
+        onChange={e=>setTicked(e.target.checked)}
+        style={{width:16,height:16,marginTop:2,accentColor:'var(--g600)',flex:'none'}}/>
+      <span>I have read and agree to the {doc.title}. I will keep what founders share with me
+        confidential and use it only to advise them.</span>
+    </label>
+
+    <div className="row" style={{marginTop:16}}>
+      <div style={{flex:1}}/>
+      <button className="btn p" disabled={!ticked||busy} onClick={sign}>
+        {busy?'Signing…':'Sign and continue'}</button>
+    </div>
+
+    <p className="help" style={{margin:'12px 0 0',fontSize:11.5}}>
+      Version {doc.version}. Your signature is recorded with the time. You will be asked again only if
+      this agreement changes.
+    </p>
+  </div>;
 }
 
 /* ══════════════════════════════════════════════════ Mentor terms ═══════
@@ -4053,23 +4184,35 @@ function BrowseIdeas({me,notify}){
   const load=async()=>{
     try{
       const r=await fetch('/api/ideas/browse',{cache:'no-store',credentials:'same-origin'});
-      if(!r.ok) throw new Error('the gateway answered '+r.status);
-      const d=await r.json();
+      const d=await r.json().catch(()=>({}));
+      /* A pending or suspended mentor is told why, in the gateway's words —
+         "the gateway answered 403" is a status code, not a reason. */
+      if(!r.ok) throw new Error(d.detail||('the gateway answered '+r.status));
       setRows(Array.isArray(d.ideas)?d.ideas:[]);
       setErr('');
-    }catch(e){ setRows([]); setErr('Could not load founder ideas — '+e.message) }
+    }catch(e){ setRows([]); setErr(e.message) }
   };
   useEffect(()=>{load()},[me.id]);
 
   /* Opening one is what counts as reading it, so that is where the view is
      recorded — not on render, which would make a scroll past a card into an
      audience figure the founder is shown. */
+  /* Reading is ALSO confirming the NDA for this idea: the gateway records the
+     signature first and only then hands over the text (gateway/security.js).
+     The button says so before it is pressed. */
   const read=async(r)=>{
     const wasOpen=seen[r.id];
-    setSeen(s=>({...s,[r.id]:!wasOpen}));
-    if(wasOpen) return;
-    try{ await fetch('/api/ideas/'+encodeURIComponent(r.id)+'/view',
-      {method:'POST',credentials:'same-origin'}) }catch{ /* the read still happened */ }
+    if(wasOpen){ setSeen(s=>({...s,[r.id]:false})); return; }
+    setBusy(r.id);
+    try{
+      const res=await fetch('/api/ideas/'+encodeURIComponent(r.id)+'/view',
+        {method:'POST',credentials:'same-origin'});
+      const d=await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error(d.detail||d.error||('the server answered '+res.status));
+      setRows(list=>list.map(x=>x.id===r.id?{...x,text:d.text||x.text,locked:false,nda:d.nda||x.nda}:x));
+      setSeen(s=>({...s,[r.id]:true}));
+    }catch(e){ notify('Could not open this idea — '+e.message) }
+    finally{ setBusy('') }
   };
 
   const offer=async(r)=>{
@@ -4114,9 +4257,9 @@ function BrowseIdeas({me,notify}){
 
   return <>
     <div className="banner" style={{marginTop:0}}><span>◆</span>
-      <div>Founders choose which of their ideas appear here, one at a time. Opening one tells its author
-        that a mentor read it — once per mentor, however often you come back. Offering is free and does
-        not expire.</div></div>
+      <div>Founders choose which of their ideas appear here, one at a time. <b>Opening one confirms the
+        confidentiality agreement for that idea</b> and tells its author that you read it — once per
+        mentor, however often you come back. Offering is free and does not expire.</div></div>
 
     {/* The missing Meet link used to be said again here, in a second warn
         banner directly under the one above. The console says it now — on
@@ -4149,12 +4292,15 @@ function BrowseIdeas({me,notify}){
           </div>
 
           <h3 className="ideacard-t">{r.title}</h3>
-          <p className={'ideacard-x'+(seen[r.id]?' all':'')}>{r.text}</p>
+          {r.locked
+            ? <p className="ideacard-x ndalocked">🔒 The full idea opens when you confirm the NDA for it.</p>
+            : <p className={'ideacard-x'+(seen[r.id]?' all':'')}>{r.text}</p>}
           {f.oneLiner && <p className="help" style={{marginTop:8}}>{f.oneLiner}</p>}
 
           <div className="row wrap ideacard-act">
-            <button className="btn sm" onClick={()=>read(r)}>
-              {seen[r.id]?'Show less':'Read it'}</button>
+            <button className="btn sm" disabled={busy===r.id} onClick={()=>read(r)}
+              title={r.locked?'Confirms the Mentor Confidentiality Agreement for this idea':''}>
+              {busy===r.id?'Opening…':seen[r.id]?'Show less':r.locked?'🔒 Confirm NDA & read':'Read it'}</button>
             <div style={{flex:1}}/>
             {answered
               ? <span className="tkbadge">{answered.status==='accepted'?'Accepted':'Declined'}</span>
@@ -4162,8 +4308,8 @@ function BrowseIdeas({me,notify}){
                 ? <><span className="tkbadge pending">Offered</span>
                     <button className="btn sm" disabled={busy===r.id} onClick={()=>withdraw(r)}>
                       Withdraw</button></>
-                : <button className="btn p sm" disabled={!canOffer||busy===r.id} onClick={()=>offer(r)}
-                    title={canOffer?'':'Add your Meet link first'}>
+                : <button className="btn p sm" disabled={!canOffer||busy===r.id||r.locked} onClick={()=>offer(r)}
+                    title={r.locked?'Read the idea first':canOffer?'':'Add your Meet link first'}>
                     {busy===r.id?'Sending…':'Offer mentorship'}</button>}
           </div>
 
@@ -4898,6 +5044,9 @@ function IncomingRingSheet({request,answering,onAnswer,onHide}){
           </span>
           <span className={'ringsheet-clock'+(left<45000?' urgent':'')}>{mmss(left)}</span>
         </div>
+        <div className="ringsheet-nda">
+          🔒 Joining confirms the Mentor Confidentiality Agreement for {(request.founderName||'this founder').split(' ')[0]}.
+        </div>
         <div className="ringsheet-act">
           <button className="btn" onClick={()=>onAnswer(request,'decline')} disabled={busy}>
             Decline
@@ -4911,6 +5060,58 @@ function IncomingRingSheet({request,answering,onAnswer,onHide}){
                 title="Hide this — the request stays in your console and the clock keeps running">
           Hide
         </button>
+      </div>
+    </div>
+  </div>;
+}
+
+/* ── reporting misuse ────────────────────────────────────────────────────
+   The mentor's half of the same queue a founder reports into. Goes to
+   ValWithProof administrators only; the person reported is not told who. */
+function ReportSheet({against,context,notify,onClose}){
+  const [cats,setCats]=useState([]);
+  const [category,setCategory]=useState('');
+  const [details,setDetails]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [err,setErr]=useState('');
+  useEffect(()=>{
+    fetch('/api/security/reports',{cache:'no-store',credentials:'same-origin'})
+      .then(r=>r.ok?r.json():null).then(d=>{ if(d&&Array.isArray(d.categories)) setCats(d.categories) })
+      .catch(()=>{});
+  },[]);
+  const send=async()=>{
+    setBusy(true); setErr('');
+    try{
+      const r=await fetch('/api/security/reports',{method:'POST',credentials:'same-origin',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({against:{role:against.role,id:against.id},category,details,context})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.detail||d.error||('the server answered '+r.status));
+      notify(d.detail||'Report sent');
+      onClose();
+    }catch(e){ setErr(e.message) }
+    finally{ setBusy(false) }
+  };
+  return <div className="mwrap" onMouseDown={e=>{ if(e.target===e.currentTarget) onClose() }}>
+    <div className="modal" role="dialog" aria-modal="true" aria-label={'Report '+against.name}>
+      <div className="eyebrow">⚑ Report misuse</div>
+      <h2 style={{margin:'6px 0 4px',fontSize:17}}>Report {against.name}</h2>
+      <p className="help" style={{margin:'0 0 12px'}}>Only ValWithProof administrators see this, and
+        you will be told what they decide.</p>
+      <label className="f">What happened</label>
+      <select className="inp" value={category} onChange={e=>setCategory(e.target.value)}>
+        <option value="">Choose one…</option>
+        {cats.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}
+      </select>
+      <label className="f" style={{marginTop:12}}>Details</label>
+      <textarea className="inp" rows={5} maxLength={2000} value={details}
+        placeholder="What was said or done, and when."
+        onChange={e=>setDetails(e.target.value)}/>
+      {err && <div className="banner warn" style={{marginTop:10,marginBottom:0}}><span>⚠</span><div>{err}</div></div>}
+      <div className="row" style={{marginTop:14,justifyContent:'flex-end',gap:8}}>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn p" disabled={busy||!category||details.trim().length<10} onClick={send}>
+          {busy?'Sending…':'Send report'}</button>
       </div>
     </div>
   </div>;
@@ -5046,17 +5247,44 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      Without this, Accept moved a word on the mentor's own screen and the
      founder waited forever for a reply that had been given. The sample row
      has nowhere to write to, so it stays local. */
+  /* Returns whether the gateway took it. A refusal (the NDA not confirmed
+     for this founder, a suspended account) used to be swallowed, and the
+     card moved to "confirmed" on this screen while nothing had happened. */
   const pushDecision=async(b,action,body)=>{
-    if(b.sample) return;
+    if(b.sample) return true;
     try{
-      await fetch('/api/mentor/bookings/'+encodeURIComponent(b.id)+'/'+action,
+      const r=await fetch('/api/mentor/bookings/'+encodeURIComponent(b.id)+'/'+action,
         {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{})});
-    }catch(e){ notify('Saved here, but the founder may not see it yet — '+e.message) }
+      if(r.ok) return true;
+      const d=await r.json().catch(()=>({}));
+      notify(d.detail||d.error||('Not saved — the server answered '+r.status));
+      if(r.status===428) refreshMeetingState();
+      return false;
+    }catch(e){ notify('Saved here, but the founder may not see it yet — '+e.message); return true }
   };
 
-  const accept=(b,o)=>{pushDecision(b,'confirm',{slot:o});
+  const accept=async(b,o)=>{
+    if(!await pushDecision(b,'confirm',{slot:o})) return;
     setBookings(x=>x.map(y=>y.id===b.id?{...y,status:'confirmed',date:o.date,utcHour:o.utcHour}:y));
     notify(`Confirmed — founder notified`)};
+
+  /* ── the founder's brief, under the NDA ────────────────────────────────
+     A request arrives with who, when and what topic, and without what the
+     founder wrote: that waits until this mentor confirms the Mentor
+     Confidentiality Agreement for this founder. The confirmation is recorded
+     and the founder can see it. Declining needs no confirmation. */
+  const [ndaBusy,setNdaBusy]=useState('');
+  const unlockBrief=async(b)=>{
+    setNdaBusy(b.id);
+    try{
+      await signNdaScope('room:'+b.roomId);
+      refreshMeetingState();
+      notify('NDA confirmed for '+((b.founderName||'this founder').split(' ')[0])+' — their brief is open');
+    }catch(e){ notify('Could not confirm the NDA — '+e.message) }
+    finally{ setNdaBusy('') }
+  };
+
+  const [reporting,setReporting]=useState(null);
 
   /* ── proposing a different time ────────────────────────────────────────
      This used to be four lines that touched nothing but local React state.
@@ -5074,7 +5302,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
   const propose=b=>setProposing(b);
   const sendProposal=async(b,slot,note)=>{
     setProposing(null);
-    await pushDecision(b,'reschedule',{slot,note});
+    if(!await pushDecision(b,'reschedule',{slot,note})) return;
     setBookings(x=>x.map(y=>y.id===b.id
       ?{...y,status:'rescheduled',date:slot.date,utcHour:slot.utcHour,proposed:slot,rescheduleNote:note||''}
       :y));
@@ -5468,7 +5696,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     try{
       const res=await fetch('/api/instant/'+encodeURIComponent(r.id)+'/'+how,{method:'POST'});
       const out=await res.json();
-      if(!res.ok) throw new Error(out.error||('gateway answered '+res.status));
+      if(!res.ok) throw new Error(out.detail||out.error||('gateway answered '+res.status));
       setRequests(list=>list.filter(x=>x.id!==r.id));
       if(how==='accept' && out.meetingId){
         location.href='/meeting?id='+encodeURIComponent(out.meetingId)+'&role=mentor&home=/mentor';
@@ -5883,6 +6111,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           availableNow ? 'Founders can ring you now'
           : blocker==='no_link' ? 'One step from going live'
           : blocker==='off' ? 'Instant meetings are off'
+          : blocker==='nda' ? 'Sign the confidentiality agreement'
           : 'Checking this console…'}</span>
       </div>
       <div className="now-sub">
@@ -5897,6 +6126,9 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           : blocker==='off'
             ? <>Founders cannot ring you. Scheduled bookings are unaffected — this only
                covers people asking to meet right now.</>
+          : blocker==='nda'
+            ? <>A ring puts a founder's words on your screen, so it waits for the Mentor
+               Confidentiality Agreement. Reload this console to sign it.</>
             : <>Working out whether founders can reach this console.</>}
       </div>
       <div className="now-actions">
@@ -6031,6 +6263,10 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     {proposing && <ProposeSheet booking={proposing} me={me}
       onSend={sendProposal} onClose={()=>setProposing(null)}/>}
 
+    {reporting && <ReportSheet against={{role:'founder',id:reporting.founderId,
+      name:reporting.founderName||'this founder'}} context={{bookingId:reporting.id}}
+      notify={notify} onClose={()=>setReporting(null)}/>}
+
     {tab==='requests' && <div className="card">
       {!reqs.length && <div className="empty"><span className="ico">📥</span>No pending requests.</div>}
       {reqs.map(b=>{
@@ -6064,20 +6300,35 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
               refunds them in full.</div>
           </div>}
 
-          <div style={{fontSize:12.5,marginTop:9,background:'var(--g50)',padding:'10px 12px',
-            borderRadius:10,border:'1px solid var(--line2)'}}>{b.goal}</div>
+          {b.briefLocked && !b.sample
+            ? <div className="ndalock">
+                <span className="ndalock-ic" aria-hidden="true">🔒</span>
+                <div className="grow"><b>Brief protected by NDA.</b> Confirm the Mentor Confidentiality
+                  Agreement for {who.split(' ')[0]} to read what they wrote and answer. {who.split(' ')[0]} can
+                  see when you did. Declining needs nothing.</div>
+                <button className="btn sm p" disabled={ndaBusy===b.id} onClick={()=>unlockBrief(b)}>
+                  {ndaBusy===b.id?'Confirming…':'Confirm NDA & read'}</button>
+              </div>
+            : <div style={{fontSize:12.5,marginTop:9,background:'var(--g50)',padding:'10px 12px',
+                borderRadius:10,border:'1px solid var(--line2)'}}>{b.goal}
+                {!b.sample && b.nda && b.nda.signed && <div className="ndaok">🔒 Read under the NDA you
+                  confirmed {new Date(b.nda.signedAt).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</div>}
+              </div>}
           <div style={{marginTop:10,fontSize:11.5,fontWeight:700,color:'var(--ink2)'}}>
             Pick one to confirm — the founder is told immediately:</div>
           <div className="row wrap" style={{marginTop:6}}>
             {b.options.map((o,i)=>{const d=new Date(o.date+'T00:00:00Z');
               const th=fmtH(o.utcHour,me.tzOff),fo=fmtH(o.utcHour,b.sample?FOUNDER.tzOff:(b.founderTzOff??FOUNDER.tzOff));
-              return <button key={i} className="btn sm" onClick={()=>accept(b,o)}>
+              return <button key={i} className="btn sm" disabled={b.briefLocked&&!b.sample} onClick={()=>accept(b,o)}>
                 {DNAME[d.getUTCDay()]} {d.getUTCDate()} · <b>{th.t}</b> yours
                 <span style={{color:'var(--muted)',fontWeight:500}}> / {fo.t} theirs</span></button>;})}
           </div>
           <div className="row" style={{marginTop:10}}>
-            <button className="btn sm" onClick={()=>propose(b)}>Propose another time</button>
+            <button className="btn sm" disabled={b.briefLocked&&!b.sample} onClick={()=>propose(b)}>Propose another time</button>
             <button className="btn sm dg" onClick={()=>decline(b)}>Decline (no penalty)</button>
+            <div style={{flex:1}}/>
+            {!b.sample && b.founderId && <button className="btn sm q" onClick={()=>setReporting(b)}
+              title="Report this founder to ValWithProof">⚑ Report</button>}
           </div>
         </div></div>;})}
     </div>}

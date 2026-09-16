@@ -26,6 +26,7 @@
    removed here, so the suite never touches data/.
    ───────────────────────────────────────────────────────────────────────── */
 
+import { MENTOR_NDA } from '../gateway/policies.js';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -66,6 +67,17 @@ writeFileSync(join(DATA, 'mentors.json'), JSON.stringify([
   { id: 'mentor_host', name: 'Expert Host', status: 'active', band: '6–9 yrs',
     priceMode: 'free', sessionPriceInr: 0, sessionMins: 30, meetLink: '' },
 ], null, 2));
+
+/* The seeded mentors have no sign-in, so they cannot sign the Mentor
+   Confidentiality Agreement through the console the way a real mentor does.
+   Their signatures are seeded instead — the store the gateway reads at boot
+   (gateway/security.js). Without one, a founder cannot ring them at all. */
+writeFileSync(join(DATA, 'security_nda.json'), JSON.stringify({
+  signatures: ['mentor_a', 'mentor_b', 'mentor_free', 'mentor_host'].map((mentorId, i) => ({
+    id: `nda_seed_${i}`, mentorId, mentorName: mentorId, founderId: '', scope: 'platform',
+    version: MENTOR_NDA.version, at: Date.now(), method: 'seed', ip: '', userAgent: '',
+  })),
+}, null, 2));
 
 /* No Google credentials in this suite — it is the money suite, and standing up
    a fake Google here would be testing the wrong thing twice (scripts/test-meet.js
@@ -283,6 +295,12 @@ async function run() {
   const founder = new Client();
   const other = new Client();
   const admin = new Client();
+  /* A mentor who can be rung: approved by an administrator and signed up to
+     the Mentor Confidentiality Agreement (gateway/security.js). */
+  const approveAndSign = async (client, id) => {
+    await admin.go(`/api/mentors/${id}`, { method: 'PATCH', body: { status: 'active' } });
+    await client.go('/api/security/nda/sign', { method: 'POST', body: {} });
+  };
 
   /* Signed in up front rather than at first use: several cases below read
      the admin-only price list to prove something is absent from it, and a
@@ -292,6 +310,7 @@ async function run() {
     const who = await admin.go('/api/auth/admin/login', {
       method: 'POST', body: { user: ADMIN_USER, password: ADMIN_PASSWORD },
     });
+
     if (who.status !== 200) {
       console.log(`\n  The administrator could not sign in (status ${who.status}). `
         + 'Every admin-gated check below would fail for that reason rather than its own.\n');
@@ -637,6 +656,7 @@ async function run() {
       method: 'POST', body: { name: 'Room Mentor', email: 'room.mentor@test.dev', password: 'mentor-password-9' },
     });
     const rm = (await mc.go('/api/auth/me')).body.mentor;
+    await approveAndSign(mc, rm.id);
     await mc.go(`/api/mentors/${rm.id}`, {
       method: 'PATCH',
       body: { availableUntil: Date.now() + 3600000, meetLink: 'meet.google.com/qwe-rtyu-iop' },
@@ -715,6 +735,7 @@ async function run() {
       method: 'POST', body: { name: 'Live Mentor', email: 'live.mentor@test.dev', password: 'mentor-password-2' },
     });
     const lm = (await mentorC.go('/api/auth/me')).body.mentor;
+    await approveAndSign(mentorC, lm.id);
 
     /* Not available → asking is refused with a next step, not a shrug. */
     const closed = await founder.go('/api/instant/request', { method: 'POST', body: { mentorId: lm.id } });
@@ -984,6 +1005,16 @@ async function run() {
     check('the founder opens the SAME room', asFounder.status === 200
       && asFounder.body?.meeting?.id === asMentor.body?.meeting?.id,
       `${asMentor.body?.meeting?.id} vs ${asFounder.body?.meeting?.id}`);
+
+    /* Accepting is taking the founder's brief on: an approved mentor, under
+       the NDA, confirmed for this booking's room (gateway/security.js). */
+    await approveAndSign(mentorClient, meM.id);
+    const early = await mentorClient.go('/api/mentor/bookings/bk-connect/confirm', {
+      method: 'POST', body: { slot: { date: '2026-09-02', utcHour: 10 } },
+    });
+    check('accepting before confirming the NDA for this booking is refused', early.status === 428,
+      `status ${early.status}`);
+    await mentorClient.go('/api/security/nda/sign', { method: 'POST', body: { scope: `room:${b.roomId}` } });
 
     /* Accepting must reach the founder's store, not just the mentor's screen. */
     const confirmed = await mentorClient.go('/api/mentor/bookings/bk-connect/confirm', {

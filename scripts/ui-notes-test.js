@@ -156,6 +156,13 @@ try {
   if (await tick.count() && await tick.isVisible()) { await tick.check().catch(() => {}); await sleep(300); }
   const agree = page.locator('button:has-text("Agree and open my console")').first();
   if (await agree.count()) { await agree.click().catch(() => {}); await sleep(1500); }
+  /* Then the Mentor Confidentiality Agreement. */
+  const ndaTick = page.locator('.ndagate input[type="checkbox"]').first();
+  if (await ndaTick.count() && await ndaTick.isVisible()) {
+    await ndaTick.check().catch(() => {}); await sleep(200);
+    await page.locator('button:has-text("Sign and continue")').first().click().catch(() => {});
+    await sleep(1500);
+  }
   const later = page.locator('button:has-text("I\'ll do this later"), button:has-text("Open my console")').first();
   if (await later.count() && await later.isVisible()) { await later.click().catch(() => {}); await sleep(1200); }
   await sleep(1200);
@@ -322,6 +329,11 @@ try {
   await signIn(fp, '/api/auth/founder/register',
     { name: 'Dev Founder', email: `dev.${Date.now()}@test.dev`, password: 'founder-pass-77' });
   await fp.goto(`${BASE}/f/experts/#/session`, { waitUntil: 'domcontentloaded' });
+  /* A hash change is not a page load, and the app booted above while signed
+     out — which the Experts engine now refuses (gateway/security.js). The
+     product only ever opens this app for somebody signed in, so it is loaded
+     again, as that person. */
+  await fp.reload({ waitUntil: 'domcontentloaded' });
   await sleep(2500);
 
   ok('no JavaScript error in the founder app', ferrors.length === 0, ferrors[0] ?? '');

@@ -38,6 +38,16 @@ async function call(who, method, path, body) {
   return { status: res.status, data };
 }
 
+/* A mentor accepts or re-times a founder's request only under the Mentor
+   Confidentiality Agreement, confirmed for that booking's room
+   (gateway/security.js). The console asks for it on the request card; this
+   does what that button does. */
+async function ndaFor(bookingId, who = 'm') {
+  const q = await call(who, 'GET', '/api/mentor/bookings');
+  const b = (q.data?.bookings ?? []).find((x) => x.id === bookingId);
+  if (b) await call(who, 'POST', '/api/security/nda/sign', { scope: `room:${b.roomId}` });
+}
+
 const stamp = Math.random().toString(36).slice(2, 9);
 /* Two days out, in UTC, at hours the mentor will publish. */
 const dayAt = (n) => {
@@ -73,6 +83,8 @@ const ver = await call('a', 'PATCH', `/api/mentors/${mentorId}`, {
   priceMode: 'paid', sessionPriceInr: 2000, avail,
 });
 ok('the mentor is verified with a price and published hours', ver.status === 200, `status ${ver.status}`);
+
+await call('m', 'POST', '/api/security/nda/sign', {});   // the Mentor Confidentiality Agreement
 
 const su = await call('f', 'POST', '/api/auth/founder/register', {
   name: 'Slot Founder', email: `sf.${stamp}@example.com`, password: 'founder-pass-1',
@@ -211,6 +223,7 @@ ok('a founder cannot read the mentor queue', notMine.status === 403, `status ${n
 head('RESCHEDULE — the button that used to go nowhere');
 
 const proposal = { date: dayAt(3), utcHour: 10 };
+await ndaFor(slotBookingId, 'm');
 const resched = await call('m', 'POST', `/api/mentor/bookings/${slotBookingId}/reschedule`, {
   slot: proposal, note: 'Tied up both of those mornings.',
 });

@@ -103,6 +103,9 @@ async function signUp(ctx, email) {
   if (terms?.terms?.version) {
     await ctx.request.post(`${BASE}/api/terms/accept`, { data: { version: terms.terms.version } });
   }
+  /* And the confidentiality agreement, which is the next screen after the
+     terms and just as much not the subject of this file. */
+  await ctx.request.post(`${BASE}/api/security/nda/sign`, { data: {} });
   return (await r.json()).mentor?.id;
 }
 

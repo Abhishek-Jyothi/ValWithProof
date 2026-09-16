@@ -135,6 +135,15 @@ async function run() {
   await mentor('/api/auth/mentor/login', {
     method: 'POST', body: { email: mEmail, password: 'mentor-pass-1234' },
   });
+  /* A mentor walks into a founder's room under the Mentor Confidentiality
+     Agreement, and confirms it for that room — see gateway/security.js. The
+     console asks for both; this test does what the console does. */
+  const signed = await mentor('/api/security/nda/sign', { method: 'POST', body: {} });
+  ok('the mentor signs the confidentiality agreement', signed.status === 201 || signed.status === 200,
+    `HTTP ${signed.status} ${signed.text.slice(0, 160)}`);
+  const confirmFor = (roomId) => mentor('/api/security/nda/sign', {
+    method: 'POST', body: { scope: `room:${roomId}` },
+  });
 
   /* ── the room ───────────────────────────────────────────────────────── */
 
@@ -162,6 +171,9 @@ async function run() {
   ok('it carries both people',
     made.json?.meeting?.founderId === founderId && made.json?.meeting?.mentorId === mentorId,
     `founderId=${made.json?.meeting?.founderId} mentorId=${made.json?.meeting?.mentorId}`);
+  const confirmed = await confirmFor(meetingId);
+  ok('the mentor confirms the NDA for this room', confirmed.status === 201,
+    `HTTP ${confirmed.status} ${confirmed.text.slice(0, 160)}`);
 
   /* Everything either side had before anybody walked in. The assertions below
      are about the DIFFERENCE, so a feed that already had rows in it from
@@ -279,6 +291,7 @@ async function run() {
       founderName: 'Arjun Mehta', topic: 'Second session', durationMin: 30,
     },
   });
+  await confirmFor(m2);
   await founder(`/api/meetings/${encodeURIComponent(m2)}`, {
     method: 'PATCH',
     body: { presence: { mentor: { here: false, at: 0 }, founder: { here: true, at: Date.now() } } },
@@ -304,6 +317,7 @@ async function run() {
       founderName: 'Arjun Mehta', topic: 'Finished', durationMin: 30,
     },
   });
+  await confirmFor(m3);
   await mentor(`/api/meetings/${encodeURIComponent(m3)}`, {
     method: 'PATCH', body: { status: 'done', endedAt: Date.now() },
   });

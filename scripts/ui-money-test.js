@@ -148,6 +148,13 @@ async function main() {
     await page.locator('input[type=checkbox]').first().check();
     await gate.click();
 
+    /* The Mentor Confidentiality Agreement comes next, in front of the
+       console, the same way the terms do. */
+    const ndaBtn = page.locator('button', { hasText: /Sign and continue/i }).first();
+    await ndaBtn.waitFor({ state: 'visible', timeout: 25000 });
+    await page.locator('.ndagate input[type=checkbox]').first().check();
+    await ndaBtn.click();
+
     /* A mentor with no Meet link opens on the Session setup step, which
        covers the console. That is the intended first screen — so take the
        escape hatch a real mentor in a hurry takes, and carry on into the

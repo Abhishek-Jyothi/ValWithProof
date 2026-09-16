@@ -33,6 +33,16 @@ async function call(who, method, path, body) {
   return { status: res.status, data };
 }
 
+/* A mentor accepts or re-times a founder's request only under the Mentor
+   Confidentiality Agreement, confirmed for that booking's room
+   (gateway/security.js). The console asks for it on the request card; this
+   does what that button does. */
+async function ndaFor(bookingId, who = 'm') {
+  const q = await call(who, 'GET', '/api/mentor/bookings');
+  const b = (q.data?.bookings ?? []).find((x) => x.id === bookingId);
+  if (b) await call(who, 'POST', '/api/security/nda/sign', { scope: `room:${b.roomId}` });
+}
+
 /**
  * A minimal SSE reader over fetch — node has no EventSource.
  *
@@ -101,6 +111,8 @@ await call('a', 'PATCH', `/api/mentors/${mentorId}`, {
   avail: { [dayAt(1)]: [7, 9], [dayAt(3)]: [10] },
 });
 
+await call('m', 'POST', '/api/security/nda/sign', {});   // the Mentor Confidentiality Agreement
+
 await call('f', 'POST', '/api/auth/founder/register', {
   name: 'Live Founder', email: `lf.${stamp}@example.com`, password: 'founder-pass-1',
 });
@@ -130,6 +142,7 @@ const heard = listen('f', 'booking-update', (d) => d.bookingId === id);
 await new Promise((r) => setTimeout(r, 400));
 
 const t0 = Date.now();
+await ndaFor(id, 'm');
 const accepted = await call('m', 'POST', `/api/mentor/bookings/${id}/confirm`, {
   slot: { date: dayAt(1), utcHour: 7 },
 });
@@ -176,6 +189,7 @@ if (req2.status !== 201) {
   ok('the mentor is pushed the acceptance', false, 'no second request to accept');
 } else {
   const id2 = req2.data.id;
+  await ndaFor(id2, 'm');
   await call('m', 'POST', `/api/mentor/bookings/${id2}/reschedule`, {
     slot: { date: dayAt(3), utcHour: 10 }, note: 'Try Thursday?',
   });

@@ -58,6 +58,16 @@ async function call(who, method, path, body) {
   return { status: res.status, data };
 }
 
+/* A mentor accepts or re-times a founder's request only under the Mentor
+   Confidentiality Agreement, confirmed for that booking's room
+   (gateway/security.js). The console asks for it on the request card; this
+   does what that button does. */
+async function ndaFor(bookingId, who = 'm') {
+  const q = await call(who, 'GET', '/api/mentor/bookings');
+  const b = (q.data?.bookings ?? []).find((x) => x.id === bookingId);
+  if (b) await call(who, 'POST', '/api/security/nda/sign', { scope: `room:${b.roomId}` });
+}
+
 const stamp = Math.random().toString(36).slice(2, 9);
 const dayAt = (n) => {
   const d = new Date();
@@ -132,6 +142,8 @@ const ver = await call('a', 'PATCH', `/api/mentors/${mentorId}`, {
 });
 ok('verified, priced, and four hours published', ver.status === 200, `status ${ver.status}`);
 
+await call('m', 'POST', '/api/security/nda/sign', {});   // the Mentor Confidentiality Agreement
+
 for (const [who, label] of [['f1', 'One'], ['f2', 'Two']]) {
   const su = await call(who, 'POST', '/api/auth/founder/register', {
     name: `Founder ${label}`, email: `${who}.${stamp}@example.com`, password: 'founder-pass-1',
@@ -203,6 +215,7 @@ ok('and the SESSION is not scheduled — this is the whole rule',
 
 head('ACCEPT — the only thing that books a meeting');
 
+await ndaFor(bookingA, 'm');
 const acc = await call('m', 'POST', `/api/mentor/bookings/${bookingA}/confirm`, { slot: HOUR_A });
 ok('the mentor accepts the slot', done(acc), `status ${acc.status}`);
 ok('the booking is confirmed', acc.data?.status === 'confirmed', `status=${acc.data?.status}`);
@@ -244,6 +257,7 @@ const three = await requestSlots('f1', mentorId, [HOUR_C], 'Third ask, to be cou
 const bookingC = three.booking?.data?.id;
 ok('a third request is pending', three.booking?.data?.status === 'pending', `status=${three.booking?.data?.status}`);
 
+await ndaFor(bookingC, 'm');
 const prop = await call('m', 'POST', `/api/mentor/bookings/${bookingC}/reschedule`, { slot: HOUR_D, note: 'Thursday works better' });
 ok('the mentor offers a different time', done(prop) && prop.data?.status === 'rescheduled',
   `status ${prop.status} ${prop.data?.status}`);

@@ -740,6 +740,10 @@ function App(){
      person waiting for money that a screen nobody opened is not going to
      hand them. */
   const [ledgerExceptions,setLedgerExceptions]=useState(0);
+  /* Open misuse reports. A complaint about a mentor is a founder waiting to
+     hear whether their idea is safe, so it is counted in the top bar like the
+     other things a person is waiting on. */
+  const [reportsOpen,setReportsOpen]=useState(0);
   /* Gated on the session. Without it this polled /api/support and opened an
      EventSource on the LOGIN screen, before anybody had signed in — two 401s
      in the console every time the admin console was opened, and a stream the
@@ -775,13 +779,22 @@ function App(){
         if(!stop) setLedgerExceptions(Number(d.exceptions)||0);
       }catch(e){}
     };
-    poll(); pollInvestors(); pollLedger();
-    const t=setInterval(()=>{ poll(); pollInvestors(); pollLedger() },30000);
+    const pollSafety=async()=>{
+      try{
+        const r=await fetch('/api/admin/security',{cache:'no-store',credentials:'same-origin'});
+        if(!r.ok) return;
+        const d=await r.json();
+        if(!stop) setReportsOpen((d.counts&&d.counts.open)||0);
+      }catch(e){}
+    };
+    poll(); pollInvestors(); pollLedger(); pollSafety();
+    const t=setInterval(()=>{ poll(); pollInvestors(); pollLedger(); pollSafety() },30000);
     try{
       es=new EventSource('/api/live');
       es.addEventListener('support-ticket',poll);
       es.addEventListener('support-message',poll);
       es.addEventListener('support-status',poll);
+      es.addEventListener('security-report',pollSafety);
     }catch(e){}
     return ()=>{ stop=true; clearInterval(t); try{ es&&es.close() }catch(e){} };
   },[session]);
@@ -902,6 +915,8 @@ function App(){
           Pricing</button>
         <button className={section==='support'?'on':''} onClick={()=>setSection('support')}>
           Support{supportWaiting>0 && <span className="navcount red">{supportWaiting}</span>}</button>
+        <button className={section==='safety'?'on':''} onClick={()=>setSection('safety')}>
+          Trust &amp; Safety{reportsOpen>0 && <span className="navcount red">{reportsOpen}</span>}</button>
       </nav>
       <div className="spacer"/>
       <div className="signedin">
@@ -920,6 +935,8 @@ function App(){
       {section==='meetings' && <MeetingsConsole onAuthLost={authLost}/>}
       {section==='pricing' && <PricingConsole notify={notify} onAuthLost={authLost}/>}
       {section==='support' && <SupportConsole notify={notify}/>}
+      {section==='safety' && <SafetyConsole notify={notify} onAuthLost={authLost}
+        onChanged={()=>pull({quiet:true})}/>}
     </div>
 
     {toast && <div style={{position:'fixed',bottom:80,left:'50%',transform:'translateX(-50%)',
@@ -2711,6 +2728,268 @@ function SupportConsole({notify}){
   </>;
 }
 
+/* ═══════════════════════════════════════════════════ Trust & Safety ══
+   The administrator's side of gateway/security.js: misuse reports, who has
+   signed the Mentor Confidentiality Agreement, suspensions, and the access
+   record. Every action here writes a line to that record.
+
+   About the record's integrity check, stated as plainly as the console
+   states it: each line carries the hash of the one before it, so an edit to
+   the file breaks the chain and this page says where. It is evidence of
+   tampering, not a lock against it — whoever can edit the file can rebuild
+   the chain — and it is presented as exactly that. */
+
+const REPORT_LABELS={
+  idea_theft:'Idea theft or copying', nda_breach:'NDA breach', off_platform:'Off-platform payment or contact',
+  harassment:'Harassment', fake_profile:'Fake or misleading profile', no_show:'Did not turn up',
+  spam:'Spam or solicitation', other:'Other',
+};
+const AUDIT_WORDS={
+  'nda.signed':'signed the Mentor NDA', 'nda.confirmed':'confirmed the NDA for',
+  'idea.read':'read idea', 'meeting.opened':'opened meeting', 'meeting.joined':'joined meeting',
+  'meeting.file_shared':'shared a file in', 'meeting.file_opened':'opened a file in', 'booking.confirm':'accepted booking',
+  'booking.reschedule':'proposed a new time for', 'booking.decline':'declined booking',
+  'booking.complete':'completed booking', 'booking.cancel':'cancelled booking',
+  'report.filed':'filed a report', 'report.updated':'updated report',
+  'mentor.suspended':'suspended mentor', 'mentor.reinstated':'reinstated mentor',
+};
+
+function SuspendSheet({mentor,report,onClose,onDone,notify,onAuthLost}){
+  const [reason,setReason]=useState(report?('Report: '+(REPORT_LABELS[report.category]||report.category)):'');
+  const [cancelUpcoming,setCancelUpcoming]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [err,setErr]=useState('');
+  const go=async()=>{
+    setBusy(true); setErr('');
+    try{
+      const out=await adminSend('POST','/api/admin/security/mentors/'+encodeURIComponent(mentor.id)+'/suspend',
+        {reason:reason.trim(),cancelUpcoming,reportId:report?report.id:undefined});
+      const n=(out.cancelled||[]).length;
+      notify(mentor.name+' suspended — signed out'
+        +(n?', '+n+' upcoming session'+(n===1?'':'s')+' cancelled and refunded':'')
+        +((out.failures||[]).length?' · '+out.failures.length+' booking(s) need a hand':''));
+      onDone(out);
+    }catch(e){ if(e.auth) return onAuthLost(); setErr(e.message) }
+    finally{ setBusy(false) }
+  };
+  return <div className="mwrap" onMouseDown={e=>{ if(e.target===e.currentTarget) onClose() }}>
+    <div className="modal" role="dialog" aria-modal="true" aria-label={'Suspend '+mentor.name}>
+      <h2 style={{margin:'0 0 6px',fontSize:17}}>Suspend {mentor.name}?</h2>
+      <p className="help" style={{margin:'0 0 12px',lineHeight:1.55}}>
+        Their profile disappears from founders at once, they are signed out and cannot sign back in,
+        and any founder ringing them is turned away. You can reinstate them later.</p>
+      <label className="f">Reason (the mentor and the next administrator read this)</label>
+      <input className="inp" autoFocus value={reason} onChange={e=>setReason(e.target.value)}
+        placeholder="e.g. Asked a founder to pay off-platform"/>
+      <label style={{display:'flex',gap:9,alignItems:'flex-start',marginTop:12,fontSize:12.5,lineHeight:1.5,cursor:'pointer'}}>
+        <input type="checkbox" checked={cancelUpcoming} onChange={e=>setCancelUpcoming(e.target.checked)}
+          style={{marginTop:3,accentColor:'var(--g600)'}}/>
+        <span><b>Cancel their upcoming sessions and refund founders in full.</b> Pending requests are
+          declined and confirmed sessions cancelled; each founder is told. Leave this off only if you
+          will handle each booking yourself.</span>
+      </label>
+      {err && <div className="banner warn" style={{marginTop:12,marginBottom:0}}><span>⚠</span><div>{err}</div></div>}
+      <div className="row" style={{marginTop:16,justifyContent:'flex-end',gap:8}}>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn dg" disabled={busy||reason.trim().length<4} onClick={go}>
+          {busy?'Suspending…':'Suspend mentor'}</button>
+      </div>
+    </div>
+  </div>;
+}
+
+function SafetyConsole({notify,onAuthLost,onChanged}){
+  const [data,setData]=useState(null);
+  const [err,setErr]=useState('');
+  const [tab,setTab]=useState('reports');
+  const [notes,setNotes]=useState({});
+  const [suspending,setSuspending]=useState(null);   // {mentor, report}
+  const [audit,setAudit]=useState(null);
+  const [filter,setFilter]=useState('');
+
+  const load=async()=>{
+    try{ setData(await adminGet('/api/admin/security')); setErr('') }
+    catch(e){ if(e.auth) return onAuthLost(); setErr(e.message) }
+  };
+  const loadAudit=async()=>{
+    try{ setAudit(await adminGet('/api/admin/security/audit?limit=300'+(filter?'&action='+encodeURIComponent(filter):''))) }
+    catch(e){ if(e.auth) return onAuthLost(); notify('Could not load the record — '+e.message) }
+  };
+  useEffect(()=>{ load(); const t=setInterval(load,20000); return ()=>clearInterval(t) },[]);
+  useEffect(()=>{ if(tab==='audit') loadAudit() },[tab,filter]);
+
+  const work=async(r,status)=>{
+    try{
+      await adminSend('PATCH','/api/admin/security/reports/'+encodeURIComponent(r.id),
+        {status,note:(notes[r.id]||'').trim()||undefined,
+         resolution:status==='dismissed'?'No breach of the platform rules was found.':undefined});
+      setNotes(n=>({...n,[r.id]:''}));
+      notify('Report '+(status==='investigating'?'marked as under investigation':status));
+      load();
+    }catch(e){ if(e.auth) return onAuthLost(); notify('Not saved — '+e.message) }
+  };
+  const reinstate=async m=>{
+    try{
+      await adminSend('POST','/api/admin/security/mentors/'+encodeURIComponent(m.id)+'/reinstate',{note:'Reinstated after review'});
+      notify(m.name+' reinstated'); load(); onChanged&&onChanged();
+    }catch(e){ if(e.auth) return onAuthLost(); notify('Not changed — '+e.message) }
+  };
+
+  const c=data&&data.counts;
+  const reports=(data&&data.reports)||[];
+  const mentors=((data&&data.mentors)||[]).slice().sort((a,b)=>
+    (b.underReview-a.underReview)||(b.openReports-a.openReports)||a.name.localeCompare(b.name));
+  const mentorById=id=>mentors.find(m=>m.id===id);
+  const openFirst=reports.slice().sort((a,b)=>{
+    const rank=s=>s==='open'?0:s==='investigating'?1:2;
+    return rank(a.status)-rank(b.status)||b.at-a.at;
+  });
+
+  return <>
+    <h1>Trust &amp; Safety</h1>
+    <p className="sub">Misuse reports, who has signed the Mentor Confidentiality Agreement, suspensions, and
+      the record of every confirmation and opening of a founder's idea, brief or meeting. Every action here
+      is written to that record.</p>
+
+    {c && <div className="grid g4" style={{marginBottom:18}}>
+      <div className="card stat"><div className="n" style={{color:c.open?'var(--danger)':undefined}}>{c.open}</div>
+        <div className="l">Open reports</div><div className="d">{c.investigating} under investigation</div></div>
+      <div className="card stat"><div className="n" style={{color:c.suspended?'var(--danger)':undefined}}>{c.suspended}</div>
+        <div className="l">Suspended mentors</div><div className="d">&nbsp;</div></div>
+      <div className="card stat"><div className="n" style={{color:c.unsignedActive?'var(--warn)':'var(--g600)'}}>{c.unsignedActive}</div>
+        <div className="l">Live mentors without the NDA</div>
+        <div className="d">{c.unsignedActive?'Asked on their next sign-in':'Everyone has signed'}</div></div>
+      <div className="card stat"><div className="n" style={{color:data.chain&&data.chain.ok?'var(--g600)':'var(--danger)'}}>
+        {data.chain&&data.chain.ok?'Intact':'Broken'}</div>
+        <div className="l">Access record</div>
+        <div className="d">{data.chain?(data.chain.checked+' lines verified'+(data.chain.brokenAt?' · breaks at #'+data.chain.brokenAt:'')):'—'}</div></div>
+    </div>}
+
+    <div className="tabs">
+      {[['reports','Reports',c&&c.open],['mentors','Mentors'],['audit','Access record'],['nda','NDA signatures']]
+        .map(([k,label,n])=><button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>
+          {label}{n>0&&<span className="count red">{n}</span>}</button>)}
+    </div>
+
+    <Panel busy={data===null&&!err} err={err} retry={load} icon="🛡"
+      empty={data&&tab==='reports'&&!reports.length?'No reports. When a founder or mentor reports someone, it lands here.':null}>
+
+      {tab==='reports' && <div className="card">
+        {openFirst.map(r=>{
+          const target=r.against.role==='mentor'?mentorById(r.against.id):null;
+          const live=r.status==='open'||r.status==='investigating';
+          return <div className="item" key={r.id} style={{alignItems:'flex-start'}}>
+            <span style={{width:8,height:8,borderRadius:'50%',flex:'none',marginTop:7,
+              background:r.status==='open'?'var(--danger)':r.status==='investigating'?'var(--warn)':'var(--line)'}}/>
+            <div className="grow">
+              <div className="row wrap" style={{gap:7}}>
+                <span className="ttl">{REPORT_LABELS[r.category]||r.category}</span>
+                <span className={'tag '+(r.status==='open'?'d':r.status==='investigating'?'w':r.status==='actioned'?'g':'')}>{r.status}</span>
+                {target&&target.underReview&&<span className="tag d">3+ reporters</span>}
+              </div>
+              <div className="meta"><b>{r.reporter.name||r.reporter.sub}</b> ({r.reporter.role}) reported
+                {' '}<b>{r.against.name||r.against.id}</b> ({r.against.role}) · {stamp(r.at)}
+                {r.context&&r.context.meetingId?' · meeting '+r.context.meetingId:''}
+                {r.context&&r.context.bookingId?' · booking '+r.context.bookingId:''}</div>
+              <div style={{fontSize:13,marginTop:7,whiteSpace:'pre-wrap',background:'var(--g50)',
+                border:'1px solid var(--line2)',borderRadius:10,padding:'9px 11px'}}>{r.details}</div>
+              {(r.notes||[]).map((n,i)=><div key={i} className="meta" style={{marginTop:5}}>
+                📝 {n.text} — {n.by}, {ago(n.at)}</div>)}
+              {r.resolution&&<div className="meta" style={{marginTop:5}}><b>Resolution:</b> {r.resolution}</div>}
+              {live && <div className="row wrap" style={{gap:6,marginTop:9}}>
+                <input className="inp" style={{flex:1,minWidth:200}} placeholder="Internal note (optional)"
+                  value={notes[r.id]||''} onChange={e=>setNotes(n=>({...n,[r.id]:e.target.value}))}/>
+                {r.status==='open'&&<button className="btn sm" onClick={()=>work(r,'investigating')}>Investigate</button>}
+                {target&&target.status!=='suspended'&&<button className="btn sm dg"
+                  onClick={()=>setSuspending({mentor:target,report:r})}>Suspend mentor</button>}
+                <button className="btn sm" onClick={()=>work(r,'actioned')}>Mark actioned</button>
+                <button className="btn sm q" onClick={()=>work(r,'dismissed')}>Dismiss</button>
+              </div>}
+            </div>
+          </div>;
+        })}
+      </div>}
+
+      {tab==='mentors' && <div className="card" style={{overflow:'auto'}}>
+        <table>
+          <thead><tr><th>Mentor</th><th>Status</th><th>Verification</th><th>NDA</th><th>Open reports</th><th style={{minWidth:120}}>Action</th></tr></thead>
+          <tbody>
+            {mentors.map(m=><tr key={m.id}>
+              <td><div style={{fontWeight:700,fontSize:13}}>{m.name}</div>
+                <div style={{fontSize:11,color:'var(--muted)'}}>{m.company||'—'} · {m.email}</div></td>
+              <td><span className={'tag '+(m.status==='active'?'g':m.status==='suspended'?'d':m.status==='pending'?'w':'')}>{m.status}</span>
+                {m.suspension&&<div className="meta" style={{marginTop:3}}>{m.suspension.reason}</div>}</td>
+              <td><span className={'tag '+(m.verification.level==='strong'?'g':m.verification.level==='partial'?'w':'d')}>
+                {m.verification.label}</span></td>
+              <td>{m.ndaSignedAt?<span className="tag g" title={stamp(m.ndaSignedAt)}>Signed {ago(m.ndaSignedAt)}</span>
+                :<span className="tag w">Not signed</span>}</td>
+              <td style={{fontVariantNumeric:'tabular-nums'}}>{m.openReports||0}
+                {m.underReview&&<span className="tag d" style={{marginLeft:6}}>review</span>}</td>
+              <td>{m.status==='suspended'
+                ? <button className="btn sm" onClick={()=>reinstate(m)}>Reinstate</button>
+                : m.status==='active'
+                  ? <button className="btn sm dg" onClick={()=>setSuspending({mentor:m})}>Suspend</button>
+                  : <span className="help">—</span>}</td>
+            </tr>)}
+          </tbody>
+        </table>
+      </div>}
+
+      {tab==='audit' && <>
+        <div className="row wrap" style={{gap:8,marginBottom:10}}>
+          <select className="inp" style={{width:240}} value={filter} onChange={e=>setFilter(e.target.value)}>
+            <option value="">Every kind of event</option>
+            <option value="nda.">NDA signatures and confirmations</option>
+            <option value="idea.">Ideas read</option>
+            <option value="meeting.">Meeting rooms</option>
+            <option value="booking.">Booking decisions</option>
+            <option value="report.">Reports</option>
+            <option value="mentor.">Suspensions</option>
+          </select>
+          <button className="btn sm" onClick={loadAudit}>Refresh</button>
+          {audit&&audit.chain&&<span className={'tag '+(audit.chain.ok?'g':'d')}>
+            {audit.chain.ok?'Chain intact':'Chain broken at #'+audit.chain.brokenAt} · {audit.chain.total} lines written
+            {audit.chain.dropped?' · '+audit.chain.dropped+' rolled off':''}</span>}
+        </div>
+        <div className="card">
+          {!audit && <div className="empty">Loading…</div>}
+          {audit && !audit.entries.length && <div className="empty"><span className="ico">🧾</span>Nothing recorded yet.</div>}
+          {audit && audit.entries.map(e=><div className="item" key={e.seq} style={{padding:'10px 16px'}}>
+            <span className="help" style={{width:40,margin:0,fontVariantNumeric:'tabular-nums'}}>#{e.seq}</span>
+            <div className="grow">
+              <div style={{fontSize:13}}><b>{(e.actor&&e.actor.name)||(e.actor&&e.actor.sub)||'System'}</b>
+                {' '}<span className="help" style={{margin:0}}>({e.actor?e.actor.role:'system'})</span>
+                {' '}{AUDIT_WORDS[e.action]||e.action}{e.target?<> <b>{e.target.label||e.target.id}</b></>:null}</div>
+              <div className="meta">{stamp(e.at)}{e.founderId?' · founder '+e.founderId:''}{e.mentorId?' · mentor '+e.mentorId:''}
+                {e.ip?' · conn '+e.ip:''}
+                {e.meta&&Object.keys(e.meta).length?' · '+Object.entries(e.meta).map(([k,v])=>k+': '+v).join(', '):''}</div>
+            </div>
+            <code style={{fontSize:10,color:'var(--muted)'}} title={e.hash}>{String(e.hash).slice(0,10)}</code>
+          </div>)}
+        </div>
+      </>}
+
+      {tab==='nda' && <div className="card">
+        <div className="item" style={{background:'var(--g50)'}}><div className="grow">
+          <b>Current version: {data&&data.version}</b>
+          <div className="meta">Mentors sign once per version in their console, then confirm it for each founder's
+            request, idea or meeting. Founders see when. The text is published at <a href="/terms" target="_blank" rel="noopener noreferrer">/terms</a>.</div>
+        </div></div>
+        {((data&&data.signatures)||[]).map((g,i)=><div className="item" key={i} style={{padding:'10px 16px'}}>
+          <div className="grow">
+            <div style={{fontSize:13}}><b>{g.mentorName||g.mentorId}</b> {g.scope==='platform'?'signed the agreement':'confirmed it for '+g.scope}</div>
+            <div className="meta">{stamp(g.at)} · via {g.method} · v{g.version}{g.founderId?' · founder '+g.founderId:''}</div>
+          </div>
+        </div>)}
+      </div>}
+    </Panel>
+
+    {suspending&&<SuspendSheet mentor={suspending.mentor} report={suspending.report}
+      onClose={()=>setSuspending(null)} notify={notify} onAuthLost={onAuthLost}
+      onDone={()=>{ setSuspending(null); load(); onChanged&&onChanged(); }}/>}
+  </>;
+}
+
 function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
   const [tab,setTab]=useState('pending');
   const [adding,setAdding]=useState(false);
@@ -2724,6 +3003,7 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
       if(tab==='verified') return m.status==='active';
       if(tab==='pending') return m.status==='pending';
       if(tab==='rejected') return m.status==='rejected';
+      if(tab==='suspended') return m.status==='suspended';
       if(tab==='locked') return Boolean(m.locked);
       return true;
     });
@@ -2750,6 +3030,7 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
     verified:mentors.filter(m=>m.status==='active').length,
     pending:mentors.filter(m=>m.status==='pending').length,
     rejected:mentors.filter(m=>m.status==='rejected').length,
+    suspended:mentors.filter(m=>m.status==='suspended').length,
     /* Locked is orthogonal to verified/pending/rejected, deliberately. They
        answer two different questions — "is this profile fit to be shown" and
        "may this person sign in" — and a verified mentor in a payment dispute
@@ -2765,9 +3046,22 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
   const verify=m=>decide(m,
     {status:'active',idVerified:true,linkedinVerified:true,companyVerified:true},
     m.name+' verified — profile is now live for founders');
-  const reject=m=>decide(m,{status:'rejected'},
-    m.name+(m.status==='active'?' suspended':' rejected')+' — profile hidden from founders');
+  const reject=m=>decide(m,{status:'rejected'},m.name+' rejected — profile hidden from founders');
   const restore=m=>decide(m,{status:'pending'},m.name+' restored to pending');
+  /* Suspending is not rejecting. It used to be the same PATCH — a status
+     change that hid the profile and did nothing else, leaving the mentor
+     signed in and every founder booked with them waiting on a meeting that
+     would never happen. It goes through Trust & Safety now, which signs them
+     out and cancels and refunds their upcoming sessions. */
+  const [suspending,setSuspending]=useState(null);
+  const suspend=m=>setSuspending(m);
+  const reinstate=async m=>{
+    try{
+      await adminSend('POST','/api/admin/security/mentors/'+encodeURIComponent(m.id)+'/reinstate',{note:'Reinstated from the mentors console'});
+      notify(m.name+' reinstated — they can sign in again');
+      refresh();
+    }catch(e){ if(e.auth) return onAuthLost(); notify('Not changed — '+e.message) }
+  };
 
   return <>
     <div className="row" style={{alignItems:'flex-start',marginBottom:6}}>
@@ -2807,6 +3101,8 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
         Verified{counts.verified>0&&<span className="count">{counts.verified}</span>}</button>
       <button className={tab==='rejected'?'on':''} onClick={()=>setTab('rejected')}>
         Rejected{counts.rejected>0&&<span className="count red">{counts.rejected}</span>}</button>
+      <button className={tab==='suspended'?'on':''} onClick={()=>setTab('suspended')}>
+        Suspended{counts.suspended>0&&<span className="count red">{counts.suspended}</span>}</button>
       <button className={tab==='locked'?'on':''} onClick={()=>setTab('locked')}>
         Locked{counts.locked>0&&<span className="count red">{counts.locked}</span>}</button>
       <button className={tab==='all'?'on':''} onClick={()=>setTab('all')}>All mentors</button>
@@ -2837,6 +3133,8 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
                   <div>
                     <div className="row wrap" style={{gap:6}}>
                       <span style={{fontWeight:700,fontSize:13}}>{m.name}</span>
+                      {m.status==='suspended'&&<span className="tag d"
+                        title={m.suspension&&m.suspension.reason?'Suspended: '+m.suspension.reason:'Suspended'}>Suspended</span>}
                       <LockedTag state={m}/>
                     </div>
                     <div style={{fontSize:11,color:'var(--muted)'}}>{m.occupation}</div>
@@ -2863,7 +3161,8 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
                   {m.status==='pending'&&<button className="btn sm p" onClick={()=>verify(m)}>Verify</button>}
                   {m.status==='pending'&&<button className="btn sm dg" onClick={()=>reject(m)}>Reject</button>}
                   {m.status==='rejected'&&<button className="btn sm" onClick={()=>restore(m)}>Restore</button>}
-                  {m.status==='active'&&<button className="btn sm dg" onClick={()=>reject(m)}>Suspend</button>}
+                  {m.status==='active'&&<button className="btn sm dg" onClick={()=>suspend(m)}>Suspend</button>}
+                  {m.status==='suspended'&&<button className="btn sm" onClick={()=>reinstate(m)}>Reinstate</button>}
                   <LockCell kind="mentor" id={m.id} name={m.name} state={m}
                     hasAccount={m.hasAccount!==false} onDone={refresh}
                     notify={notify} onAuthLost={onAuthLost}/>
@@ -2891,7 +3190,10 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
 
     {adding && <AddAccountSheet kind="mentor" onClose={()=>setAdding(false)}
       onAdded={refresh} notify={notify} onAuthLost={onAuthLost}/>}
-    {detail&&<AdminDetailDrawer m={detail} onClose={()=>setDetail(null)} onVerify={verify} onReject={reject} onRestore={restore}/>}
+    {detail&&<AdminDetailDrawer m={detail} onClose={()=>setDetail(null)} onVerify={verify} onReject={reject}
+      onRestore={restore} onSuspend={suspend} onReinstate={reinstate}/>}
+    {suspending&&<SuspendSheet mentor={suspending} onClose={()=>setSuspending(null)}
+      onDone={()=>{ setSuspending(null); refresh(); }} notify={notify} onAuthLost={onAuthLost}/>}
   </>;
 }
 
@@ -2940,7 +3242,7 @@ function IdDocument({m}){
 const ID_DOC_LABEL={aadhaar:'Aadhaar',pan:'PAN card',passport:'Passport',
   driving_licence:'Driving licence',voter_id:'Voter ID',other:'Other document'};
 
-function AdminDetailDrawer({m,onClose,onVerify,onReject,onRestore}){
+function AdminDetailDrawer({m,onClose,onVerify,onReject,onRestore,onSuspend,onReinstate}){
   const t=tierOf(m);
   const vCount=[m.idVerified,m.linkedinVerified,m.companyVerified,m.revenueVerified].filter(Boolean).length;
   return <div className="scrim" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
@@ -3046,7 +3348,8 @@ function AdminDetailDrawer({m,onClose,onVerify,onReject,onRestore}){
         {m.status==='pending'&&<button className="btn p" onClick={()=>{onVerify(m);onClose();}}>Verify mentor</button>}
         {m.status==='pending'&&<button className="btn dg" onClick={()=>{onReject(m);onClose();}}>Reject</button>}
         {m.status==='rejected'&&<button className="btn" onClick={()=>{onRestore(m);onClose();}}>Restore to pending</button>}
-        {m.status==='active'&&<button className="btn dg" onClick={()=>{onReject(m);onClose();}}>Suspend</button>}
+        {m.status==='active'&&<button className="btn dg" onClick={()=>{onSuspend(m);onClose();}}>Suspend</button>}
+        {m.status==='suspended'&&<button className="btn" onClick={()=>{onReinstate(m);onClose();}}>Reinstate</button>}
         <div style={{flex:1}}/>
         <button className="btn" onClick={onClose}>Close</button>
       </div>

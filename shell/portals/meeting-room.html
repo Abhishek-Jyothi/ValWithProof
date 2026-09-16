@@ -368,6 +368,27 @@ textarea.inp{min-height:78px;resize:vertical}
 /* The brand badge is the real mark now, not a letter in a box. Keeping the
    size and radius from the rules above and letting the artwork fill it. */
 .mk,.mark,.rbrand .mk,.logo .mark{object-fit:contain;background:none!important;color:transparent}
+/* ── confidentiality ─────────────────────────────────────────────────────── */
+.ndacard{max-width:540px !important;text-align:left}
+.ndacard a.btn,.gate a.btn{color:var(--ink);text-decoration:none}
+.ndacard a.btn.p,.gate a.btn.p{color:#fff}
+.ndaeyebrow{font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:#5EEAD4}
+.ndaclauses{margin:0 0 12px;padding:10px 12px 10px 28px;max-height:260px;overflow:auto;
+  border:1px solid var(--line);border-radius:12px;font-size:12px;line-height:1.55;color:var(--ink-2)}
+.ndaclauses li{margin-bottom:7px}
+.ndaclauses b{color:var(--ink)}
+.ndasmall{font-size:12px;color:var(--ink-2);margin:0 0 10px}
+.ndasmall a{color:#5EEAD4}
+.ndatick{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.5;cursor:pointer;
+  color:var(--ink)}
+.ndatick input{width:16px;height:16px;margin-top:2px;flex:none;accent-color:#0E7C70}
+.ndaerr{color:#FCA5A5;font-size:12.5px;margin:10px 0 0}
+.ndamark{margin:0 0 16px;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.5;
+  color:var(--ink-2);background:rgba(45,212,191,.07);border:1px dashed rgba(45,212,191,.35)}
+.ndamark b{color:var(--ink)}
+.rinp{width:100%;margin-top:10px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--ink);font:inherit;font-size:13px}
+textarea.rinp{resize:vertical;min-height:84px}
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
      same in all five documents — keyboard focus, disabled and pressed
@@ -652,6 +673,22 @@ function BriefStage({meeting, blocked, link, onJoin, onOpenBrief}){
         asking for this site.</span>
       <a className="btn p" href={link} target="_blank" rel="noopener noreferrer" onClick={onJoin}>
         Open Google Meet ↗</a>
+    </div>}
+
+    {/* Who this was shared with, and on what terms, in the place it is read.
+        A deterrent rather than a lock — the lock is the NDA gate this page
+        already passed — but a screenshot of this panel says whose it was. */}
+    {meeting.nda && meeting.nda.required && <div className="ndamark">
+      🔒 {mentor
+        ? <>Confidential — shared with <b>{meeting.mentorName}</b> under the Mentor Confidentiality
+            Agreement{meeting.nda.signedAt ? ', confirmed ' + new Date(meeting.nda.signedAt).toLocaleString('en-IN',
+              {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}) : ''}.</>
+        : meeting.nda.signed
+          ? <>{meeting.mentorName} confirmed the NDA for this meeting
+              {meeting.nda.signedAt ? ' on ' + new Date(meeting.nda.signedAt).toLocaleString('en-IN',
+                {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}) : ''}. What you share here is covered.</>
+          : <>{meeting.mentorName} has not confirmed the NDA for this meeting yet — they cannot see your
+              brief, files or chat until they do.</>}
     </div>}
 
     <h2>{mentor ? 'Before you meet' : 'Your brief'}</h2>
@@ -1117,6 +1154,133 @@ function FollowUpPanel({meeting, onSave, notify}){
   </>;
 }
 
+/* ═══════════════ CONFIDENTIALITY ═══════════════
+   A mentor opens a founder's room under the Mentor Confidentiality
+   Agreement, confirmed for THIS meeting, or not at all. The gateway enforces
+   it (gateway/security.js): until the confirmation exists the room record
+   arrives with the founder's brief, files and chat removed, and every write
+   is refused. This gate is the honest front of that — it says what is being
+   agreed, records it, and only then opens the room and starts the clock. */
+
+function NdaRoomGate({meeting, onSigned}){
+  const [doc,setDoc] = useState(null);
+  const [ticked,setTicked] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [err,setErr] = useState('');
+  const platform = Boolean(meeting.nda && meeting.nda.platformSigned);
+  const who = meeting.founderName || 'the founder';
+
+  useEffect(() => {
+    fetch('/api/security/nda', {cache:'no-store', credentials:'same-origin'})
+      .then(r => r.ok ? r.json() : null).then(d => { if(d) setDoc(d.document) }).catch(()=>{});
+  }, []);
+
+  const post = async (body) => {
+    const r = await fetch('/api/security/nda/sign', {method:'POST', credentials:'same-origin',
+      headers:{'content-type':'application/json'}, body:JSON.stringify(body)});
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.detail || d.error || ('the server answered '+r.status));
+    return d;
+  };
+
+  const sign = async () => {
+    setBusy(true); setErr('');
+    try{
+      if(!platform) await post({version: doc && doc.version});
+      await post({scope: meeting.nda.scope, method: 'room'});
+      await onSigned();
+    }catch(e){ setErr(e.message); setBusy(false) }
+  };
+
+  return <div className="gate"><div className="card ndacard">
+    <div className="ndaeyebrow">🔒 Confidential meeting</div>
+    <h3 style={{margin:'6px 0 6px'}}>Before you open {who}'s room</h3>
+    <p style={{color:'var(--ink-2)',fontSize:13,lineHeight:1.6,margin:'0 0 12px'}}>
+      {meeting.topic ? <><b>{meeting.topic}</b> · </> : null}
+      {who} shares their brief, files and chat with you here. Confirm the
+      {' '}{doc ? doc.title : 'Mentor Confidentiality Agreement'} for this meeting to open it —
+      {' '}{who.split(' ')[0]} will see when you did.</p>
+    {!platform && doc && <ol className="ndaclauses">
+      {doc.clauses.map((c,i) => <li key={i}><b>{c.heading}.</b> {c.body}</li>)}
+    </ol>}
+    {platform && <p className="ndasmall">You signed the agreement in your console. Read it again at
+      {' '}<a href="/terms" target="_blank" rel="noopener noreferrer">valwithproof.com/terms</a>.</p>}
+    <label className="ndatick">
+      <input type="checkbox" checked={ticked} disabled={busy} onChange={e=>setTicked(e.target.checked)}/>
+      <span>I will keep what {who.split(' ')[0]} shares confidential and use it only to advise them
+        {doc ? ' (version '+doc.version+')' : ''}.</span>
+    </label>
+    {err && <p className="ndaerr">{err}</p>}
+    <div style={{display:'flex',gap:8,justifyContent:'center',marginTop:16,flexWrap:'wrap'}}>
+      <a className="btn" href={HOME}>Not now</a>
+      <button className="btn p" disabled={!ticked||busy} onClick={sign}>
+        {busy ? 'Confirming…' : 'Confirm & open the room'}</button>
+    </div>
+  </div></div>;
+}
+
+function SignInGate(){
+  const door = ROLE === 'mentor' ? '/mentor' : '/founder';
+  return <div className="gate"><div className="card">
+    <h3 style={{margin:'0 0 8px'}}>Sign in to open this meeting</h3>
+    <p style={{color:'var(--ink-2)',fontSize:13,lineHeight:1.6,margin:'0 0 18px'}}>
+      This room belongs to a ValWithProof account, and what the founder shared in it is only shown to
+      the two people it was shared with. Sign in, then open the link again.</p>
+    <a className="btn p" href={door}>Sign in</a>
+  </div></div>;
+}
+
+function ReportSheet({meeting, themName, notify, onClose}){
+  const [cats,setCats] = useState([]);
+  const [category,setCategory] = useState('');
+  const [details,setDetails] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [err,setErr] = useState('');
+  useEffect(() => {
+    fetch('/api/security/reports', {cache:'no-store', credentials:'same-origin'})
+      .then(r => r.ok ? r.json() : null).then(d => { if(d && Array.isArray(d.categories)) setCats(d.categories) })
+      .catch(()=>{});
+  }, []);
+  const against = ROLE === 'founder'
+    ? {role:'mentor', id:meeting.mentorId}
+    : {role:'founder', id:meeting.founderId};
+  const send = async () => {
+    setBusy(true); setErr('');
+    try{
+      const r = await fetch('/api/security/reports', {method:'POST', credentials:'same-origin',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({against, category, details, context:{meetingId:meeting.id}})});
+      const d = await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.detail || d.error || ('the server answered '+r.status));
+      notify('Report sent to ValWithProof');
+      onClose();
+    }catch(e){ setErr(e.message) }
+    finally{ setBusy(false) }
+  };
+  return <div className="scrim" onClick={e=>{ if(e.target===e.currentTarget) onClose() }}>
+    <div className="modal" role="dialog" aria-modal="true" aria-label={'Report '+themName}>
+      <h3>Report {themName}</h3>
+      <p>Only ValWithProof administrators see this. They can suspend an account and refund your sessions,
+        and you will be told what they decide.</p>
+      <select className="rinp" value={category} onChange={e=>setCategory(e.target.value)}
+        aria-label="What happened">
+        <option value="">What happened…</option>
+        {cats.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+      </select>
+      <textarea className="rinp" rows={4} maxLength={2000} value={details}
+        placeholder="What was said or done, and when." aria-label="Details"
+        onChange={e=>setDetails(e.target.value)}/>
+      {err && <p className="ndaerr">{err}</p>}
+      <div className="row">
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <span style={{flex:1}}/>
+        <button className="btn p" disabled={busy||!category||details.trim().length<10} onClick={send}>
+          {busy ? 'Sending…' : 'Send report'}</button>
+      </div>
+    </div>
+  </div>;
+}
+
 /* ═══════════════ ROOM ═══════════════ */
 
 function Room({meeting, setMeeting}){
@@ -1126,6 +1290,7 @@ function Room({meeting, setMeeting}){
   });
   const [toast,setToast] = useState(null);
   const [leaving,setLeaving] = useState(false);
+  const [reporting,setReporting] = useState(false);
   const [now,setNow] = useState(Date.now());
   const notify = useCallback(m => { setToast(m); setTimeout(()=>setToast(null), 2800) }, []);
 
@@ -1438,6 +1603,10 @@ function Room({meeting, setMeeting}){
             <span className={'pill '+(themHere ? 'live' : 'away')}>
               {themHere ? '● in the room' : '○ not here yet'}</span>
             <span className="pill">{meeting.durationMin} min</span>
+            {meeting.nda && meeting.nda.required && ROLE==='founder' &&
+              <span className={'pill '+(meeting.nda.signed?'live':'away')}
+                title="The Mentor Confidentiality Agreement, confirmed for this meeting">
+                {meeting.nda.signed ? '🔒 NDA confirmed' : '🔒 NDA pending'}</span>}
             <span className="pill">{meeting.priceInr > 0 ? inr(meeting.priceInr) : 'free'}</span>
             {meeting.files.length > 0 && <span className="pill">{meeting.files.length} file{meeting.files.length===1?'':'s'}</span>}
           </div>
@@ -1536,8 +1705,14 @@ function Room({meeting, setMeeting}){
             brackets, Inter has no glyph for either, and the fallback rendered
             this control as a bare "(" in both places it appears. */}
         {panel?'‹':'›'}</button>
+      {((ROLE==='founder' && meeting.mentorId) || (ROLE==='mentor' && meeting.founderId)) &&
+        <button className="ctl" onClick={()=>setReporting(true)}
+          title={'Report '+themName+' to ValWithProof'}>⚑ Report</button>}
       <button className="ctl leave" onClick={()=>setLeaving(true)}>🔴 Leave</button>
     </div>
+
+    {reporting && <ReportSheet meeting={meeting} themName={themName} notify={notify}
+      onClose={()=>setReporting(false)}/>}
 
     {leaving && <div className="scrim" onClick={e=>{ if(e.target===e.currentTarget) setLeaving(false) }}>
       <div className="modal">
@@ -1563,14 +1738,25 @@ function Room({meeting, setMeeting}){
 function App(){
   const [meeting,setMeeting] = useState(null);
   const [error,setError] = useState('');
+  /* 'nda' — a mentor who has not confirmed the agreement for this room;
+     'sign_in' — a forwarded link opened without an account. Either way the
+     clock does not start: nobody has walked in yet. */
+  const [gate,setGate] = useState('');
+
+  const enter = async () => {
+    const m = await api.get(MEETING_ID);
+    if(m.redacted === 'sign_in'){ setMeeting(m); setGate('sign_in'); return }
+    if(ROLE === 'mentor' && m.nda && m.nda.required && !m.nda.signed){ setMeeting(m); setGate('nda'); return }
+    setGate('');
+    /* The first person through the door starts the clock. */
+    setMeeting(m.startedAt ? m : await api.patch(m.id, {startedAt:Date.now(), status:'live'}));
+  };
 
   useEffect(() => {
     (async () => {
       try{
         if(MEETING_ID){
-          const m = await api.get(MEETING_ID);
-          /* The first person through the door starts the clock. */
-          setMeeting(m.startedAt ? m : await api.patch(m.id, {startedAt:Date.now(), status:'live'}));
+          await enter();
           return;
         }
         /* No id — open a room anyway rather than showing a dead end. Useful
@@ -1597,6 +1783,10 @@ function App(){
 
   if(!meeting) return <div className="gate"><div className="card">
     <p style={{color:'var(--ink-2)',fontSize:13,margin:0}}>Opening the room…</p></div></div>;
+
+  if(gate === 'sign_in') return <SignInGate/>;
+  if(gate === 'nda') return <NdaRoomGate meeting={meeting}
+    onSigned={() => enter().catch(e => setError(e.message))}/>;
 
   return <Room meeting={meeting} setMeeting={setMeeting}/>;
 }

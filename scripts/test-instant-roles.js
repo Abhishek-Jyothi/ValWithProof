@@ -86,6 +86,7 @@ const act = await call('/admin', 'PATCH', `/api/mentors/${mentorId}`, {
   priceMode: 'free', sessionPriceInr: 0, meetLink: 'https://meet.google.com/abc-defg-hij',
 });
 ok('mentor activated with a room', act.status === 200, `status ${act.status}`);
+await call('/mentor', 'POST', '/api/security/nda/sign', {});   // the Mentor Confidentiality Agreement
 
 /* And now the sign-in that used to break everything above it. */
 const fr = await call('/founder', 'POST', '/api/auth/founder/register', {
