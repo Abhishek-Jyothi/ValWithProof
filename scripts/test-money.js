@@ -677,7 +677,8 @@ async function run() {
     await mc.go(`/api/mentors/${rm.id}`, { method: 'PATCH', body: { meetLink: 'meet.google.com/qwe-rtyu-iop' } });
 
     const ask = await founder.go('/api/instant/request', { method: 'POST', body: { mentorId: rm.id, goal: 'Same room' } });
-    const acc = await mc.go(`/api/instant/${ask.body.request.id}/accept`, { method: 'POST' });
+    await mc.go(`/api/instant/${ask.body.request.id}/confirm`, { method: 'POST' });
+    const acc = await mc.go(`/api/instant/${ask.body.request.id}/start`, { method: 'POST' });
     const meetingId = acc.body.meetingId;
 
     /* Both participants fetch the room independently, as two browsers would. */
@@ -787,20 +788,28 @@ async function run() {
     check('a founder cannot accept their own request',
       (await founder.go(`/api/instant/${asked.body.request.id}/accept`, { method: 'POST' })).status === 403);
 
-    /* Accept → the room already exists, so joining is immediate. */
-    const accepted = await mentorC.go(`/api/instant/${asked.body.request.id}/accept`, { method: 'POST' });
-    check('the mentor accepts', accepted.status === 200 && accepted.body?.request?.status === 'accepted',
+    /* Confirm → the founder waits for the start; Start → the room exists, so
+       joining is immediate. */
+    const accepted = await mentorC.go(`/api/instant/${asked.body.request.id}/confirm`, { method: 'POST' });
+    check('the mentor confirms', accepted.status === 200 && accepted.body?.request?.status === 'accepted',
       accepted.body?.request?.status ?? `status ${accepted.status}`);
-    check('and the room is ALREADY built', Boolean(accepted.body?.meetingId), accepted.body?.meetingId ?? 'none');
-    const room = await founder.go(`/api/meetings/${accepted.body.meetingId}`);
+    check('and confirming does not open the room yet', accepted.body?.meetingId === null,
+      String(accepted.body?.meetingId));
+    const notYet = await founder.go(`/api/meetings/${asked.body.request.meetingId}`);
+    check('so the founder cannot get in before the start', notYet.status === 404, `status ${notYet.status}`);
+    const startedNow = await mentorC.go(`/api/instant/${asked.body.request.id}/start`, { method: 'POST' });
+    check('the mentor starts it, and the room is built', startedNow.status === 200 && Boolean(startedNow.body?.meetingId),
+      startedNow.body?.meetingId ?? `status ${startedNow.status}`);
+    const room = await founder.go(`/api/meetings/${startedNow.body.meetingId}`);
     check('the founder can join it immediately', room.status === 200, `status ${room.status}`);
     check('both sides are named on it',
       room.body?.meeting?.mentorId === lm.id && Boolean(room.body?.meeting?.founderId),
       `${room.body?.meeting?.mentorName} / ${room.body?.meeting?.founderName}`);
 
     /* Answering twice is a no-op, not a second room. */
-    const twice = await mentorC.go(`/api/instant/${asked.body.request.id}/accept`, { method: 'POST' });
-    check('accepting twice changes nothing', twice.body?.request?.status === 'accepted', twice.body?.request?.status);
+    const twice = await mentorC.go(`/api/instant/${asked.body.request.id}/confirm`, { method: 'POST' });
+    check('confirming twice changes nothing', twice.body?.request?.status === 'accepted' && twice.body?.replayed === true,
+      twice.body?.request?.status);
 
     /* ── a decline refunds ── */
     const bookedC = await founder.go('/api/expert/book', { method: 'POST', body: { mentorId: 'mentor_a', idempotencyKey: `req-${Date.now()}` } });
@@ -1322,10 +1331,16 @@ async function run() {
     const started = await founder.go('/api/instant/request', { method: 'POST', body: { mentorId: 'mentor_host' } });
     check('an instant session starts once they have a room',
       started.status === 200 || started.status === 201, `status ${started.status}`);
-    const url = started.body?.meeting?.googleMeetUrl
-      || started.body?.request?.meet?.url || started.body?.meeting?.joinUrl;
+    /* The founder is not shown the link until the mentor starts the
+       meeting, so the room is read off the stored request. */
+    const stored = JSON.parse(readFileSync(join(DATA, 'instant_requests.json'), 'utf8'))
+      .requests.find((r) => r.id === started.body?.request?.id);
+    const url = stored?.meet?.url;
     check('the room is the mentor\'s own link', url === 'https://meet.google.com/hhh-hhhh-hhh',
       `${url} · ${JSON.stringify(started.body).slice(0, 140)}`);
+    check('and the founder is not handed it before the start',
+      !started.body?.meeting?.googleMeetUrl && !started.body?.request?.meet?.url,
+      JSON.stringify(started.body?.meeting ?? null).slice(0, 140));
 
     /* And the ending. */
     const roomId = `mt-end-${Date.now().toString(36)}`;

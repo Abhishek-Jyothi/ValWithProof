@@ -41,6 +41,7 @@ import { el, svg, mount, clear } from './dom.js';
    module imported under the same name would resolve to it and every call
    here would be a TypeError at the one moment it matters. */
 import * as callLayer from './ring.js';
+import { followOutgoing } from './call.js';
 import { toast } from './ui.js';
 
 
@@ -293,6 +294,14 @@ export function mountBell(host, {
          whole point is that a ring is not something you have to go looking
          for. Idempotent: offerCall does nothing if that call is already up. */
       if (invites.length) offerCall(invites[0]);
+      /* And the other direction: a request this founder made that is still
+         waiting for a confirm, or confirmed and waiting for the start, comes
+         back on a reload rather than vanishing with the tab it was made in. */
+      else {
+        const mine = (live?.outgoing ?? []).find((r) => r.initiator !== 'mentor'
+          && ['waiting', 'confirmed'].includes(callLayer.phaseOf(r)));
+        if (mine) followOutgoing(mine);
+      }
       failed = null;
     } catch (err) {
       failed = err.message || 'Could not load notifications.';
@@ -358,33 +367,49 @@ export function mountBell(host, {
       paint();
     };
     es.addEventListener('instant-cancelled', drop);
-    /* ── the answer to something THIS founder asked for ──────────────────
-       `instant-update` is published to the ASKER alone, so one arriving here
-       means this founder did the ringing and the other side has answered.
+    /* ── news about something THIS founder asked for ─────────────────────
+       `instant-update` is published to the ASKER, so one arriving here means
+       this founder made the request and it has moved on:
 
-       It used to only `drop` the card, which is half the job and the wrong
-       half: the mentor who said yes is taken into the room by their own
-       click, and the founder who rang them was left on the profile page with
-       a toast that said "waiting for them to accept" and no idea it had been
-       accepted. Both sides go in now, which is what ringing somebody means.
-
-       Safe to navigate on: the gateway creates the room before it publishes
-       this, so there is no window where the id points at nothing. Only
-       `accepted` navigates — the same event carries a no and an expiry, and
-       those are said rather than followed. */
+         confirmed  the card turns into "Confirmed — waiting for <mentor> to
+                    start", with the start clock
+         started    the card offers Join meeting, and the bell rings — the
+                    founder joins by their own click, never before the
+                    mentor has opened the room
+         anything else is an ending, said rather than followed. */
     es.addEventListener('instant-update', (e) => {
       let r = null;
       try { r = JSON.parse(e.data); } catch { return; }
       invites = invites.filter((x) => x.id !== r.id);
-      callLayer.hide(r.id);
       paint();
-      if (r.status === 'accepted' && r.meetingId) {
+      const phase = callLayer.phaseOf(r);
+      if (r.initiator !== 'mentor' && (phase === 'confirmed' || phase === 'started')) {
+        followOutgoing(r);
+        if (phase === 'started') ring();
+        return;
+      }
+      /* A mentor's own (older) invitation that this founder accepted. */
+      if (phase === 'started' && r.meetingId) {
+        callLayer.hide(r.id);
         enterRoom(r.meetingId, 'founder');
         return;
       }
+      callLayer.hide(r.id);
       const them = String(r.mentorName || 'They').split(' ')[0];
-      if (r.status === 'declined') toast(`${them} can’t join right now — nothing was charged.`);
-      else if (r.status === 'expired') toast(`${them} did not answer — nothing was charged.`);
+      const money = r.priceInr ? 'you have been refunded in full' : 'nothing was charged';
+      if (r.status === 'declined') {
+        toast(r.endReason === 'suspended'
+          ? `${them} is no longer available — ${money}.`
+          : `${them} can’t join right now — ${money}.`);
+      } else if (r.status === 'expired') {
+        toast(r.endReason === 'not_started'
+          ? `${them} did not start the meeting in time — ${money}.`
+          : `${them} did not confirm in time — ${money}.`);
+      } else if (r.status === 'cancelled' && r.endReason !== 'withdrawn') {
+        toast(`${them} is no longer available — ${money}.`);
+      } else if (r.status === 'cancelled') {
+        toast(`${them} can’t start the meeting after all — ${money}.`);
+      }
     });
   } catch { /* no EventSource — the poll below covers it, slower */ }
 

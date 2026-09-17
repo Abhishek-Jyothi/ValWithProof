@@ -9,7 +9,9 @@
      * the recipient can answer and the asker cannot;
      * the asker can withdraw and the recipient cannot;
      * a mentor's invitation is free, whatever the caller passes;
-     * each side's inbox contains what it must answer and nothing it sent.
+     * each side's inbox contains what it must answer and nothing it sent;
+     * a founder's request runs CONFIRM → START inside the window the founder
+       chose (2, 5 or 10 minutes), and running out of either ends it.
 
      node scripts/test-instant.js
    ───────────────────────────────────────────────────────────────────────── */
@@ -17,6 +19,15 @@
 process.env.VWP_STORE = 'memory';
 
 const instant = await import('../gateway/instant.js');
+const store = await import('../gateway/money/store.js');
+
+/* Move a row's clock without waiting for it. */
+async function shift(requestId, patch) {
+  await store.mutate('instant_requests', { requests: [] }, (st) => ({
+    ...st,
+    requests: st.requests.map((r) => (r.id === requestId ? { ...r, ...patch } : r)),
+  }));
+}
 
 const results = [];
 const check = (name, pass, note = '') => results.push([pass, name, note]);
@@ -63,12 +74,41 @@ try { await instant.respond(ask.id, 'someone-else', 'accepted'); } catch (e) { f
 check('a stranger cannot answer it', forbidden);
 
 /* The recipient can. */
+let early = null;
+try { await instant.start(ask.id, M); } catch (e) { early = e.code; }
+check('the mentor cannot start a meeting they have not confirmed', early === 'NOT_CONFIRMED', String(early));
+
 const answered = await instant.respond(ask.id, M, 'accepted');
-check('the mentor can accept it', answered.request.status === 'accepted', answered.request.status);
-check('an answered request leaves the mentor\'s inbox',
-  (await instant.incomingFor('mentor', M)).length === 0);
-check('but stays briefly in the asker\'s outgoing, so they see the outcome',
+check('the mentor can confirm it', answered.request.status === 'accepted', answered.request.status);
+check('confirming is not starting', !answered.request.startedAt
+  && instant.phaseOf(answered.request) === 'confirmed', instant.phaseOf(answered.request));
+check('confirming starts the start clock, the same length as the confirm window',
+  answered.request.startBy - answered.request.confirmedAt === instant.DEFAULT_CONFIRM_MINS * 60000,
+  String(answered.request.startBy - answered.request.confirmedAt));
+check('a confirmed request stays in the mentor\'s inbox until it is started',
+  (await instant.incomingFor('mentor', M)).some((r) => r.id === ask.id));
+check('and in the founder\'s outgoing, so they see "waiting to start"',
   (await instant.outgoingFor('founder', F)).some((r) => r.id === ask.id && r.status === 'accepted'));
+
+const again = await instant.create({ ...base, goal: 'pressed twice' });
+check('a second press while confirmed is the same request, not a second purchase',
+  again.replayed === true && again.request.id === ask.id, `${again.request.id} vs ${ask.id}`);
+
+let notTheirs = null;
+try { await instant.start(ask.id, 'm-other'); } catch (e) { notTheirs = e.code; }
+check('only the mentor on the row may start it', notTheirs === 'FORBIDDEN', String(notTheirs));
+
+const started = await instant.start(ask.id, M);
+check('the mentor can start it', Boolean(started.request.startedAt) && !started.replayed);
+check('and then it is started', instant.phaseOf(started.request) === 'started');
+check('a started request leaves the mentor\'s inbox',
+  !(await instant.incomingFor('mentor', M)).some((r) => r.id === ask.id));
+check('but stays briefly in the asker\'s outgoing, so a reload still finds the Join',
+  (await instant.outgoingFor('founder', F)).some((r) => r.id === ask.id && r.startedAt));
+const twice = await instant.start(ask.id, M);
+check('starting twice is a replay, not an error', twice.replayed === true);
+check('a started meeting can no longer be cancelled by the founder',
+  (await instant.cancel(ask.id, F))?.status === 'accepted');
 
 /* ── a mentor invites ───────────────────────────────────────────────────── */
 
@@ -106,6 +146,15 @@ check('the mentor cannot accept their own invitation', forbidden);
 check('the invited founder can decline it',
   (await instant.respond(invite.id, G, 'declined')).request.status === 'declined');
 
+/* A mentor's own (older) invitation has no Start step: yes is the start. */
+const G2 = 'f2b';
+const { request: invite2 } = await instant.create({ ...base, founderId: G2, initiator: 'mentor' });
+check('a mentor invitation rings for the old three minutes',
+  invite2.expiresAt - invite2.createdAt === instant.TTL_MS && invite2.confirmMins === null);
+const yes2 = await instant.respond(invite2.id, G2, 'accepted');
+check('and the founder saying yes starts it at once',
+  Boolean(yes2.request.startedAt) && instant.phaseOf(yes2.request) === 'started');
+
 /* ── withdrawing ────────────────────────────────────────────────────────── */
 
 const H = 'f3';
@@ -130,6 +179,79 @@ check('and the direction stays with whoever asked first',
   second.request.initiator === 'founder', second.request.initiator);
 check('so there is exactly one thing to answer',
   (await instant.incomingFor('mentor', M)).filter((r) => r.founderId === J).length === 1);
+
+/* ── the founder's confirm window ───────────────────────────────────────── */
+
+check('2, 5 and 10 minutes are the windows', JSON.stringify(instant.CONFIRM_WINDOWS) === '[2,5,10]');
+check('a window is read from a string too', instant.confirmWindow('10') === 10);
+check('anything else is not a window', instant.confirmWindow(7) === null && instant.confirmWindow('') === null);
+
+const two = await instant.create({ ...base, founderId: 'w2', confirmMins: 2 });
+check('a 2-minute request expires two minutes after it was made',
+  two.request.expiresAt - two.request.createdAt === 2 * 60000 && two.request.confirmMins === 2,
+  String(two.request.expiresAt - two.request.createdAt));
+const ten = await instant.create({ ...base, founderId: 'w10', confirmMins: 10 });
+check('a 10-minute request, ten', ten.request.expiresAt - ten.request.createdAt === 10 * 60000);
+const odd = await instant.create({ ...base, founderId: 'w7', confirmMins: 7 });
+check('an invalid window falls back to the default in the store (the route refuses it first)',
+  odd.request.confirmMins === instant.DEFAULT_CONFIRM_MINS);
+const tenOk = await instant.respond(ten.request.id, M, 'accepted');
+check('a 10-minute window gives ten minutes to start as well',
+  tenOk.request.startBy - tenOk.request.confirmedAt === 10 * 60000);
+
+/* Confirmed, then the founder gives up. */
+const fGive = await instant.cancel(ten.request.id, 'w10');
+check('the founder may cancel a confirmed meeting that has not started',
+  fGive?.status === 'cancelled', fGive?.status);
+let gone = null;
+try { await instant.start(ten.request.id, M); } catch (e) { gone = e.code; }
+check('and the mentor can then no longer start it', gone === 'NOT_CONFIRMED', String(gone));
+
+/* Confirmed, then the mentor cannot make it. */
+check('there is nothing to withdraw before a confirm',
+  (await instant.withdraw(two.request.id, M)) === null);
+await instant.respond(two.request.id, M, 'accepted');
+check('a stranger cannot withdraw it', (await instant.withdraw(two.request.id, 'm-other')) === null);
+const backedOut = await instant.withdraw(two.request.id, M);
+check('the mentor may withdraw a confirmed meeting',
+  backedOut?.status === 'cancelled' && backedOut?.endReason === 'withdrawn', JSON.stringify(backedOut));
+
+/* Confirmed, never started. */
+const late = await instant.create({ ...base, founderId: 'late' });
+await instant.respond(late.request.id, M, 'accepted');
+await shift(late.request.id, { startBy: Date.now() - 1 });
+const tooLate = await instant.start(late.request.id, M);
+check('starting after the start window expires the request instead',
+  tooLate.tooLate === true && tooLate.request.status === 'expired'
+  && tooLate.request.endReason === 'not_started', JSON.stringify(tooLate.request?.status));
+
+const idle = await instant.create({ ...base, founderId: 'idle' });
+await instant.respond(idle.request.id, M, 'accepted');
+await shift(idle.request.id, { startBy: Date.now() - 1 });
+const swept = await instant.sweep();
+check('the sweep expires a confirmed meeting nobody started',
+  swept.some((r) => r.id === idle.request.id && r.endReason === 'not_started'),
+  JSON.stringify(swept.map((r) => [r.id, r.endReason])));
+check('and it leaves the mentor\'s inbox',
+  !(await instant.incomingFor('mentor', M)).some((r) => r.id === idle.request.id));
+
+const unanswered = await instant.create({ ...base, founderId: 'quiet', confirmMins: 2 });
+await shift(unanswered.request.id, { expiresAt: Date.now() - 1 });
+const swept2 = await instant.sweep();
+check('the sweep expires a request nobody confirmed',
+  swept2.some((r) => r.id === unanswered.request.id && r.endReason === 'unanswered'));
+const tooLateConfirm = await instant.respond(unanswered.request.id, M, 'accepted');
+check('and a confirm after that is not a confirm', tooLateConfirm.request.status === 'expired');
+
+/* The platform closing whatever is open (a suspension). */
+const pend = await instant.create({ ...base, founderId: 'sus1' });
+const conf = await instant.create({ ...base, founderId: 'sus2' });
+await instant.respond(conf.request.id, M, 'accepted');
+const c1 = await instant.close(pend.request.id, 'suspended');
+const c2 = await instant.close(conf.request.id, 'suspended');
+check('closing a waiting request declines it', c1?.status === 'declined' && c1?.endReason === 'suspended');
+check('closing a confirmed one cancels it', c2?.status === 'cancelled' && c2?.endReason === 'suspended');
+check('closing something already closed does nothing', (await instant.close(c1.id)) === null);
 
 /* ── expiry ─────────────────────────────────────────────────────────────── */
 

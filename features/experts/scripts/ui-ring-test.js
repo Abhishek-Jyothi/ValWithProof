@@ -188,15 +188,37 @@ try {
   await sleep(120);
   check('an expired ring is never put up at all', !layerUp());
 
-  /* ── the answer to a ring this founder started ───────────────────────── */
+  /* ── the answer to a request this founder made ─────────────────────────
+     Confirm → Start → Join. A confirm puts "Confirmed — waiting for them to
+     start" on the screen and goes nowhere; a start offers Join; only the
+     founder's own click on Join navigates. */
   const before = navigations();
-  live?.emit('instant-update', {
-    id: 'ir_test1', status: 'accepted',
+  const ask = {
+    id: 'ir_test1', status: 'accepted', confirmMins: 2,
     meetingId: 'mt-now-m1-abc123', mentorName: 'Ada Sample',
     initiator: 'founder', founderId: 'f1', mentorId: 'm1',
-  });
+    expiresAt: Date.now() + 60 * 1000,
+    confirmedAt: Date.now(), startBy: Date.now() + 2 * 60 * 1000, startedAt: null,
+  };
+  live?.emit('instant-update', ask);
   await sleep(150);
-  check('a yes takes the caller into the room', navigations() === before + 1,
+  check('a confirm puts the waiting card up', layerUp() && /Confirmed/.test(text()), text().slice(0, 160));
+  check('  naming who will start it', /waiting for Ada to start/.test(text()), text().slice(0, 200));
+  check('  with the start clock', /left to start/.test(text()), text().slice(0, 200));
+  check('  and no Join button yet', !$('.ring-yes'));
+  check('  and a confirm does not navigate', navigations() === before,
+    `${navigations() - before} navigations`);
+
+  live?.emit('instant-update', { ...ask, startedAt: Date.now() });
+  await sleep(150);
+  check('a start offers Join meeting', $('.ring-yes')?.textContent === 'Join meeting',
+    $('.ring-yes')?.textContent);
+  check('  saying the room is open', /opened the room/.test(text()), text().slice(0, 200));
+  check('  and still does not navigate on its own', navigations() === before,
+    `${navigations() - before} navigations`);
+  $('.ring-yes')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await sleep(150);
+  check('pressing Join takes the founder into the room', navigations() === before + 1,
     `${navigations() - before} navigations`);
 
   /* ── and a no does NOT ────────────────────────────────────────────────── */

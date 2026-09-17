@@ -14,7 +14,6 @@ import { portrait } from '../portrait.js';
 import { stars, tierPill, verifiedBadge, empty } from '../format.js';
 import { navigate, onLeave } from '../router.js';
 import { api } from '../api.js';
-import { ringMentor } from '../call.js';
 
 /* Kept between visits within the session, so going into a profile and coming
    back does not throw away the filter you just set. */
@@ -31,7 +30,13 @@ const isAvailableNow = (m) => (m.availableUntil ?? 0) > Date.now();
 
    The profile page has done it properly for a while. This is the same button
    in a different place, so it is now the same call: see call.js. */
-const startInstant = (m) => ringMentor(m, { goal: state.brief?.idea ?? '' });
+/* The founder now chooses how long the mentor has to confirm, so "Start now"
+   opens the profile with Instant already selected rather than asking with a
+   window nobody picked. */
+const startInstant = (m) => {
+  state.wantInstant = m.id;
+  navigate(`/mentor/${m.id}`);
+};
 
 export function browseView(root) {
   const all = state.mentors ?? [];

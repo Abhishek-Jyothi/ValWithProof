@@ -69,6 +69,9 @@ const MAX_AGE_MS = 14 * 24 * 3600 * 1000;
 export const KINDS = {
   'instant-invite': { ring: true, icon: 'bolt', title: 'Instant meeting' },
   'instant-answer': { ring: false, icon: 'bolt', title: 'Instant meeting' },
+  /* The mentor opened the room a founder asked for. Rings: the founder is
+     sitting at a screen waiting for exactly this, and the Join is the point. */
+  'instant-started': { ring: true, icon: 'bolt', title: 'Meeting started' },
   'booking-requested': { ring: false, icon: 'calendar', title: 'Meeting request' },
   'booking-confirmed': { ring: false, icon: 'check', title: 'Meeting confirmed' },
   'booking-cancelled': { ring: false, icon: 'x', title: 'Meeting cancelled' },

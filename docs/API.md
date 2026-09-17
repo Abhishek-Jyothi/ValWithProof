@@ -107,15 +107,16 @@ Consent is per idea, not per account.
 | `/api/mentors` | GET | admin | Every application, with lock state |
 | `/api/mentors` | POST | admin | Add one by hand |
 | `/api/mentors/:id` | PATCH / POST | admin, or owner | Admin: anything (including `status`). Owner: their own profile fields only |
-| `/api/mentor/contacts` | GET | mentor | Founders this mentor may invite (a booking, or an open thread) |
+| `/api/mentor/contacts` | GET | mentor | Founders this mentor has a booking or an open thread with |
 | `/api/mentor/presence` | POST | mentor | Console heartbeat. `{ leaving?: boolean }`. Arms `availableUntil` for 4 min (`VWP_PRESENCE_WINDOW_MS`) |
 | `/api/mentor/id-document` | POST | mentor | Attach a government ID for review, by file id |
 | `/api/mentor/id-document` | DELETE | mentor | Remove it |
 
 A mentor's status is `pending` \| `active` \| `rejected`. Instant availability
 is presence-backed: the console beats while its tab is open and clears on
-leave. A `meetLink` is required before instant can arm, and the mentor's
-standing intent (`instantOff`) always wins.
+leave. A `meetLink` (and the signed NDA) is required before instant can arm.
+`instantOff` is kept on the record but no longer read — its console switch was
+removed.
 
 Uploading a **new** ID document revokes the previous verification tick — an
 administrator verified a specific document, and a tick that outlives its
@@ -155,19 +156,23 @@ scheduled end, so an overrunning session is never cut off.
 
 | Route | Method | Auth | Purpose |
 |---|---|---|---|
-| `/api/instant/request` | POST | founder | Ask a mentor for a call now. **Payment happens here** — except inside a booked slot of theirs, which is already paid for |
-| `/api/instant/ready` | GET | founder | May I ring this mentor right now, and why: `present`, `booked_slot`, or the blocker |
-| `/api/instant/invite` | POST | mentor | Invite a founder you already know — free. Opens the **founder's** room, so it refuses with `founder_no_video` if they have not set one |
-| `/api/instant/inbox` | GET | session | Requests I must answer |
-| `/api/instant/mine` | GET | session | Requests I made |
+| `/api/instant/request` | POST | founder | Ask a mentor for a meeting now. Body: `mentorId`, `goal`, `sessionMins`, **`confirmMins` — 2, 5 or 10** (default 5; anything else → `400 bad_confirm_window`). **Payment happens here** — except inside a booked slot of theirs, which is already paid for. An open request between the pair is replayed before any payment |
+| `/api/instant/ready` | GET | founder | May I ask this mentor right now, and why: `present`, `booked_slot`, or the blocker |
+| `/api/instant/invite` | POST | — | **410 `gone`** — mentors no longer ring founders |
+| `/api/instant/inbox` | GET | session | Requests I must act on — for a mentor, waiting **and** confirmed-not-started |
+| `/api/instant/mine` | GET | session | Requests I made (founders never see the room link before the start) |
 | `/api/instant/state` | GET | session | Both, plus expiry state |
-| `/api/instant/:id/accept` | POST | mentor | Accept — both sides are in the room immediately |
+| `/api/instant/:id/confirm` | POST | mentor | Confirm inside the window. Signs the NDA for the room. Returns `phase: 'confirmed'`, `startBy`, `meetingId: null`. (`/accept` is the same action) |
 | `/api/instant/:id/decline` | POST | mentor | Decline — refunds automatically |
-| `/api/instant/:id/cancel` | POST | founder | Withdraw — refunds automatically |
+| `/api/instant/:id/start` | POST | mentor | Start a confirmed meeting: builds the room, marks the booking scheduled, tells the founder (Join). `409 not_confirmed` before a confirm; `409 too_late` past `startBy` (refunds). Idempotent |
+| `/api/instant/:id/withdraw` | POST | mentor | Back out of a confirmed meeting that has not started — refunds |
+| `/api/instant/:id/cancel` | POST | founder | Withdraw while waiting **or** confirmed — refunds automatically |
 
-Requests expire after **three minutes** unanswered, and expiry refunds. Paying
-at request time is what makes acceptance instantaneous; the cost is a refund
-when the answer is no, and that refund is automatic.
+A request moves `waiting → confirmed → started`. The confirm deadline is the
+founder's window; the start deadline is the same length again from the
+confirm. Running out of either expires the request and refunds it. The founder
+is not given the room link — in responses, events or `/api/meetings` — until
+the mentor has started the meeting.
 
 ---
 
@@ -244,7 +249,7 @@ live stream into a batch) and `retry: 3000`. First frame is
 
 **Events published:** `notification`, `booking-update`, `availability`,
 `presence`, `walk-in`, `meeting-ended`, `instant-request`, `instant-update`,
-`instant-invite`, `instant-cancelled`, `thread-open`, `thread-message`,
+`instant-invite` (legacy), `instant-cancelled`, `thread-open`, `thread-message`,
 `support-ticket`, `support-message`, `support-status`, `idea-offer`,
 `idea-offer-answer`, `intro-request`, `intro-answer`, `intro-message`.
 

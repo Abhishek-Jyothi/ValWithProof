@@ -16,15 +16,17 @@
 
      PRESENCE   a beat puts a mentor on the instant board and closing the
                 console takes them off it, so "available" means somebody is
-                actually at the other end of the ring.
+                actually at the other end of the request.
      THE ROOM   no meet link, no board — checked before a founder commits
                 rather than after they have paid.
-     THE SWITCH the mentor's own yes or no, which survives both.
 
-   Then both directions end to end: founder → mentor (paid up front, room
-   attached, ring delivered over SSE, accept hands back a room both can open)
-   and mentor → founder (free, addressed only to somebody they have actually
-   met — which now includes an instant meeting, the case that used to 404).
+   Then the handshake end to end, in its three steps: the founder REQUESTS
+   with a confirm window of their choosing (2, 5 or 10 minutes); the mentor
+   CONFIRMS inside it; the mentor STARTS the meeting — and only then can the
+   founder get into the room. Plus the ways out: decline, the founder
+   cancelling after a confirm, the mentor withdrawing after one.
+
+   Mentors no longer ring founders: /api/instant/invite answers 410.
 
    Run:  node scripts/test-instant-e2e.js     (with the gateway up on :8080)
    ───────────────────────────────────────────────────────────────────────── */
@@ -161,21 +163,18 @@ ok('with a room, one beat puts them on the board',
 ok('and the console is told how often to beat',
   Number.isFinite(beat2.data?.beatMs) && beat2.data.beatMs > 0, String(beat2.data?.beatMs));
 
-const off = await call('m', 'PATCH', `/api/mentors/${mentorId}`, { instantOff: true });
-ok('a mentor can switch instant meetings off', off.status === 200 && off.data?.mentor?.instantOff === true,
-  JSON.stringify(off.data?.mentor?.instantOff));
+/* The on/off switch left the console with the "Founders can ring you now"
+   card. A flag nobody can see must not keep a mentor off the board. */
+await call('m', 'PATCH', `/api/mentors/${mentorId}`, { instantOff: true });
 const beatOff = await call('m', 'POST', '/api/mentor/presence', {});
-ok('and a beat then takes them off the board',
-  beatOff.data?.live === false && beatOff.data?.blocker === 'off' && beatOff.data?.availableUntil === 0,
-  JSON.stringify(beatOff.data));
-const refusedOff = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'x', sessionMins: 30 });
-ok('a founder cannot ring a mentor who switched it off', refusedOff.status === 409,
-  `status ${refusedOff.status}`);
-
+ok('the old instantOff flag no longer takes a mentor off the board',
+  beatOff.data?.live === true && beatOff.data?.blocker === null, JSON.stringify(beatOff.data));
 await call('m', 'PATCH', `/api/mentors/${mentorId}`, { instantOff: false });
-const beatOn = await call('m', 'POST', '/api/mentor/presence', {});
-ok('switching it back on and beating restores them', beatOn.data?.live === true, JSON.stringify(beatOn.data));
 
+/* A leaving beat inside the grace window after a live one is ignored as a
+   reordering (PRESENCE_LEAVE_GRACE_MS) — so wait it out, as a real close
+   would. */
+await new Promise((r) => setTimeout(r, 4300));
 const bye = await call('m', 'POST', '/api/mentor/presence', { leaving: true });
 ok('closing the console takes them off the board immediately',
   bye.data?.live === false && bye.data?.availableUntil === 0, JSON.stringify(bye.data));
@@ -186,104 +185,167 @@ ok('and a founder can no longer ring a console that is not open', afterBye.statu
 /* Back on for the rest of the run. */
 await call('m', 'POST', '/api/mentor/presence', {});
 
-head('FOUNDER -> MENTOR');
+head('FOUNDER -> MENTOR: request');
 const mTap = tap('m'); await mTap.ready; await new Promise(r => setTimeout(r, 400));
 const fTap = tap('f'); await fTap.ready; await new Promise(r => setTimeout(r, 400));
 
-const asked = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'Pricing, quickly', sessionMins: 30 });
+const badWindow = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'x', sessionMins: 30, confirmMins: 7 });
+ok('a confirm window other than 2, 5 or 10 minutes is refused',
+  badWindow.status === 400 && badWindow.data?.error === 'bad_confirm_window'
+  && JSON.stringify(badWindow.data?.allowed) === '[2,5,10]',
+  `status ${badWindow.status} ${JSON.stringify(badWindow.data).slice(0,200)}`);
+
+const asked = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'Pricing, quickly', sessionMins: 30, confirmMins: 2 });
 ok('the request is accepted by the gateway', asked.status === 201, `status ${asked.status} ${JSON.stringify(asked.data).slice(0,300)}`);
 const reqId = asked.data?.request?.id;
-ok('a room is attached to the request', asked.data?.request?.meet?.state === 'ready' && Boolean(asked.data?.request?.meet?.url),
+const reserved = asked.data?.request?.meetingId;
+ok('it carries the founder\'s 2-minute confirm window',
+  asked.data?.request?.confirmMins === 2
+  && asked.data.request.expiresAt - asked.data.request.createdAt === 2 * 60000,
+  JSON.stringify({ c: asked.data?.request?.confirmMins }));
+ok('a room is reserved for the request', asked.data?.request?.meet?.state === 'ready',
   JSON.stringify(asked.data?.request?.meet ?? null));
+ok('but the founder is NOT handed the room link before the mentor starts',
+  !asked.data?.request?.meet?.url && !asked.data?.meeting?.googleMeetUrl
+  && asked.data?.meeting?.phase === 'waiting',
+  JSON.stringify({ url: asked.data?.request?.meet?.url, m: asked.data?.meeting }));
 
 const rang = await mTap.wait('instant-request', (d) => d?.id === reqId, 6000);
 ok('the mentor console is rung over the live stream', Boolean(rang), `events: ${mTap.seen.map(x=>x.ev).join(',') || 'none'}`);
+ok('and the mentor sees the confirm window', rang?.confirmMins === 2, JSON.stringify(rang?.confirmMins));
 
 const inbox = await call('m', 'GET', '/api/instant/inbox');
 ok('and it is in the mentor inbox', inbox.data?.requests?.some((r) => r.id === reqId), JSON.stringify(inbox.data).slice(0,200));
 
 const mine = await call('f', 'GET', '/api/instant/mine');
-ok('and in the founder outgoing', mine.data?.requests?.some((r) => r.id === reqId), JSON.stringify(mine.data).slice(0,200));
+ok('and in the founder outgoing, without the link',
+  mine.data?.requests?.some((r) => r.id === reqId && !r.meet?.url), JSON.stringify(mine.data).slice(0,200));
 
 const bell = await call('m', 'GET', '/api/notifications');
-ok('the mentor bell has a notification about it',
-  (bell.data?.items ?? bell.data?.notifications ?? []).some((n) => n?.meta?.requestId === reqId),
+ok('the mentor bell has a notification about it, naming the window',
+  (bell.data?.items ?? bell.data?.notifications ?? []).some((n) => n?.meta?.requestId === reqId && /2 min/.test(n.title)),
   JSON.stringify(bell.data).slice(0,300));
 
-const accepted = await call('m', 'POST', `/api/instant/${reqId}/accept`);
-ok('the mentor can accept', accepted.status === 200 && accepted.data?.request?.status === 'accepted',
-  `status ${accepted.status} ${JSON.stringify(accepted.data).slice(0,240)}`);
-const meetingId = accepted.data?.meetingId;
-ok('accepting hands back a meeting id', Boolean(meetingId), String(meetingId));
+const earlyStart = await call('m', 'POST', `/api/instant/${reqId}/start`);
+ok('the mentor cannot start before confirming', earlyStart.status === 409 && earlyStart.data?.error === 'not_confirmed',
+  `status ${earlyStart.status} ${JSON.stringify(earlyStart.data).slice(0,160)}`);
 
-const told = await fTap.wait('instant-update', (d) => d?.id === reqId, 6000);
-ok('the founder is told over the live stream', Boolean(told), `events: ${fTap.seen.map(x=>x.ev).join(',') || 'none'}`);
-ok('and the event carries the meeting id the founder must open', Boolean(told?.meetingId), JSON.stringify(told ?? null).slice(0,300));
+head('FOUNDER -> MENTOR: confirm');
+const confirmed = await call('m', 'POST', `/api/instant/${reqId}/confirm`);
+ok('the mentor can confirm', confirmed.status === 200 && confirmed.data?.request?.status === 'accepted'
+  && confirmed.data?.phase === 'confirmed',
+  `status ${confirmed.status} ${JSON.stringify(confirmed.data).slice(0,240)}`);
+ok('confirming hands back no meeting yet — Start comes next', confirmed.data?.meetingId === null,
+  String(confirmed.data?.meetingId));
+ok('and a start deadline as long as the confirm window',
+  confirmed.data?.startBy - confirmed.data?.request?.confirmedAt === 2 * 60000, String(confirmed.data?.startBy));
+
+const toldConfirmed = await fTap.wait('instant-update', (d) => d?.id === reqId && d?.status === 'accepted', 6000);
+ok('the founder is told it is confirmed', Boolean(toldConfirmed) && !toldConfirmed.startedAt,
+  `events: ${fTap.seen.map(x=>x.ev).join(',') || 'none'}`);
+ok('still without the room link', toldConfirmed && !toldConfirmed.meet?.url, JSON.stringify(toldConfirmed?.meet ?? null));
+
+const fBell = await call('f', 'GET', '/api/notifications');
+ok('the founder bell says "confirmed — starting shortly"',
+  (fBell.data?.items ?? []).some((n) => n?.meta?.requestId === reqId && /confirmed/i.test(n.title) && !n.href),
+  JSON.stringify((fBell.data?.items ?? []).map((n) => n.title)).slice(0,300));
+
+const stillInbox = await call('m', 'GET', '/api/instant/inbox');
+ok('the confirmed request stays in the mentor inbox until started',
+  stillInbox.data?.requests?.some((r) => r.id === reqId && r.status === 'accepted'), JSON.stringify(stillInbox.data).slice(0,200));
+
+const peek = await call('f', 'GET', `/api/meetings/${reserved}`);
+ok('the founder cannot open the room before it starts', peek.status === 404 || peek.status === 403,
+  `status ${peek.status}`);
+const sneak = await call('f', 'POST', '/api/meetings', { id: reserved, mentorId, topic: 'Instant meeting', status: 'live' });
+ok('nor create it themselves with the reserved id', sneak.status === 409 && sneak.data?.error === 'not_started',
+  `status ${sneak.status} ${JSON.stringify(sneak.data).slice(0,160)}`);
+
+const pressAgain = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'again', sessionMins: 30, confirmMins: 5 });
+ok('asking again while confirmed replays the same request',
+  pressAgain.status === 200 && pressAgain.data?.replayed === true && pressAgain.data?.request?.id === reqId,
+  `status ${pressAgain.status} ${JSON.stringify(pressAgain.data).slice(0,160)}`);
+
+const fStart = await call('f', 'POST', `/api/instant/${reqId}/start`);
+ok('the founder cannot start the meeting', fStart.status === 403, `status ${fStart.status}`);
+
+head('FOUNDER -> MENTOR: start and join');
+const startedRes = await call('m', 'POST', `/api/instant/${reqId}/start`);
+ok('the mentor can start it', startedRes.status === 200 && Boolean(startedRes.data?.request?.startedAt),
+  `status ${startedRes.status} ${JSON.stringify(startedRes.data).slice(0,240)}`);
+const meetingId = startedRes.data?.meetingId;
+ok('starting hands back the meeting id', meetingId === reserved, String(meetingId));
+
+const toldStarted = await fTap.wait('instant-update', (d) => d?.id === reqId && d?.startedAt, 6000);
+ok('the founder is told it has started', Boolean(toldStarted), `events: ${fTap.seen.map(x=>x.ev).join(',') || 'none'}`);
+ok('and that event carries the meeting id and the room', toldStarted?.meetingId === reserved && Boolean(toldStarted?.meet?.url),
+  JSON.stringify(toldStarted ?? null).slice(0,300));
+
+const fBell2 = await call('f', 'GET', '/api/notifications');
+const startedNote = (fBell2.data?.items ?? []).find((n) => n?.meta?.requestId === reqId);
+ok('the founder bell rings with a Join link',
+  startedNote?.kind === 'instant-started' && startedNote?.ring === true && String(startedNote?.href).includes(reserved),
+  JSON.stringify(startedNote ?? null).slice(0,300));
 
 const room = await call('f', 'GET', `/api/meetings/${meetingId}`);
-ok('the founder can open the room', room.status === 200, `status ${room.status} ${JSON.stringify(room.data).slice(0,300)}`);
+ok('the founder can now open the room', room.status === 200, `status ${room.status} ${JSON.stringify(room.data).slice(0,300)}`);
 ok('and the room carries the mentor own link',
   String(room.data?.meeting?.googleMeetUrl ?? room.data?.googleMeetUrl ?? '').includes('meet.google.com'),
   JSON.stringify(room.data).slice(0,300));
 
-head('MENTOR -> FOUNDER');
-/* End the meeting first — while these two are in a live room, both the invite
-   and the request buttons correctly answer "you are already in one". */
+const startTwice = await call('m', 'POST', `/api/instant/${reqId}/start`);
+ok('starting twice lands in the same room', startTwice.status === 200 && startTwice.data?.meetingId === reserved
+  && startTwice.data?.replayed === true, `status ${startTwice.status}`);
+
+const afterStart = await call('m', 'GET', '/api/instant/inbox');
+ok('a started request leaves the mentor inbox', !afterStart.data?.requests?.some((r) => r.id === reqId));
+
 const closed = await call('m', 'PATCH', `/api/meetings/${meetingId}`, { status: 'done' });
 ok('the meeting can be closed', closed.status === 200, `status ${closed.status} ${JSON.stringify(closed.data).slice(0,200)}`);
 
-const contacts = await call('m', 'GET', '/api/mentor/contacts');
-console.log('    contacts:', JSON.stringify(contacts.data).slice(0,400));
-const founderId = (contacts.data?.contacts ?? [])[0]?.founderId ?? fr.data?.founder?.id ?? fr.data?.account?.id ?? fr.data?.id;
-ok('the mentor has the founder as a contact', (contacts.data?.contacts ?? []).length > 0, `status ${contacts.status}`);
+head('THE WAYS OUT');
+const d1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'decline me', sessionMins: 30, confirmMins: 5 });
+const dec = await call('m', 'POST', `/api/instant/${d1.data?.request?.id}/decline`);
+ok('the mentor can decline', dec.status === 200 && dec.data?.request?.status === 'declined', `status ${dec.status}`);
+const decTold = await fTap.wait('instant-update', (d) => d?.id === d1.data?.request?.id && d?.status === 'declined', 6000);
+ok('and the founder is told', Boolean(decTold));
 
-/* ── whose room, in this direction ──────────────────────────────────────
-   The person who was CALLED is the host, so a mentor's invitation opens the
-   FOUNDER's Google Meet room. A founder who has not done their own session
-   setup therefore has no door, and the ring is refused before anybody's
-   screen lights up — checked here first, because "it worked" is not evidence
-   of anything if it would also have worked with nothing set. */
-const noRoom = await call('m', 'POST', '/api/instant/invite', { founderId, goal: 'follow up', sessionMins: 20 });
-ok('a founder with no room of their own cannot be rung',
-  noRoom.status === 409 && noRoom.data?.error === 'founder_no_video',
-  `status ${noRoom.status} ${JSON.stringify(noRoom.data).slice(0,200)}`);
+const c1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'cancel me', sessionMins: 30, confirmMins: 10 });
+const c1Id = c1.data?.request?.id;
+await call('m', 'POST', `/api/instant/${c1Id}/confirm`);
+const fCancel = await call('f', 'POST', `/api/instant/${c1Id}/cancel`);
+ok('the founder can cancel after a confirm, before the start',
+  fCancel.status === 200 && fCancel.data?.request?.status === 'cancelled', `status ${fCancel.status} ${JSON.stringify(fCancel.data).slice(0,160)}`);
+const mCancelled = await mTap.wait('instant-cancelled', (d) => d?.id === c1Id, 6000);
+ok('and the mentor console is told', Boolean(mCancelled));
+const startCancelled = await call('m', 'POST', `/api/instant/${c1Id}/start`);
+ok('a cancelled meeting cannot be started', startCancelled.status === 409, `status ${startCancelled.status}`);
 
+const w1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'withdraw', sessionMins: 30, confirmMins: 5 });
+const w1Id = w1.data?.request?.id;
+const noWithdraw = await call('m', 'POST', `/api/instant/${w1Id}/withdraw`);
+ok('there is nothing to withdraw before a confirm', noWithdraw.status === 409, `status ${noWithdraw.status}`);
+await call('m', 'POST', `/api/instant/${w1Id}/confirm`);
+const fWithdraw = await call('f', 'POST', `/api/instant/${w1Id}/withdraw`);
+ok('a founder cannot use the mentor\'s withdraw', fWithdraw.status === 403, `status ${fWithdraw.status}`);
+const mWithdraw = await call('m', 'POST', `/api/instant/${w1Id}/withdraw`);
+ok('the mentor can back out of a confirmed meeting', mWithdraw.status === 200 && mWithdraw.data?.request?.endReason === 'withdrawn',
+  `status ${mWithdraw.status} ${JSON.stringify(mWithdraw.data).slice(0,160)}`);
+const wTold = await fTap.wait('instant-update', (d) => d?.id === w1Id && d?.status === 'cancelled', 6000);
+ok('and the founder is told', wTold?.endReason === 'withdrawn', JSON.stringify(wTold ?? null).slice(0,160));
+
+head('MENTORS NO LONGER RING FOUNDERS');
+const fid = fr.data?.founder?.id ?? fr.data?.account?.id ?? fr.data?.id;
+const invited = await call('m', 'POST', '/api/instant/invite', { founderId: fid, goal: 'follow up', sessionMins: 20 });
+ok('the mentor invite route is gone', invited.status === 410 && invited.data?.error === 'gone',
+  `status ${invited.status} ${JSON.stringify(invited.data).slice(0,200)}`);
+
+/* The founder's own room setting is unaffected. */
 const setup = await call('f', 'PATCH', '/api/founder/profile', { meetLink: 'meet.google.com/zxc-vbnm-asd' });
-ok('the founder can set up their own meeting room',
+ok('the founder can still set up their own meeting room',
   setup.status === 200 && setup.data?.profile?.meetLink === 'https://meet.google.com/zxc-vbnm-asd',
   `status ${setup.status} ${JSON.stringify(setup.data?.profile?.meetLink)}`);
 
-const junk = await call('f', 'PATCH', '/api/founder/profile', { meetLink: 'https://zoom.us/j/123456' });
-ok('a link that is not Google Meet is refused rather than stored',
-  junk.data?.profile?.meetLink === '', JSON.stringify(junk.data?.profile?.meetLink));
-await call('f', 'PATCH', '/api/founder/profile', { meetLink: 'meet.google.com/zxc-vbnm-asd' });
-
-const listed = await call('m', 'GET', '/api/mentor/contacts');
-ok('the picker now says the founder can be rung',
-  (listed.data?.contacts ?? []).some((c) => c.founderId === founderId && c.canRing === true),
-  JSON.stringify(listed.data?.contacts?.[0]?.canRing));
-
-const invited = await call('m', 'POST', '/api/instant/invite', { founderId, goal: 'follow up', sessionMins: 20 });
-ok('the mentor can invite that founder', invited.status === 201 || invited.status === 200,
-  `status ${invited.status} ${JSON.stringify(invited.data).slice(0,300)}`);
-ok('and the room is the FOUNDER\'s own, not the mentor\'s',
-  (invited.data?.request?.meet?.url ?? invited.data?.meeting?.googleMeetUrl ?? '')
-    === 'https://meet.google.com/zxc-vbnm-asd',
-  JSON.stringify(invited.data?.request?.meet?.url ?? invited.data?.meeting?.googleMeetUrl));
-const invId = invited.data?.request?.id;
-const gotInvite = await fTap.wait('instant-invite', (d) => d?.id === invId, 6000);
-ok('the founder is rung over the live stream', Boolean(gotInvite), `events: ${fTap.seen.map(x=>x.ev).join(',') || 'none'}`);
-ok('the invitation is free', invited.data?.request?.priceInr === 0, String(invited.data?.request?.priceInr));
-
-const fInbox = await call('f', 'GET', '/api/instant/inbox');
-ok('it is in the founder inbox', (fInbox.data?.requests ?? []).some((r) => r.id === invId), JSON.stringify(fInbox.data).slice(0,200));
-
-const fAcc = await call('f', 'POST', `/api/instant/${invId}/accept`);
-ok('the founder can accept it', fAcc.status === 200 && fAcc.data?.request?.status === 'accepted',
-  `status ${fAcc.status} ${JSON.stringify(fAcc.data).slice(0,300)}`);
-const mTold = await mTap.wait('instant-update', (d) => d?.id === invId, 6000);
-ok('the mentor is told over the live stream', Boolean(mTold), `events: ${mTap.seen.map(x=>x.ev).join(',')}`);
-
 mTap.close(); fTap.close();
 console.log(`\n${pass}/${pass + fail} checks passed\n`);
-process.exit(0);
+process.exit(fail ? 1 : 0);

@@ -306,49 +306,56 @@ const wdConfirmed = await call('f1', 'POST', `/api/founder/bookings/${bookingA}/
 ok('a confirmed session cannot be withdrawn — that is a cancellation',
   wdConfirmed.status === 409, `status ${wdConfirmed.status}`);
 
-/* ── 7. an invitation that is still ringing is not a room ───────────────── */
+/* ── 7. a request that is not started is not a room ───────────────────── */
 
-head('INSTANT INVITE — a pending request is not a meeting');
+head('INSTANT REQUEST — confirmed is not started, and only started is a room');
 
-/* An instant invitation needs a founder the mentor has already met — which f1
-   is, having just had a session confirmed with them — and a room on BOTH
-   sides. The person who was CALLED hosts, so this ring lands in the founder's
-   room; the mentor's link is set too because the reverse direction is tested
-   further down. */
-await call('a', 'PATCH', `/api/mentors/${mentorId}`, { meetLink: 'https://meet.google.com/abc-defg-hij' });
-const f1Room = await call('f1', 'PATCH', '/api/founder/profile', {
-  meetLink: 'meet.google.com/bok-ingf-low',
+await call('a', 'PATCH', `/api/mentors/${mentorId}`, {
+  meetLink: 'https://meet.google.com/abc-defg-hij',
+  availableUntil: Date.now() + 30 * 60 * 1000,
 });
-ok('the founder has a room, so they can be rung',
-  Boolean(f1Room.data?.profile?.meetLink),
-  `status ${f1Room.status} ${JSON.stringify(f1Room.data?.profile?.meetLink)}`);
+
 const founderId = (await call('m', 'GET', '/api/mentor/bookings')).data?.bookings
   ?.find((b) => b.id === bookingA)?.founderId;
-ok('the mentor can see who booked them', Boolean(founderId), String(founderId));
+const inv = await call('m', 'POST', '/api/instant/invite', { founderId, goal: 'Ten minutes on pricing' });
+ok('mentors can no longer ring founders', inv.status === 410, `status ${inv.status}`);
 
-const inv1 = await call('m', 'POST', '/api/instant/invite', { founderId, goal: 'Ten minutes on pricing' });
-ok('the mentor invites them', done(inv1), `status ${inv1.status} ${JSON.stringify(inv1.data).slice(0, 140)}`);
-const ringing = inv1.data?.request?.meetingId ?? inv1.data?.meeting?.id;
-ok('a room id is reserved for it', Boolean(ringing), String(ringing));
+/* f2, not f1: f1 has a confirmed booking with this mentor, and a founder
+   already in a meeting with them is — correctly — handed that one instead. */
+let ask = await call('f2', 'POST', '/api/instant/request', { mentorId, goal: 'Ten minutes on pricing', confirmMins: 5 });
+if (ask.status === 402) {
+  const bought = await call('f2', 'POST', '/api/expert/book', {
+    mentorId, source: 'experts', topic: 'Now', idempotencyKey: `now-${stamp}`,
+  });
+  await call('f2', 'POST', '/api/payments/confirm', { orderId: bought.data?.payment?.orderId });
+  ask = await call('f2', 'POST', '/api/instant/request', { mentorId, goal: 'Ten minutes on pricing', confirmMins: 5 });
+}
+ok('the founder asks for a meeting now', ask.status === 201, `status ${ask.status} ${JSON.stringify(ask.data).slice(0, 140)}`);
+const requestId = ask.data?.request?.id;
+const reserved = ask.data?.request?.meetingId;
+ok('a room id is reserved for it', Boolean(reserved), String(reserved));
 
-/* Nobody has answered, so there is no room behind that id yet. This is the
-   fact the console used to navigate straight past. */
-const notYet = await call('m', 'GET', `/api/meetings/${encodeURIComponent(ringing)}`);
-ok('and nothing is behind it until somebody accepts', notYet.status === 404, `status ${notYet.status}`);
+/* Nobody has confirmed, so there is no room behind that id yet. */
+const notYet = await call('m', 'GET', `/api/meetings/${encodeURIComponent(reserved)}`);
+ok('and nothing is behind it while it waits for a confirm', notYet.status === 404, `status ${notYet.status}`);
 
-const inv2 = await call('m', 'POST', '/api/instant/invite', { founderId, goal: 'Same again' });
-ok('inviting again finds the request that is already ringing',
-  done(inv2) && inv2.data?.replayed === true, `status ${inv2.status} replayed=${inv2.data?.replayed}`);
-ok('and it is labelled a request, not a meeting', inv2.data?.kind === 'request', `kind=${inv2.data?.kind}`);
-ok('and hands back NO meeting to walk into — this is the whole bug',
-  inv2.data?.meeting === undefined,
-  JSON.stringify(inv2.data?.meeting ?? null).slice(0, 120));
+const conf = await call('m', 'POST', `/api/instant/${requestId}/confirm`, {});
+ok('the mentor confirms', done(conf) && conf.data?.phase === 'confirmed', `status ${conf.status}`);
+const stillNot = await call('m', 'GET', `/api/meetings/${encodeURIComponent(reserved)}`);
+ok('and confirming does not open it either', stillNot.status === 404, `status ${stillNot.status}`);
 
-/* The other direction of the same dedupe: the founder asking first and the
-   mentor then pressing invite lands in exactly this branch too. */
-ok('the request is still the one that was already live',
-  inv2.data?.request?.meetingId === ringing,
-  `${inv2.data?.request?.meetingId} vs ${ringing}`);
+const again = await call('f2', 'POST', '/api/instant/request', { mentorId, goal: 'Same again', confirmMins: 5 });
+ok('asking again finds the request that is already confirmed',
+  done(again) && again.data?.replayed === true && again.data?.request?.id === requestId,
+  `status ${again.status} replayed=${again.data?.replayed}`);
+ok('and hands back NO room to walk into',
+  !again.data?.meeting?.googleMeetUrl && !again.data?.request?.meet?.url,
+  JSON.stringify(again.data?.meeting ?? null).slice(0, 120));
+
+const started = await call('m', 'POST', `/api/instant/${requestId}/start`, {});
+ok('the mentor starts it', done(started) && started.data?.meetingId === reserved, `status ${started.status}`);
+const room = await call('f2', 'GET', `/api/meetings/${encodeURIComponent(reserved)}`);
+ok('and now the founder has a room to join', room.status === 200, `status ${room.status}`);
 
 /* ── 8. the doors ───────────────────────────────────────────────────────── */
 

@@ -250,26 +250,38 @@ try {
     check('▶ NO Google space was created', spacesCreated - before === 0,
       `created ${spacesCreated - before}`);
 
-    const founderUrl = started.body?.meeting?.googleMeetUrl;
-    check('the response carries a real meet.google.com URL',
-      /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(founderUrl ?? ''), String(founderUrl));
-    check('▶ and it is THE MENTOR\'S room, not one this product made',
-      founderUrl === MENTOR_ROOM, String(founderUrl));
+    /* The founder is not handed the room until the mentor STARTS the
+       meeting — confirm, then start, then join. */
+    check('the response says the room is reserved', started.body?.meeting?.videoState === 'ready',
+      String(started.body?.meeting?.videoState));
+    check('▶ but hands the founder NO url before the mentor starts',
+      !started.body?.meeting?.googleMeetUrl && !started.body?.request?.meet?.url,
+      String(started.body?.meeting?.googleMeetUrl));
 
     /* The mentor is told, and answers. */
     const inbox = await mentorC.go('/api/instant/inbox');
     const req0 = inbox.body?.requests?.[0];
+    const founderUrl = req0?.meet?.url;
     check('the mentor sees the request', Boolean(req0), JSON.stringify(inbox.body).slice(0, 120));
     check('and the request already carries the room',
-      req0?.meet?.state === 'ready' && Boolean(req0?.meet?.url), JSON.stringify(req0?.meet));
+      req0?.meet?.state === 'ready' && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(founderUrl ?? ''),
+      JSON.stringify(req0?.meet));
+    check('▶ and it is THE MENTOR\'S room, not one this product made',
+      founderUrl === MENTOR_ROOM, String(founderUrl));
 
     const beforeAccept = spacesCreated;
-    const acc = await mentorC.go(`/api/instant/${req0.id}/accept`, { method: 'POST' });
-    check('the mentor accepts', acc.status === 200, `status ${acc.status}`);
-    check('ACCEPTING CREATES NO ROOM', spacesCreated === beforeAccept,
-      `created ${spacesCreated - beforeAccept} on accept`);
+    const acc = await mentorC.go(`/api/instant/${req0.id}/confirm`, { method: 'POST' });
+    check('the mentor confirms', acc.status === 200 && acc.body?.meetingId === null, `status ${acc.status}`);
+    check('CONFIRMING CREATES NO ROOM', spacesCreated === beforeAccept,
+      `created ${spacesCreated - beforeAccept} on confirm`);
 
-    const meetingId = acc.body.meetingId;
+    const beforeStart = spacesCreated;
+    const go = await mentorC.go(`/api/instant/${req0.id}/start`, { method: 'POST' });
+    check('the mentor starts the meeting', go.status === 200 && Boolean(go.body?.meetingId), `status ${go.status}`);
+    check('STARTING CREATES NO GOOGLE SPACE', spacesCreated === beforeStart,
+      `created ${spacesCreated - beforeStart} on start`);
+
+    const meetingId = go.body?.meetingId;
 
     /* Both sides join, independently, as two browsers would. */
     const beforeJoins = spacesCreated;
@@ -353,7 +365,7 @@ try {
     const otherStart = await other.go('/api/meetings/instant', {
       method: 'POST', body: { mentorId: mentor.id, goal: 'a different founder entirely' },
     });
-    check('a DIFFERENT founder with the same mentor gets their own MEETING',
+    check('a DIFFERENT founder with the same mentor gets their own request',
       otherStart.status === 201, `status ${otherStart.status}`);
     check('and still no Google space is created', spacesCreated === beforeOther,
       `created ${spacesCreated - beforeOther}`);
@@ -363,9 +375,9 @@ try {
        Meet link, not a pool of rooms. Two founders cannot be in it at the
        same time, and the availability window is what stops that. */
     check('and it is the same room, because the mentor only has one',
-      otherStart.body?.meeting?.googleMeetUrl === MENTOR_ROOM,
-      `${otherStart.body?.meeting?.googleMeetUrl}`);
-    globalThis.__otherUrl = otherStart.body?.meeting?.googleMeetUrl;
+      await mentorRoomOf(otherStart.body?.request?.id) === MENTOR_ROOM,
+      `${await mentorRoomOf(otherStart.body?.request?.id)}`);
+    globalThis.__otherUrl = await mentorRoomOf(otherStart.body?.request?.id);
   }
 
   /* ═════════════════════════════════ AUTHORIZATION ══ */
@@ -453,8 +465,8 @@ try {
     check('▶ a session still starts with Google completely unavailable',
       made.status === 201, `status ${made.status}`);
     check('and it is the mentor\'s room, as always',
-      made.body?.meeting?.googleMeetUrl === MENTOR_ROOM,
-      String(made.body?.meeting?.googleMeetUrl));
+      await mentorRoomOf(made.body?.request?.id) === MENTOR_ROOM,
+      String(await mentorRoomOf(made.body?.request?.id)));
     check('nothing was created while it was down',
       spacesCreated + calendarEventsCreated === before,
       `created ${spacesCreated + calendarEventsCreated - before}`);
@@ -484,8 +496,8 @@ try {
     check('▶ and no calendar event is created to work around it',
       calendarEventsCreated === beforeCal, `created ${calendarEventsCreated - beforeCal}`);
     check('because it is still just the mentor\'s room',
-      made.body?.meeting?.googleMeetUrl === MENTOR_ROOM,
-      String(made.body?.meeting?.googleMeetUrl));
+      await mentorRoomOf(made.body?.request?.id) === MENTOR_ROOM,
+      String(await mentorRoomOf(made.body?.request?.id)));
     googleMode = 'ok';
   }
 
@@ -535,6 +547,13 @@ try {
       spacesCreated === 0 && calendarEventsCreated === 0,
       `meet=${spacesCreated} calendar=${calendarEventsCreated}, expected 0 and 0`);
     check('and Google was never even asked for a token', tokenCalls === 0, `${tokenCalls} calls`);
+  }
+
+  /* The room a request reserved, as the MENTOR sees it — the founder is not
+     shown it until the meeting starts. */
+  async function mentorRoomOf(requestId) {
+    const inbox = await mentorC.go('/api/instant/inbox');
+    return (inbox.body?.requests ?? []).find((r) => r.id === requestId)?.meet?.url;
   }
 
   async function admin_all() {

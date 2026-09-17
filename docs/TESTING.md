@@ -78,9 +78,9 @@ npm run deploy:check      # build --check && preflight --prod
 | `test-money.js` | Payment, access and messaging, against a **real** gateway over **real** HTTP — nothing reaches into a module |
 | `test-paywall.js` | The expert paywall end to end, in the order a founder meets it |
 | `test-payment-flow.js` | The payment layer driven over HTTP |
-| `test-instant.js` | The handshake's store rules in both directions — "the mentor" used to mean two different things in the same file |
-| `test-instant-e2e.js` | The same handshake over the wire. The isolated suite passed 33/33 while the feature was broken in practice, which is why this one exists |
-| `test-instant-roles.js` | One browser, two roles, one ring — the exact bug where signing in as a mentor silently broke the founder tab's Join button |
+| `test-instant.js` | The handshake's store rules: who may answer, withdraw and start; the founder's 2/5/10-minute confirm window; confirm → start; both clocks running out; legacy mentor invitations |
+| `test-instant-e2e.js` | The same handshake over the wire — request with a window, confirm, start, join; the founder never sees the room before the start; decline, cancel-after-confirm, mentor withdraw; `/api/instant/invite` is 410. The isolated suite once passed while the feature was broken in practice, which is why this one exists |
+| `test-instant-roles.js` | One browser, two roles — the founder tab asks, the mentor tab confirms and starts, both join; the bug where one sign-in silently broke the other tab |
 | `test-join-alert.js` | When one person's workspace opens, the other is notified — stored, counted and ringing |
 | `test-realtime.js` | The other screen learns in real time: a mentor accepting, either side answering a ring |
 | `test-notifications.js` | Dedupe, unread accounting and the trim. Runs on the `memory` driver — no files, no gateway |
@@ -96,7 +96,7 @@ npm run deploy:check      # build --check && preflight --prod
 
 | Script | What no API test can check |
 |---|---|
-| `ui-console-test.js` | The five things a person does before they do anything else |
+| `ui-console-test.js` | The five things a person does before they do anything else — including an instant request driven end to end in a browser (window chips, "Confirmed — waiting to start", Join only after Start) and the mentor console without the "Founders can ring you now" card |
 | `ui-money-test.js` | The two money screens, where the numbers are |
 | `ui-admin-test.js` | The Investors tab exists, is reachable, and shows the queue |
 | `ui-investor-test.js` | The form submits and the page moves |

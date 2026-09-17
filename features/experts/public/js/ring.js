@@ -17,9 +17,12 @@
 
      incoming   somebody is calling. Who, what about, how long is left, and
                 two buttons. Nothing else on the page is reachable.
-     outgoing   you are calling. Who, how long is left, and Cancel — so the
-                caller has a visible thing that is happening rather than a
-                toast that scrolled away.
+     outgoing   you are asking. It moves through three phases, in place:
+                  waiting    — the mentor has N minutes to confirm; Cancel
+                  confirmed  — "Confirmed — waiting for them to start",
+                               with the start clock; Cancel
+                  started    — they opened the room; Join meeting
+                A founder never gets a Join before the mentor has started.
 
    Both are the same card and the same clock, because they are the same event
    seen from the two ends of it.
@@ -38,6 +41,24 @@ import { el, mount, clear } from './dom.js';
 let layer = null;      // the fixed overlay element, created on first use
 let current = null;    // { kind, request, handlers, node }
 let tick = null;
+
+/** Where an outgoing request is: waiting | confirmed | started | (ended). */
+export function phaseOf(r) {
+  if (!r) return null;
+  if (r.status === 'pending') return 'waiting';
+  /* No start clock means an older accept, which opened the room at once. */
+  if (r.status === 'accepted') return (r.startedAt || !r.startBy) ? 'started' : 'confirmed';
+  return r.status;
+}
+
+/* The clock a card is counting down to, or null when nothing is. */
+function deadlineOf(kind, r) {
+  if (kind !== 'outgoing') return r.expiresAt ?? 0;
+  const phase = phaseOf(r);
+  if (phase === 'waiting') return r.expiresAt ?? 0;
+  if (phase === 'confirmed') return r.startBy ?? 0;
+  return null;
+}
 
 /* mm:ss, floored at zero. A negative clock on a call that has just run out is
    a detail nobody should ever see. */
@@ -63,17 +84,19 @@ function retick() {
   clearInterval(tick);
   tick = null;
   if (!current) return;
+  if (deadlineOf(current.kind, current.request) === null) return;
   tick = setInterval(() => {
-    const left = (current.request.expiresAt ?? 0) - Date.now();
+    if (!current) return;
+    const left = (deadlineOf(current.kind, current.request) ?? 0) - Date.now();
     const clock = current.node?.querySelector('.ring-clock');
     if (clock) {
       clock.textContent = mmss(left);
       clock.classList.toggle('urgent', left < 45000);
     }
     if (left <= 0) {
-      const { handlers } = current;
+      const { handlers, request } = current;
       hide();
-      handlers?.onExpire?.();
+      handlers?.onExpire?.(request);
     }
   }, 500);
 }
@@ -102,13 +125,25 @@ function card(kind, request, handlers) {
   /* What this costs, said on the card rather than after it. A founder being
      rung by a mentor is being offered time; a founder who rang has already
      paid and is owed the reassurance that a no costs nothing. */
+  const phase = kind === 'outgoing' ? phaseOf(request) : 'incoming';
+  const first = String(theirs || 'They').split(' ')[0];
+  const windowMins = Number(request.confirmMins) || 5;
+  const paidNote = request.priceInr
+    ? 'you are refunded in full'
+    : 'nothing is charged';
+
   const money = kind === 'incoming'
     ? (request.initiator === 'mentor'
       ? `${mins} min · free — they are offering the time`
       : `${mins} min${request.priceInr ? ` · ₹${Number(request.priceInr).toLocaleString('en-IN')} already paid` : ''}`)
-    : `${mins} min · if they cannot take it you are refunded in full`;
+    : phase === 'waiting'
+      ? `${mins} min · ${first} has ${windowMins} min to confirm. If they don’t, ${paidNote}.`
+      : phase === 'confirmed'
+        ? `${mins} min · you can join the moment they start. If they don’t start in time, ${paidNote}.`
+        : `${mins} min on video.`;
 
-  const clock = el('span.ring-clock', mmss((request.expiresAt ?? 0) - Date.now()));
+  const deadline = deadlineOf(kind, request);
+  const clock = deadline === null ? null : el('span.ring-clock', mmss(deadline - Date.now()));
 
   const actions = kind === 'incoming'
     ? el('div.ring-act',
@@ -124,14 +159,29 @@ function card(kind, request, handlers) {
           handlers?.onAccept?.(request);
         },
       }, 'Join now'))
-    : el('div.ring-act',
-      el('button.ring-no', {
-        type: 'button',
-        onclick: () => { const h = handlers; hide(); h?.onCancel?.(request); },
-      }, 'Cancel'),
-      el('div.ring-waiting',
-        el('span.ring-dots', el('i'), el('i'), el('i')),
-        el('span', 'Ringing…')));
+    : phase === 'started'
+      ? el('div.ring-act',
+        el('button.ring-no', {
+          type: 'button',
+          title: 'Close this — the meeting is also in your notifications',
+          onclick: () => hide(),
+        }, 'Later'),
+        el('button.ring-yes', {
+          type: 'button',
+          onclick: (e) => {
+            e.currentTarget.disabled = true;
+            e.currentTarget.textContent = 'Joining…';
+            handlers?.onJoin?.(request);
+          },
+        }, 'Join meeting'))
+      : el('div.ring-act',
+        el('button.ring-no', {
+          type: 'button',
+          onclick: () => { const h = handlers; hide(); h?.onCancel?.(request); },
+        }, 'Cancel'),
+        el('div.ring-waiting' + (phase === 'confirmed' ? '.ok' : ''),
+          el('span.ring-dots', el('i'), el('i'), el('i')),
+          el('span', phase === 'confirmed' ? `Waiting for ${first} to start…` : 'Waiting for confirmation…')));
 
   /* ── whose screen this is ─────────────────────────────────────────────
      A layer that has taken the whole window without saying who it belongs to
@@ -158,12 +208,27 @@ function card(kind, request, handlers) {
           el('div.ring-name', theirs || 'Someone'),
           el('div.ring-what', kind === 'incoming'
             ? 'wants to meet right now'
-            : 'is being rung right now')))),
+            : phase === 'waiting'
+              ? 'is being asked to confirm'
+              : phase === 'confirmed'
+                ? 'confirmed your meeting'
+                : 'started the meeting')))),
     el('div.ring-body',
       request.goal ? el('p.ring-goal', request.goal) : null,
+      phase === 'confirmed'
+        ? el('div.ring-status', { role: 'status' }, el('b', 'Confirmed'),
+          ` — waiting for ${first} to start the meeting`)
+        : phase === 'started'
+          ? el('div.ring-status.go', { role: 'status' }, el('b', 'Started'),
+            ` — ${first} has opened the room`)
+          : null,
       el('div.ring-meta',
         el('span.ring-money', money),
-        el('span.ring-left', clock, el('small', 'left to answer'))),
+        clock
+          ? el('span.ring-left', clock, el('small', kind === 'incoming'
+            ? 'left to answer'
+            : phase === 'confirmed' ? 'left to start' : 'left to confirm'))
+          : null),
       actions),
     /* An escape hatch that is not an answer. Closing the card must not
        silently decline somebody — the request stays live, it stays in the
@@ -180,8 +245,10 @@ function card(kind, request, handlers) {
 function show(kind, request, handlers) {
   if (!request?.id) return;
   /* Already gone. Showing a card with 0:00 on it and two live buttons is
-     offering something the server will refuse. */
-  if ((request.expiresAt ?? 0) <= Date.now()) return;
+     offering something the server will refuse. A started meeting has no
+     clock and is never "gone" this way. */
+  const deadline = deadlineOf(kind, request);
+  if (deadline !== null && deadline <= Date.now()) return;
 
   const l = ensureLayer();
   const node = card(kind, request, handlers);
@@ -196,13 +263,23 @@ function show(kind, request, handlers) {
   retick();
 }
 
+/**
+ * The same request moved on (confirmed, started): redraw the card in place,
+ * keeping its handlers. Does nothing unless that request is on screen.
+ */
+export function update(request) {
+  if (!request?.id || !current || current.request.id !== request.id) return false;
+  show(current.kind, { ...current.request, ...request }, current.handlers);
+  return true;
+}
+
 /** Somebody is calling this person. */
 export const showIncoming = (request, handlers) => show('incoming', request, handlers);
 
 /**
- * This person is calling somebody. `withName` is who they are ringing —
- * the request row does not always carry the other side's name in the shape
- * the caller has it.
+ * This person is asking somebody. `withName` is who they are asking — the
+ * request row does not always carry the other side's name in the shape the
+ * caller has it. Handlers: onCancel, onExpire(request), onJoin(request).
  */
 export const showOutgoing = (request, handlers) => show('outgoing', request, handlers);
 

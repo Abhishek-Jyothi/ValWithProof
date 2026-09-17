@@ -6,24 +6,33 @@
    video call with a stranger who might be mid-sentence in another one. Nobody
    had agreed to anything.
 
-   This is the handshake that was missing. A founder asks, the mentor sees who
-   is asking and what for, and answers. On accept, both sides are in the room
-   immediately — that is the whole point of "instant", and it is why payment
-   happens at REQUEST time rather than after acceptance:
+   This is the handshake that was missing, and it has three steps:
 
-     pay on request   → accept is instantaneous for both, nothing to wait for
-     pay on accept    → the mentor accepts, then waits while a card is typed
+     1. REQUEST   the founder asks, and chooses how long the mentor has to
+                  confirm — 2, 5 or 10 minutes. They pay now, so nothing is
+                  left to wait on once the mentor says yes.
+     2. CONFIRM   the mentor sees who is asking and what for, and confirms
+                  inside that window (or declines). Confirming signs the
+                  confidentiality agreement for this founder's room.
+     3. START     the mentor starts the meeting — their own Meet room opens —
+                  and only then is the founder given the way in. A founder
+                  never sits in an empty room waiting for somebody who has
+                  said yes but is not there yet.
 
    The cost of paying first is a refund when the answer is no, and that is
-   automatic: a declined or expired request releases the money without anybody
-   asking. A mentor who says no has cost the founder nothing but a minute.
+   automatic: a declined, withdrawn or unanswered request — or a confirmed one
+   the mentor never starts — releases the money without anybody asking.
 
-   ── expiry ───────────────────────────────────────────────────────────────
+   ── the two clocks ──────────────────────────────────────────────────────
 
-   A request that nobody answers must not sit in an inbox looking live. Three
-   minutes is roughly how long somebody will actually wait at a screen for a
-   stranger to pick up; past that the honest answer is "they are not there",
-   and the founder should get their money and their attention back.
+   `expiresAt`  the confirm deadline: createdAt + the founder's window.
+   `startBy`    set on confirm: confirmedAt + the same window. A mentor who
+                confirms and then does not start is treated exactly like one
+                who did not answer — expired, refunded, both sides told.
+
+   A mentor's own invitation (initiator 'mentor') is the older, one-step
+   handshake: three minutes, and a yes is the start. Mentors can no longer
+   send those, but rows written before that change still resolve correctly.
    ───────────────────────────────────────────────────────────────────────── */
 
 import { mutate, readJson, id as mkid } from './money/store.js';
@@ -31,9 +40,21 @@ import { mutate, readJson, id as mkid } from './money/store.js';
 const FILE = 'instant_requests';
 const FALLBACK = { requests: [] };
 
-/* How long a founder waits for an answer before the product stops pretending
-   one is coming. */
+/* How long a mentor's own (legacy) invitation rings for. */
 export const TTL_MS = 3 * 60 * 1000;
+
+/* The confirm windows a founder may choose from, in minutes. Anything else is
+   refused by the route; a caller that sends nothing gets the middle one. */
+export const CONFIRM_WINDOWS = Object.freeze([2, 5, 10]);
+export const DEFAULT_CONFIRM_MINS = 5;
+
+/** A valid window in minutes, or null. Accepts numbers and numeric strings. */
+export function confirmWindow(value) {
+  const n = Number(value);
+  return CONFIRM_WINDOWS.includes(n) ? n : null;
+}
+
+const windowMsOf = (r) => (confirmWindow(r?.confirmMins) ?? DEFAULT_CONFIRM_MINS) * 60 * 1000;
 
 export const STATUSES = ['pending', 'accepted', 'declined', 'expired', 'cancelled'];
 
@@ -75,15 +96,41 @@ const askerOf = (r) => (initiatorOf(r) === 'founder' ? r.founderId : r.mentorId)
 /** Live means: still pending, and still inside its window. */
 const isLive = (r, now = Date.now()) => r.status === 'pending' && r.expiresAt > now;
 
+/** Confirmed by the mentor, not started yet, and still inside the start window. */
+const isAwaitingStart = (r, now = Date.now()) => r.status === 'accepted'
+  && !r.startedAt && Number(r.startBy) > now;
+
+/** Anything either side still has to act on. */
+const isOpen = (r, now = Date.now()) => isLive(r, now) || isAwaitingStart(r, now);
+
+/**
+ * Where a request is, in one word the consoles can switch on.
+ *
+ *   waiting    asked, not answered yet
+ *   confirmed  the mentor said yes and has not started the meeting
+ *   started    the meeting is open — the founder may join
+ *   declined | expired | cancelled
+ */
+export function phaseOf(r) {
+  if (!r) return null;
+  if (r.status === 'pending') return 'waiting';
+  /* A row with no start clock is an older accept, which opened the room at once. */
+  if (r.status === 'accepted') return (r.startedAt || !r.startBy) ? 'started' : 'confirmed';
+  return r.status;
+}
+
 /**
  * A founder asks for a session now.
  *
  * `expertBookingId` is the paid ticket, already claimed by the route before
  * this is called. It is what a refund refers back to when the answer is no.
  */
-export async function create({ founderId, founderName, founderCompany, mentorId, mentorName, goal, sessionMins, expertBookingId = null, priceInr = 0, initiator = 'founder' }) {
+export async function create({ founderId, founderName, founderCompany, mentorId, mentorName, goal, sessionMins, expertBookingId = null, priceInr = 0, initiator = 'founder', confirmMins = null }) {
   const now = Date.now();
   const who = INITIATORS.includes(initiator) ? initiator : 'founder';
+  /* The founder's choice of how long the mentor has to confirm. A mentor's
+     own invitation keeps the old three-minute ring and has no window. */
+  const windowMins = who === 'founder' ? (confirmWindow(confirmMins) ?? DEFAULT_CONFIRM_MINS) : null;
   return mutate(FILE, FALLBACK, (store) => {
     /* One live request per founder–mentor pair. A second click while the
        first is still unanswered is the same question, not a new one, and
@@ -96,8 +143,11 @@ export async function create({ founderId, founderName, founderCompany, mentorId,
        of them could accept while the other is still ringing. Whoever asked
        first owns the row; the second caller is `replayed` and their console
        shows the request that already exists. */
+    /* "Open" rather than "pending": a request the mentor has confirmed and is
+       about to start is still the one meeting these two are arranging, and a
+       second press must not buy a second one. */
     const existing = store.requests.find((r) =>
-      r.founderId === founderId && r.mentorId === mentorId && isLive(r, now));
+      r.founderId === founderId && r.mentorId === mentorId && isOpen(r, now));
     if (existing) return { value: undefined, out: { request: existing, replayed: true } };
 
     const request = {
@@ -141,8 +191,14 @@ export async function create({ founderId, founderName, founderCompany, mentorId,
       meet: { state: 'creating', url: '', spaceId: '', provider: '', error: '', at: now },
       status: 'pending',
       createdAt: now,
-      expiresAt: now + TTL_MS,
+      confirmMins: windowMins,
+      expiresAt: now + (windowMins ? windowMins * 60 * 1000 : TTL_MS),
       answeredAt: null,
+      /* Filled in on confirm and on start. See the header. */
+      confirmedAt: null,
+      startBy: null,
+      startedAt: null,
+      endReason: '',
     };
     return {
       value: { ...store, requests: [...store.requests, request].slice(-500) },
@@ -248,19 +304,101 @@ export async function respond(requestId, responderId, answer) {
     const r = store.requests[i];
     if (recipientOf(r) !== responderId) { const e = new Error('not your request'); e.code = 'FORBIDDEN'; throw e; }
     if (r.status !== 'pending') return { value: undefined, out: { request: r, replayed: true } };
-    if (r.expiresAt <= Date.now()) {
-      const expired = { ...r, status: 'expired', answeredAt: Date.now() };
+    const now = Date.now();
+    if (r.expiresAt <= now) {
+      const expired = { ...r, status: 'expired', answeredAt: now, endReason: 'unanswered' };
       const requests = [...store.requests]; requests[i] = expired;
       return { value: { ...store, requests }, out: { request: expired, replayed: false, tooLate: true } };
     }
-    const next = { ...r, status: answer, answeredAt: Date.now() };
+    let next = { ...r, status: answer, answeredAt: now };
+    if (answer === 'accepted') {
+      next = initiatorOf(r) === 'founder'
+        /* A founder's request: yes is a CONFIRM, and the start clock begins. */
+        ? { ...next, confirmedAt: now, startBy: now + windowMsOf(r) }
+        /* A mentor's own invitation: the founder saying yes is the start. */
+        : { ...next, confirmedAt: now, startedAt: now };
+    } else {
+      next.endReason = 'declined';
+    }
     const requests = [...store.requests]; requests[i] = next;
     return { value: { ...store, requests }, out: { request: next, replayed: false } };
   });
 }
 
 /**
- * Whoever asked gives up before an answer arrives.
+ * The mentor starts a meeting they confirmed.
+ *
+ * Only the mentor on the row may do it, only once it is confirmed, and only
+ * inside the start window. Starting twice is a replay, not an error — a
+ * double-click lands in the same room.
+ *
+ * Throws NOT_FOUND, FORBIDDEN, or NOT_CONFIRMED (still waiting, or already
+ * declined/cancelled). Past the window the row is expired on the spot and
+ * returned with `tooLate`, so the caller can refund and say so.
+ */
+export async function start(requestId, mentorId) {
+  return mutate(FILE, FALLBACK, (store) => {
+    const i = store.requests.findIndex((r) => r.id === requestId);
+    if (i < 0) { const e = new Error('unknown request'); e.code = 'NOT_FOUND'; throw e; }
+    const r = store.requests[i];
+    if (r.mentorId !== mentorId) { const e = new Error('not your request'); e.code = 'FORBIDDEN'; throw e; }
+    if (r.status === 'accepted' && r.startedAt) return { value: undefined, out: { request: r, replayed: true } };
+    if (r.status !== 'accepted') {
+      const e = new Error(r.status === 'pending'
+        ? 'confirm the request before starting the meeting'
+        : `this request was ${r.status}`);
+      e.code = 'NOT_CONFIRMED';
+      e.status = r.status;
+      throw e;
+    }
+    const now = Date.now();
+    if (Number(r.startBy) <= now) {
+      const expired = { ...r, status: 'expired', endReason: 'not_started' };
+      const requests = [...store.requests]; requests[i] = expired;
+      return { value: { ...store, requests }, out: { request: expired, replayed: false, tooLate: true } };
+    }
+    const next = { ...r, startedAt: now };
+    const requests = [...store.requests]; requests[i] = next;
+    return { value: { ...store, requests }, out: { request: next, replayed: false } };
+  });
+}
+
+/**
+ * The mentor backs out of a meeting they confirmed but have not started.
+ * Returns the cancelled row, or null when there was nothing to withdraw.
+ */
+export async function withdraw(requestId, mentorId) {
+  return mutate(FILE, FALLBACK, (store) => {
+    const i = store.requests.findIndex((r) => r.id === requestId && r.mentorId === mentorId);
+    if (i < 0 || !isAwaitingStart(store.requests[i])) return { value: undefined, out: null };
+    const next = { ...store.requests[i], status: 'cancelled', endReason: 'withdrawn' };
+    const requests = [...store.requests]; requests[i] = next;
+    return { value: { ...store, requests }, out: next };
+  });
+}
+
+/**
+ * Close anything still open on a row, whoever's it is — for the platform
+ * itself (a suspension), never for a person. Null when nothing was open.
+ */
+export async function close(requestId, reason = 'closed') {
+  return mutate(FILE, FALLBACK, (store) => {
+    const i = store.requests.findIndex((r) => r.id === requestId);
+    if (i < 0 || !isOpen(store.requests[i])) return { value: undefined, out: null };
+    const r = store.requests[i];
+    const next = {
+      ...r,
+      status: r.status === 'pending' ? 'declined' : 'cancelled',
+      answeredAt: r.answeredAt ?? Date.now(),
+      endReason: String(reason).slice(0, 60),
+    };
+    const requests = [...store.requests]; requests[i] = next;
+    return { value: { ...store, requests }, out: next };
+  });
+}
+
+/**
+ * Whoever asked gives up before the meeting starts.
  *
  * Guarded on the ASKER, which is the mirror of respond(): the person who sent
  * a request may withdraw it and may not answer it; the person who received one
@@ -271,8 +409,11 @@ export async function cancel(requestId, askerId) {
   return mutate(FILE, FALLBACK, (store) => {
     const i = store.requests.findIndex((r) => r.id === requestId && askerOf(r) === askerId);
     if (i < 0) return { value: undefined, out: null };
-    if (store.requests[i].status !== 'pending') return { value: undefined, out: store.requests[i] };
-    const next = { ...store.requests[i], status: 'cancelled', answeredAt: Date.now() };
+    /* Before an answer, or after a confirm that has not become a meeting yet —
+       a founder left waiting on a mentor who has not started may give up. */
+    if (!isOpen(store.requests[i])) return { value: undefined, out: store.requests[i] };
+    const prev = store.requests[i];
+    const next = { ...prev, status: 'cancelled', answeredAt: prev.answeredAt ?? Date.now(), endReason: 'cancelled' };
     const requests = [...store.requests]; requests[i] = next;
     return { value: { ...store, requests }, out: next };
   });
@@ -291,8 +432,14 @@ export async function sweep() {
   return mutate(FILE, FALLBACK, (store) => {
     const changed = [];
     const requests = store.requests.map((r) => {
-      if (r.status !== 'pending' || r.expiresAt > now) return r;
-      const expired = { ...r, status: 'expired', answeredAt: now };
+      let expired = null;
+      if (r.status === 'pending' && r.expiresAt <= now) {
+        expired = { ...r, status: 'expired', answeredAt: now, endReason: 'unanswered' };
+      } else if (r.status === 'accepted' && !r.startedAt && r.startBy && Number(r.startBy) <= now) {
+        /* Confirmed, never started. The founder is owed the same as a no. */
+        expired = { ...r, status: 'expired', endReason: 'not_started' };
+      }
+      if (!expired) return r;
       changed.push(expired);
       return expired;
     });
@@ -317,17 +464,18 @@ export async function get(requestId) {
 const idFor = (r, role) => (role === 'mentor' ? r.mentorId : r.founderId);
 
 /**
- * Everything this person still has to answer.
+ * Everything this person still has to act on: requests to answer, and — for
+ * a mentor — meetings they confirmed and have not started yet.
  *
- * Live only. An expired request in an inbox is an Accept button that the
- * gateway will refuse, and a console that offers one is lying about what is
- * still possible.
+ * Open only. An expired request in an inbox is a button that the gateway
+ * will refuse, and a console that offers one is lying about what is still
+ * possible.
  */
 export async function incomingFor(role, mine) {
   const store = await readJson(FILE, FALLBACK);
   const now = Date.now();
   return store.requests.filter((r) =>
-    idFor(r, role) === mine && recipientOf(r) === mine && isLive(r, now));
+    idFor(r, role) === mine && recipientOf(r) === mine && isOpen(r, now));
 }
 
 /**
@@ -341,9 +489,12 @@ export async function incomingFor(role, mine) {
 export async function outgoingFor(role, mine, { recentMs = 60000 } = {}) {
   const store = await readJson(FILE, FALLBACK);
   const now = Date.now();
+  /* The latest thing that happened to the row: a start counts, so a founder
+     who reloads just after the mentor started still finds the Join. */
+  const lastMove = (r) => Math.max(Number(r.answeredAt) || 0, Number(r.startedAt) || 0);
   return store.requests.filter((r) =>
     idFor(r, role) === mine && askerOf(r) === mine
-    && (isLive(r, now) || (r.answeredAt && now - r.answeredAt < recentMs)));
+    && (isOpen(r, now) || (lastMove(r) && now - lastMove(r) < recentMs)));
 }
 
 /* The two names the routes have always used. `inboxFor` was mentors-only and
@@ -355,6 +506,27 @@ export const mineFor = (founderId, opts) => outgoingFor('founder', founderId, op
 
 /** Whether a request is still answerable, for a caller outside this module. */
 export const live = (r, now = Date.now()) => isLive(r, now);
+
+/** Whether a confirmed request is still waiting for the mentor to start it. */
+export const awaitingStart = (r, now = Date.now()) => isAwaitingStart(r, now);
+
+/** Whether either side still has something to do on this request. */
+export const open = (r, now = Date.now()) => isOpen(r, now);
+
+/** The request these two still have open — waiting or confirmed — if any. */
+export async function openBetween(founderId, mentorId) {
+  const store = await readJson(FILE, FALLBACK);
+  const now = Date.now();
+  return store.requests.find((r) =>
+    r.founderId === founderId && r.mentorId === mentorId && isOpen(r, now)) ?? null;
+}
+
+/** The request that reserved this meeting id, if any. */
+export async function byMeetingId(meetingId) {
+  if (!meetingId) return null;
+  const store = await readJson(FILE, FALLBACK);
+  return store.requests.find((r) => r.meetingId === meetingId) ?? null;
+}
 
 /** Who asked, and who has to answer — the routes need both to address events. */
 export const parties = (r) => ({

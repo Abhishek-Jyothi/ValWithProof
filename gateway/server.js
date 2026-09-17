@@ -132,9 +132,28 @@ async function bookingsBetween(founderId, mentorId) {
 async function expireInstant() {
   const expired = await instant.sweep();
   for (const r of expired) {
-    await refundInstant(r, 'nobody answered the request in time');
-    const { askerId, initiator } = instant.parties(r);
-    publish('instant-update', r, (c) => c.role === initiator && c.sub === askerId);
+    const notStarted = r.endReason === 'not_started';
+    await refundInstant(r, notStarted
+      ? 'the mentor did not start the meeting in time'
+      : 'nobody answered the request in time');
+    const { askerId, initiator, recipientId, recipientRole } = instant.parties(r);
+    publish('instant-update', initiator === 'founder' ? hideRoomUntilStarted(r) : r,
+      (c) => c.role === initiator && c.sub === askerId);
+    /* The mentor too, so a console still showing Confirm or Start drops it
+       the moment it stops being possible rather than on its own clock. */
+    if (initiator === 'founder') {
+      publish('instant-update', r, (c) => c.role === recipientRole && c.sub === recipientId);
+    }
+    if (notStarted) {
+      await notify({
+        role: 'founder', sub: r.founderId, kind: 'instant-answer',
+        title: `${otherSideName(r, 'founder')} did not start the meeting`,
+        body: r.priceInr > 0 ? 'You have been refunded in full.' : 'Nothing was charged. Book a time instead.',
+        href: '',
+        meta: { requestId: r.id, status: r.status, phase: 'expired' },
+        dedupeKey: `instant:${r.id}`,
+      }).catch(() => {});
+    }
   }
   return expired;
 }
@@ -780,9 +799,10 @@ function saveMentors() {
    So availability is no longer a claim; it is an observation. The console
    sends a beat while it is open, and that beat is what makes the mentor
    reachable — which is true by construction, because the beat and the ring
-   travel to the same open tab. The mentor's own intent is still theirs
-   (`instantOff`), and so is the room (`meetLink`); presence only answers the
-   question neither of those can: are they here right now.
+   travel to the same open tab. The room is still theirs (`meetLink`), and
+   every request is still theirs to confirm or decline; presence only answers
+   the question neither of those can: are they here right now. (`instantOff`,
+   the old opt-out switch, is kept on the record but no longer read.)
 
    ── why the window is minutes and the beat is a minute ────────────────────
 
@@ -840,15 +860,19 @@ const PRESENCE_LEAVE_GRACE_MS = 4000;
 /**
  * Everything that has to be true before a founder may ring this mentor.
  *
- * All three, and the order is the order the mentor console explains them in:
- * an approved profile, a room to open, and a standing yes. Presence is asked
- * separately by the caller, because these three are things the mentor can fix
+ * An approved profile, a room to open, and the signed agreement. Presence is
+ * asked separately by the caller, because these are things the mentor can fix
  * and presence is not.
+ *
+ * `instantOff` is no longer one of them. The console switch that set it was
+ * removed along with the rest of the "Founders can ring you now" card, and a
+ * flag nobody can see or change must not keep a mentor off the board forever.
+ * A mentor with the console open can be requested; a request is something
+ * they confirm or decline, so there is nothing to opt out of in advance.
  */
 const instantEligible = (m) => Boolean(m)
   && m.status === 'active'
   && Boolean(m.meetLink)
-  && !m.instantOff
   && security.platformSignedSync(m.id);
 
 /** Why this mentor cannot be rung, in the words the console shows. Null when
@@ -857,7 +881,6 @@ function instantBlocker(m) {
   if (!m) return 'unknown';
   if (m.status !== 'active') return 'pending';
   if (!m.meetLink) return 'no_link';
-  if (m.instantOff) return 'off';
   /* A ring puts the founder's words on the mentor's screen and, a minute
      later, the founder in their room. Neither may happen for a mentor who has
      not signed the confidentiality agreement. */
@@ -1340,11 +1363,30 @@ const publicRequest = (r) => ({
   goal: r.goal,
   durationMin: r.sessionMins,
   priceInr: r.priceInr,
-  googleMeetUrl: r.meet?.state === 'ready' ? (r.meet.url || '') : '',
+  /* Only once the mentor has started it — see hideRoomUntilStarted(). */
+  googleMeetUrl: r.meet?.state === 'ready' && r.startedAt ? (r.meet.url || '') : '',
   videoState: r.meet?.state ?? 'creating',
   status: r.status,
+  phase: instant.phaseOf(r),
+  confirmMins: r.confirmMins ?? null,
   expiresAt: r.expiresAt,
+  confirmedAt: r.confirmedAt ?? null,
+  startBy: r.startBy ?? null,
+  startedAt: r.startedAt ?? null,
 });
+
+/**
+ * An instant request as the FOUNDER may see it.
+ *
+ * The row carries the mentor's room link from the moment it is requested,
+ * because the mentor's side needs it. The founder does not get it until the
+ * mentor has started the meeting: the whole point of Confirm → Start → Join
+ * is that a founder never sits in a room the mentor has not opened, and a
+ * link in the response would be a way to skip straight past both steps.
+ */
+const hideRoomUntilStarted = (r) => ((!r || r.startedAt || !r.meet?.url)
+  ? r
+  : { ...r, meet: { ...r.meet, url: '' } });
 
 /**
  * May this session open this room?
@@ -1855,6 +1897,14 @@ setInterval(() => {
   }
 }, 25000).unref();
 
+/* Instant requests expire on read, and the founder's app reads every 45
+   seconds — but a confirmed request the mentor never starts is a refund that
+   should not wait for somebody to look. A slow sweep keeps both clocks honest
+   when nobody is polling. */
+setInterval(() => {
+  expireInstant().catch((err) => log.warn(`  [INSTANT] sweep failed — ${err.message}`));
+}, 30000).unref();
+
 /* ── how big a JSON body may be ──────────────────────────────────────────
    The default is deliberately small: almost every body in this file is a
    handful of fields, and a 60 KB cap is a cheap way to stop a stranger from
@@ -2002,6 +2052,55 @@ const selfRing = (res) => json(res, 409, {
     + 'so there is nobody on the other end of the call.',
 });
 
+/**
+ * Build the meeting record for an instant request that has STARTED, and mark
+ * the paid booking behind it as scheduled.
+ *
+ * Idempotent — a second call finds the room and changes nothing. Nothing here
+ * talks to Google: the room is the mentor's own link, reserved on the request
+ * row when the founder asked, and copied across.
+ */
+async function openInstantRoom(r) {
+  if (!r?.meetingId) return null;
+  let meeting = meetings.find((m) => m.id === r.meetingId);
+  if (!meeting) {
+    meeting = shapeMeeting({
+      id: r.meetingId,
+      mentorId: r.mentorId,
+      mentorName: r.mentorName,
+      founderId: r.founderId,
+      founderName: r.founderName,
+      founderCompany: r.founderCompany,
+      topic: 'Instant meeting',
+      goal: r.goal,
+      durationMin: r.sessionMins,
+      priceInr: r.priceInr,
+      expertBookingId: r.expertBookingId ?? '',
+      /* The one room, carried from the request that reserved it. */
+      googleMeetUrl: r.meet?.state === 'ready' ? (r.meet.url || '') : '',
+      googleMeetSpaceId: r.meet?.spaceId ?? '',
+      status: 'live',
+      startedAt: r.startedAt || Date.now(),
+    });
+    meetings.push(meeting);
+    saveMeetings();
+  }
+  /* The session is happening. Paying for an instant request bought a claim
+     on the next half hour; this is the moment it was given, and until it is
+     recorded the booking is paid-for and not_scheduled — which is what
+     `markCompleted` refuses to complete and what the payout clock will never
+     start from. Swallowed rather than failed: the two people are in the room
+     either way. */
+  if (r.expertBookingId) {
+    try {
+      await markScheduled(r.expertBookingId);
+    } catch (err) {
+      log.warn(`  [INSTANT] could not mark ${r.expertBookingId} scheduled — ${err.message}`);
+    }
+  }
+  return meeting;
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    Starting an instant meeting.
 
@@ -2020,6 +2119,20 @@ async function startInstantMeeting(req, res) {
 
   const mentor = mentors.find((m) => m.id === String(body?.mentorId ?? ''));
   if (!mentor) return json(res, 404, { error: 'unknown mentor' });
+
+  /* How long the mentor has to confirm — the founder's choice of 2, 5 or 10
+     minutes. Checked before anything costs money. Absent means the default,
+     so an older founder app that does not send it still works. */
+  const confirmMins = body?.confirmMins === undefined || body?.confirmMins === null || body?.confirmMins === ''
+    ? instant.DEFAULT_CONFIRM_MINS
+    : instant.confirmWindow(body.confirmMins);
+  if (!confirmMins) {
+    return json(res, 400, {
+      error: 'bad_confirm_window',
+      detail: `Choose how long the mentor has to confirm: ${instant.CONFIRM_WINDOWS.join(', ')} minutes.`,
+      allowed: instant.CONFIRM_WINDOWS,
+    });
+  }
 
   /* Before the room, the price and the ticket: is the mentor on the other end
      of this the person pressing the button? See sameHuman(). First, because
@@ -2051,6 +2164,26 @@ async function startInstantMeeting(req, res) {
         videoState: 'ready',
         status: already.status,
       },
+    });
+  }
+
+  /* ── already asked? ──────────────────────────────────────────────────
+     A request these two still have open — waiting for the confirm, or
+     confirmed and waiting for the start — IS the answer to this press, and
+     it has already been paid for. Asked before the ticket store, because a
+     second press would otherwise find no unspent ticket, put a payment sheet
+     in front of somebody who has already paid, and then replay the request
+     anyway with the second payment attached to nothing. Before availability
+     too: a mentor who confirmed and then lost their connection for a moment
+     has not un-confirmed. */
+  const pendingAsk = await instant.openBetween(s.sub, mentor.id);
+  if (pendingAsk) {
+    const settled = await instant.waitForMeet(pendingAsk.id, 8000);
+    return json(res, 200, {
+      success: true,
+      request: hideRoomUntilStarted(settled ?? pendingAsk),
+      replayed: true,
+      meeting: publicRequest(settled ?? pendingAsk),
     });
   }
 
@@ -2154,6 +2287,7 @@ async function startInstantMeeting(req, res) {
        what the mentor's ring card shows as "already paid", and what a refund
        would be computed from. Neither is true of a session being re-entered. */
     priceInr: ticket ? Math.round(q.founderTotalPaise / 100) : 0,
+    confirmMins,
   });
 
   /* ── exactly one Google Meet room, and here is why ────────────────────
@@ -2179,7 +2313,7 @@ async function startInstantMeeting(req, res) {
     const settled = await instant.waitForMeet(request.id, 8000);
     return json(res, 200, {
       success: true,
-      request: settled ?? request,
+      request: hideRoomUntilStarted(settled ?? request),
       replayed: true,
       meeting: publicRequest(settled ?? request),
     });
@@ -2222,202 +2356,15 @@ async function startInstantMeeting(req, res) {
   publish('instant-request', ready, (c) => c.role === 'mentor' && c.sub === mentor.id);
   await notify({
     role: 'mentor', sub: mentor.id, kind: 'instant-invite',
-    title: `${ready.founderName} wants to meet now`,
+    title: `${ready.founderName} wants to meet now — confirm within ${confirmMins} min`,
     body: ready.goal
       ? ready.goal.slice(0, 160)
-      : `${ready.sessionMins} minutes, starting immediately.`,
+      : `${ready.sessionMins} minutes. Confirm, then start the meeting.`,
     href: '/mentor',
-    meta: { requestId: ready.id, expiresAt: ready.expiresAt, direction: 'incoming' },
+    meta: { requestId: ready.id, expiresAt: ready.expiresAt, confirmMins, direction: 'incoming' },
     dedupeKey: `instant:${ready.id}`,
   });
-  return json(res, 201, { request: ready, replayed: false, meeting: publicRequest(ready) });
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   The same handshake, the other way round.
-
-   A mentor comes out of a call with ten minutes spare and one founder they
-   said they would get back to. Until now the only thing they could do about
-   it was send a message and hope somebody was reading their inbox.
-
-   Deliberately NOT a copy of startInstantMeeting with the names swapped.
-   Three things are genuinely different and each one is a decision:
-
-     NO PAYMENT, and none of the machinery around it. There is no ticket to
-     claim, no quote to resolve and no refund path to get wrong, because a
-     mentor offering their own time is not selling anything. That is also why
-     instant.create() zeroes the price itself rather than trusting this
-     caller — see the comment there.
-
-     NO AVAILABILITY CHECK. `availableUntil` exists so a founder cannot walk
-     into the room of somebody who is not there. The mentor pressing this
-     button IS there; asking whether they have remembered to flip their own
-     switch first would refuse the request on the strength of a flag about
-     the person making it.
-
-     A NARROWED AUDIENCE. contactsForMentor() decides who may be reached at
-     all, and it is checked here rather than only in the picker — the picker
-     is a convenience, and a list rendered in a browser is not a permission.
-   ══════════════════════════════════════════════════════════════════════════ */
-async function inviteToInstantMeeting(req, res) {
-  const s = sessionFromReq(req);
-  if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'sign in as a mentor to invite somebody' });
-
-  let body = {};
-  try { body = await readBody(req); } catch { /* founderId is the only requirement */ }
-
-  const mentor = mentors.find((m) => m.id === s.sub);
-  if (!mentor) return json(res, 404, { error: 'unknown mentor' });
-
-  /* ── whose room ─────────────────────────────────────────────────────────
-     THE PERSON WHO WAS CALLED IS THE HOST.
-
-     Not "the mentor", which is what this said before. The rule underneath it
-     was never about roles: a Meet room belongs to whoever created it, so the
-     only person who can admit the other one is its owner — and the owner has
-     to be somebody who is AT A SCREEN when the ring lands. On the founder's
-     path that is the mentor, and it still is. On this path it is the founder:
-     they are the one being interrupted, they are the one who will be sitting
-     in their own room, and a mentor arriving as a guest at a door the founder
-     can open is the arrangement that works.
-
-     The mentor's own link is checked too, and first. It is not the room for
-     this call, but it is the thing that says this mentor is set up to take
-     sessions at all, and a mentor who has skipped setup should not be
-     inviting anybody anywhere. */
-  if (!mentor.meetLink) {
-    return json(res, 409, {
-      error: 'no_video',
-      detail: 'Finish your session setup first — add your Google Meet link, and instant meetings '
-        + 'in both directions become available.',
-    });
-  }
-
-  const founderId = String(body?.founderId ?? '');
-  const contacts = await contactsForMentor(s.sub);
-  const contact = contacts.find((c) => c.founderId === founderId);
-  if (!contact) {
-    /* One answer for "no such founder" and "not one of yours". Telling those
-       apart is how a mentor discovers who else is on the platform. */
-    return json(res, 404, { error: 'unknown founder', detail: 'You can only invite founders you have met or messaged.' });
-  }
-
-  /* contactsForMentor() drops this person already, so reaching here means the
-     id came from somewhere other than the picker. A list rendered in a browser
-     is not a permission — see the comment on this handler. */
-  if (sameHuman(mentor.id, founderId)) return selfRing(res);
-
-  /* The founder's room — the one this call will actually open. Read before
-     anything is created, so a founder who has not finished their own session
-     setup produces a sentence the mentor can act on rather than a ring into
-     a room that does not exist. */
-  const founderRoom = await founderMeetLink(founderId);
-  if (!founderRoom) {
-    return json(res, 409, {
-      error: 'founder_no_video',
-      detail: `${(contact.founderName || 'They').split(' ')[0]} has not set up their meeting room yet, `
-        + 'so there is nothing to open. Send them a message — they can add a Meet link in Session setup '
-        + 'in a minute, and then you can ring them.',
-    });
-  }
-
-  /* Already talking? Then this press means "take me to it", the same as it
-     does on the founder's side of the button.
-
-     `kind` is what tells the console which of the two "already" answers this
-     is. There is a second one below — a request for this pair that is still
-     ringing — and until this field existed the two came back the same shape,
-     so the console could not tell a room it should walk into from a question
-     nobody had answered yet. It walked into both. See the comment there. */
-  const already = activeMeetingBetween(founderId, mentor.id);
-  if (already) {
-    return json(res, 200, {
-      success: true, replayed: true, request: null,
-      kind: 'meeting',
-      meeting: {
-        id: already.id, mentorId: already.mentorId, founderId: already.founderId,
-        googleMeetUrl: already.googleMeetUrl, joinUrl: joinUrlFor(already),
-        videoState: 'ready', status: already.status,
-      },
-    });
-  }
-
-  /* Inviting a founder is opening their room to yourself; the agreement
-     comes first, and the invitation itself is the confirmation for it. */
-  const blockedInvite = mentorBlocked(mentor.id);
-  if (blockedInvite) return json(res, blockedInvite.status, blockedInvite.body);
-  if (await ndaGate(res, mentor.id)) return;
-
-  const { request, replayed } = await instant.create({
-    initiator: 'mentor',
-    founderId,
-    founderName: contact.founderName,
-    founderCompany: contact.founderCompany,
-    mentorId: mentor.id,
-    mentorName: mentor.name,
-    goal: String(body?.goal ?? '').slice(0, 600),
-    sessionMins: Number(body?.sessionMins) || mentor.sessionMins || 30,
-  });
-
-  if (replayed) {
-    /* ── a request that is already ringing is NOT a room ──────────────────
-       `instant.create` dedupes on the founder–mentor PAIR, in either
-       direction, so this branch is reached when the mentor presses invite a
-       second time AND when the founder has already asked them. Either way
-       what exists is a pending request: it carries a meeting id, reserved up
-       front so both sides are handed the same room the instant somebody says
-       yes, and there is no meeting behind that id until somebody does.
-
-       This used to answer with `meeting: publicRequest(...)` — the same key
-       the branch above uses for a real room — and the console navigated to
-       it, landing the mentor on "This meeting could not be opened" for a call
-       that was still ringing. The `meeting` key is gone from this answer
-       rather than merely relabelled, so a console tab that was open before
-       this fix falls through to its waiting state instead of following a dead
-       id. What is returned is the request, which is what this is. */
-    const settled = await instant.waitForMeet(request.id, 8000);
-    return json(res, 200, {
-      success: true, replayed: true,
-      kind: 'request',
-      request: settled ?? request,
-    });
-  }
-
-  /* No round trip and nothing to fail: the room is a string on the mentor's
-     own record. The try/catch that guards this on the founder's path is there
-     because that path once called Google; this one never has. */
-  const ready = await instant.attachMeet(request.id, {
-    url: founderRoom, spaceId: '', provider: 'founder-link',
-  }) ?? request;
-
-  const sig = await security.signNda(mentor.id, {
-    scope: security.roomScope(ready.meetingId), method: 'instant-invite',
-    ip: clientIp(req), userAgent: req.headers['user-agent'] ?? '',
-    mentorName: mentor.name, founderId,
-  }).catch(() => null);
-  if (sig && !sig.replayed) {
-    await security.record({
-      actor: { role: 'mentor', sub: mentor.id, name: mentor.name },
-      action: 'nda.confirmed',
-      target: { kind: 'room', id: ready.meetingId, label: 'Instant meeting' },
-      founderId, mentorId: mentor.id, ip: clientIp(req),
-      meta: { version: security.NDA_VERSION, via: 'instant-invite' },
-    });
-  }
-
-  publish('instant-invite', ready, (c) => c.role === 'founder' && c.sub === founderId);
-  await notify({
-    role: 'founder', sub: founderId, kind: 'instant-invite',
-    title: `${mentor.name} is free right now`,
-    body: ready.goal
-      ? ready.goal.slice(0, 160)
-      : `${ready.sessionMins} minutes, starting immediately. Free — they are offering.`,
-    href: '/app/meetings',
-    meta: { requestId: ready.id, expiresAt: ready.expiresAt, direction: 'incoming' },
-    dedupeKey: `instant:${ready.id}`,
-  });
-
-  return json(res, 201, { request: ready, replayed: false, meeting: publicRequest(ready) });
+  return json(res, 201, { request: hideRoomUntilStarted(ready), replayed: false, meeting: publicRequest(ready) });
 }
 
 /**
@@ -3082,9 +3029,12 @@ async function suspendMentor(mentorId, { by = '', reason = '', reportId = '', ca
   try {
     for (const r of await instant.incomingFor('mentor', mentorId)) {
       try {
-        const out = await instant.respond(r.id, mentorId, 'declined');
-        await refundInstant(out.request, 'the mentor was suspended');
-        publish('instant-update', out.request, (c) => c.role === 'founder' && c.sub === out.request.founderId);
+        /* Waiting for a confirm, or confirmed and not started — both close. */
+        const closed = await instant.close(r.id, 'suspended');
+        if (!closed) continue;
+        await refundInstant(closed, 'the mentor was suspended');
+        publish('instant-update', hideRoomUntilStarted(closed),
+          (c) => c.role === 'founder' && c.sub === closed.founderId);
         ringsStopped += 1;
       } catch { /* answered or expired in the meantime */ }
     }
@@ -4713,6 +4663,24 @@ const server = createServer(async (req, res) => {
       meetings[existing] = shapeMeeting(raw, room);
       saveMeetings();
       return json(res, 200, { meeting: await meetingFor(meetings[existing], who) });
+    }
+
+    /* ── a room an instant request has reserved ───────────────────────────
+       The request mints its meeting id when the founder asks, and the room is
+       built when the MENTOR STARTS it. Creating it here first would be a way
+       for the founder to be "in" a meeting the mentor has only confirmed — or
+       not even that — so an id that belongs to an instant request is only
+       ever created by the start route. */
+    if (raw.id && String(raw.id).startsWith('mt-now-')) {
+      const reserved = await instant.byMeetingId(String(raw.id));
+      if (reserved && sessionFromReq(req)?.role !== 'admin') {
+        return json(res, 409, {
+          error: 'not_started',
+          detail: reserved.status === 'accepted' && !reserved.startedAt
+            ? 'The mentor has confirmed but not started this meeting yet. You can join as soon as they do.'
+            : 'This meeting has not been started.',
+        });
+      }
     }
 
     /* ── the instant-meeting paywall ──────────────────────────────────────
@@ -6650,7 +6618,8 @@ const server = createServer(async (req, res) => {
     const s = sessionFromReq(req);
     if (!s) return json(res, 401, { error: 'sign in first' });
     await expireInstant();
-    return json(res, 200, { requests: await instant.outgoingFor(s.role, s.sub) });
+    const rows = await instant.outgoingFor(s.role, s.sub);
+    return json(res, 200, { requests: s.role === 'founder' ? rows.map(hideRoomUntilStarted) : rows });
   }
 
   /* Both halves in one round trip, which is what a console opening actually
@@ -6670,11 +6639,18 @@ const server = createServer(async (req, res) => {
        three minutes the request has left to live, which is the bug still
        happening as far as they are concerned. */
     const mine = (r) => !sameHuman(r.mentorId, r.founderId);
-    return json(res, 200, { incoming: incoming.filter(mine), outgoing: outgoing.filter(mine) });
+    const view = s.role === 'founder' ? hideRoomUntilStarted : (r) => r;
+    return json(res, 200, {
+      incoming: incoming.filter(mine).map(view),
+      outgoing: outgoing.filter(mine).map(view),
+    });
   }
 
   if (path.startsWith('/api/instant/') && req.method === 'POST') {
-    const [requestId, action] = path.slice('/api/instant/'.length).split('/');
+    const [requestId, rawAction] = path.slice('/api/instant/'.length).split('/');
+    /* "confirm" is the word the console uses now; "accept" is the word every
+       older client and test used. One action. */
+    const action = rawAction === 'confirm' ? 'accept' : rawAction;
     const s = sessionFromReq(req);
     if (!s) return json(res, 401, { error: 'sign in first' });
 
@@ -6683,21 +6659,120 @@ const server = createServer(async (req, res) => {
          that matters is inside instant.cancel(), which matches on the ASKER's
          id — so a mentor cannot withdraw a founder's request by knowing its
          id, and neither of them can withdraw one addressed to them. Checking
-         the role here as well would only be a second, weaker copy of that. */
+         the role here as well would only be a second, weaker copy of that.
+
+         A founder may cancel while waiting for the confirm AND while waiting
+         for a confirmed meeting to start. */
+      const before = await instant.get(requestId);
       const cancelled = await instant.cancel(requestId, s.sub);
-      if (cancelled) {
+      if (cancelled && before && instant.open(before) && cancelled.status === 'cancelled') {
         await refundInstant(cancelled, 'the request was withdrawn');
         const { recipientId, recipientRole } = instant.parties(cancelled);
         publish('instant-cancelled', cancelled,
           (c) => c.role === recipientRole && c.sub === recipientId);
       }
-      return json(res, 200, { request: cancelled });
+      return json(res, 200, { request: s.role === 'founder' ? hideRoomUntilStarted(cancelled) : cancelled });
+    }
+
+    /* ── the mentor backs out after confirming ───────────────────────────
+       Confirmed, then something came up. Better said now than left for the
+       start window to run out with the founder watching it. */
+    if (action === 'withdraw') {
+      if (s.role !== 'mentor') return json(res, 403, { error: 'mentors only' });
+      const gone = await instant.withdraw(requestId, s.sub);
+      if (!gone) return json(res, 409, { error: 'not_open', detail: 'There is no confirmed meeting to cancel.' });
+      await refundInstant(gone, 'the mentor could not start the meeting');
+      publish('instant-update', hideRoomUntilStarted(gone),
+        (c) => c.role === 'founder' && c.sub === gone.founderId);
+      await notify({
+        role: 'founder', sub: gone.founderId, kind: 'instant-answer',
+        title: `${otherSideName(gone, 'founder')} can't start the meeting after all`,
+        body: gone.priceInr > 0 ? 'You have been refunded in full.' : 'Nothing was charged. Book a time instead.',
+        href: '',
+        meta: { requestId: gone.id, status: gone.status, phase: 'cancelled' },
+        dedupeKey: `instant:${gone.id}`,
+      });
+      return json(res, 200, { request: gone });
+    }
+
+    /* ── the mentor starts the meeting they confirmed ────────────────────
+       The third step. The room is built here — not on confirm — so the
+       founder's way in exists only once the mentor has opened it. */
+    if (action === 'start') {
+      if (s.role !== 'mentor') return json(res, 403, { error: 'only the mentor starts the meeting' });
+      const blocked = mentorBlocked(s.sub);
+      if (blocked) return json(res, blocked.status, blocked.body);
+      const row = await instant.get(requestId);
+      if (!row) return json(res, 404, { error: 'unknown request' });
+      if (row.mentorId !== s.sub) return json(res, 403, { error: 'not your request' });
+      if (row.status !== 'accepted') {
+        return json(res, 409, {
+          error: 'not_confirmed',
+          status: row.status,
+          detail: row.status === 'pending'
+            ? 'Confirm the request before starting the meeting.'
+            : `This request was ${row.status}.`,
+        });
+      }
+      /* The confirm signed the agreement for this room; a start without one
+         (a confirm that failed to record it) signs nothing and asks. */
+      if (await ndaGate(res, s.sub, security.roomScope(row.meetingId))) return;
+
+      let out;
+      try {
+        out = await instant.start(requestId, s.sub);
+      } catch (err) {
+        if (err.code === 'NOT_CONFIRMED') {
+          return json(res, 409, { error: 'not_confirmed', status: err.status, detail: err.message });
+        }
+        return json(res, err.code === 'FORBIDDEN' ? 403 : 404, { error: err.message });
+      }
+      const r = out.request;
+      if (out.tooLate) {
+        await refundInstant(r, 'the mentor did not start the meeting in time');
+        publish('instant-update', hideRoomUntilStarted(r), (c) => c.role === 'founder' && c.sub === r.founderId);
+        await notify({
+          role: 'founder', sub: r.founderId, kind: 'instant-answer',
+          title: `${otherSideName(r, 'founder')} did not start the meeting`,
+          body: r.priceInr > 0 ? 'You have been refunded in full.' : 'Nothing was charged. Book a time instead.',
+          href: '',
+          meta: { requestId: r.id, status: r.status, phase: 'expired' },
+          dedupeKey: `instant:${r.id}`,
+        });
+        return json(res, 409, {
+          error: 'too_late',
+          request: r,
+          detail: `The start window closed, so ${otherSideName(r, 'mentor').split(' ')[0]} has been released`
+            + `${r.priceInr > 0 ? ' and refunded' : ''}.`,
+        });
+      }
+
+      await openInstantRoom(r);
+      if (!out.replayed) {
+        await security.record({
+          actor: { role: 'mentor', sub: r.mentorId, name: r.mentorName },
+          action: 'meeting.started',
+          target: { kind: 'room', id: r.meetingId, label: 'Instant meeting' },
+          founderId: r.founderId, mentorId: r.mentorId, ip: clientIp(req),
+          meta: { via: 'instant-start', requestId: r.id },
+        }).catch(() => {});
+        publish('instant-update', r, (c) => c.role === 'founder' && c.sub === r.founderId);
+        await notify({
+          role: 'founder', sub: r.founderId, kind: 'instant-started',
+          title: `${otherSideName(r, 'founder')} started the meeting`,
+          body: 'Join now — they are in the room.',
+          href: joinPathFor(r, 'founder'),
+          meta: { requestId: r.id, status: r.status, phase: 'started' },
+          dedupeKey: `instant:${r.id}`,
+        });
+      }
+      return json(res, 200, { request: r, meetingId: r.meetingId, replayed: Boolean(out.replayed) });
     }
 
     if (action === 'accept' || action === 'decline') {
-      /* A mentor answering yes walks into the founder's room, so the platform
-         agreement has to be in place first. The ring stays pending on a 428;
-         the console shows the agreement and answers again. */
+      /* A mentor confirming is about to walk into the founder's room, so the
+         platform agreement has to be in place first. The ring stays pending
+         on a 428; the console shows the agreement and answers again. */
       if (action === 'accept' && s.role === 'mentor') {
         const blocked = mentorBlocked(s.sub);
         if (blocked) return json(res, blocked.status, blocked.body);
@@ -6714,11 +6789,23 @@ const server = createServer(async (req, res) => {
         return json(res, err.code === 'FORBIDDEN' ? 403 : 404, { error: err.message });
       }
       const r = out.request;
+      const { askerId, initiator } = instant.parties(r);
+      const askerRole = initiator;
+
+      if (out.replayed) {
+        /* Answered already — a double-click, or a second tab. Say what it is. */
+        return json(res, 200, {
+          request: r,
+          phase: instant.phaseOf(r),
+          meetingId: r.status === 'accepted' && r.startedAt ? r.meetingId : null,
+          replayed: true,
+        });
+      }
 
       if (r.status === 'accepted') {
-        /* "Join now" on the ring sheet says it confirms the NDA for this
-           founder; this is where that becomes a record. For a ring the mentor
-           sent, it was recorded when they sent it. */
+        /* Confirming says it signs the NDA for this founder; this is where
+           that becomes a record. For a ring the mentor sent, it was recorded
+           when they sent it. */
         if (s.role === 'mentor') {
           const sig = await security.signNda(r.mentorId, {
             scope: security.roomScope(r.meetingId), method: 'instant-accept',
@@ -6735,79 +6822,44 @@ const server = createServer(async (req, res) => {
             });
           }
         }
-        /* Build the room NOW, before answering, so the founder's client can
-           navigate straight into it on the event rather than asking for
-           something that does not exist yet. "Immediately" has to mean the
-           room is already there.
 
-           NOTHING here talks to Google. The space was created when the founder
-           asked, minutes or seconds ago, and its URL is sitting on the request
-           row. Accepting copies that string across; it cannot mint a second
-           room because there is no code path from here to one. That is the
-           structural version of "the mentor must never create a meeting" —
-           stronger than remembering not to. */
-        if (!meetings.some((m) => m.id === r.meetingId)) {
-          const meeting = shapeMeeting({
-            id: r.meetingId,
-            mentorId: r.mentorId,
-            mentorName: r.mentorName,
-            founderId: r.founderId,
-            founderName: r.founderName,
-            founderCompany: r.founderCompany,
-            topic: 'Instant meeting',
-            goal: r.goal,
-            durationMin: r.sessionMins,
-            priceInr: r.priceInr,
-            expertBookingId: r.expertBookingId ?? '',
-            /* The one room, carried from the request that reserved it. */
-            googleMeetUrl: r.meet?.state === 'ready' ? (r.meet.url || '') : '',
-            googleMeetSpaceId: r.meet?.spaceId ?? '',
-            status: 'live',
-            startedAt: Date.now(),
-          });
-          meetings.push(meeting);
-          saveMeetings();
-        }
-        /* The session is agreed. Paying for an instant request bought a claim
-           on the next half hour; this is the moment somebody agreed to give
-           it, and until it is recorded the booking is paid-for and
-           not_scheduled — which is what `markCompleted` refuses to complete
-           and what the payout clock will never start from. Swallowed rather
-           than failed: the two people are in the room either way, and a
-           bookkeeping line that did not write is not a reason to keep them
-           out of it. */
-        if (r.expertBookingId) {
-          try {
-            await markScheduled(r.expertBookingId);
-          } catch (err) {
-            log.warn(`  [INSTANT] could not mark ${r.expertBookingId} scheduled — ${err.message}`);
-          }
-        }
+        /* A mentor's own (older) invitation: the founder's yes IS the start,
+           so the room opens now, exactly as it always did. */
+        if (r.startedAt) await openInstantRoom(r);
       } else {
-        /* No is free. */
-        await refundInstant(r, 'the request was declined');
+        /* No is free. Too late is free too. */
+        await refundInstant(r, out.tooLate ? 'nobody answered the request in time' : 'the request was declined');
       }
 
-      /* The answer goes back to whoever asked — which is the mentor when the
-         mentor invited, and was hardcoded to the founder before there was
-         more than one direction. A mentor who invited somebody and got a yes
-         used to be told nothing at all. */
-      const { askerId, initiator } = instant.parties(r);
-      const askerRole = initiator;
-      publish('instant-update', r, (c) => c.role === askerRole && c.sub === askerId);
+      /* The answer goes back to whoever asked. */
+      const confirmedOnly = r.status === 'accepted' && !r.startedAt;
+      publish('instant-update', askerRole === 'founder' ? hideRoomUntilStarted(r) : r,
+        (c) => c.role === askerRole && c.sub === askerId);
       await notify({
         role: askerRole, sub: askerId, kind: 'instant-answer',
-        title: r.status === 'accepted'
-          ? `${otherSideName(r, askerRole)} is joining now`
-          : `${otherSideName(r, askerRole)} can't make it`,
-        body: r.status === 'accepted'
-          ? 'The room is open — join when you are ready.'
-          : 'Nothing was charged. Book a time instead.',
-        href: r.status === 'accepted' ? joinPathFor(r, askerRole) : '',
-        meta: { requestId: r.id, status: r.status },
+        title: confirmedOnly
+          ? `${otherSideName(r, askerRole)} confirmed — starting shortly`
+          : r.status === 'accepted'
+            ? `${otherSideName(r, askerRole)} is joining now`
+            : `${otherSideName(r, askerRole)} can't make it`,
+        body: confirmedOnly
+          ? `They will start the meeting within ${r.confirmMins || instant.DEFAULT_CONFIRM_MINS} minutes. `
+            + 'You can join as soon as they do.'
+          : r.status === 'accepted'
+            ? 'The room is open — join when you are ready.'
+            : 'Nothing was charged. Book a time instead.',
+        href: r.status === 'accepted' && r.startedAt ? joinPathFor(r, askerRole) : '',
+        meta: { requestId: r.id, status: r.status, phase: instant.phaseOf(r) },
         dedupeKey: `instant:${r.id}`,
       });
-      return json(res, 200, { request: r, meetingId: r.status === 'accepted' ? r.meetingId : null });
+      return json(res, 200, {
+        request: r,
+        phase: instant.phaseOf(r),
+        /* Only a started meeting has a room to go to. A confirm answers with
+           null here, and the console shows Start. */
+        meetingId: r.status === 'accepted' && r.startedAt ? r.meetingId : null,
+        startBy: r.startBy ?? null,
+      });
     }
   }
 
@@ -6949,8 +7001,15 @@ const server = createServer(async (req, res) => {
     return json(res, 200, { idDoc: null, idVerified: mentors[i].idVerified });
   }
 
+  /* Mentors used to ring founders from the console. That control is gone:
+     a founder asks, the mentor confirms and starts. Said plainly rather than
+     left as a 404 an old console would read as a network fault. */
   if (path === '/api/instant/invite' && req.method === 'POST') {
-    return inviteToInstantMeeting(req, res);
+    return json(res, 410, {
+      error: 'gone',
+      detail: 'Mentors no longer start instant meetings. Founders request them; '
+        + 'you confirm and start them from your console.',
+    });
   }
 
   if (path === '/api/status') return json(res, 200, { services: snapshot() });

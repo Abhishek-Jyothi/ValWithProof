@@ -364,8 +364,9 @@ try {
   /* ══ Start now, from the directory ════════════════════════════════════
      The row of mentors who are at their desk has a Start now button, and it
      used to mint a room and open it in a new tab — no request, no clock, no
-     Cancel, and a mentor who had agreed to nothing. It rings now, the same
-     way the profile page does, and both go through call.js.
+     Cancel, and a mentor who had agreed to nothing. It now opens the profile
+     with Instant selected, where the founder chooses how long the mentor has
+     to confirm (2, 5 or 10 minutes) and asks — through call.js.
 
      This drives BOTH ends: the founder presses the button, and the assertion
      that matters is that a card appears on the mentor's console. A ring that
@@ -387,6 +388,14 @@ try {
 
   if (await startNow.count()) {
     await startNow.click();
+    const two = fp.locator('.cwin-opt[data-mins="2"]');
+    await two.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+    ok('Start now opens the profile with Instant chosen', await two.count() === 1);
+    if (await two.count()) {
+      await two.click();
+      await fp.locator('textarea.cwin-goal').fill('Fifteen minutes on pricing.');
+      await fp.locator('.buybar button.btn.p').click();
+    }
     await sleep(3000);
   }
 
@@ -395,7 +404,8 @@ try {
     `${await ring.count()} cards`);
   const ringText = await ring.count() ? await ring.innerText() : '';
   ok('the card names who is being rung', /Asha/.test(ringText), ringText.slice(0, 120).replace(/\n/g, ' · '));
-  ok('and says it is ringing rather than that it is over', /Ringing/i.test(ringText));
+  ok('and says it is waiting for a confirm rather than that it is over',
+    /Waiting for confirmation/i.test(ringText), ringText.slice(0, 160).replace(/\n/g, ' · '));
   ok('with a way out that is not an answer',
     await fp.locator('.ringlayer .ring-no:has-text("Cancel")').count() === 1);
   ok('no new tab was opened behind it', fctx.pages().length === 1, `${fctx.pages().length} pages`);
@@ -424,8 +434,8 @@ try {
   const sheetText = await sheet.count() ? await sheet.innerText() : '';
   ok('  it names the founder', /Ravi|wants to meet right now/i.test(sheetText),
     sheetText.slice(0, 140).replace(/\n/g, ' · '));
-  ok('  the answer is JOIN NOW',
-    await page.locator('.ringsheet-act button:has-text("Join now")').count() === 1);
+  ok('  the answer is CONFIRM',
+    await page.locator('.ringsheet-act button:has-text("Confirm")').count() === 1);
   ok('  with a decline beside it',
     await page.locator('.ringsheet-act button:has-text("Decline")').count() === 1);
   /* Case-insensitive on purpose: `.ringsheet-brand b` is uppercased in CSS,
@@ -450,7 +460,7 @@ try {
   const t2 = await readClock();
   ok('  AND IT IS ACTUALLY COUNTING DOWN', t1 !== null && t2 !== null && t2 < t1,
     `${t1}s → ${t2}s`);
-  ok('  from inside the three-minute window', t1 !== null && t1 > 0 && t1 <= 180,
+  ok('  from inside the two-minute window the founder chose', t1 !== null && t1 > 0 && t1 <= 120,
     `${t1}s`);
 
   /* The reason the sheet exists, asserted as geometry and modality rather

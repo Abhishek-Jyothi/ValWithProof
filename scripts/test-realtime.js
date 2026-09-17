@@ -206,59 +206,24 @@ if (req2.status !== 201) {
 
 /* ── ringing somebody: BOTH sides end up in the room ────────────────────── */
 
-head('RINGING — the caller is told, and the room is already there');
+head('ASKING — the founder is told at each step, and the room exists when Join appears');
 
-/* Both sides need a room, because the person who was CALLED hosts: a mentor
-   ringing a founder lands in the FOUNDER's room, not their own. A founder
-   with no link cannot be rung at all, which is the correct refusal and was
-   for a while read here as a broken ring. */
 await call('a', 'PATCH', `/api/mentors/${mentorId}`, {
   meetLink: 'https://meet.google.com/abc-defg-hij',
   availableUntil: Date.now() + 30 * 60 * 1000,
 });
-const fRoom = await call('f', 'PATCH', '/api/founder/profile', {
-  meetLink: 'meet.google.com/rea-ltim-exy',
-});
-ok('the founder has a room to be rung into', Boolean(fRoom.data?.profile?.meetLink),
-  `status ${fRoom.status} ${JSON.stringify(fRoom.data?.profile?.meetLink)}`);
 
-const founderId = (await call('m', 'GET', '/api/mentor/bookings')).data?.bookings?.[0]?.founderId;
-ok('the mentor knows who they met', Boolean(founderId), String(founderId));
-
-/* ── the mentor rings ─────────────────────────────────────────────────────
-   The person who ANSWERS is taken in by their own click; the person who RANG
-   only ever finds out through this event. So it is the caller's stream that
-   is listened to here — that is the half that was missing. */
+/* Mentors no longer ring founders. */
 {
+  const founderId = (await call('m', 'GET', '/api/mentor/bookings')).data?.bookings?.[0]?.founderId;
   const invited = await call('m', 'POST', '/api/instant/invite', { founderId, goal: 'Ten minutes' });
-  const requestId = invited.data?.request?.id;
-  ok('the mentor rings the founder', requestId && !invited.data?.replayed,
-    `status ${invited.status} ${JSON.stringify(invited.data).slice(0, 120)}`);
-
-  /* Listener first, so the answer cannot land before anybody is listening. */
-  const mHeard = listen('m', 'instant-update', (d) => d.id === requestId);
-  await new Promise((r) => setTimeout(r, 400));
-  const t = Date.now();
-  await call('f', 'POST', `/api/instant/${encodeURIComponent(requestId)}/accept`, {});
-
-  const ev = await mHeard;
-  ok('the mentor who rang is pushed the answer', Boolean(ev), 'no instant-update within 6s');
-  ok('promptly', ev && Date.now() - t < 1500, `${Date.now() - t}ms`);
-  ok('and it says yes', ev?.status === 'accepted', ev?.status);
-  ok('and carries the room to open', Boolean(ev?.meetingId), String(ev?.meetingId));
-
-  /* The assertion the auto-open depends on: by the time the caller is told,
-     the room is already there. If this ever stops holding, both consoles
-     navigate into "This meeting could not be opened". */
-  const room = await call('m', 'GET', `/api/meetings/${encodeURIComponent(ev?.meetingId ?? 'none')}`);
-  ok('and the room EXISTS at the moment the caller is told', room.status === 200,
-    `status ${room.status}`);
+  ok('the mentor invite route is gone', invited.status === 410, `status ${invited.status}`);
 }
 
-/* ── the founder rings, same rule the other way round ───────────────────
-   A SECOND founder, because the first one is now in a live meeting with this
-   mentor — and both instant routes answer "you are already in one, here it
-   is" for a pair that is, which is correct and is not what this checks. */
+/* ── the founder asks: confirm, then start ──────────────────────────────
+   A SECOND founder, because the first one has a history with this mentor
+   that this section is not about. The founder only ever finds out through
+   these events, so it is the founder's stream that is listened to. */
 {
   await call('f2', 'POST', '/api/auth/founder/register', {
     name: 'Ringing Founder', email: `rf.${stamp}@example.com`, password: 'founder-pass-1',
@@ -272,25 +237,36 @@ ok('the mentor knows who they met', Boolean(founderId), String(founderId));
   await call('f2', 'POST', '/api/payments/confirm', { orderId: buy.data?.payment?.orderId });
 
   const asked = await call('f2', 'POST', '/api/instant/request', {
-    mentorId, sessionMins: 30, goal: 'Quick one',
+    mentorId, sessionMins: 30, goal: 'Quick one', confirmMins: 2,
   });
   const requestId = asked.data?.request?.id;
-  ok('the founder rings the mentor', Boolean(requestId) && !asked.data?.replayed,
+  ok('the founder asks the mentor', Boolean(requestId) && !asked.data?.replayed,
     `status ${asked.status} ${JSON.stringify(asked.data).slice(0, 140)}`);
 
-  const fHeard = listen('f2', 'instant-update', (d) => d.id === requestId);
+  const fConfirmed = listen('f2', 'instant-update', (d) => d.id === requestId && d.status === 'accepted' && !d.startedAt);
   await new Promise((r) => setTimeout(r, 400));
-  const t = Date.now();
-  await call('m', 'POST', `/api/instant/${encodeURIComponent(requestId)}/accept`, {});
+  let t = Date.now();
+  await call('m', 'POST', `/api/instant/${encodeURIComponent(requestId)}/confirm`, {});
+  const ev1 = await fConfirmed;
+  ok('the founder is pushed the confirm', Boolean(ev1), 'no instant-update within 6s');
+  ok('promptly', ev1 && Date.now() - t < 1500, `${Date.now() - t}ms`);
+  const early = await call('f2', 'GET', `/api/meetings/${encodeURIComponent(ev1?.meetingId ?? 'none')}`);
+  ok('and there is no room to open yet', early.status === 404 || early.status === 403, `status ${early.status}`);
 
-  const ev = await fHeard;
-  ok('the founder who rang is pushed the answer', Boolean(ev), 'no instant-update within 6s');
+  const fStarted = listen('f2', 'instant-update', (d) => d.id === requestId && Boolean(d.startedAt));
+  await new Promise((r) => setTimeout(r, 400));
+  t = Date.now();
+  await call('m', 'POST', `/api/instant/${encodeURIComponent(requestId)}/start`, {});
+  const ev = await fStarted;
+  ok('the founder is pushed the start', Boolean(ev), 'no instant-update within 6s');
   ok('promptly', ev && Date.now() - t < 1500, `${Date.now() - t}ms`);
   ok('and it carries the room to open', ev?.status === 'accepted' && Boolean(ev?.meetingId),
     `${ev?.status} ${ev?.meetingId}`);
 
+  /* The assertion the Join button depends on: by the time the founder is
+     told, the room is already there. */
   const room = await call('f2', 'GET', `/api/meetings/${encodeURIComponent(ev?.meetingId ?? 'none')}`);
-  ok('which exists already, on this side too', room.status === 200, `status ${room.status}`);
+  ok('and the room EXISTS at the moment the founder is told', room.status === 200, `status ${room.status}`);
 }
 
 console.log('\n──────────────────────────────────────────────');

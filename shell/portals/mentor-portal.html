@@ -249,55 +249,11 @@ input,select,textarea{font:inherit;color:inherit}
 .bell-skel-ic,.bell-skel-l i{background:var(--line2);animation:bell-shimmer 1.3s ease-in-out infinite}
 @keyframes bell-shimmer{0%,100%{opacity:1}50%{opacity:.45}}
 
-/* ══ starting an instant meeting ══════════════════════════════════════════
-   The other half of the handshake. A mentor with ten minutes free and one
-   founder they said they would get back to had, until now, a message box and
-   a hope that somebody was reading it. */
-.invite-open{border:1px solid var(--line);background:var(--panel);border-radius:10px;
-  padding:8px 14px;font:inherit;font-size:12.5px;font-weight:700;color:var(--g700);cursor:pointer;
-  display:inline-flex;align-items:center;gap:7px;
-  transition:border-color .12s ease,background .12s ease}
-.invite-open:hover:not(:disabled){border-color:var(--g600);background:var(--g50)}
-.invite-open:disabled{color:var(--muted);cursor:not-allowed}
-.invite-open svg{width:14px;height:14px}
-.invite-sheet{position:fixed;inset:0;z-index:80;display:grid;place-items:center;
-  background:rgba(15,33,55,.42);padding:20px}
-.invite-card{width:min(440px,100%);background:var(--panel);border-radius:16px;overflow:hidden;
-  box-shadow:0 30px 70px -24px rgba(15,33,55,.5);
-  animation:bell-in .18s cubic-bezier(.2,.8,.3,1) both}
-.invite-hd{padding:16px 18px 13px;border-bottom:1px solid var(--line2)}
-.invite-hd b{display:block;font-size:15px;letter-spacing:-.3px}
-.invite-hd span{display:block;font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
-.invite-list{max-height:min(46vh,330px);overflow-y:auto;padding:8px}
-.invite-who{display:grid;grid-template-columns:32px 1fr auto;gap:11px;align-items:center;
-  width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:10px;
-  padding:9px 10px;font:inherit;cursor:pointer;transition:background .12s ease}
-.invite-who:hover{background:var(--g50)}
-.invite-who.on{background:var(--g50);border-color:var(--g600)}
-.invite-who:focus-visible{outline:2px solid var(--g600);outline-offset:-2px}
-/* Somebody who cannot be rung: still listed, because knowing they are there
-   and why they are unreachable is the useful half. See `canRing`. */
-.invite-who.off{opacity:.55;cursor:not-allowed}
-.invite-who.off:hover{background:transparent}
-.invite-ini{width:32px;height:32px;border-radius:10px;background:var(--g100);color:var(--g900);
-  display:grid;place-items:center;font-size:12px;font-weight:800}
-.invite-who b{display:block;font-size:13px;color:var(--ink);overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap}
-.invite-who .invite-why{display:block;font-size:11px;color:var(--muted);margin-top:1px}
-.invite-tick{color:var(--g600);font-size:15px;line-height:1}
-.invite-note{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;
-  font:inherit;font-size:13px;margin:0 18px;width:calc(100% - 36px);resize:vertical;min-height:62px}
-.invite-note:focus-visible{outline:2px solid var(--g600);outline-offset:-1px}
-.invite-ft{display:flex;gap:9px;align-items:center;padding:14px 18px 16px}
-.invite-ft .grow{flex:1;font-size:11.5px;color:var(--muted);line-height:1.45}
-.invite-empty{padding:26px 18px 30px;text-align:center;font-size:12.5px;color:var(--muted);
-  line-height:1.55}
-
 @media (prefers-reduced-motion:reduce){
   .bell.ringing .bell-body,.bell.ringing .bell-clapper{animation:none}
-  .bell-badge,.bell-pop,.invite-card{animation:none}
+  .bell-badge,.bell-pop{animation:none}
   .bell-skel-ic,.bell-skel-l i{animation:none}
-  .bell-btn,.bell-row,.invite-open,.invite-who{transition:none}
+  .bell-btn,.bell-row{transition:none}
 }
 
 /* ── the account menu ────────────────────────────────────────────────────
@@ -521,14 +477,10 @@ h3{font-size:13px;margin:0 0 8px}
    So this is dark where everything else is paper, it is the only surface on
    the page that moves, and it says the founder's name at heading size rather
    than in a sentence. */
-/* ── the caller's half of a ring ─────────────────────────────────────────
-   `.arrive` above is what the person BEING rung sees. This is what the person
-   who pressed Ring sees, and until it existed they saw a toast that scrolled
-   away and then a console that looked exactly as it had before — no evidence
-   the invitation had gone anywhere, and no way to take it back.
-
-   A sheet rather than another banner: ringing somebody is a thing you are
-   doing right now, not a thing on your list. */
+/* ── the request sheet ───────────────────────────────────────────────────
+   `.arrive` above is the list. This is the layer over it for the oldest
+   request: Confirm or Decline, then Start meeting. A sheet rather than
+   another banner, because a founder is waiting on it right now. */
 .ringwrap{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;
   background:rgba(15,33,55,.55);backdrop-filter:blur(3px)}
 .ringsheet{width:100%;max-width:370px;background:var(--panel);border-radius:14px;
@@ -566,18 +518,14 @@ h3{font-size:13px;margin:0 0 8px}
 .ringsheet-clock{font-size:24px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;
   letter-spacing:-.018em;flex:none}
 .ringsheet-clock.urgent{color:var(--danger)}
+.ringsheet-clockwrap{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.ringsheet-clockwrap small{font-size:11px;color:var(--muted);letter-spacing:.2px}
+/* "Confirmed — start the meeting", said above the numbers. */
+.ringsheet-step{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--g50);
+  border:1px solid var(--g100);color:var(--g700);font-size:13px;line-height:1.5}
 .ringsheet-act{display:flex;gap:8px;margin-top:24px;align-items:center}
-.ringsheet-wait{flex:1.5;display:flex;gap:8px;align-items:center;justify-content:center;
-  font-size:15px;font-weight:500;color:var(--g700);background:var(--g50);border:1px solid var(--g100);
-  border-radius:10px;padding:12px 16px}
-.ringsheet-dots{display:inline-flex;gap:3px}
-.ringsheet-dots i{width:5px;height:5px;border-radius:50%;background:var(--g600);
-  animation:ringdot 1.1s ease-in-out infinite}
-.ringsheet-dots i:nth-child(2){animation-delay:.15s}
-.ringsheet-dots i:nth-child(3){animation-delay:.3s}
-@keyframes ringdot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){
-  .ringsheet,.ringsheet-face,.ringsheet-dots i{animation:none}
+  .ringsheet,.ringsheet-face{animation:none}
 }
 @media (max-width:420px){.ringsheet-act{flex-direction:column-reverse}
   .ringsheet-act>*{width:100%;flex:none}
@@ -623,27 +571,14 @@ h3{font-size:13px;margin:0 0 8px}
 .arrive-no:hover{border-color:rgba(234,246,239,.5);color:#fff;background:rgba(234,246,239,.06)}
 .arrive-no:focus-visible{outline:2px solid #7EE2D8;outline-offset:3px}
 .arrive-go:disabled,.arrive-no:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+/* Confirmed: the ping stops — the next move is this mentor's, not a ring. */
+.arrive.ok .arrive-ring::after{animation:none;opacity:0}
 
 @media (prefers-reduced-motion:reduce){
   .arrive{animation:none}
   .arrive-ring::after{animation:none;opacity:.5}
 }
 
-/* The "right now" card: ONE control, not two rival banners. */
-.now-card{margin:12px 0 0;padding:14px 16px;border-radius:13px;
-  background:var(--panel);border:1px solid var(--line);
-  box-shadow:0 3px 10px -6px rgba(15, 33, 55,.2)}
-.now-card.on{background:var(--g50);border-color:var(--g500)}
-.now-head{display:flex;align-items:center;gap:9px;margin-bottom:3px}
-.now-dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
-.now-card.on .now-dot{background:var(--g500);box-shadow:0 0 0 3px rgba(22,163,74,.18)}
-.now-title{font-size:13.5px;font-weight:700;color:var(--ink)}
-.now-sub{font-size:12px;color:var(--muted);line-height:1.5}
-.now-actions{display:flex;gap:6px;align-items:center;margin-top:11px;flex-wrap:wrap}
-.now-or{font-size:11.5px;color:var(--muted);margin:0 2px}
-.now-link{background:none;border:0;padding:0;font:inherit;font-size:11.5px;
-  color:var(--g600);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-.now-link:hover{color:var(--g700)}
 .banner.info b{color:#0D4943}
 
 label.f{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);margin:0 0 5px}
@@ -1397,158 +1332,6 @@ const timeAgo=(ms)=>{
   const h=Math.round(m/60); if(h<24) return h+'h ago';
   return Math.round(h/24)+'d ago';
 };
-
-/**
- * Choosing who to call.
- *
- * The list is people this mentor already knows — a booking, or an open
- * conversation — and never a directory. The gateway decides that and checks
- * it again on the way in; this picker is a convenience, and a list rendered
- * in a browser is not a permission.
- *
- * A sheet rather than an inline panel, and that is a deliberate exception to
- * "modals are usually laziness": this interrupts somebody on the other side
- * of the product, right now, and the decision deserves the one moment of
- * protected focus a sheet gives it. The note is optional and says what the
- * call is about, so the founder answering it knows before they join.
- */
-function InviteSheet({me,notify,onClose,onRinging}){
-  const [contacts,setContacts]=useState(null);   // null = still asking
-  const [picked,setPicked]=useState('');
-  const [goal,setGoal]=useState('');
-  const [sending,setSending]=useState(false);
-  const cardRef=useRef(null);
-
-  useEffect(()=>{
-    let alive=true;
-    fetch('/api/mentor/contacts',{cache:'no-store'})
-      .then(r=>r.ok?r.json():{contacts:[]})
-      .then(d=>{ if(alive) setContacts(d.contacts||[]); })
-      .catch(()=>{ if(alive) setContacts([]); });
-    const onKey=(e)=>{ if(e.key==='Escape') onClose(); };
-    document.addEventListener('keydown',onKey);
-    /* Focus moves into the sheet, or a keyboard user is left tabbing the page
-       behind an overlay they cannot see past. */
-    requestAnimationFrame(()=>cardRef.current?.querySelector('button,textarea')?.focus());
-    return ()=>{ alive=false; document.removeEventListener('keydown',onKey); };
-  },[]);
-
-  const initials=(n)=>String(n||'').trim().split(/\s+/).filter(Boolean)
-    .slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase()||'·';
-
-  const send=async()=>{
-    if(!picked||sending) return;
-    setSending(true);
-    try{
-      const r=await fetch('/api/instant/invite',{
-        method:'POST',headers:{'content-type':'application/json'},
-        body:JSON.stringify({founderId:picked,goal:goal.trim()}),
-      });
-      const d=await r.json().catch(()=>({}));
-      if(!r.ok) throw new Error(d.detail||d.error||('the gateway answered '+r.status));
-      const who=contacts.find(c=>c.founderId===picked);
-      /* Already IN a meeting with them? Then this press meant "take me to
-         it". `kind` is the gateway saying which sort of "already" this is,
-         and reading it is the whole fix: the other sort is a request for this
-         pair that is still ringing, which carries a meeting id reserved for a
-         room nobody has opened yet. This used to navigate on either, so
-         pressing invite while a request was outstanding — including one the
-         founder had sent — dropped the mentor on "This meeting could not be
-         opened". */
-      if(d.replayed && d.kind==='meeting' && d.meeting?.id){
-        location.href='/meeting?id='+encodeURIComponent(d.meeting.id)+'&role=mentor&home=/mentor';
-        return;
-      }
-      if(d.replayed){
-        /* Their own second press, or the founder got there first. Either way
-           somebody is waiting on an answer and nobody should be sent to a
-           room — but they SHOULD see the call that is already running. */
-        onRinging&&onRinging({request:d.request,name:who?.founderName||'They',goal:goal.trim()});
-        onClose();
-        return;
-      }
-      /* The call, on screen, for the person who started it. A toast said
-         "ringing them" and then vanished, leaving a console that looked
-         exactly as it had before the press — no evidence anything had been
-         sent, and no way to take it back. */
-      onRinging&&onRinging({request:d.request,name:who?.founderName||'They',goal:goal.trim()});
-      onClose();
-    }catch(e){
-      notify(e.message);
-      setSending(false);
-    }
-  };
-
-  return <div className="invite-sheet" role="dialog" aria-modal="true"
-              aria-label="Start an instant meeting"
-              onClick={e=>{ if(e.target===e.currentTarget) onClose(); }}>
-    <div className="invite-card" ref={cardRef}>
-      <div className="invite-hd">
-        <b>Start an instant meeting</b>
-        <span>It rings on their screen and they have three minutes to answer.
-          Nothing is charged — you are offering the time.</span>
-      </div>
-
-      {contacts===null
-        ? <div className="invite-list">
-            {[0,1,2].map(i=><div className="bell-skel-row" key={i}>
-              <span className="bell-skel-ic"/>
-              <span className="bell-skel-l"><i style={{width:(70-i*10)+'%'}}/><i style={{width:'40%'}}/></span>
-            </div>)}
-          </div>
-        : contacts.length
-          ? <div className="invite-list">
-              {/* `canRing` is the gateway's answer, not a guess made here.
-
-                   A mentor's invitation opens the FOUNDER's Google Meet room —
-                   the person being called is the one who can admit the other —
-                   so a founder who has not finished their own session setup has
-                   no door, and this ring would land on a dead link. Greyed out
-                   with the reason on it rather than left live: discovering it
-                   by pressing Ring and reading an error is discovering it after
-                   you have already interrupted somebody. */}
-              {contacts.map(c=>
-                <button key={c.founderId} type="button"
-                        className={'invite-who'+(picked===c.founderId?' on':'')+(c.canRing===false?' off':'')}
-                        aria-pressed={picked===c.founderId?'true':'false'}
-                        disabled={c.canRing===false}
-                        title={c.canRing===false
-                          ? 'They have not set up their meeting room yet, so there is nothing to open.'
-                          : undefined}
-                        onClick={()=>setPicked(c.founderId)}>
-                  <span className="invite-ini">{initials(c.founderName)}</span>
-                  <span style={{minWidth:0}}>
-                    <b>{c.founderName}</b>
-                    <span className="invite-why">{c.canRing===false
-                      ? 'No meeting room set up yet — message them instead'
-                      : [c.founderCompany,c.why].filter(Boolean).join(' · ')}</span>
-                  </span>
-                  <span className="invite-tick">{picked===c.founderId?'✓':''}</span>
-                </button>)}
-            </div>
-          : <div className="invite-empty">
-              You have not met or messaged anybody yet, so there is nobody to call.
-              Once a founder books you or opens a conversation, they appear here.
-            </div>}
-
-      {contacts?.length>0 && <textarea className="invite-note" value={goal}
-        placeholder="What is this about? (optional — they see it before they answer)"
-        onChange={e=>setGoal(e.target.value.slice(0,300))}/>}
-
-      <div className="invite-ft">
-        <span className="grow">
-          {picked
-            ? 'They will see who is calling and what it is about.'
-            : contacts?.length ? 'Choose who to call.' : ''}
-        </span>
-        <button className="btn sm" onClick={onClose}>Cancel</button>
-        <button className="btn sm p" disabled={!picked||sending} onClick={send}>
-          {sending?'Ringing…':'Ring them'}
-        </button>
-      </div>
-    </div>
-  </div>;
-}
 
 /**
  * The bell.
@@ -4889,134 +4672,55 @@ function PayoutSetup({me,notify}){
    founders can see anyway. A mentor with no availability set gets told to
    set some rather than an empty grid — an empty grid reads as a bug.
 */
-/* ── the caller waiting for an answer ────────────────────────────────────
-   The other end of `.arrive`. A mentor who presses Ring is on a call from
-   that moment: three minutes, one other person, and a decision they are
-   waiting on. Before this, the press produced a toast and then nothing —
-   which is indistinguishable from the invitation never having been sent, and
-   is exactly what got reported as "nothing changes".
+/* ═══════════════ being asked ═══════════════
+   A founder asked for a meeting right now. The request takes the screen,
+   in two steps:
 
-   It does not answer anything or listen to anything. The console's own live
-   stream already hears the answer and takes both sides into the room; this
-   sheet only shows the wait and offers the way out of it. */
-function RingingSheet({call,onCancel,onDone}){
-  const [left,setLeft]=useState(Math.max(0,(call.request&&call.request.expiresAt||0)-Date.now()));
-  const [cancelling,setCancelling]=useState(false);
+     CONFIRM   within the founder's window (2, 5 or 10 minutes) — or decline.
+               Confirming signs the confidentiality agreement for this
+               founder's room.
+     START     the meeting, which opens this mentor's own Meet room. The
+               founder is given Join only now, so nobody waits in an empty
+               room. "Can't make it" backs out and refunds them.
 
-  useEffect(()=>{
-    const t=setInterval(()=>{
-      const ms=Math.max(0,(call.request&&call.request.expiresAt||0)-Date.now());
-      setLeft(ms);
-      /* Rang out. The gateway has already expired the row and told the other
-         side; this is the screen catching up rather than a sheet that sits
-         there with 0:00 on it. */
-      if(ms<=0) onDone('No answer — the invitation expired.');
-    },500);
-    return ()=>clearInterval(t);
-  },[call.request&&call.request.id]);
-
-  const mmss=(ms)=>{const t=Math.max(0,Math.round(ms/1000));
-    return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-  const initials=String(call.name||'').trim().split(/\s+/).filter(Boolean).slice(0,2)
-    .map(w=>Array.from(w)[0]).join('').toUpperCase()||'·';
-
-  const cancel=async()=>{
-    if(cancelling) return;
-    setCancelling(true);
-    try{
-      await fetch('/api/instant/'+encodeURIComponent(call.request.id)+'/cancel',{method:'POST'});
-      onCancel('Cancelled — they have been told.');
-    }catch(e){
-      onCancel('Could not cancel that — it will time out on its own.');
-    }
-  };
-
-  return <div className="ringwrap" role="dialog" aria-modal="true">
-    <div className="ringsheet">
-      {/* The same band the founder's card carries, for the same reason and in
-          the same two colours: the two halves of one call should not look
-          like two different products. See `.ring-top` in the Experts sheet. */}
-      <div className="ringsheet-top">
-        <div className="ringsheet-brand">
-          <span className="mark">V</span>
-          <b>ValWithProof</b>
-          <i/>
-          <span>Instant session</span>
-        </div>
-        <div className="ringsheet-who">
-          <span className="ringsheet-face">{initials}</span>
-          <div className="ringsheet-whotext">
-            <div className="ringsheet-name">{call.name}</div>
-            <div className="ringsheet-what">is being rung right now</div>
-          </div>
-        </div>
-      </div>
-      <div className="ringsheet-body">
-        {call.goal && <div className="ringsheet-goal">{call.goal}</div>}
-        <div className="ringsheet-meta">
-          <span className="ringsheet-note">
-            They see who is calling and what it is about. Nothing is charged —
-            you are offering the time.
-          </span>
-          <span className={'ringsheet-clock'+(left<45000?' urgent':'')}>{mmss(left)}</span>
-        </div>
-        <div className="ringsheet-act">
-          <button className="btn" onClick={cancel} disabled={cancelling}>
-            {cancelling?'Cancelling…':'Cancel'}
-          </button>
-          <div className="ringsheet-wait">
-            <span className="ringsheet-dots"><i/><i/><i/></span>
-            <span>Ringing…</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>;
-}
-
-/* ═══════════════ being rung ═══════════════
-   The other end of RingingSheet above, and deliberately the same card.
-
-   A founder ringing a mentor already took the founder's whole screen. The
-   mentor's side of that same call was the `.arrive` strip further down this
-   file: right as a queue, wrong as a ring. A mentor reading Earnings, or
-   scrolled halfway down Browse, had a person sitting on the other end of a
-   three-minute window somewhere off-screen — and the product's one promise
-   about this feature is the word "instant".
-
-   The strip stays. It is the list, it survives a Hide, and it is where a
-   second request waits. This is the layer on top of it, and Hide is an
-   escape hatch rather than an answer: the request stays live, stays in the
-   strip, and the clock keeps running. Declining somebody by pressing Escape
-   is not a thing this should be able to do.
+   The `.arrive` strip further down stays: it is the list, it survives a
+   Hide, and it is where a second request waits. Hide is an escape hatch
+   rather than an answer — the request stays live and the clock keeps
+   running. Declining somebody by pressing Escape is not a thing this should
+   be able to do.
 
    The clock is the sheet's own, ticking every 500ms rather than riding the
    console's one-second `now`, because this is the number a person is reading
    while they decide. */
-function IncomingRingSheet({request,answering,onAnswer,onHide}){
-  const [left,setLeft]=useState(Math.max(0,(request.expiresAt||0)-Date.now()));
+function instantDeadline(r){
+  return r&&r.status==='accepted' ? (r.startBy||0) : (r&&r.expiresAt||0);
+}
+function IncomingRingSheet({request,answering,onAnswer,onStart,onWithdraw,onHide}){
+  const confirmed=request.status==='accepted' && !request.startedAt;
+  const [left,setLeft]=useState(Math.max(0,instantDeadline(request)-Date.now()));
 
   useEffect(()=>{
+    setLeft(Math.max(0,instantDeadline(request)-Date.now()));
     const t=setInterval(()=>{
-      setLeft(Math.max(0,(request.expiresAt||0)-Date.now()));
+      setLeft(Math.max(0,instantDeadline(request)-Date.now()));
     },500);
     return ()=>clearInterval(t);
-  },[request.id]);
+  },[request.id,request.status,request.startBy]);
 
-  /* Rang out while it was on screen. The gateway expires the row and refunds
-     the founder on its own; the strip's own filter drops it a moment later.
-     Nothing is answered here — a sheet showing 0:00 over two live buttons is
-     offering something the server will refuse. */
+  /* Ran out while it was on screen. The gateway expires the row and refunds
+     the founder on its own; the strip's own filter drops it a moment later. */
   if(left<=0) return null;
 
   const mmss=(ms)=>{const t=Math.max(0,Math.round(ms/1000));
     return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
   const initials=String(request.founderName||'').trim().split(/\s+/).filter(Boolean)
-    .slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase()||'\u00B7';
+    .slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase()||'·';
+  const first=(request.founderName||'this founder').split(' ')[0];
   const busy=answering===request.id;
+  const windowMins=Number(request.confirmMins)||5;
 
   return <div className="ringwrap" role="dialog" aria-modal="true"
-              aria-label={'Incoming session request from '+(request.founderName||'a founder')}>
+              aria-label={(confirmed?'Confirmed meeting with ':'Instant meeting request from ')+(request.founderName||'a founder')}>
     <div className="ringsheet">
       <div className="ringsheet-top">
         <div className="ringsheet-brand">
@@ -5029,32 +4733,54 @@ function IncomingRingSheet({request,answering,onAnswer,onHide}){
           <span className="ringsheet-face">{initials}</span>
           <div className="ringsheet-whotext">
             <div className="ringsheet-name">{request.founderName||'A founder'}</div>
-            <div className="ringsheet-what">wants to meet right now</div>
+            <div className="ringsheet-what">{confirmed
+              ? 'is waiting for you to start the meeting'
+              : 'wants to meet right now'}</div>
           </div>
         </div>
       </div>
       <div className="ringsheet-body">
         {request.goal && <div className="ringsheet-goal">{request.goal}</div>}
+        {confirmed && <div className="ringsheet-step" role="status">
+          <b>Confirmed.</b> Start the meeting — your Google Meet room opens and {first} gets
+          a Join button. If you don’t start in time, {first} is {Number(request.priceInr)>0?'refunded':'told'}.
+        </div>}
         <div className="ringsheet-meta">
           <span className="ringsheet-note">
-            {[request.founderCompany,(Number(request.sessionMins)||30)+' min'].filter(Boolean).join(' \u00B7 ')}
+            {[request.founderCompany,(Number(request.sessionMins)||30)+' min'].filter(Boolean).join(' · ')}
             {Number(request.priceInr)>0
-              ? <> · <b>{inr(request.priceInr)} already paid</b> — declining refunds it in full.</>
+              ? <> · <b>{inr(request.priceInr)} already paid</b>{confirmed?'.':' — declining refunds it in full.'}</>
               : <> · free session.</>}
+            {!confirmed && <> {first} gave you <b>{windowMins} min</b> to confirm.</>}
           </span>
-          <span className={'ringsheet-clock'+(left<45000?' urgent':'')}>{mmss(left)}</span>
+          <span className="ringsheet-clockwrap">
+            <span className={'ringsheet-clock'+(left<45000?' urgent':'')}>{mmss(left)}</span>
+            <small>{confirmed?'left to start':'left to confirm'}</small>
+          </span>
         </div>
-        <div className="ringsheet-nda">
-          🔒 Joining confirms the Mentor Confidentiality Agreement for {(request.founderName||'this founder').split(' ')[0]}.
-        </div>
+        {!confirmed && <div className="ringsheet-nda">
+          🔒 Confirming signs the Mentor Confidentiality Agreement for {first}.
+        </div>}
         <div className="ringsheet-act">
-          <button className="btn" onClick={()=>onAnswer(request,'decline')} disabled={busy}>
-            Decline
-          </button>
-          <button className="btn p" style={{flex:1.5}}
-                  onClick={()=>onAnswer(request,'accept')} disabled={busy}>
-            {busy?'Joining\u2026':'Join now'}
-          </button>
+          {confirmed
+            ? <>
+                <button className="btn" onClick={()=>onWithdraw(request)} disabled={busy}>
+                  Can’t make it
+                </button>
+                <button className="btn p" style={{flex:1.5}}
+                        onClick={()=>onStart(request)} disabled={busy}>
+                  {busy?'Starting…':'Start meeting'}
+                </button>
+              </>
+            : <>
+                <button className="btn" onClick={()=>onAnswer(request,'decline')} disabled={busy}>
+                  Decline
+                </button>
+                <button className="btn p" style={{flex:1.5}}
+                        onClick={()=>onAnswer(request,'confirm')} disabled={busy}>
+                  {busy?'Confirming…':'Confirm'}
+                </button>
+              </>}
         </div>
         <button className="setup-later" style={{marginTop:6}} onClick={onHide}
                 title="Hide this — the request stays in your console and the clock keeps running">
@@ -5196,10 +4922,6 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      different answers to "is this mentor reachable" is how one screen ends up
      congratulating a mentor the other is still waiting on. */
   const needsSetup=!me.meetLink;
-  /* The call this mentor has started and is waiting on. Null the rest of the
-     time. Cleared by the live stream below when the answer lands, by the
-     sheet's own clock when it rings out, and by Cancel. */
-  const [ringing,setRinging]=useState(null);
   const mine=bookings.filter(b=>b.mentorId===me.id);
   const reqs=mine.filter(b=>b.status==='pending');
   const conf=mine.filter(b=>['confirmed','rescheduled'].includes(b.status));
@@ -5499,18 +5221,13 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      So availability is no longer something a mentor claims, it is something
      this console observes. While it is open it beats; the beat is what puts
      the mentor on the founder's board, which is true by construction because
-     the beat and the ring arrive at the same open tab. What is left for the
-     mentor to decide is the part only they know — whether they want to be
-     rung at all — and that is one switch that stays where they left it. */
-  const availableNow = (me.availableUntil||0) > now;
-  const instantOn = !me.instantOff;
+     the beat and the request arrive at the same open tab.
 
-  /* What the server says about this console, refreshed by every beat: whether
-     it is live, and if not, which of the three fixable things is missing.
-     Null until the first beat lands — drawn as "checking", never as "off",
-     because guessing wrong here tells a mentor they are invisible when they
-     are not. */
-  const [presence,setPresence]=useState(null);
+     The "Founders can ring you now" card that used to report this — with its
+     on/off switch, its "open a room and send a link" and its "start an
+     instant meeting with someone" — is gone. The beat is not: it is still
+     what lets a founder ask this mentor for a meeting right now, and every
+     such request is something the mentor confirms or declines here. */
   const beatMs=useRef(60000);
   /* The live beat function, so the watcher below can fire one without being
      the thing that owns the loop. */
@@ -5534,7 +5251,6 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         const d=await r.json();
         if(!alive) return;
         if(Number.isFinite(d.beatMs)) beatMs.current=Math.max(15000,d.beatMs);
-        setPresence(d);
         /* The record in this console holds availableUntil too, and the poll
            that would refresh it is a minute away. Move it now so the card and
            the founder's board agree about the same second. */
@@ -5582,48 +5298,31 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     };
     /* KEYED ON THE MENTOR'S ID ALONE.
      *
-     * It used to depend on status, instantOff and meetLink as well, and
-     * React runs an effect's cleanup on any dependency change — so saving a
-     * Meet link, flipping instant off and on, or a poll that momentarily
-     * could not find this mentor in the list each took them off the instant
-     * board and put them back. Founders watched mentors flicker; a founder
-     * who pressed Start now mid-flicker was told nobody was there.
+     * It used to depend on status and meetLink as well, and React runs an
+     * effect's cleanup on any dependency change — so saving a Meet link, or
+     * a poll that momentarily could not find this mentor in the list, took
+     * them off the instant board and put them back. Founders watched mentors
+     * flicker; a founder who pressed Start now mid-flicker was told nobody
+     * was there.
      *
-     * The three values still matter, and nothing is lost by dropping them:
-     * the server reads all three off the mentor's record on every beat, via
-     * instantBlocker(), so a saved link or a flipped toggle takes effect on
-     * the next beat without this loop restarting. And `blocker` below already
-     * reads them straight from `me` for the status line, which is why the
-     * console still says the right thing the instant one of them changes. */
+     * Those values still matter, and nothing is lost by dropping them: the
+     * server reads them off the mentor's record on every beat, via
+     * instantBlocker(), so a saved link takes effect on the next beat without
+     * this loop restarting. */
   },[me&&me.id]);
 
-  /* The three values the ring is gated on, propagated as a BEAT rather than
-     as a restart.
+  /* The values a request is gated on, propagated as a BEAT rather than as a
+     restart.
    *
-   * Dropping them from the loop above would otherwise mean a mentor who turns
-   * instant off stays ringable until the next beat — up to a minute of calls
-   * they have just said they do not want. So they are watched here instead,
+   * Dropping them from the loop above would otherwise mean a change waits for
+   * the next beat — up to a minute. So they are watched here instead,
    * in an effect with no cleanup: there is no teardown, so there is nothing
    * that can send a leaving beat, which is the whole fault this is fixing.
    * The first run doubles the loop's opening beat, which costs nothing —
    * markMentorPresence only writes when a founder could tell the difference. */
   useEffect(()=>{
     if(beatRef.current) beatRef.current(false);
-  },[me&&me.status,me&&me.instantOff,me&&me.meetLink]);
-
-  /* Why this console is not live, in one word. Trust the server's answer where
-     there is one — it is the same function the ring itself is gated on — and
-     fall back to the record while the first beat is in flight. */
-  const blocker = presence ? presence.blocker
-    : (me.status!=='active' ? 'pending' : !me.meetLink ? 'no_link' : me.instantOff ? 'off' : null);
-
-  const toggleInstant=async()=>{
-    const next=!me.instantOff;
-    await patchMentor(me.id,{instantOff:next});
-    notify(next
-      ? 'Instant meetings off — bookings are unaffected'
-      : 'Instant meetings on — founders can ring you while this tab is open');
-  };
+  },[me&&me.status,me&&me.meetLink]);
 
   /* One meeting record per booking, with a deterministic id so opening the
      room twice reuses it rather than starting a second meeting alongside the
@@ -5688,23 +5387,65 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
   },[requests.length]);
 
   /* ── the answer ─────────────────────────────────────────────────────────
-     Accept opens the room in this tab immediately. The gateway has already
-     built it by the time it answers, so there is nothing to wait for and no
-     window where the mentor has said yes to a room that does not exist. */
+     Two steps. Confirm (or Decline) inside the founder's window; the row
+     stays, now confirmed, and the sheet turns into Start meeting. Start
+     builds the room and takes this tab into it — that is the moment the
+     founder is given Join. */
+  const upsertRequest=(row)=>setRequests(list=>list.some(x=>x.id===row.id)
+    ? list.map(x=>x.id===row.id?{...x,...row}:x) : [...list,row]);
+
   const answer=async(r,how)=>{
     setAnswering(r.id);
     try{
       const res=await fetch('/api/instant/'+encodeURIComponent(r.id)+'/'+how,{method:'POST'});
-      const out=await res.json();
+      const out=await res.json().catch(()=>({}));
       if(!res.ok) throw new Error(out.detail||out.error||('gateway answered '+res.status));
-      setRequests(list=>list.filter(x=>x.id!==r.id));
-      if(how==='accept' && out.meetingId){
-        location.href='/meeting?id='+encodeURIComponent(out.meetingId)+'&role=mentor&home=/mentor';
+      const first=String(r.founderName||'The founder').split(' ')[0];
+      const row=out.request||{};
+      if(how==='confirm' && row.status==='accepted' && !row.startedAt){
+        upsertRequest(row);
+        setRingsHidden(h=>{ const n=new Set(h); n.delete(r.id); return n; });
+        notify('Confirmed — start the meeting when you are ready. '+first+' is waiting.');
         return;
       }
-      notify(how==='accept'?'Joining…':'Declined — '+r.founderName.split(' ')[0]+' has been refunded');
+      setRequests(list=>list.filter(x=>x.id!==r.id));
+      if(how==='confirm') notify(row.status==='expired'
+        ? 'Too late — the request had already expired'
+        : 'That request was already '+(row.status||'answered'));
+      else notify('Declined — '+first+(Number(r.priceInr)>0?' has been refunded':' has been told'));
     }catch(e){
       notify('Could not answer that request — '+e.message);
+    }finally{ setAnswering(null); }
+  };
+
+  const startMeeting=async(r)=>{
+    setAnswering(r.id);
+    try{
+      const res=await fetch('/api/instant/'+encodeURIComponent(r.id)+'/start',{method:'POST'});
+      const out=await res.json().catch(()=>({}));
+      if(!res.ok){
+        if(res.status===409) setRequests(list=>list.filter(x=>x.id!==r.id));
+        throw new Error(out.detail||out.error||('gateway answered '+res.status));
+      }
+      setRequests(list=>list.filter(x=>x.id!==r.id));
+      location.href='/meeting?id='+encodeURIComponent(out.meetingId||r.meetingId)+'&role=mentor&home=/mentor';
+    }catch(e){
+      notify('Could not start the meeting — '+e.message);
+      setAnswering(null);
+    }
+  };
+
+  const withdrawMeeting=async(r)=>{
+    setAnswering(r.id);
+    try{
+      const res=await fetch('/api/instant/'+encodeURIComponent(r.id)+'/withdraw',{method:'POST'});
+      const out=await res.json().catch(()=>({}));
+      if(!res.ok && res.status!==409) throw new Error(out.detail||out.error||('gateway answered '+res.status));
+      setRequests(list=>list.filter(x=>x.id!==r.id));
+      notify(String(r.founderName||'The founder').split(' ')[0]+' has been told'
+        +(Number(r.priceInr)>0?' and refunded':''));
+    }catch(e){
+      notify('Could not cancel that — '+e.message);
     }finally{ setAnswering(null); }
   };
 
@@ -5735,35 +5476,21 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     es.addEventListener('instant-cancelled',e=>{
       try{ const d=JSON.parse(e.data); setRequests(l=>l.filter(x=>x.id!==d.id)); }catch(err){}
     });
-    /* ── the answer to something THIS mentor asked for ────────────────────
-       The gateway publishes instant-update to the ASKER only, so a message
-       arriving here means this console did the ringing and the other side has
-       now answered.
-
-       A yes opens the room on both screens, which is the whole promise of the
-       word "instant": the person who answered is taken in by their own click,
-       and the person who rang was, until now, left on this page watching
-       nothing happen while somebody sat waiting for them in a call they had
-       started themselves. The room already exists by the time this event is
-       published — the gateway creates it before it answers the accept — so
-       there is nothing to wait for and no window where this navigates to a
-       room that is not there.
-
-       A no is said here rather than left to the bell, because the mentor is
-       looking at this screen right now and a silent nothing reads as a
-       product that did not send the invitation. */
+    /* ── a request of ours moved on elsewhere ─────────────────────────────
+       Expired (not confirmed, or confirmed and not started in time), started
+       from another tab, or closed by the platform. The row leaves this
+       console; a confirmed one that ran out is said out loud, because the
+       mentor may be looking right at it. */
     es.addEventListener('instant-update',e=>{
       try{
         const d=JSON.parse(e.data);
+        if(d.mentorId!==me.id) return;
+        if(d.status==='accepted' && !d.startedAt){ upsertRequest(d); return; }
         setRequests(l=>l.filter(x=>x.id!==d.id));
-        setRinging(c=>(c&&c.request&&c.request.id===d.id)?null:c);
-        if(d.status==='accepted'&&d.meetingId){
-          location.href='/meeting?id='+encodeURIComponent(d.meetingId)+'&role=mentor&home=/mentor';
-          return;
+        const them=String(d.founderName||'The founder').split(' ')[0];
+        if(d.status==='expired' && d.endReason==='not_started'){
+          notify('The start window closed — '+them+' has been released'+(Number(d.priceInr)>0?' and refunded':'')+'.');
         }
-        const them=String(d.founderName||'They').split(' ')[0];
-        if(d.status==='declined') notify(them+' can\u2019t join right now.');
-        else if(d.status==='expired') notify(them+' did not answer \u2014 the invitation expired.');
       }catch(err){}
     });
     /* The founder pressed Leave. Pull the meeting list again so the Join
@@ -5779,7 +5506,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      so the console never offers an Accept that the gateway will refuse. */
   useEffect(()=>{
     if(!requests.length) return;
-    const t=setInterval(()=>setRequests(l=>l.filter(x=>x.expiresAt>Date.now())),1000);
+    const t=setInterval(()=>setRequests(l=>l.filter(x=>instantDeadline(x)>Date.now())),1000);
     return ()=>clearInterval(t);
   },[requests.length]);
 
@@ -5901,51 +5628,6 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     return id;
   };
 
-  /* ── an instant meeting, started by the mentor ───────────────────────────
-     The other half of "available now". That control says *I am free, come
-     find me*, and waits for a founder to walk in. This one is for when the
-     mentor is the one with somebody to talk to: open a room, get a link, send
-     it however you like.
-
-     It deliberately does not need a booking, a slot, or an account on the
-     other side. Holding the room id is what makes somebody a participant —
-     the same capability every meeting link in this product runs on — so the
-     id carries real randomness and the link can go over WhatsApp to a founder
-     who has never signed in.
-
-     No payment gate on this one: the mentor is the seller. The gateway checks
-     that the session belongs to the mentor named on the room and lets it
-     through, which is also why a founder cannot use this route to let
-     themselves in. */
-  const [instantLink,setInstantLink]=useState('');
-  /* The invite sheet, open or not. See InviteSheet below. */
-  const [inviting,setInviting]=useState(false);
-
-  const startInstantRoom=async()=>{
-    /* ~80 bits. A timestamp plus a public mentor id would be a small space to
-       sweep, and sweeping it would be reading somebody else's meeting. */
-    const rand=(()=>{ try{ const b=new Uint8Array(16); crypto.getRandomValues(b);
-        return [...b].map(x=>x.toString(36)).join('').slice(0,16);
-      }catch(e){ return (Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(0,16) } })();
-    const id=('mt-now-'+me.id+'-'+rand).slice(0,60);
-    try{
-      const r=await fetch('/api/meetings',{method:'POST',headers:{'content-type':'application/json'},
-        body:JSON.stringify({id, mentorId:me.id, mentorName:me.name,
-          founderName:'Guest', topic:'Instant meeting',
-          durationMin:me.sessionMins||45,
-          priceInr:me.priceMode==='paid'?(me.sessionPriceInr||0):0,
-          status:'live', startedAt:Date.now()})});
-      if(!r.ok) throw new Error('gateway answered '+r.status);
-      const link=location.origin+'/meeting?id='+encodeURIComponent(id)+'&role=founder';
-      setInstantLink(link);
-      try{ await navigator.clipboard.writeText(link); notify('Room open — founder link copied to your clipboard') }
-      catch(e){ notify('Room open — copy the founder link below') }
-      /* The mentor's own side opens in a new tab rather than replacing this
-         console, so the link they just copied is still on screen to send. */
-      window.open('/meeting?id='+encodeURIComponent(id)+'&role=mentor&home=/mentor','_blank','noopener');
-    }catch(e){ notify('Could not open the room — '+e.message) }
-  };
-
   const joinMeeting=async b=>{
     try{
       const id=await ensureMeeting(b);
@@ -6029,8 +5711,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         room, so with no link on the record there is no room — free, paid or
         instant, the booking confirms and the Join button leads nowhere.
 
-        Drawn for a pending application too, on purpose. The instant board's
-        'One step from going live' card is behind status==='active', which
+        Drawn for a pending application too, on purpose. The old instant
+        board's 'One step from going live' card was behind status==='active', which
         means the mentor most likely to be missing a link, the one who signed
         up ten seconds ago, is the only one who was never told. Waiting on an
         administrator is a good moment to do the one-minute job that is not
@@ -6049,18 +5731,18 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
     {/* A founder is asking for a session, right now.
 
-        This used to announce that somebody had already walked into the room —
-        which meant the mentor's only choice was to join or leave a stranger
-        sitting there. Now they ask first, and this is the answer.
-
         Still the only dark surface on the page and the only one that moves,
         because a person waiting on a yes-or-no is categorically different
-        from every other thing in this console. The countdown is real: the
-        request expires on its own and the founder gets their money back, so
-        saying nothing is a valid answer with a known cost. */}
+        from every other thing in this console. Two steps, both on a real
+        clock: CONFIRM inside the window the founder chose, then START the
+        meeting. Running out of either refunds the founder on its own. */}
     {requests.map(r=>{
-      const left=Math.max(0,Math.round((r.expiresAt-now)/1000));
-      return <div className="arrive" key={r.id} role="alert">
+      const confirmed=r.status==='accepted' && !r.startedAt;
+      const left=Math.max(0,Math.round((instantDeadline(r)-now)/1000));
+      const clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+      const first=String(r.founderName||'The founder').split(' ')[0];
+      return <div className={'arrive'+(confirmed?' ok':'')} key={r.id} role="alert"
+                  data-phase={confirmed?'confirmed':'waiting'}>
         <span className="arrive-ring" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -6069,7 +5751,9 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           </svg>
         </span>
         <div className="arrive-who">
-          <b>{r.founderName} wants to meet now</b>
+          <b>{confirmed
+            ? <>You confirmed {first} — start the meeting</>
+            : <>{r.founderName} wants to meet now</>}</b>
           <div className="sub">
             {[r.founderCompany, r.sessionMins+' min',
               r.priceInr>0?inr(r.priceInr)+' — already paid':'free session']
@@ -6077,113 +5761,42 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           </div>
           {r.goal && <div className="goal">{r.goal}</div>}
           <div className="arrive-wait">
-            {left>0
-              ? <>expires in {Math.floor(left/60)}:{String(left%60).padStart(2,'0')} — they are waiting</>
-              : <>expired</>}
+            {left<=0 ? <>expired</>
+              : confirmed ? <>start within {clock} — {first} joins once you do</>
+              : <>confirm within {clock} — they gave you {Number(r.confirmMins)||5} min</>}
           </div>
         </div>
-        <button className="arrive-no" onClick={()=>answer(r,'decline')} disabled={answering===r.id}>
-          Decline
-        </button>
-        <button className="arrive-go" onClick={()=>answer(r,'accept')} disabled={answering===r.id}>
-          {answering===r.id?'Joining…':'Accept & join'}
-        </button>
+        {confirmed
+          ? <>
+              <button className="arrive-no" onClick={()=>withdrawMeeting(r)} disabled={answering===r.id}>
+                Can’t make it
+              </button>
+              <button className="arrive-go" onClick={()=>startMeeting(r)} disabled={answering===r.id}>
+                {answering===r.id?'Starting…':'Start meeting'}
+              </button>
+            </>
+          : <>
+              <button className="arrive-no" onClick={()=>answer(r,'decline')} disabled={answering===r.id}>
+                Decline
+              </button>
+              <button className="arrive-go" onClick={()=>answer(r,'confirm')} disabled={answering===r.id}>
+                {answering===r.id?'Confirming…':'Confirm'}
+              </button>
+            </>}
       </div>;
     })}
 
-    {/* Right now.
-
-        This was two banners that looked alike and read alike: "Free right
-        now?" and "Need a room right now?". Two boxes, same shape, same
-        weight, both about the next fifteen minutes — a mentor had to read
-        both to find out they do different things.
-
-        One card, and it no longer asks the mentor to declare anything. It
-        REPORTS: you are on the board, or here is the one thing standing
-        between you and being on it. A status a mentor can read in a second
-        beats a control they have to remember to use — the three minute-window
-        buttons that used to live here were pressed by nobody, ever, and the
-        Instant option was greyed out across the whole product as a result. */}
-    {me.status==='active' && <div className={'now-card'+(availableNow?' on':'')}>
-      <div className="now-head">
-        <span className="now-dot"/>
-        <span className="now-title">{
-          availableNow ? 'Founders can ring you now'
-          : blocker==='no_link' ? 'One step from going live'
-          : blocker==='off' ? 'Instant meetings are off'
-          : blocker==='nda' ? 'Sign the confidentiality agreement'
-          : 'Checking this console…'}</span>
-      </div>
-      <div className="now-sub">
-        {availableNow
-          ? <>You are on the instant board for as long as this tab stays open. A founder
-             browsing mentors can start a meeting with you without booking — it rings here,
-             and you can decline. Nothing is charged unless you accept.</>
-          : blocker==='no_link'
-            ? <>An instant meeting opens <b>your</b> Google Meet room, so there is nothing to
-               open until the link is set. Add it and you are live immediately — no other
-               switch to find.</>
-          : blocker==='off'
-            ? <>Founders cannot ring you. Scheduled bookings are unaffected — this only
-               covers people asking to meet right now.</>
-          : blocker==='nda'
-            ? <>A ring puts a founder's words on your screen, so it waits for the Mentor
-               Confidentiality Agreement. Reload this console to sign it.</>
-            : <>Working out whether founders can reach this console.</>}
-      </div>
-      <div className="now-actions">
-        {blocker==='no_link'
-          ? <button className="btn sm p" onClick={()=>setTab('setup')}>Add your meeting link</button>
-          : <button className={'btn sm'+(instantOn?'':' p')} onClick={toggleInstant}>
-              {instantOn?'Turn off':'Turn on'}
-            </button>}
-        <span className="now-or">or</span>
-        <button className="now-link" onClick={startInstantRoom}>open a room and send a link</button>
-      </div>
-
-      {/* Calling somebody, rather than waiting to be called.
-
-          The two buttons above make this mentor findable and hand out a link
-          to nobody in particular. This one names a person: it rings on their
-          screen the way a founder's request rings here, and they answer or
-          they do not. It is the missing half of the handshake, and it is the
-          one that fits how mentoring actually goes — a mentor comes out of a
-          call with ten minutes spare and one founder they said they would get
-          back to. */}
-      <div style={{marginTop:11,paddingTop:11,borderTop:'1px solid var(--line2)'}}>
-        <button className="invite-open" onClick={()=>setInviting(true)}>
-          <ICONS.bolt/> Start an instant meeting with someone
-        </button>
-      </div>
-      {instantLink && <div style={{marginTop:10,display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
-        <input readOnly value={instantLink} onFocus={e=>e.target.select()}
-          aria-label="Founder link"
-          style={{flex:1,minWidth:220,fontSize:11.5,padding:'7px 9px',
-                  border:'1px solid var(--line)',borderRadius:8,background:'#fff',color:'var(--ink2)'}}/>
-        <button className="btn sm" onClick={()=>{
-          navigator.clipboard.writeText(instantLink).then(
-            ()=>notify('Founder link copied'),
-            ()=>window.prompt('Send this link to the founder:',instantLink));
-        }}>Copy link</button>
-      </div>}
-    </div>}
-
-    {inviting && <InviteSheet me={me} notify={notify} onRinging={setRinging}
-      onClose={()=>setInviting(false)}/>}
-    {ringing && <RingingSheet call={ringing}
-      onCancel={m=>{setRinging(null);notify(m);}}
-      onDone={m=>{setRinging(null);notify(m);}}/>}
-
-    {/* Being rung. Only when this mentor is not already ringing somebody
-        else: two call sheets stacked on one z-index is a coin toss about
-        which one a person answers, and the gateway refuses the second call
-        anyway. The oldest unanswered request wins — whoever has been waiting
-        longest. */}
-    {!ringing && (() => {
-      const r=requests
-        .filter(x=>!ringsHidden.has(x.id) && x.expiresAt>Date.now())
-        .sort((a,b)=>(a.expiresAt||0)-(b.expiresAt||0))[0];
+    {/* The oldest open request also takes the screen. A confirmed one comes
+        first — somebody is already waiting on the Start — then whoever has
+        been waiting longest. */}
+    {(() => {
+      const open=requests
+        .filter(x=>!ringsHidden.has(x.id) && instantDeadline(x)>Date.now());
+      const r=open.filter(x=>x.status==='accepted')
+          .sort((a,b)=>instantDeadline(a)-instantDeadline(b))[0]
+        || open.sort((a,b)=>instantDeadline(a)-instantDeadline(b))[0];
       return r ? <IncomingRingSheet request={r} answering={answering} onAnswer={answer}
+        onStart={startMeeting} onWithdraw={withdrawMeeting}
         onHide={()=>setRingsHidden(s=>new Set(s).add(r.id))}/> : null;
     })()}
 

@@ -5,11 +5,11 @@
 
      12:47  signed in as a founder
      12:48  signed in as a mentor — same browser, same person
-     12:49  the mentor rang the founder. The card appeared, because the
-            founder's live stream had been accepted as the founder minutes
-            earlier and nothing had told it otherwise.
-     12:49  the founder pressed Join now, and the gateway answered
-            "not your request" about a call it had just delivered to them.
+     12:49  a request rang between the two tabs. The card appeared, because
+            the live stream had been accepted minutes earlier and nothing
+            had told it otherwise.
+     12:49  the answer was pressed, and the gateway said "not your request"
+            about a call it had just delivered.
 
    Nothing was wrong with the handshake. There was one session cookie for the
    whole site, so signing in as the mentor overwrote the founder's session and
@@ -124,48 +124,43 @@ ok('the meeting room reads its own side', meRoom.data?.role === 'mentor',
   `got ${JSON.stringify(meRoom.data?.role)}`);
 
 /* ── the ring ──────────────────────────────────────────────────────────── */
-head('THE RING — mentor invites the founder they are also signed in as');
+head('THE REQUEST — the founder asks the mentor they are also signed in as');
 
-/* A mentor may only ring somebody they have actually met or spoken to. One
-   message from the founder is the cheapest real relationship there is. */
-const thread = await call('/f/experts', 'POST', '/api/threads', { mentorId });
-ok('founder opened a conversation', thread.status === 200 || thread.status === 201, `status ${thread.status}`);
+/* Mentors no longer ring founders (that console control is gone), so the
+   regression is exercised in the direction that remains: the founder tab
+   asks, and the MENTOR tab must answer as the mentor — Confirm, then Start —
+   in the same browser. */
+const beat = await call('/mentor', 'POST', '/api/mentor/presence', {});
+ok('the mentor console is on the board', beat.data?.live === true, JSON.stringify(beat.data));
 
-const contacts = await call('/mentor', 'GET', '/api/mentor/contacts');
-ok('founder is on the mentor contact list',
-  (contacts.data?.contacts ?? []).some((c) => c.founderId === founderId),
-  JSON.stringify(contacts.data).slice(0, 200));
-
-/* A mentor's invitation opens the FOUNDER's room — the person being called is
-   the one who can admit the other — so the founder needs a room of their own
-   before anybody can ring them. One PATCH, the same one their Session setup
-   page makes. This test is about which SESSION answers which request, not
-   about the setup gate (scripts/test-instant-e2e.js covers that), so it is
-   satisfied here rather than asserted. */
-const room = await call('/f/experts', 'PATCH', '/api/founder/profile', { meetLink: 'meet.google.com/rol-etst-abc' });
-ok('the founder has a room of their own',
-  room.status === 200 && Boolean(room.data?.profile?.meetLink),
-  `status ${room.status} ${JSON.stringify(room.data).slice(0, 200)}`);
-
-const invited = await call('/mentor', 'POST', '/api/instant/invite', {
-  founderId, goal: 'ten spare minutes', sessionMins: 45,
+const asked = await call('/f/experts', 'POST', '/api/instant/request', {
+  mentorId, goal: 'ten spare minutes?', sessionMins: 30, confirmMins: 5,
 });
-const requestId = invited.data?.request?.id;
-ok('mentor rang the founder', invited.status === 201 && Boolean(requestId),
-  `status ${invited.status} ${JSON.stringify(invited.data).slice(0, 200)}`);
+const requestId = asked.data?.request?.id;
+ok('the founder tab asked, as the founder', asked.status === 201 && Boolean(requestId),
+  `status ${asked.status} ${JSON.stringify(asked.data).slice(0, 200)}`);
 
-const inbox = await call('/f/experts', 'GET', '/api/instant/state');
-ok('the founder console sees the ring',
+const inbox = await call('/mentor', 'GET', '/api/instant/state');
+ok('the mentor console sees the request',
   (inbox.data?.incoming ?? []).some((r) => r.id === requestId),
   JSON.stringify(inbox.data).slice(0, 200));
 
 /* THE regression. This answered 403 "not your request" before per-role
-   cookies existed, because the POST went out as the mentor. */
-const accepted = await call('/f/experts', 'POST', `/api/instant/${requestId}/accept`);
-const meetingId = accepted.data?.meetingId;
-ok('Join now is accepted', accepted.status === 200,
-  `status ${accepted.status} ${JSON.stringify(accepted.data).slice(0, 200)}`);
-ok('a meeting came back', Boolean(meetingId), JSON.stringify(accepted.data).slice(0, 200));
+   cookies existed, because the POST went out as whoever signed in last. */
+const confirmed = await call('/mentor', 'POST', `/api/instant/${requestId}/confirm`);
+ok('Confirm is accepted from the mentor tab', confirmed.status === 200 && confirmed.data?.phase === 'confirmed',
+  `status ${confirmed.status} ${JSON.stringify(confirmed.data).slice(0, 200)}`);
+
+const waiting = await call('/f/experts', 'GET', '/api/instant/state');
+ok('the founder tab sees it confirmed and not started',
+  (waiting.data?.outgoing ?? []).some((r) => r.id === requestId && r.status === 'accepted' && !r.startedAt),
+  JSON.stringify(waiting.data).slice(0, 200));
+
+const started = await call('/mentor', 'POST', `/api/instant/${requestId}/start`);
+const meetingId = started.data?.meetingId;
+ok('Start meeting is accepted from the mentor tab', started.status === 200,
+  `status ${started.status} ${JSON.stringify(started.data).slice(0, 200)}`);
+ok('a meeting came back', Boolean(meetingId), JSON.stringify(started.data).slice(0, 200));
 
 const joined = meetingId
   ? await call('/f/experts', 'POST', `/api/meetings/${meetingId}/join`)

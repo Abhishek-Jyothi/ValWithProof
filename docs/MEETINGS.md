@@ -72,53 +72,96 @@ hope: the mentor got an alert, but the founder had already committed — sitting
 in a video call with a stranger who might be mid-sentence in another one. Nobody
 had agreed to anything.
 
-This is the handshake that was missing. A founder asks, the mentor sees who is
-asking and what for, and answers. On accept, both sides are in the room
-immediately.
+This is the handshake that was missing, in three steps:
+
+```
+REQUEST   founder picks a confirm window (2, 5 or 10 min) and asks — pays now
+   │
+CONFIRM   mentor confirms inside that window (or declines)
+   │      → confirming signs the NDA for this founder's room
+   │      → founder sees "Confirmed — waiting for <mentor> to start"
+   │
+START     mentor presses Start meeting → the room is built, their Meet opens
+   │      → only now does the founder get a Join meeting button
+JOIN      founder joins by their own click
+```
+
+| Phase (`phaseOf`) | Row state | Founder sees | Mentor sees |
+|---|---|---|---|
+| `waiting` | `status: pending` | "Waiting for confirmation…", confirm clock, Cancel | Confirm / Decline, confirm clock |
+| `confirmed` | `status: accepted`, `startedAt: null` | "Confirmed — waiting for X to start", start clock, Cancel | Start meeting / Can't make it, start clock |
+| `started` | `status: accepted`, `startedAt` set | Join meeting | — (they are in the room) |
+| `declined` / `expired` / `cancelled` | — | a sentence and a refund | the row goes |
+
+### The two clocks
+
+- **`expiresAt` — the confirm deadline.** `createdAt + confirmMins`. The founder
+  chooses `confirmMins` on the Instant option: **2, 5 or 10** minutes
+  (`CONFIRM_WINDOWS`). The route refuses anything else with
+  `400 bad_confirm_window`; a request that sends nothing gets **5**
+  (`DEFAULT_CONFIRM_MINS`), so an older founder app keeps working.
+- **`startBy` — the start deadline.** Set on confirm: `confirmedAt +` the same
+  window. A mentor who confirms and never starts is treated exactly like one
+  who never answered — `expired` with `endReason: 'not_started'`, refunded,
+  both sides told.
+
+Both are enforced on read (`sweep()` via `expireInstant()`), on every
+`start`, and by a 30-second background sweep so a refund does not wait for
+somebody to look.
+
+### The room link is withheld until the start
+
+The request row carries the mentor's Meet link from the moment it is made (the
+mentor's side needs it). The **founder** is not given it until `startedAt` is
+set: `hideRoomUntilStarted()` strips it from every founder-facing response and
+event, `publicRequest()` leaves `googleMeetUrl` empty, and
+`POST /api/meetings` refuses (`409 not_started`) to create a room whose id an
+instant request has reserved. The meeting record itself is built by
+`openInstantRoom()` on **start**, not on confirm — which is also when the paid
+booking is marked scheduled.
 
 ### Payment happens at request time
 
-```
-pay on request  →  accept is instantaneous for both, nothing to wait for
-pay on accept   →  the mentor accepts, then waits while a card is typed
-```
-
 The cost of paying first is a refund when the answer is no, and that is
-automatic: a declined, cancelled or expired request releases the money without
-anybody asking.
+automatic: a declined, cancelled, withdrawn or unanswered request — or a
+confirmed one that is never started — releases the money without anybody
+asking (`refundInstant()`, `fullRefund: true`).
 
-### Expiry
+### The ways out
 
-**Three minutes.** Roughly how long somebody will actually wait at a screen for
-a stranger to pick up; past that the honest answer is "they are not there", and
-the founder should get their money and their attention back.
-
-### Both directions
-
-| Direction | Route | Price | Room |
+| Who | When | Route | Result |
 |---|---|---|---|
-| Founder → mentor, from a mentor's profile | `POST /api/instant/request` | The mentor's rate, or free inside a booked slot | the mentor's |
-| Mentor → founder they already know (a booking, or an open thread) | `POST /api/instant/invite` | **Free** | the **founder's** |
+| Mentor | waiting | `POST /api/instant/:id/decline` | `declined`, refunded |
+| Founder | waiting **or confirmed** | `POST /api/instant/:id/cancel` | `cancelled`, refunded, mentor console told |
+| Mentor | confirmed | `POST /api/instant/:id/withdraw` | `cancelled` (`endReason: withdrawn`), refunded, founder told |
+| Nobody | window runs out | — | `expired` (`unanswered` or `not_started`), refunded |
+| Admin | suspends the mentor | — | `instant.close()`: declined / cancelled (`suspended`), refunded |
 
-`GET /api/mentor/contacts` is the list a mentor may invite from; each entry
-carries `canRing`, which is false for a founder who has not set up a room of
-their own — an invitation opens the founder's room, so there would be nothing to
-open.
+### One direction only
 
-The founder's half of the ask — the 402 paywall, the 409/503 sentences, the
-already-in-a-meeting replay and the outgoing ring card — lives in
-`features/experts/public/js/call.js` and nowhere else. Both places a founder
-can start one (the mentor's profile, and the at-their-desk row on Browse) call
-`ringMentor()`. Browse used to POST `/api/meetings` itself and open the room in
-a new tab: no request, no clock, no Cancel, nothing to refund, and a mentor who
-had agreed to nothing.
+Mentors no longer ring founders. The mentor console's **"Founders can ring you
+now"** card is gone — with its on/off switch, its "open a room and send a link"
+and its "Start an instant meeting with someone" — and
+`POST /api/instant/invite` answers **410 `gone`**. Rows a mentor sent before
+the change still resolve: for `initiator: 'mentor'` a founder's yes is the
+start (the old three-minute, one-step handshake).
+
+The founder's half of the ask — the confirm-window choice, the 402 paywall,
+the 409/503 sentences, the already-in-a-meeting replay and the outgoing card
+that follows the request through confirm and start — lives in
+`features/experts/public/js/call.js` (`ringMentor()`, `followOutgoing()`) and
+`ring.js`. Browse's "⚡ Start now" and Match's "View & start" open the mentor's
+profile with Instant already selected, so the window is always chosen by the
+founder.
 
 ### Duplicate prevention, both halves
 
-The request store dedupes on a live *request* — one unanswered ask per
-founder–mentor pair, which covers the double-click and the refresh. That stops
-covering the moment the mentor accepts: the request is no longer pending, so the
-next press books a second room while the first is still running.
+The request store dedupes on an *open* request — one waiting or confirmed ask
+per founder–mentor pair, which covers the double-click and the refresh. The
+route checks for it (`instant.openBetween()`) **before** the ticket store, so a
+second press never shows a payment sheet to somebody who has already paid.
+That stops covering the moment the meeting starts: the request is no longer
+open, so the next press would book a second room while the first is running.
 
 `activeMeetingBetween()` is the second half. Asking again is not a new
 intention — the founder pressed the button because they wanted to be in a
@@ -140,10 +183,15 @@ to turn off.
 - The write only happens when a founder could tell the difference — coming on,
   going off, or a window burned past half. Everything else is the same board.
 
-Two things override presence:
+What stops a beat from arming it:
 
-- `instantOff` — the mentor's standing intent. It always wins.
 - A missing `meetLink` — instant cannot arm without somewhere to meet.
+- A mentor who is not `active`, or has not signed the Mentor Confidentiality
+  Agreement.
+
+`instantOff` is **no longer read**. Its console switch went with the "Founders
+can ring you now" card, and a flag nobody can see must not keep a mentor off the
+board; every request is theirs to confirm or decline anyway.
 
 `instantBlocker(m)` is the single place that decides, and its answer is what the
 console renders.

@@ -37,9 +37,41 @@ outside:
     the product did not have when the icon set was written.
 17. **The mentor profile tells the truth, and carries the security layer** —
     see `docs/SECURITY.md`.
+18. **Instant meetings are Request → Confirm → Start → Join** — the founder
+    picks how long the mentor has to confirm (2, 5 or 10 minutes), and gets a
+    Join button only once the mentor has started the meeting. See
+    `docs/MEETINGS.md`.
 
 Below is every file touched and why. `node scripts/verify.js` checks the current
 state against `docs/features.sha256`, which was re-baselined after these edits.
+
+---
+
+## 18. Instant meetings: confirm window, Confirm → Start → Join
+
+**`features/experts/public/js/call.js`**, **`ring.js`**, **`bell.js`**,
+**`views/mentor.js`**, **`views/browse.js`**, **`views/match.js`**,
+**`public/css/app.css`**.
+
+The gateway now runs an instant request in three steps (`docs/MEETINGS.md`):
+the founder asks with a confirm window, the mentor confirms inside it, the
+mentor starts the meeting, and only then may the founder join. The mentor
+console's "Founders can ring you now" card was removed in the same change, and
+mentors no longer ring founders.
+
+| File | Was | Now |
+|---|---|---|
+| `views/mentor.js` | Instant option: "They have three minutes to accept"; the request needed a goal typed under the calendar, which a mentor with no published hours does not have | choosing Instant shows **"How long does X have to confirm?"** with **2 / 5 / 10 min** chips (5 preselected) and its own goal field; the bar says "They have N min to confirm, then they start it"; `ringMentor(m, { goal, confirmMins })`. Opens with Instant selected when `state.wantInstant` names this mentor |
+| `views/browse.js` | "⚡ Start now" rang straight away with no window | sets `state.wantInstant` and opens the profile, so the founder chooses the window |
+| `views/match.js` | "View & start" opened the profile on Scheduled | opens it with Instant selected |
+| `call.js` | sent no window; the outgoing card had Cancel and an expiry toast | sends `confirmMins`; handles `400 bad_confirm_window`; `followOutgoing()` puts up — or moves on — the founder's card, with Cancel, an expiry sentence per phase and `onJoin`; `joinRoom()` opens the room as the top document |
+| `ring.js` | outgoing card: "Ringing…", one clock | three phases drawn in place (`update()`): **waiting** ("is being asked to confirm", confirm clock, Cancel), **confirmed** ("Confirmed — waiting for X to start", start clock, Cancel), **started** ("Join meeting", no clock). `phaseOf()` exported |
+| `bell.js` | `instant-update` with `accepted` navigated the founder straight into the room | a confirm or a start is handed to `followOutgoing()`; a start also rings the bell; nothing navigates until the founder presses Join. Endings are said per `endReason` (declined, didn't confirm, didn't start, withdrawn, no longer available). A reload restores a waiting or confirmed card from `/api/instant/state` |
+| `app.css` | — | `.cwin*` (window chips, goal field), `.ring-status` (Confirmed / Started line), `.ring-waiting.ok` |
+
+The incoming half of `ring.js` (a mentor's own invitation to a founder) is
+untouched; the gateway no longer creates those, and rows made before the change
+still answer the old way.
 
 ---
 

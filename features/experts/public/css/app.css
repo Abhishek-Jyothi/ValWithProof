@@ -1286,6 +1286,20 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 .mtype.off .mtype-price{color:var(--muted);font-weight:600}
 .mtype-note{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:3px}
 
+/* How long the mentor has to confirm — the founder's choice, on the
+   instant option only. Three chips, one selected. */
+.cwin{margin:8px 0 2px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;
+  background:var(--bg)}
+.cwin-label{font-size:12px;font-weight:700;color:var(--ink)}
+.cwin-opts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.cwin-opt{font:inherit;font-size:12.5px;font-weight:700;padding:6px 13px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;
+  transition:border-color .12s,background .12s,color .12s}
+.cwin-opt:hover{border-color:var(--g600)}
+.cwin-opt.on{background:var(--g600);border-color:var(--g600);color:#fff}
+.cwin-opt:focus-visible{outline:2px solid var(--g600);outline-offset:2px}
+.cwin-help{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:7px}
+
 /* "free right now", on the instant row only, and only while it is true. */
 .mtype-live{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;
   color:var(--g700);margin-top:4px}
@@ -1433,6 +1447,15 @@ body.ringing{overflow:hidden}
 @keyframes ringdot{0%,100%{opacity:.3;transform:translateY(0)}
   50%{opacity:1;transform:translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){.ring-dots i{animation:none;opacity:.8}}
+
+.ring-waiting.ok{color:var(--g700);background:var(--g50)}
+
+/* Confirmed / Started, said above the numbers so it is the first thing read. */
+.ring-status{margin:0 0 var(--s4);padding:var(--s2) var(--s3);border-radius:var(--r-md);
+  background:var(--g50);border:1px solid var(--g100);color:var(--g700);
+  font-size:var(--t-sm);line-height:var(--lh-body)}
+.ring-status b{font-weight:var(--w-head)}
+.ring-status.go{background:var(--g600);border-color:var(--g600);color:#fff}
 
 /* Hide is not Decline. Said in the title attribute too — see ring.js. It sits
    on the band now, so it is drawn for a dark ground. */

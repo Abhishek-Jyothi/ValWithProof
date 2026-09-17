@@ -88,9 +88,9 @@ async function waitForBoot(ms = 25000) {
 
 let browser = null;
 
-/* A real meeting, made the way the product makes one: a founder rings a
-   mentor who is on the instant board, the mentor accepts, and accepting is
-   what mints the room. Nothing here is a fixture. */
+/* A real meeting, made the way the product makes one: a founder asks a
+   mentor who is on the instant board, the mentor confirms and then starts
+   it, and starting is what mints the room. Nothing here is a fixture. */
 async function makeMeeting(mctx, fctx, actx, stamp) {
   const mreg = await mctx.request.post(`${BASE}/api/auth/mentor/register`, {
     data: {
@@ -122,7 +122,9 @@ async function makeMeeting(mctx, fctx, actx, stamp) {
   const asked = await fctx.request.post(`${BASE}/api/instant/request`,
     { data: { mentorId, goal: 'Fifteen minutes on the pricing page.', sessionMins: 30 } });
   const reqId = (await asked.json())?.request?.id;
-  const acc = await mctx.request.post(`${BASE}/api/instant/${reqId}/accept`, { data: {} });
+  /* Confirm, then Start — starting is what mints the room. */
+  await mctx.request.post(`${BASE}/api/instant/${reqId}/confirm`, { data: {} });
+  const acc = await mctx.request.post(`${BASE}/api/instant/${reqId}/start`, { data: {} });
   const meetingId = (await acc.json())?.meetingId;
   return { mentorId, reqId, meetingId };
 }

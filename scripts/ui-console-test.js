@@ -22,10 +22,16 @@
      the photograph     a founder has a face now, and the save carries a real
                         one — 400 KB of base64, six times the old body cap
                         that was silently rejecting every mentor's photo too.
-     Join now           the room opens as the TOP document. This app is framed
-                        at /f/experts, so navigating `window.location` opened
-                        a whole meeting room inside the feature pane, with a
-                        sidebar beside it, which reads as nothing happening.
+     Join meeting       an instant request runs Request → Confirm → Start →
+                        Join. The founder picks how long the mentor has to
+                        confirm, sees "Confirmed — waiting to start", and only
+                        then gets Join — and the room opens as the TOP
+                        document. This app is framed at /f/experts, so
+                        navigating `window.location` opened a whole meeting
+                        room inside the feature pane, which reads as nothing
+                        happening.
+     the mentor side    no "Founders can ring you now" card; a request is
+                        Confirm, then Start meeting.
 
      node scripts/ui-console-test.js
      node scripts/ui-console-test.js --headed
@@ -401,8 +407,8 @@ async function main() {
     await ctx.close();
   }
 
-  /* ══ 5 · Join now ═════════════════════════════════════════════════════ */
-  console.log('\n  Join now\n  ─────────────────────────────────────────────');
+  /* ══ 5 · Request → Confirm → Start → Join ═══════════════════════════ */
+  console.log('\n  Join meeting\n  ─────────────────────────────────────────────');
   {
     const mctx = await browser.newContext();
     const mreg = await mctx.request.post(`${BASE}/api/auth/mentor/register`, {
@@ -465,39 +471,157 @@ async function main() {
     await framed.waitForSelector('body *', { timeout: 20000 }).catch(() => {});
     await sleep(1500);
 
-    /* The person who was CALLED hosts, so a mentor ringing a founder lands in
-       the FOUNDER's room. A founder with no Meet link cannot be rung at all —
-       the correct refusal, and for a while read here as a broken ring. */
-    const fRoom = await fctx.request.patch(`${BASE}/api/founder/profile`, {
-      data: { meetLink: 'meet.google.com/con-sole-abc' },
-    });
-    ok('the founder has a room to be rung into', fRoom.status() === 200, String(fRoom.status()));
-
-    const inv = await mctx.request.post(`${BASE}/api/instant/invite`, {
-      data: { founderId, goal: 'Fifteen minutes on your pricing page.', sessionMins: 30 },
-    });
-    ok('the mentor rings them', [200, 201].includes(inv.status()),
-      `${inv.status()} ${(await inv.text()).slice(0, 140)}`);
+    /* ── the founder asks, from the mentor's profile ─────────────────── */
+    /* The shell offers the profile wizard on a first visit and its scrim sits
+       in the TOP document, over the frame. Out of the way first. */
+    const noWizard = async () => {
+      for (let i = 0; i < 10; i += 1) {
+        await page.evaluate(() => { try { window.VWPProfile?.close(); } catch { /* not a founder */ } });
+        if (!(await page.locator('.fp-scrim').count())) return;
+        await sleep(400);
+      }
+    };
+    await sleep(1500);
+    await noWizard();
+    await framed.evaluate((id) => { location.hash = `#/mentor/${id}`; }, mentorId);
+    const instantRow = framed.locator('button.mtype', { hasText: 'Instant meeting' });
+    await instantRow.waitFor({ state: 'visible', timeout: 25000 });
+    await noWizard();
+    await instantRow.click();
+    const two = framed.locator('.cwin-opt[data-mins="2"]');
+    const hasPicker = await two.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false);
+    ok('choosing Instant offers the confirm window', hasPicker);
+    ok('  2, 5 and 10 minutes', (await framed.locator('.cwin-opt').allTextContents()).join(',') === '2 min,5 min,10 min',
+      (await framed.locator('.cwin-opt').allTextContents()).join(','));
+    await two.click();
+    ok('  and the choice sticks', await framed.locator('.cwin-opt.on').textContent() === '2 min');
+    await framed.locator('textarea.cwin-goal').fill('Fifteen minutes on your pricing page.');
+    const askBtn = framed.locator('.buybar button.btn.p');
+    ok('  the button says what it does', /instant/i.test(await askBtn.textContent()), await askBtn.textContent());
+    await askBtn.click();
 
     await framed.locator('.ringcard').waitFor({ state: 'visible', timeout: 25000 });
-    ok('THE CALL TAKES THE SCREEN', await framed.locator('.ringcard').isVisible());
-    ok('  it names who is calling', /Priya/.test(await framed.textContent('.ring-name')));
+    ok('THE REQUEST TAKES THE SCREEN', await framed.locator('.ringcard').isVisible());
+    ok('  it names who is being asked', /Priya/.test(await framed.textContent('.ring-name')));
+    ok('  and that they are being asked to confirm',
+      /asked to confirm/.test(await framed.textContent('.ring-what')), await framed.textContent('.ring-what'));
+    const clock0 = await framed.textContent('.ring-clock');
+    ok('  with the 2-minute confirm clock', /^[12]:\d\d$/.test(clock0), clock0);
+    ok('  and no Join yet', await framed.locator('.ring-yes').count() === 0);
 
-    /* The shell offers the profile wizard on a first visit and its scrim sits
-       in the TOP document, over the frame the call is in. Out of the way. */
-    await page.evaluate(() => { try { window.VWPProfile?.close(); } catch { /* not a founder */ } });
-    await sleep(300);
+    const reqId = (await (await fctx.request.get(`${BASE}/api/instant/mine`)).json()).requests?.[0]?.id;
+    ok('the request is on the server with the chosen window', Boolean(reqId));
+
+    await noWizard();
+
+    /* ── the mentor confirms ─────────────────────────────────────────── */
+    const conf = await mctx.request.post(`${BASE}/api/instant/${reqId}/confirm`);
+    ok('the mentor confirms', conf.status() === 200, String(conf.status()));
+    const sawConfirmed = await framed.locator('.ring-status', { hasText: 'Confirmed' })
+      .waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
+    ok('THE FOUNDER SEES "CONFIRMED — WAITING FOR THEM TO START"', sawConfirmed,
+      await framed.locator('.ringcard').innerText().catch(() => ''));
+    ok('  still with no Join button', await framed.locator('.ring-yes').count() === 0);
+    ok('  and a start clock', /left to start/.test(await framed.textContent('.ring-left')));
     ok('  and the top window is still the app shell', /\/app\/experts$/.test(page.url()), page.url());
 
-    await framed.locator('.ring-yes').click();
+    /* ── the mentor starts ───────────────────────────────────────────── */
+    const go = await mctx.request.post(`${BASE}/api/instant/${reqId}/start`);
+    ok('the mentor starts the meeting', go.status() === 200, String(go.status()));
+    const join = framed.locator('.ring-yes', { hasText: 'Join meeting' });
+    const sawJoin = await join.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
+    ok('ONLY NOW IS THERE A JOIN BUTTON', sawJoin);
+    await noWizard();
+
+    await join.click();
     await page.waitForURL(/\/meeting\?/, { timeout: 25000 }).catch(() => {});
     await sleep(1200);
-    ok('JOIN NOW OPENS THE MEETING ROOM', /\/meeting\?/.test(page.url()), page.url());
+    ok('JOIN OPENS THE MEETING ROOM', /\/meeting\?/.test(page.url()), page.url());
     ok('  as the TOP document, not inside the feature pane',
       !page.frames().some((f) => f.url().includes('/f/experts')),
       page.frames().map((f) => f.url()).join(' | '));
     ok('  knowing which side the founder is on', /role=founder/.test(page.url()), page.url());
     ok('  and how to get back', /home=%2Fapp|home=\/app/.test(page.url()), page.url());
+    const meetingId = (await go.json()).meetingId;
+    ok('  into the meeting the mentor started', page.url().includes(encodeURIComponent(meetingId)), page.url());
+
+    /* Mentors no longer ring founders. */
+    const inv = await mctx.request.post(`${BASE}/api/instant/invite`, {
+      data: { founderId, goal: 'Fifteen minutes', sessionMins: 30 },
+    });
+    ok('the mentor invite route is gone', inv.status() === 410, String(inv.status()));
+
+    /* ══ 6 · the mentor console: Confirm, then Start ══════════════════════ */
+    console.log('\n  The mentor console\n  ─────────────────────────────────────────────');
+    await mctx.request.post(`${BASE}/api/meetings/${encodeURIComponent(meetingId)}/end`);
+    const mp = await mctx.newPage();
+    const merr = [];
+    mp.on('pageerror', (e) => merr.push(e.message));
+    await mp.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    await mp.evaluate(() => sessionStorage.setItem('vwp.session',
+      JSON.stringify({ role: 'mentor', label: 'Mentor', since: Date.now() })));
+    await mp.goto(`${BASE}/mentor`, { waitUntil: 'domcontentloaded' });
+    const terms = mp.locator('button', { hasText: /Agree and open my console/i }).first();
+    if (await terms.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)) {
+      await mp.locator('input[type=checkbox]').first().check();
+      await terms.click();
+    }
+    for (let i = 0; i < 20; i += 1) {
+      if (await mp.locator('.console').count()) break;
+      const later = mp.locator('button', { hasText: /I.ll do this later|Open my console/ }).first();
+      if (await later.isVisible().catch(() => false)) await later.click().catch(() => {});
+      await sleep(700);
+    }
+    ok('the console opens', await mp.locator('.console').count() > 0);
+    await sleep(1500);
+    const body = await mp.locator('body').innerText();
+    ok('THE "FOUNDERS CAN RING YOU NOW" CARD IS GONE',
+      !/Founders can ring you now/.test(body) && await mp.locator('.now-card').count() === 0);
+    ok('  with its on/off switch', !/Instant meetings are off/.test(body)
+      && await mp.locator('button', { hasText: /^Turn (off|on)$/ }).count() === 0);
+    ok('  its "open a room and send a link"', !/open a room and send a link/i.test(body));
+    ok('  and "Start an instant meeting with someone"', !/Start an instant meeting with someone/i.test(body)
+      && await mp.locator('.invite-open').count() === 0);
+
+    const ask2 = await fctx.request.post(`${BASE}/api/instant/request`, {
+      data: { mentorId, goal: 'A second look at pricing.', sessionMins: 30, confirmMins: 5 },
+    });
+    ok('the founder asks again', ask2.status() === 201, `${ask2.status()} ${(await ask2.text()).slice(0, 120)}`);
+
+    const sheet = mp.locator('.ringsheet');
+    await sheet.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+    ok('THE REQUEST TAKES THE MENTOR\'S SCREEN', await sheet.isVisible().catch(() => false));
+    const sheetText = await sheet.innerText().catch(() => '');
+    ok('  saying how long they have to confirm', /5 min/.test(sheetText) && /left to confirm/.test(sheetText),
+      sheetText.replace(/\s+/g, ' ').slice(0, 200));
+    ok('  with Confirm and Decline', await sheet.locator('button', { hasText: /^Confirm$/ }).count() === 1
+      && await sheet.locator('button', { hasText: /^Decline$/ }).count() === 1);
+    ok('  and no Start before the confirm', await sheet.locator('button', { hasText: 'Start meeting' }).count() === 0);
+    ok('the strip lists it too', await mp.locator('.arrive[data-phase="waiting"]').count() === 1);
+
+    await sheet.locator('button', { hasText: /^Confirm$/ }).click();
+    const startBtn = sheet.locator('button', { hasText: 'Start meeting' });
+    const sawStart = await startBtn.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false);
+    ok('CONFIRMING TURNS THE SHEET INTO START MEETING', sawStart);
+    ok('  saying it is confirmed', /Confirmed/.test(await sheet.innerText().catch(() => '')));
+    ok('  with a start clock', /left to start/.test(await sheet.innerText().catch(() => '')));
+    ok('  and a way to back out', await sheet.locator('button', { hasText: /Can.t make it/ }).count() === 1);
+    ok('the strip shows it confirmed', await mp.locator('.arrive[data-phase="confirmed"]').count() === 1);
+    const fState = await (await fctx.request.get(`${BASE}/api/instant/mine`)).json();
+    ok('the founder is waiting on the start',
+      (fState.requests ?? []).some((r) => r.status === 'accepted' && !r.startedAt), JSON.stringify(fState).slice(0, 160));
+
+    const popup = mctx.waitForEvent('page', { timeout: 8000 }).catch(() => null);
+    await startBtn.click();
+    await mp.waitForURL(/\/meeting\?/, { timeout: 20000 }).catch(() => {});
+    ok('START MEETING TAKES THE MENTOR INTO THE ROOM', /\/meeting\?.*role=mentor/.test(mp.url()), mp.url());
+    const fAfter = await (await fctx.request.get(`${BASE}/api/instant/mine`)).json();
+    ok('  and the founder can now join', (fAfter.requests ?? []).some((r) => r.startedAt && r.meet?.url),
+      JSON.stringify(fAfter).slice(0, 160));
+    const extra = await popup;
+    if (extra) await extra.close().catch(() => {});
+    ok('nothing threw in the console', merr.length === 0, merr.slice(0, 3).join(' | '));
+
     ok('nothing threw in the page', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
     await mctx.close();
     await fctx.close();

@@ -222,18 +222,19 @@ try {
   ok('  with a fresh window', Number(back.data?.availableUntil) > Date.now(),
     `availableUntil ${back.data?.availableUntil}`);
 
-  head('THE OTHER GATES ARE STILL THE MENTOR’S OWN');
-  /* Presence does not override intent. A mentor who switches instant off is
-     off, beat or no beat — and the server reads that from the record on every
-     beat, which is what lets the console's beat loop stop depending on it. */
+  head('THE GATES ARE THE ROOM AND THE RECORD — NOT A HIDDEN SWITCH');
+  /* The console's on/off switch was removed with the "Founders can ring you
+     now" card. A mentor with the console open can be asked — every request
+     is theirs to confirm or decline — so the old flag, which nobody can see
+     or change any more, must not keep them off the board. */
   await call('a', 'PATCH', `/api/mentors/${mentorId}`, { instantOff: true });
   const offBeat = await call('m', 'POST', '/api/mentor/presence', {});
-  ok('a beat from a mentor who switched instant OFF does not make them live',
-    offBeat.data?.live === false, JSON.stringify(offBeat.data));
-  ok('  and it says which of the three gates is shut', offBeat.data?.blocker === 'off',
+  ok('a leftover instantOff flag does not take a mentor off the board',
+    offBeat.data?.live === true, JSON.stringify(offBeat.data));
+  ok('  and is not named as a reason', offBeat.data?.blocker === null,
     String(offBeat.data?.blocker));
-  ok('  and the window is cleared, so no founder sees them on the board',
-    Number(offBeat.data?.availableUntil) === 0, `availableUntil ${offBeat.data?.availableUntil}`);
+  ok('  so founders still see them', Number(offBeat.data?.availableUntil) > Date.now(),
+    `availableUntil ${offBeat.data?.availableUntil}`);
 
   await call('a', 'PATCH', `/api/mentors/${mentorId}`, { instantOff: false, meetLink: '' });
   const noRoom = await call('m', 'POST', '/api/mentor/presence', {});

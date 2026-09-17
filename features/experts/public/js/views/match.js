@@ -181,7 +181,10 @@ export function matchView(root) {
               ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}`
               : 'Free',
             el('small', `${m.sessionMins ?? 45} min`))),
-        el('button.btn.sm', { onclick: () => navigate(`/mentor/${m.id}`) }, 'View & start')))));
+        el('button.btn.sm', {
+          /* Opens the profile with Instant selected — see browse.js. */
+          onclick: () => { state.wantInstant = m.id; navigate(`/mentor/${m.id}`); },
+        }, 'View & start')))));
   }
 
   function briefCard() {

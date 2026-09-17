@@ -85,7 +85,7 @@ what the confirmation protects. Declining a request needs none of it.
 | Scope | Covers | Confirmed by |
 |---|---|---|
 | `platform` | the agreement, once per version | the console's full-screen gate (`MentorNdaGate`) |
-| `room:<meetingId>` | a meeting room **and** the booking that leads to it (`mt-x-<meet code>`) | "Confirm NDA & read" on a request; the room's own gate; *Join now* on a ring (`instant-accept`); sending an invitation (`instant-invite`); a founder accepting an offer on an idea the mentor already confirmed (`offer-accepted`) |
+| `room:<meetingId>` | a meeting room **and** the booking that leads to it (`mt-x-<meet code>`) | "Confirm NDA & read" on a request; the room's own gate; *Confirm* on an instant request (`instant-accept`) — *Start meeting* then requires it; a founder accepting an offer on an idea the mentor already confirmed (`offer-accepted`). (`instant-invite` signatures exist from before mentors stopped ringing founders.) |
 | `idea:<ideaId>` | one idea a founder opened | "Confirm NDA & read" in Browse founder ideas (`POST /api/ideas/:id/view`) |
 
 Rules: the version is the server's, never the caller's (a stale page gets 409
@@ -163,7 +163,8 @@ In this order, because this is the order a founder cares about:
 
 1. status `suspended` (the registry lists only `active`), off the instant board;
 2. credential locked, sessions dropped — sign-in answers 423 with the reason;
-3. pending rings declined (and refunded), outgoing invitations cancelled;
+3. open instant requests closed — waiting ones declined, confirmed-not-started
+   ones cancelled — and refunded (`instant.close(…, 'suspended')`);
 4. every upcoming booking declined (pending) or cancelled (confirmed) in the
    engine and **refunded in full** through `cancelAndRefund(…, {fullRefund:true})`;
    each founder notified; failures are returned to the administrator, not retried;
@@ -220,8 +221,9 @@ capability and must not leak in a Referer).
 | Decision | Why | Revisit when |
 |---|---|---|
 | Hash chain, not an external log | zero dependencies, verifiable in the console | the platform needs evidence that holds against its own operators — ship heads to an external timestamping or write-once store |
-| Per-room confirmation is a click, not a signature ceremony | a mentor answering a 3-minute ring cannot read an NDA; the platform signature carries the legal text | legal review asks for per-founder e-signatures |
-| Ring goal visible to a platform-signed mentor before *Join now* | the ring is what the founder chose to send; the room holds the rest | founders put confidential detail in ring goals |
+| Per-room confirmation is a click, not a signature ceremony | a mentor confirming inside a 2–10 minute window cannot read an NDA; the platform signature carries the legal text | legal review asks for per-founder e-signatures |
+| Request goal visible to a platform-signed mentor before *Confirm* | the request is what the founder chose to send; the room holds the rest | founders put confidential detail in request goals |
+| The founder gets the room link only once the mentor starts | `hideRoomUntilStarted()`; `POST /api/meetings` refuses a reserved `mt-now-` id | — |
 | Anonymous link holders on an **owned** room see no founder content | the link used to be the whole credential | never — rooms without an owner (a mentor's guest link) are unchanged |
 | Reports never auto-suspend | a queue that suspends on three complaints is a tool for a pile-on | there are enough reports that "3+ reporters" needs automation |
 | Idea titles visible before the NDA | a mentor must be able to decide what to open | founders ask for fully blind listings |
