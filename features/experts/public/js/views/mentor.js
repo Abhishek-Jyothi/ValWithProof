@@ -109,6 +109,11 @@ export async function mentorView(root, id) {
   const account = state.account;
   const hours = state.brief?.win ?? account.workingHours ?? [9, 22];
   let bar, requestBtn;
+  /* True when the founder is on the scheduled path and this mentor has not a
+     single future hour open — see bookingCard(). The whole booking column is
+     worded around a calendar, and on a mentor with an empty one every one of
+     those sentences points at nothing. */
+  let askForTime = false;
   const picks = new Set();
   /* Which day the calendar is showing times for. Set on first paint to the
      earliest day that has any, and remembered across repaints so choosing a
@@ -253,12 +258,30 @@ export async function mentorView(root, id) {
       accessBar(),
       /* Two columns on a laptop, one on a phone. The columns used to be an
          inline style, which no media query can override, so on a 390px
-         screen the sticky booking column slid over the page beside it. */
-      el('div.grid.profile-grid', { style: { marginTop: '16px', alignItems: 'start' } },
-        el('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0 } },
-          aboutCard(), proofCard(), careerCard(), quotesCard(), schedulerCard()),
-        el('div.profile-side', { style: { display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0 } },
-          bookingCard(), safetyCard(), verificationCard(), contactCard())));
+         screen the sticky booking column slid over the page beside it.
+
+         WHICH CARDS GO IN WHICH COLUMN was the other half of that. Four cards
+         sat in the right rail against five in the left, and the rail is the
+         taller side by a long way — the booking card alone runs most of a
+         screen. A mentor with no bio, no wins, no career rows, nobody quoting
+         them and no open hours has two short cards on the left facing four
+         tall ones on the right, and the page renders as a strip of content
+         beside half a screen of nothing. That is what this profile showed.
+
+         So the rail keeps the one thing it is for — the booking — and
+         everything a founder READS moved into the reading column, which is
+         where those cards wanted to be anyway: a verification table and a
+         contact table are wider than a 400px rail lets them be. The rail is
+         now the shorter column on every profile, so there is no hole left to
+         fill, and the sticky column is short enough to actually stick.
+
+         Order is the order of the decision: who they are, what they have
+         done, when you could meet, and then what protects you if you do. */
+      el('div.grid.profile-grid',
+        el('div.profile-main',
+          aboutCard(), proofCard(), careerCard(), quotesCard(), schedulerCard(),
+          safetyCard(), verificationCard(), contactCard()),
+        el('div.profile-side', bookingCard())));
   }
 
   function hero() {
@@ -489,6 +512,24 @@ export async function mentorView(root, id) {
     return out;
   }
 
+  /* Is there one future hour a founder could actually pick? Every sentence in
+     the booking column points at the calendar — "pick a time below" — and on
+     a mentor who has opened nothing that is an instruction to do something
+     impossible, under a button that can never enable. Recomputed per render
+     rather than cached: buildSlots is a loop over a small object, and a slot
+     that expires while the page is open should stop counting. */
+  function hasOpenHours() { return buildSlots().length > 0; }
+
+  /* Switch the booking column to Instant and put it in front of the founder.
+     The rail is sticky on a laptop so it is already on screen there; on a
+     phone it is a scroll away, which is what the scroll is for. */
+  function goInstant() {
+    meetKind = 'instant';
+    render();
+    document.getElementById('booking-card')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   function schedulerCard() {
     const slots = buildSlots();
     const byDay = new Map();
@@ -500,18 +541,29 @@ export async function mentorView(root, id) {
     const maxPicks = state.config.rules.maxTimeOptions;
     const first = m.name.split(' ')[0];
 
+    /* Nothing to pick. This was a card the size of the calendar with one grey
+       sentence in it — the furniture of a scheduler wrapped around the
+       absence of one, which is most of the empty space this page had. It now
+       says what is true, offers the two things that do work, and stops. */
     if (!openDays.length) {
+      const published = Boolean(m.avail && Object.keys(m.avail).length);
       return el('div.card.pad', { id: 'pick-a-time' },
         el('h2', 'Pick a time'),
-        el('p.help', { style: { marginTop: '6px' } },
-          (m.avail && Object.keys(m.avail).length)
-            ? `Every hour ${first} has published has either passed or been taken. `
-              + 'Message them and ask for a time — mentors usually open more when asked.'
-            : `${first} has not published any availability yet. `
-              + 'Message them and ask for a time.'),
-        el('div', { style: { marginTop: '12px' } },
-          el('button.btn', { onclick: () => navigate(`/messages/${m.id}`) },
-            `💬 Message ${first}`)));
+        el('div.noslots',
+          el('span.noslots-ico', '🗓'),
+          el('div.noslots-main',
+            el('div.noslots-line', published
+              ? `Every hour ${first} opened has passed or been taken.`
+              : `${first} has not opened any hours yet.`),
+            el('p.help', { style: { marginTop: 'var(--s1)' } },
+              'Ask them for a time — mentors usually open more when a founder asks, '
+              + 'and the thread stays open whether they do or not.'),
+            el('div.row.wrap', { style: { gap: 'var(--s2)', marginTop: 'var(--s3)' } },
+              el('button.btn.p', { onclick: () => navigate(`/messages/${m.id}`) },
+                `💬 Message ${first}`),
+              availableNow()
+                ? el('button.btn.sm', { onclick: goInstant }, '⚡ They are at their desk — ring them')
+                : null))));
     }
 
     /* Open on the first month that has something in it, not on this one — a
@@ -901,17 +953,29 @@ export async function mentorView(root, id) {
   function bookingCard() {
     const mins = m.sessionMins ?? 45;
     const paid = m.priceMode === 'paid' && Number(m.sessionPriceInr) > 0;
+    const first = m.name.split(' ')[0];
+    const openHours = hasOpenHours();
 
     /* One button, two errands. Which one it runs is the option selected
        above it, and the label says which — a founder who picked Instant and
        then reads "Request meeting" has been given no way to tell that the
        button will open a room rather than a calendar. */
     const instantKind = meetKind === 'instant';
+    /* The scheduled path with nothing to schedule. The button used to sit
+       disabled for ever under "Select at least one time above" — an
+       instruction pointing at a card that has just said there is nothing to
+       select. The errand that does work is the message, so that is what the
+       button becomes. */
+    askForTime = !instantKind && !openHours;
     requestBtn = el('button.btn.p', {
-      onclick: () => (instantKind ? startInstant() : reviewAndBook()),
-    }, instantKind
-      ? (paid ? 'Request & pay now' : 'Request instant meeting')
-      : (paid ? 'Request & pay' : 'Request meeting'));
+      onclick: () => (askForTime
+        ? navigate(`/messages/${m.id}`)
+        : instantKind ? startInstant() : reviewAndBook()),
+    }, askForTime
+      ? `💬 Ask ${first} for a time`
+      : instantKind
+        ? (paid ? 'Request & pay now' : 'Request instant meeting')
+        : (paid ? 'Request & pay' : 'Request meeting'));
     bar = el('div', { style: { flex: 1, fontSize: '12px', color: 'var(--muted)' } });
 
     /* The fee breakdown, filled in by loadQuote once the server answers.
@@ -997,8 +1061,11 @@ export async function mentorView(root, id) {
       typeRow({
         kind: 'scheduled', key: 'paid', name: 'Paid meeting',
         price: paid ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}` : '—',
-        note: `Pick a time below · ${mins} min on video. `
-          + 'You pay when you send the request, and it stays a request until they accept it.',
+        note: openHours
+          ? `Choose an hour on the calendar · ${mins} min on video. `
+            + 'You pay when you send the request, and it stays a request until they accept it.'
+          : `${mins} min on video. ${first} has no open hours right now — ask them for one `
+            + 'and they can open it for you.',
         on: paid && meetKind === 'scheduled',
         off: !paid,
         reason: `${m.name.split(' ')[0]} does not charge for sessions — yours is free. Choose Free meeting below.`,
@@ -1027,15 +1094,21 @@ export async function mentorView(root, id) {
            other end, so a ring would run its three minutes against an empty
            room. Booking is the thing that works when somebody is away, so that
            is what the sentence points at. */
-        reason: `${m.name.split(' ')[0]} is not at their desk right now, so there is nothing to ring. `
-          + 'Pick a time below and send a request — or check back: this turns on by itself whenever '
-          + 'they have their console open.',
+        reason: `${first} is not at their desk right now, so there is nothing to ring. `
+          + (openHours
+            ? 'Choose an hour on the calendar and send a request — or check back: this turns on '
+              + 'by itself whenever they have their console open.'
+            : 'Ask them for a time — or check back: this turns on by itself whenever they have '
+              + 'their console open.'),
       }),
       typeRow({
         kind: 'scheduled', name: 'Free meeting',
         price: 'Free',
-        note: `Pick a time below · ${mins} min on video. Nothing to pay — it stays a request `
-          + 'until they accept it.',
+        note: openHours
+          ? `Choose an hour on the calendar · ${mins} min on video. Nothing to pay — it stays `
+            + 'a request until they accept it.'
+          : `${mins} min on video, free. ${first} has no open hours right now — ask them for `
+            + 'one and they can open it for you.',
         on: !paid && meetKind === 'scheduled',
         off: paid,
         reason: `${m.name.split(' ')[0]} charges for their time. The price is above.`,
@@ -1103,7 +1176,7 @@ export async function mentorView(root, id) {
       gate,
       el('div.divider', { style: { margin: '13px 0' } }));
 
-    const card = el('div.card',
+    const card = el('div#booking-card.card',
       el('div.pad',
         el('div.row',
           el('span.tier', { style: { background: m.tier.color } }, `${m.tier.tier} · ${m.band}`),
@@ -1244,9 +1317,17 @@ export async function mentorView(root, id) {
       requestBtn.disabled = !goal.trim();
       return;
     }
+    /* No calendar to point at — see askForTime in bookingCard. The button is
+       a message, and a message needs nothing selected. */
+    if (askForTime) {
+      bar.textContent = `${m.name.split(' ')[0]} has no open hours yet`;
+      bar.style.color = 'var(--muted)';
+      requestBtn.disabled = false;
+      return;
+    }
     bar.textContent = picks.size
       ? `${picks.size} time option${picks.size > 1 ? 's' : ''} selected`
-      : 'Select at least one time above';
+      : 'Select at least one time on the calendar';
     bar.style.color = picks.size ? 'var(--ink)' : 'var(--muted)';
     requestBtn.disabled = !picks.size || !goal.trim();
   }
@@ -1384,8 +1465,8 @@ export async function mentorView(root, id) {
   function verificationCard() {
     const rows = [['Government ID', m.idVerified], ['LinkedIn profile', m.linkedinVerified],
                   ['Company & role', m.companyVerified], ['Company revenue', m.revenueVerified]];
-    return el('div.card.pad',
-      el('h3', 'Verification'),
+    return el('div.card.pad.trustcard',
+      el('h2', 'Verification'),
       rows.map(([label, ok]) => el('div.row', {
         style: { padding: '7px 0', borderBottom: '1px solid var(--line2)' } },
         el('span', { style: { color: ok ? 'var(--g600)' : '#bcccc3', fontWeight: 800 } }, ok ? '✓' : '○'),
@@ -1394,7 +1475,7 @@ export async function mentorView(root, id) {
       /* Reliability is a record, and a mentor with no sessions has none —
          "100% on time" and "~0h reply" for somebody who has never met anyone
          are numbers with nothing behind them. */
-      el('div.trust', { style: { gridTemplateColumns: 'repeat(2,1fr)' } },
+      el('div.trust.trust4',
         el('div.tbox', el('div.n', Number(m.sessions) > 0 ? `${m.onTime}%` : '—'), el('div.l', 'ON TIME')),
         el('div.tbox', el('div.n', m.cancels12mo), el('div.l', 'CANCELS/12MO')),
         el('div.tbox', el('div.n', Number(m.replyHrs) > 0 ? `~${m.replyHrs}h` : '—'), el('div.l', 'REPLY TIME')),
@@ -1424,7 +1505,7 @@ export async function mentorView(root, id) {
           el('span', el('b', `${first} has not signed the NDA yet.`),
             ' They cannot read anything you send until they do.'));
     return el('div.card.pad.safecard',
-      el('h3', 'Confidentiality & safety'),
+      el('h2', 'Confidentiality & safety'),
       status,
       el('ul.safe-list',
         (trust?.protections ?? [
@@ -1547,10 +1628,10 @@ export async function mentorView(root, id) {
       ['Time zone', el('span', m.tz)],
       ['Languages', el('span', (m.langs ?? []).join(', ') || '—')],
     ];
-    return el('div.card.pad',
-      el('h3', 'Contact & profile'),
+    return el('div.card.pad.contactcard',
+      el('h2', 'Contact & profile'),
       el('table', el('tbody', rows.map(([k, v]) => el('tr',
-        el('td', { style: { color: 'var(--muted)', width: '104px' } }, k),
+        el('td', { style: { color: 'var(--muted)', width: '150px' } }, k),
         el('td.tright', { style: { fontWeight: 600 } }, v))))),
       el('div.help', { style: { marginTop: '9px' } },
         'Email and phone are shared once a meeting is confirmed.'));

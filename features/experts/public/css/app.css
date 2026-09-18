@@ -453,6 +453,10 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
 .track{height:5px;background:var(--well);border-radius:3px;overflow:hidden}
 .track i{display:block;height:100%;border-radius:3px;background:var(--g500)}
 .trust{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}
+/* Four reliability tiles in a row — they sit in the mentor profile's wide
+   reading column now, where two rows of two was a tall block of nothing. */
+.trust4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:640px){ .trust4{grid-template-columns:repeat(2,1fr)} }
 .tbox{background:var(--g50);border:1px solid var(--line2);border-radius:10px;padding:8px 9px;text-align:center}
 .tbox .n{font-size:14px;font-weight:800;letter-spacing:-.3px}
 .tbox .l{font-size:9.5px;color:var(--muted);font-weight:700;margin-top:1px}
@@ -1518,7 +1522,7 @@ body.ringing{overflow:hidden}
    note in js/views/mentor.js and gateway/security.js for the rules behind
    it. The status line is the one fact that changes per mentor, so it is the
    only coloured thing in the card. */
-.safecard h3{margin-bottom:var(--s2)}
+.safecard h2{margin-bottom:var(--s2)}
 .safe-status{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:10px;
   background:var(--well);border:1px solid var(--line2);font-size:12.5px;line-height:1.5;color:var(--ink2)}
 .safe-status b{color:var(--ink)}
@@ -1543,10 +1547,55 @@ body.ringing{overflow:hidden}
   .act-when{width:auto}
 }
 
-/* The mentor profile's two columns — see render() in js/views/mentor.js. */
-.profile-grid{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+/* ── the mentor profile's two columns ──────────────────────────────────
+   See render() in js/views/mentor.js for what goes in each and why.
+
+   The reading column takes the room it needs and the booking rail is capped
+   rather than proportional: at 1.45fr/1fr the rail grew to 475px on a laptop,
+   which is wider than a price, five bullet points and a button ever want to
+   be, while the calendar next to it was cramped. A rail has a comfortable
+   width and stays there.
+
+   `align-items:start` is what makes the sticky rail possible — a stretched
+   grid item is as tall as the row, and nothing can stick inside it. */
+.profile-grid{grid-template-columns:minmax(0,1fr) minmax(0,400px);
+  align-items:start;gap:var(--s4);margin-top:var(--s4)}
+.profile-main,.profile-side{display:flex;flex-direction:column;gap:var(--s4);min-width:0}
 .profile-side{position:sticky;top:74px}
+/* Inside the product shell the app's own topbar is hidden, so 74px of offset
+   is 74px of nothing above a pinned card. */
+body.embed .profile-side{top:var(--s4)}
+@media (max-width:1100px){
+  .profile-grid{grid-template-columns:minmax(0,1fr) minmax(0,340px)}
+}
+/* One column on a phone — and the booking card has to come back to where it
+   was in the reading order: after the calendar, before the fine print. Both
+   wrappers drop out with `display:contents`, so every card becomes a row of
+   the single-column grid and `order` can interleave the two stacks again.
+   The grid's own gap takes over from the wrappers' flex gap. */
 @media (max-width:900px){
   .profile-grid{grid-template-columns:minmax(0,1fr)}
+  .profile-main,.profile-side{display:contents}
   .profile-side{position:static}
+  .profile-main>*{order:1}
+  .profile-main>#pick-a-time{order:2}
+  .profile-side>*{order:3}
+  .profile-main>.safecard{order:4}
+  .profile-main>.trustcard{order:5}
+  .profile-main>.contactcard{order:6}
+}
+
+/* A mentor with no open hours. Small, bounded and clearly an aside — the
+   dashed edge says "nothing here yet" in a way a second card cannot, and the
+   card around it stays the height of its own contents. */
+.noslots{display:flex;gap:var(--s3);align-items:flex-start;margin-top:var(--s3);
+  padding:var(--s4);border:1px dashed var(--line);border-radius:var(--r-md);
+  background:var(--well)}
+.noslots-ico{flex:none;font-size:var(--t-h3);line-height:1.15;opacity:.7}
+.noslots-main{flex:1;min-width:0}
+.noslots-line{font-size:var(--t-sm);font-weight:var(--w-head);color:var(--ink);
+  line-height:var(--lh-head)}
+@media (max-width:480px){
+  .noslots{flex-direction:column;gap:var(--s2)}
+  .noslots .btn{width:100%}
 }
