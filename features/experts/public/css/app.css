@@ -697,6 +697,20 @@ tr:last-child td{border-bottom:0}
 .bub.me{background:var(--g500);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
 .bub.sys{align-self:center;background:transparent;color:var(--muted);font-size:11px;text-align:center;max-width:100%}
 .stamp{font-size:10px;opacity:.62;margin-top:3px}
+/* A conversation that has closed with its session. Same footprint as the
+   composer it replaces, so the pane does not jump when a thread is opened —
+   see pane() in js/views/messages.js. */
+.closedrow{align-items:flex-start;gap:var(--s3);background:var(--well)}
+.closedrow-ico{flex:none;font-size:var(--t-h3);line-height:1.2;opacity:.65}
+.closedrow-main{flex:1;min-width:0}
+.closedrow-line{font-size:var(--t-sm);font-weight:var(--w-head);color:var(--ink);
+  line-height:var(--lh-head)}
+.thread-closed{flex:none;font-size:var(--t-xs);opacity:.5}
+@media (max-width:480px){
+  .closedrow{flex-direction:column}
+  .closedrow .btn{width:100%}
+}
+
 .sendrow{border-top:1px solid var(--line);padding:12px;display:flex;gap:9px;align-items:flex-end}
 .sendrow textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;
   outline:0;resize:none;min-height:44px;max-height:120px;background:var(--well)}
@@ -809,6 +823,68 @@ tr:last-child td{border-bottom:0}
 .pending-meet{background:#fdf6e3;border-color:#f0dfba}
 .pending-meet .meetlink{color:#6b4708}
 .pending-meet .help{color:#6b4708}
+
+/* ══ the booking, and its receipt ═══════════════════════════════════════
+   My meetings is the record of what somebody booked. It used to be a row of
+   doors — a Meet URL in full, Copy link, Add to Calendar, Open workspace —
+   and no statement of the booking itself. These two blocks are that
+   statement: `.bkbox` on the card, `.receipt` in the document behind the
+   Receipt button, same facts in the same order so one reads as a summary of
+   the other rather than as a different opinion. */
+.bkbox{margin-top:var(--s3);border:1px solid var(--line2);border-radius:var(--r-md);
+  background:var(--g50);overflow:hidden}
+.bkbox-hd{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;
+  padding:var(--s2) var(--s3);border-bottom:1px solid var(--line2);background:var(--panel)}
+.bk-ref{font-family:var(--mono,monospace);font-size:var(--t-xs);font-weight:var(--w-ui);
+  color:var(--ink2);letter-spacing:.02em}
+.bk-kind{margin-left:auto;font-size:var(--t-eyebrow);font-weight:var(--w-ui);
+  letter-spacing:var(--tr-eyebrow);text-transform:uppercase;color:var(--muted)}
+.bkgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s6);
+  padding:var(--s3)}
+.bkrow{display:flex;gap:var(--s3);align-items:baseline;justify-content:space-between;
+  padding:5px 0;font-size:var(--t-sm);border-bottom:1px solid var(--line2)}
+.bkrow:last-child{border-bottom:0}
+.bk-k{color:var(--muted);flex:none}
+.bk-v{color:var(--ink);font-weight:var(--w-ui);text-align:right;min-width:0;
+  overflow-wrap:anywhere}
+@media (max-width:640px){ .bkgrid{grid-template-columns:minmax(0,1fr)} }
+
+.receipt{color:var(--ink)}
+.rc-head{display:flex;gap:var(--s4);align-items:flex-start;flex-wrap:wrap;
+  padding-bottom:var(--s3);border-bottom:2px solid var(--g600)}
+.rc-brand{font-size:var(--t-h3);font-weight:var(--w-head);letter-spacing:var(--tr-h3);
+  color:var(--g700)}
+.rc-kind{font-size:var(--t-eyebrow);font-weight:var(--w-ui);letter-spacing:var(--tr-eyebrow);
+  text-transform:uppercase;color:var(--muted);margin-top:2px}
+.rc-no{margin-left:auto;text-align:right}
+.rc-no-l{font-size:var(--t-eyebrow);text-transform:uppercase;letter-spacing:var(--tr-eyebrow);
+  color:var(--muted)}
+.rc-no-v{font-family:var(--mono,monospace);font-size:var(--t-sm);font-weight:var(--w-ui)}
+.rc-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3);
+  margin-top:var(--s3);padding:var(--s3);border-radius:var(--r-md);background:var(--g50)}
+.rc-strip b{display:block;font-size:var(--t-sm);font-weight:var(--w-head);margin-top:2px;
+  overflow-wrap:anywhere}
+.rc-l{font-size:var(--t-eyebrow);text-transform:uppercase;letter-spacing:var(--tr-eyebrow);
+  color:var(--muted)}
+.rc-rows{margin-top:var(--s2)}
+.rc-rows .bkrow{font-size:var(--t-sm)}
+.bk-total{border-top:1px solid var(--line);border-bottom:0;margin-top:var(--s1);
+  padding-top:var(--s2);font-weight:var(--w-head)}
+.bk-total .bk-k,.bk-total .bk-v{color:var(--ink);font-weight:var(--w-fig)}
+@media (max-width:480px){ .rc-strip{grid-template-columns:minmax(0,1fr)} }
+
+/* Printing a receipt prints the receipt. Everything else on the page is
+   hidden rather than removed — `visibility` keeps the modal's own layout
+   intact, which `display:none` on an ancestor would not. */
+@media print{
+  body *{visibility:hidden !important}
+  .mwrap,.mwrap *{visibility:visible !important}
+  .mwrap{position:static !important;inset:auto !important;display:block !important;
+    background:#fff !important;padding:0 !important}
+  .modal{width:100% !important;max-height:none !important;overflow:visible !important;
+    box-shadow:none !important;border:0 !important;padding:0 !important}
+  .noprint{display:none !important}
+}
 
 /* modal */
 .mwrap{position:fixed;inset:0;background:rgba(6,26,18,.5);z-index:85;display:grid;place-items:center;padding:20px}

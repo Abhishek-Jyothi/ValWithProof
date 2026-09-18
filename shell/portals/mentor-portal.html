@@ -800,6 +800,13 @@ tr:last-child td{border-bottom:0}
   text-align:center;max-width:100%;padding:3px 0}
 .bub .stamp{font-size:10px;opacity:.7;margin-top:4px}
 .sendrow{display:flex;gap:8px;padding:11px;border-top:1px solid var(--line2);align-items:flex-end}
+/* A conversation closed with its session — the composer's footprint, without
+   a composer in it. */
+.closedrow{align-items:flex-start;gap:12px;background:var(--well,#F1F6F5)}
+.closedrow-ico{flex:none;font-size:17px;line-height:1.2;opacity:.65}
+.closedrow-main{flex:1;min-width:0}
+.closedrow-line{font-size:13px;font-weight:600;line-height:1.35}
+.thread-closed{flex:none;font-size:12px;opacity:.5}
 .sendrow textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 11px;
   font:inherit;font-size:12.8px;resize:none;min-height:40px;max-height:130px;outline:0}
 .sendrow textarea:focus{border-color:var(--g500)}
@@ -3537,6 +3544,8 @@ function Inbox({me,notify}){
                     : ''))
               : 'No messages yet'}</div>
           </div>
+          {t.closed && <span className="thread-closed"
+            title="Closed when the session ended">🔒</span>}
           {t.unread>0 && <span className="unread">{t.unread}</span>}
         </button>;
       })}
@@ -3565,17 +3574,31 @@ function Inbox({me,notify}){
         </div>)}
       </div>
 
-      <PendingTray items={att.pending} busy={att.busy} onRemove={att.remove}/>
-      <div className="sendrow">
-        <button className="clip" onClick={att.browse} disabled={!!att.busy}
-          title="Attach an image, PDF, deck or document">📎</button>
-        <textarea ref={draftRef} value={draft}
-          placeholder={'Message '+((current.withName||'them').split(' ')[0])+'…'}
-          onChange={e=>setDraft(e.target.value)}
-          onKeyDown={e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send() } }}/>
-        <button className="btn p" disabled={(!draft.trim()&&!att.hasFiles)||busy||!!att.busy}
-          onClick={send}>{busy?'Sending…':'Send'}</button>
-      </div>
+      {!current.closed && <PendingTray items={att.pending} busy={att.busy} onRemove={att.remove}/>}
+      {current.closed
+        /* A conversation lasts as long as the arrangement behind it: the
+           gateway closes it 45 minutes after the last booked session and
+           refuses anything written into it after that, so offering a box to
+           type in would be offering a message that cannot be sent. Read-only,
+           not gone — the history is the record of what was agreed. */
+        ? <div className="sendrow closedrow">
+            <span className="closedrow-ico">🔒</span>
+            <div className="closedrow-main">
+              <div className="closedrow-line">This conversation closed when the session ended</div>
+              <div className="help">Everything here stays readable. It opens again if this
+                founder books you.</div>
+            </div>
+          </div>
+        : <div className="sendrow">
+            <button className="clip" onClick={att.browse} disabled={!!att.busy}
+              title="Attach an image, PDF, deck or document">📎</button>
+            <textarea ref={draftRef} value={draft}
+              placeholder={'Message '+((current.withName||'them').split(' ')[0])+'…'}
+              onChange={e=>setDraft(e.target.value)}
+              onKeyDown={e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send() } }}/>
+            <button className="btn p" disabled={(!draft.trim()&&!att.hasFiles)||busy||!!att.busy}
+              onClick={send}>{busy?'Sending…':'Send'}</button>
+          </div>}
       <div className="dropveil"><div className="dropveil-in">
         <span style={{fontSize:26}}>📎</span>
         <div><b>Drop to attach</b><div className="help" style={{marginTop:2}}>

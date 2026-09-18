@@ -123,6 +123,21 @@ export async function filterBookings(bookings, founderId) {
     .map((b) => (store.owners[b?.id] ? b : { ...b, legacy: true }));
 }
 
+/**
+ * Every claimed booking, as bookingId → founderId.
+ *
+ * One read for a whole sweep. `ownerOf` answers the same question for one
+ * booking and re-reads the file to do it, which is right for a single route
+ * and wrong for the inbox, where the caller is asking about every
+ * conversation a person is in at once.
+ */
+export async function ownerMap() {
+  const store = await readJson(OWNERS, FALLBACK);
+  const out = Object.create(null);
+  for (const [bookingId, row] of Object.entries(store.owners)) out[bookingId] = row.founderId;
+  return out;
+}
+
 /** Everything one founder owns, for the meeting-room gate. */
 export async function bookingsOwnedBy(founderId) {
   const store = await readJson(OWNERS, FALLBACK);

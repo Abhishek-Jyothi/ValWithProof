@@ -62,6 +62,29 @@ const JOIN_OPENS_MS = 10 * MINUTE;
    long enough to come back from an overrun and mark it done. */
 const GRACE_MS = 45 * MINUTE;
 
+/**
+ * This booking's receipt number.
+ *
+ * Derived, not stored — the day the booking was made and the tail of its id,
+ * so the same booking carries the same number every time anybody looks,
+ * with nothing to keep in step. The gateway derives it identically for the
+ * receipt document itself; see /api/expert/receipt in gateway/server.js. If
+ * one of the two ever changes, the other has to change with it.
+ */
+function receiptNo(b) {
+  const made = Date.parse(b?.createdAt ?? '');
+  const day = Number.isFinite(made)
+    ? new Date(made).toISOString().slice(0, 10).replace(/-/g, '')
+    : '00000000';
+  return `VWP-${day}-${String(b?.id ?? '').slice(-4).toUpperCase()}`;
+}
+
+/** "Thu 25 Sep 2026" from a YYYY-MM-DD, read as the date it says it is. */
+const longDay = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? '')
+  ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB',
+      { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  : '—');
+
 /** A booking's start as real time. Slots are a UTC date plus a UTC hour. */
 function startMs(b) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b?.date ?? '')) return null;
@@ -265,7 +288,7 @@ export function meetingsView(root) {
   function repaintRate(list) {
     let fastest = null;
     for (const b of list) {
-      const p = phaseOf(b);
+      const p = phaseOf(b, Number(mentorById(b.mentorId)?.sessionMins) || 45);
       const want =
         p.key === 'imminent' || p.key === 'live' ? 1000
         : p.key === 'ended' ? 30_000
@@ -283,27 +306,31 @@ export function meetingsView(root) {
     const confirmed = b.status === 'confirmed';
     const proposed = b.status === 'rescheduled';
     const declined = b.status === 'declined';
-    const mine = atOffset(b.utcHour, account.tzOff ?? 5.5);
-    const theirs = m ? atOffset(b.utcHour, m.tzOff ?? 0) : null;
+    /* The slot on both clocks, resolved once and read everywhere on this
+       card — the meta line, the details block and the receipt. Two of those
+       used to work it out separately and could disagree about which DAY a
+       late-evening session falls on. */
+    const f = slotFacts(b, m);
 
-    /* Two links, two buttons, and they are not interchangeable.
+    /* One link, one button. `meetUrl` is the mentor's own Google Meet room —
+       where the two of them actually talk. It is null until the mentor puts
+       their link on their profile, and a null link gets no button at all
+       rather than a dead one: a founder who clicks Join and lands on a Meet
+       error page at the start of a session they booked has been failed
+       twice.
 
-       `meetUrl` is the mentor's own Google Meet room — where the two of them
-       actually talk. It is null until the mentor puts their link on their
-       profile, and a null link gets no button at all rather than a dead one:
-       a founder who clicks Join and lands on a Meet error page at the start of
-       a session they booked has been failed twice.
-
-       `roomUrl` is this product's workspace — the brief, chat, files, notes
-       and the mentor's recommendations. It always exists, so it is always
-       offered, and it is where the Join button appears the moment the mentor
-       adds their link. */
+       There was a second button here, into this product's workspace. The
+       page is the booking now, and the room is the room. */
     /* Where this meeting is in its own life. Read once and used four times
        below — the strip, whether there is still a room to join, the Join
        button's weight, and whether the card is carrying an overdue nudge — so
        none of them can disagree. Read BEFORE `joinable`, because whether the
        hour has passed is half of what makes a booking joinable. */
-    const p = phaseOf(b);
+    /* The mentor's own session length, not a hardcoded 45: a 15-minute
+       meeting was counted as live for three quarters of an hour after it
+       finished, which is the same clock this card's "has ended" and the
+       gateway's grace window both hang off. */
+    const p = phaseOf(b, f.mins);
     const open = p.key === 'imminent' || p.key === 'live';
 
     /* A session that has happened is not a door.
@@ -335,15 +362,6 @@ export function meetingsView(root) {
         }, open ? 'Join now ↗' : 'Join Google Meet ↗')
       : null;
 
-    /* `_top` because this app is framed. /meeting is a top-level document,
-       and without a target the workspace loads INSIDE the feature pane —
-       a whole meeting room in a box with a sidebar beside it. */
-    const roomBtn = el('a.btn.sm', {
-      href: confirmed ? b.roomUrl : undefined,
-      target: '_top',
-      style: confirmed ? {} : { pointerEvents: 'none', opacity: .5 }
-    }, 'Open workspace');
-
     return el('div.item', { style: { alignItems: 'flex-start' } },
       m ? portrait(m, { size: 46 }) : null,
       el('div.grow',
@@ -354,9 +372,9 @@ export function meetingsView(root) {
           }, m?.name ?? 'Mentor'),
           mentorTag()),
         el('div.meta', confirmed
-          ? `${dateLabel(b.date)} · ${mine.t} your time${theirs ? ` · ${theirs.t} theirs` : ''}`
+          ? `${dateLabel(f.day ?? b.date)} · ${f.mine.t} your time${f.theirs ? ` · ${f.theirs.t} theirs` : ''}`
           : proposed
-            ? `${m?.name?.split(' ')[0] ?? 'Your mentor'} proposed ${dateLabel(b.date)} · ${mine.t} your time`
+            ? `${m?.name?.split(' ')[0] ?? 'Your mentor'} proposed ${dateLabel(f.day ?? b.date)} · ${f.mine.t} your time`
             : `Sent ${waitedFor(b.createdAt) ?? 'recently'} · ${b.options.length} time${b.options.length > 1 ? 's' : ''} offered`),
 
         /* ── the one badge that says where this booking IS ──────────────
@@ -372,7 +390,7 @@ export function meetingsView(root) {
            says "waiting" — which is exactly what happened while
            `rescheduled` was being treated as confirmed. */
         el('div.row.wrap', { style: { gap: '6px', marginTop: '6px' } },
-          el('span.tag.g', '📹 Google Meet · 45 min'),
+          el('span.tag.g', `📹 Google Meet · ${f.mins} min`),
           /* Five states, and the split inside `confirmed` is the one worth
              explaining. The mentor saying yes and the room being ready are
              two different moments: a mentor who has not put their Google Meet
@@ -396,36 +414,23 @@ export function meetingsView(root) {
         confirmed ? whenStrip(b, m, p) : null,
         confirmed ? null : proposed ? proposedPanel(b, m) : waitingPanel(b, m),
 
-        el('div', { class: `meetbox${joinable ? '' : ' pending-meet'}` },
-          el('span.gmk', spent ? '🗄' : '📹'),
-          el('div', { style: { flex: 1, minWidth: '170px' } },
-            el('div.meetlink', spent
-              ? 'This session is over'
-              : b.meetUrl
-                ? b.meetUrl.replace(/^https:\/\//, '')
-                : 'Google Meet link not set yet'),
-            el('div.help', { style: { marginTop: '2px' } },
-              !confirmed
-                ? 'Reserved. The link and the workspace open once the mentor confirms a slot.'
-                : spent
-                  /* Said plainly, because the alternative reading of a missing
-                     link — "my mentor never added one" — is an accusation, and
-                     it would be false. The room closed because the session
-                     happened. */
-                  ? 'The video room closed when the session ended. Everything else — the brief, the chat, the files and the notes — stays in the workspace.'
-                  : joinable
-                    ? 'Video on Google Meet, in a tab of its own. The workspace — brief, chat, files, notes — stays here.'
-                    : `${m?.name ?? 'Your mentor'} has not added their Google Meet link yet. The workspace is ready, and the Join button appears here the moment they do.`)),
-          b.meetUrl && !spent ? copyButton(b.meetUrl) : null,
-          confirmed && b.calendarUrl
-            ? el('a.btn.sm', { href: b.calendarUrl, target: '_blank', rel: 'noopener noreferrer' },
-                'Add to Calendar')
-            : null,
-          roomBtn,
-          joinBtn),
+        /* ── what was booked ──────────────────────────────────────────
+           This page is the record of a booking, and it used to be a set of
+           doors: a Google Meet URL printed in full, a Copy link button, Add
+           to Calendar, Open workspace. Four ways out of the page and no
+           statement of the thing itself — a founder could not answer "what
+           exactly did I book, and what did it cost" without opening
+           something else.
+
+           So the card states the booking, the same facts in the same order
+           as the receipt behind the Receipt button, and the one door that
+           cannot be anywhere else — Join, while there is something to join —
+           stays with the other actions below. */
+        bookingDetails(b, m, f),
 
         el('div.row.wrap', { style: { gap: '8px', marginTop: '10px' } },
-          el('button.btn.sm', { onclick: () => navigate(`/messages/${b.mentorId}`) }, '💬 Message mentor'),
+          el('button.btn.sm', { onclick: () => openReceipt(b) }, '🧾 Receipt'),
+          joinBtn,
           /* A "Simulate confirmation" button lived here — it called
              api.confirm(b.id) from the FOUNDER's side, which let a founder
              mark their own booking confirmed and open the Meet room without
@@ -644,6 +649,147 @@ export function meetingsView(root) {
         ? el('button.btn.p.sm', { onclick: () => openRating(b) }, 'Rate') : null);
   }
 
+  /**
+   * One booked slot, resolved once.
+   *
+   * Everything here is derived from the pair the server actually stores — a
+   * UTC date and a UTC hour — and never from a formatted string. The founder's
+   * DAY is computed from the instant rather than taken from `b.date`: for
+   * anybody east of Greenwich an evening session lands on the next UTC day,
+   * so the stored date and the date on the founder's calendar are routinely
+   * one apart. A booking page that names the wrong day is the one mistake
+   * this view cannot make.
+   */
+  function slotFacts(b, m) {
+    const mins = Number(m?.sessionMins) || 45;
+    const myOff = account.tzOff ?? 5.5;
+    const theirOff = Number.isFinite(Number(m?.tzOff)) ? Number(m.tzOff) : null;
+    const start = startMs(b);
+    const endHour = Number(b.utcHour) + mins / 60;
+    const sameClock = theirOff !== null && Math.abs(theirOff - myOff) < 0.01;
+    return {
+      mins,
+      start,
+      day: start === null ? null : new Date(start + myOff * 3600_000).toISOString().slice(0, 10),
+      mine: atOffset(b.utcHour, myOff),
+      mineEnd: atOffset(endHour, myOff),
+      /* Dropped when the two of you are on one clock: the same time printed
+         twice makes a reader hunt for the difference between them. */
+      theirs: sameClock || theirOff === null ? null : atOffset(b.utcHour, theirOff),
+      theirsEnd: sameClock || theirOff === null ? null : atOffset(endHour, theirOff),
+    };
+  }
+
+  /* A row of the booking, or nothing when there is no fact to put in it.
+
+     A DECLARATION, not a const arrow: the mount() at the top of this view
+     runs before this line is reached, and it reaches card() → bookingDetails()
+     → here. A `const` would still be in its temporal dead zone at that
+     moment and the whole page would throw. */
+  function fact(label, value) {
+    return value
+      ? el('div.bkrow', el('span.bk-k', label), el('span.bk-v', value))
+      : null;
+  }
+
+  /* The booked slot as a block of facts — the same ones, in the same order,
+     as the receipt behind the Receipt button. A pending request states what
+     was ASKED for rather than a time nobody has agreed to yet. */
+  function bookingDetails(b, m, f) {
+    const confirmed = b.status === 'confirmed';
+    const times = f.start === null
+      ? null
+      : `${f.mine.t} – ${f.mineEnd.t}`;
+    return el('div.bkbox',
+      el('div.bkbox-hd',
+        el('span.bk-ref', receiptNo(b)),
+        el('span.bk-kind', confirmed ? 'Booked slot' : 'Requested')),
+      el('div.bkgrid',
+        fact('Mentor', m?.name ?? 'Mentor'),
+        fact(confirmed ? 'Date' : 'First choice', longDay(f.day)),
+        fact('Your time', times),
+        f.theirs ? fact('Their time', `${f.theirs.t} – ${f.theirsEnd.t}`) : null,
+        fact('Duration', `${f.mins} minutes`),
+        fact('Type', 'Online · video meeting'),
+        /* What it cost is deliberately NOT here. The card knows the mentor's
+           list price and not what this founder was actually charged, and a
+           number this view computes is a number it can get wrong — the
+           receipt reads it off the payment record instead. */
+        fact('Topic', b.topic)));
+  }
+
+  /**
+   * The receipt itself.
+   *
+   * Fetched rather than assembled here: the amounts come off the payment
+   * record's own snapshot of what this session was sold for, and a browser
+   * that adds up a platform fee is a browser that can show somebody the
+   * wrong total. This view prints what the gateway computed and nothing
+   * else — see /api/expert/receipt in gateway/server.js.
+   */
+  async function openReceipt(b) {
+    const body = el('div.receipt', el('p.help', 'Loading your receipt…'));
+    openModal(el('div',
+      body,
+      el('div.row.noprint', { style: { marginTop: 'var(--s4)', justifyContent: 'flex-end', gap: 'var(--s2)' } },
+        el('button.btn', { onclick: closeModal }, 'Close'),
+        el('button.btn.p', { onclick: () => window.print() }, '🖨 Print / save as PDF'))));
+
+    let r;
+    try {
+      const res = await fetch(`/api/expert/receipt?bookingId=${encodeURIComponent(b.id)}`,
+        { cache: 'no-store', credentials: 'same-origin' });
+      if (!res.ok) throw new Error(`the server answered ${res.status}`);
+      r = (await res.json())?.receipt;
+      if (!r) throw new Error('no receipt came back');
+    } catch (err) {
+      mount(body, el('p.help', `This receipt could not be loaded — ${err.message}.`));
+      return;
+    }
+
+    const m = mentorById(b.mentorId);
+    const f = slotFacts({ ...b, utcHour: r.utcHour ?? b.utcHour, date: r.date ?? b.date }, m);
+    const times = f.start === null ? '—' : `${f.mine.t} – ${f.mineEnd.t}`;
+
+    mount(body,
+      el('div.rc-head',
+        el('div',
+          el('div.rc-brand', 'ValWithProof'),
+          el('div.rc-kind', 'Online meeting booking receipt')),
+        el('div.rc-no',
+          el('div.rc-no-l', 'Receipt no.'),
+          el('div.rc-no-v', r.id))),
+
+      el('div.rc-strip',
+        el('div', el('span.rc-l', 'Booking status'), el('b', r.bookingStatus)),
+        el('div', el('span.rc-l', 'Payment'), el('b', r.paymentStatus)),
+        el('div', el('span.rc-l', 'Issued'),
+          el('b', longDay(new Date(r.issuedAt).toISOString().slice(0, 10))))),
+
+      el('h3', { style: { marginTop: 'var(--s4)' } }, 'Meeting details'),
+      el('div.rc-rows',
+        fact('Founder', r.founderName),
+        fact('Mentor', r.mentorName),
+        fact('Date', longDay(f.day)),
+        fact('Time', times),
+        f.theirs ? fact(`${(r.mentorName || 'Mentor').split(' ')[0]}'s time`,
+          `${f.theirs.t} – ${f.theirsEnd.t}`) : null,
+        fact('Duration', `${r.sessionMins} minutes`),
+        fact('Meeting type', r.type),
+        fact('Topic', r.topic)),
+
+      el('h3', { style: { marginTop: 'var(--s4)' } }, 'Payment summary'),
+      el('div.rc-rows',
+        r.lines.map((l) => el('div', { class: `bkrow${l.total ? ' bk-total' : ''}` },
+          el('span.bk-k', l.label), el('span.bk-v', l.value))),
+        fact('Payment method', r.method),
+        r.reference ? fact('Reference', r.reference) : null),
+
+      el('p.help', { style: { marginTop: 'var(--s4)' } },
+        'This receipt confirms the booking and payment shown above. '
+        + 'ValWithProof · Startup validation & founder–mentor meetings.'));
+  }
+
   function action(label, fn, okMsg, after, variant) {
     const btn = el('button.btn.sm', { class: variant ?? '' }, label);
     btn.onclick = async () => {
@@ -702,18 +848,4 @@ export function meetingsView(root) {
       el('div.row', { style: { marginTop: '14px', justifyContent: 'flex-end' } },
         el('button.btn', { onclick: closeModal }, 'Later'), submit)));
   }
-}
-
-function copyButton(url) {
-  const btn = el('button.btn.sm', 'Copy link');
-  btn.onclick = async e => {
-    e.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(url);
-      btn.textContent = '✓ Copied';
-      toast('Meet link copied');
-      setTimeout(() => { btn.textContent = 'Copy link'; }, 1800);
-    } catch { toast('Copy failed — select the link manually'); }
-  };
-  return btn;
 }

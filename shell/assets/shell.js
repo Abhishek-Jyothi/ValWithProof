@@ -35,11 +35,8 @@ const el = {
   state:      $('#frameState_'),
   stateInner: $('#frameStateInner'),
   title:      $('#frameTitle'),
-  chip:       $('#frameState'),
   topnav:     $('#topnav'),
   topfeature: $('#topFeature'),
-  reload:     $('#frameReload'),
-  open:       $('#frameOpen'),
   nav:        $('#nav'),
   view:       $('#view'),
   form:       $('#ideaBox'),
@@ -444,14 +441,12 @@ function paint() {
 function paintFrame() {
   const mod = MODULES.find((m) => m.id === current);
   if (!mod) return;
-  const { state, services, url, openUrl } = moduleState(current);
+  const { state, services, url } = moduleState(current);
   const target = url || mod.origin;
 
-  el.chip.innerHTML = `<span class="dot" data-state="${state}" style="margin-left:0"></span>${WORDS[state]}`;
-  /* New tab opens the feature WITHOUT embed=1 — on its own it is a whole
-     application again, header and all, exactly as it was built. */
-  el.open.href = openUrl || target;
-
+  /* The header used to carry a state pill and a New tab link off `state`
+     and `openUrl`. Both are gone; the state still decides what this function
+     does with the pane below, which is where it always mattered. */
   if (state === 'running') {
     /* Point the frame only once per URL, so polling never reloads a form the
        user is halfway through. Changing the idea changes the URL, which is
@@ -571,14 +566,6 @@ document.addEventListener('click', (e) => {
 });
 
 window.addEventListener('popstate', () => route(location.pathname + location.hash, { push: false }));
-
-el.reload.addEventListener('click', () => {
-  if (!framedUrl) return;
-  const url = framedUrl;
-  framedUrl = null;
-  el.frame.src = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
-  framedUrl = url;
-});
 
 $('#railToggle').addEventListener('click', () => document.body.classList.toggle('rail-open'));
 

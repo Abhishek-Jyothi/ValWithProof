@@ -149,6 +149,10 @@ export function messagesView(root, mentorId) {
              conversation is not, and it must not render as "Mentor". */
           el('div.nm', m?.name ?? t.withName ?? 'Mentor'),
           el('div.pv', last ? `${last.from === 'founder' ? 'You: ' : ''}${last.text}` : 'No messages yet')),
+        /* A closed conversation is still in the list and still readable —
+           what it is not is somewhere to write. Said on the row so the
+           founder knows before they click and start typing. */
+        t.closed ? el('span.thread-closed', { title: 'Closed when the session ended' }, '🔒') : null,
         t.unread ? el('span.unread', t.unread) : null);
     }));
   }
@@ -158,8 +162,19 @@ export function messagesView(root, mentorId) {
     if (!thread) return el('div.card', el('div.empty', el('span.ico', '💬'), 'Pick a conversation.'));
 
     const m = mentorById(thread.mentorId);
+    /* A conversation lasts as long as the arrangement behind it. The gateway
+       decides when that is over — 45 minutes after the last booked session,
+       the same grace the meeting link gets — and says so on the thread; this
+       view does not work it out for itself, because the server is the half
+       that can actually refuse a message. See pairClosure in gateway/server.js. */
+    const closed = thread.closed === true;
+    /* Only sessions that are still ahead of them. A booking whose hour has
+       gone has no room to offer, and a strip saying "this meeting has ended"
+       above a closed conversation is the same fact printed twice. */
     const live = state.bookings.filter(b =>
-      b.mentorId === thread.mentorId && ['pending', 'confirmed'].includes(b.status));
+      b.mentorId === thread.mentorId
+      && ['pending', 'confirmed'].includes(b.status)
+      && b.ended !== true);
 
     const box = el('textarea', {
       placeholder: `Message ${(m?.name ?? thread.withName ?? 'your mentor').split(' ')[0]}…`,
@@ -301,8 +316,21 @@ export function messagesView(root, mentorId) {
             : null,
           x.from !== 'system' ? el('div.stamp', timeAgo(x.at)) : null))),
 
-      tray,
-      el('div.sendrow', clip, box, sendBtn));
+      closed ? null : tray,
+      closed
+        /* Read-only, and it says which of the two things that could mean:
+           the session is over, not that anything was taken away. The way
+           back is a booking, so the way back is the button. */
+        ? el('div.sendrow.closedrow',
+            el('span.closedrow-ico', '🔒'),
+            el('div.closedrow-main',
+              el('div.closedrow-line', 'This conversation closed when your session ended'),
+              el('div.help', thread.closedAt
+                ? `Closed ${timeAgo(thread.closedAt)}. Everything here stays readable — booking another meeting opens it again.`
+                : 'Everything here stays readable — booking another meeting opens it again.')),
+            m ? el('button.btn.p', { onclick: () => navigate(`/mentor/${m.id}`) },
+                  `Book ${m.name.split(' ')[0]} again`) : null)
+        : el('div.sendrow', clip, box, sendBtn));
   }
 
   function scrollToEnd() {

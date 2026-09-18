@@ -69,13 +69,14 @@ import * as support from './support.js';
 import { handleTerms, hasAccepted as hasAcceptedTerms, stampFor as termsStampFor } from './terms.js';
 import { termsPage, privacyPage } from './policies.js';
 import { handleMoney } from './money/routes.js';
-import { pricing } from './money/config.js';
+import { pricing, formatInr } from './money/config.js';
 import { gateExpertBooking, isExpertBooking, paymentRequired } from './money/meter.js';
-import { claimPaidBooking, hasPaidSessionWith, listBookings, quote as quoteFor } from './money/experts.js';
+import { claimPaidBooking, getBooking as getMoneyBooking, hasPaidSessionWith, listBookings, quote as quoteFor } from './money/experts.js';
 import { paymentsMode, payoutsMode } from './money/razorpay.js';
-import { claim as claimBooking, filterBookings, ownerOf as bookingOwner, paymentOf as bookingPayment } from './money/ownership.js';
+import { claim as claimBooking, filterBookings, ownerOf as bookingOwner, ownerMap as bookingOwnerMap, paymentOf as bookingPayment } from './money/ownership.js';
 import { cancelAndRefund } from './money/refunds.js';
 import * as slotHolds from './money/holds.js';
+import { SLOT_GRACE_MS, pairClosure, slotStartMs } from './thread-window.js';
 import * as instant from './instant.js';
 import * as notifications from './notifications.js';
 import * as investors from './investors.js';
@@ -1306,7 +1307,10 @@ function scrubEndedBooking(b) {
  * conversation that runs twenty minutes long should not have the door shut on
  * it because a clock says the hour is up.
  */
-const SLOT_GRACE_MS = 45 * 60_000;
+/* SLOT_GRACE_MS, slotStartMs and pairClosure are in ./thread-window.js —
+   the Meet link, the instant path and the conversation all end on the same
+   clock, and a rule three files hold separately is a rule three files can
+   disagree about. */
 
 function slotIsSpent(b) {
   if (b?.status !== 'confirmed') return false;
@@ -1314,6 +1318,102 @@ function slotIsSpent(b) {
   if (start === null) return false;                 // no usable slot — nothing to expire against
   const mins = Number(mentors.find((m) => m.id === b.mentorId)?.sessionMins) || 45;
   return Date.now() >= start + mins * 60_000 + SLOT_GRACE_MS;
+}
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   WHEN A CONVERSATION IS OVER.
+
+   A thread is one founder and one mentor, for good — it is not per booking,
+   and it outlived everything that justified it. Two people who met once in
+   March had an open line to each other in November, and a mentor's inbox
+   filled with conversations that no longer had a session behind them.
+
+   So the conversation lasts as long as the arrangement does. It is OPEN
+   while there is a request nobody has answered, or a session still to come,
+   or one happening right now. It CLOSES when the last of those has passed —
+   and it closes read-only: every message, every file and every system line
+   stays exactly where it is, for both sides and for an administrator
+   investigating a report. What ends is the ability to add to it.
+
+   THE WINDOW is SLOT_GRACE_MS after the booked end, the same 45 minutes the
+   meeting link and the instant path already use, so the product holds one
+   opinion about when a session is over rather than three.
+
+   Booking again reopens it. That is the same thread with its whole history,
+   not a new one, because `chat.open` is idempotent on the pair — which is
+   also why closing is the right verb here and deleting would have been the
+   wrong one.
+
+   FAILS OPEN, everywhere. If the Experts engine is down, if a booking was
+   made before ownership was recorded, if a row has no usable slot — the
+   conversation stays open. Silencing two people because a store could not be
+   read is a worse failure than a thread that outstays its session.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** Every Experts booking, unenriched — one call for a whole-inbox sweep. */
+async function allExpertBookings() {
+  const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
+  if (!port) return [];
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/bookings`, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return [];
+    const all = await r.json();
+    return Array.isArray(all) ? all : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The mentor's own session length, for the rule in ./thread-window.js. */
+const sessionMinsOf = (mentorId) =>
+  Number(mentors.find((m) => m.id === mentorId)?.sessionMins) || 45;
+
+const OPEN_CLOSURE = { closed: false, closedAt: null };
+
+/** Closure for every thread in a list, in one read of each store. */
+async function closuresFor(list) {
+  const out = new Map();
+  if (!list.length) return out;
+  const [rows, owners] = await Promise.all([allExpertBookings(), bookingOwnerMap().catch(() => ({}))]);
+  const byPair = new Map();
+  for (const b of rows) {
+    const founderId = owners[b?.id];
+    if (!founderId || !b?.mentorId) continue;    // legacy or unclaimed — cannot close anything
+    const key = `${founderId}|${b.mentorId}`;
+    if (!byPair.has(key)) byPair.set(key, []);
+    byPair.get(key).push(b);
+  }
+  const at = Date.now();
+  for (const t of list) {
+    out.set(t.id, pairClosure(byPair.get(`${t.founderId}|${t.mentorId}`),
+      { minsFor: sessionMinsOf, now: at }));
+  }
+  return out;
+}
+
+/** The same answer for one thread. */
+async function closureFor(t) {
+  const m = await closuresFor([t]);
+  return m.get(t.id) ?? OPEN_CLOSURE;
+}
+
+/**
+ * A thread as the clients read it.
+ *
+ * The note is deliberately dateless: this process runs in UTC and the two
+ * people reading it do not, so the sentence says what happened and
+ * `closedAt` carries the instant for whichever clock is about to print it.
+ */
+function withClosure(pub, c = OPEN_CLOSURE) {
+  return {
+    ...pub,
+    closed: Boolean(c.closed),
+    closedAt: c.closed ? c.closedAt : null,
+    closedNote: c.closed
+      ? 'This conversation closed when the session ended. Everything said here is still readable. Booking another meeting opens it again.'
+      : '',
+  };
 }
 
 /**
@@ -1610,14 +1710,6 @@ const roomIdForBooking = (booking) =>
  * refund full rather than late. Guessing a time here would be guessing
  * somebody's money.
  */
-function slotStartMs(booking) {
-  const date = booking?.date;
-  const hour = Number(booking?.utcHour);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date ?? '')) || !Number.isFinite(hour)) return null;
-  const midnight = Date.parse(`${date}T00:00:00Z`);
-  return Number.isFinite(midnight) ? midnight + hour * 3600000 : null;
-}
-
 /* ══════════════════════════════════════════════════════════════════════════
    THE HOUR THEY ALREADY AGREED ON.
 
@@ -5670,6 +5762,126 @@ const server = createServer(async (req, res) => {
   }
 
   /* ══════════════════════════════════════════════════════════════════════
+     THE RECEIPT.
+
+     One booking, stated as a document: what was booked, when, with whom, and
+     what it cost. It is assembled here rather than in the browser because
+     none of it is the browser's to decide — the slot comes off the Experts
+     engine, the money comes off the payment record's own snapshot, and the
+     names come off the two accounts. A receipt a client can compute is a
+     receipt a client can be wrong about.
+
+     The id is derived, not stored: the day the booking was made and the tail
+     of its id. Same booking, same number, every time it is opened, with
+     nothing new to keep in step.
+
+     Scoped to the founder who owns the booking. A mentor and an administrator
+     may read it too — the mentor was the other party and the administrator
+     answers the support ticket about it — and nobody else gets a 403 that
+     confirms the booking exists.
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path === '/api/expert/receipt' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in' });
+    const bookingId = url.searchParams.get('bookingId') ?? '';
+    if (!bookingId) return json(res, 400, { error: 'bookingId is required' });
+
+    const rows = await allExpertBookings();
+    const b = rows.find((row) => row?.id === bookingId);
+    const ownerId = b ? await bookingOwner(bookingId).catch(() => null) : null;
+    const mentor = b ? mentors.find((m) => m.id === b.mentorId) ?? null : null;
+
+    const mayRead = Boolean(b) && (
+      s.role === 'admin'
+      || (s.role === 'founder' && ownerId === s.sub)
+      || (s.role === 'mentor' && b.mentorId === s.sub));
+    /* 404 for somebody else's booking: a 403 would confirm it exists. */
+    if (!mayRead) return json(res, 404, { error: 'no such booking' });
+
+    const founder = ownerId ? founderById(ownerId) : null;
+    const moneyId = await bookingPayment(bookingId).catch(() => null);
+    const money = moneyId ? await getMoneyBooking(moneyId).catch(() => null) : null;
+
+    /* The price sheet, read off the snapshot the booking was SOLD under —
+       never recomputed from today's price list. The two fee models word
+       these rows differently and one of the two wordings is a lie under the
+       other, which is why the shape is chosen by the stamp. */
+    const lines = money
+      ? (money.feeModel === 'inclusive'
+        ? [
+          { label: 'Session price', value: formatInr(money.founderTotalPaise) },
+          { label: `Includes the platform fee (${money.platformFeePct}%)`,
+            value: formatInr(money.platformFeePaise), muted: true },
+        ]
+        : [
+          { label: 'Expert fee', value: formatInr(money.expertBasePaise) },
+          { label: `Platform service fee (${money.platformFeePct}%)`, value: formatInr(money.platformFeePaise) },
+        ])
+      : [{ label: 'Meeting fee', value: formatInr(0) }];
+
+    if (money && Number(money.refundedPaise) > 0) {
+      lines.push({ label: 'Refunded', value: `− ${formatInr(money.refundedPaise)}` });
+    }
+    lines.push({
+      label: 'Total paid',
+      value: formatInr(Math.max(0, (money?.founderTotalPaise ?? 0) - (money?.refundedPaise ?? 0))),
+      total: true,
+    });
+
+    const PAYMENT_WORDS = {
+      paid: 'PAID',
+      draft: 'AWAITING PAYMENT',
+      payment_pending: 'AWAITING PAYMENT',
+      payment_failed: 'PAYMENT FAILED',
+      payment_cancelled: 'PAYMENT CANCELLED',
+      refunded: 'REFUNDED',
+      partially_refunded: 'PARTIALLY REFUNDED',
+    };
+    const BOOKING_WORDS = {
+      confirmed: 'CONFIRMED',
+      pending: 'AWAITING THE MENTOR',
+      rescheduled: 'ALTERNATIVE TIME OFFERED',
+      declined: 'DECLINED',
+      cancelled: 'CANCELLED',
+      done: 'COMPLETED',
+    };
+
+    const free = !money || Number(money.founderTotalPaise) === 0;
+    /* The Experts engine stamps createdAt as an ISO string; the money record
+       stamps milliseconds. Parsed in that order so the number on this
+       document matches the one the founder's card derives the same way — see
+       receiptNo() in features/experts/public/js/views/meetings.js. */
+    const madeAt = Date.parse(b.createdAt) || Number(money?.createdAt) || Date.now();
+    const stamp = new Date(madeAt).toISOString().slice(0, 10).replace(/-/g, '');
+
+    return json(res, 200, {
+      receipt: {
+        id: `VWP-${stamp}-${String(bookingId).slice(-4).toUpperCase()}`,
+        issuedAt: madeAt,
+        bookingStatus: BOOKING_WORDS[b.status] ?? String(b.status ?? '').toUpperCase(),
+        paymentStatus: free ? 'FREE' : (PAYMENT_WORDS[money.paymentStatus] ?? 'PAID'),
+        free,
+        founderName: founder?.name || money?.founderName || 'Founder',
+        mentorName: mentor?.name || money?.mentorName || 'Mentor',
+        /* The slot as the Experts engine holds it — UTC date and UTC hour.
+           Never a formatted time: the two people reading this are on two
+           clocks and the browser owns that conversion. */
+        date: b.date ?? null,
+        utcHour: Number.isFinite(Number(b.utcHour)) ? Number(b.utcHour) : null,
+        sessionMins: Number(mentor?.sessionMins) || money?.sessionMins || 45,
+        topic: b.topic || money?.topic || 'Advisory',
+        type: 'Online · video meeting',
+        currency: money?.currency ?? 'INR',
+        lines,
+        method: free ? '—' : (money.paymentMethod ? String(money.paymentMethod).toUpperCase() : 'Razorpay'),
+        paidAt: money?.paidAt ?? null,
+        reference: money?.providerPaymentId ?? null,
+      },
+    });
+  }
+
+
+  /* ══════════════════════════════════════════════════════════════════════
      The administrator's view of everything that is happening.
 
      Not a new store — the meetings are the same rows every other route
@@ -6211,8 +6423,9 @@ const server = createServer(async (req, res) => {
     const s = sessionFromReq(req);
     if (!s) return json(res, 401, { error: 'sign in' });
     const list = chat.mine(s);
+    const closed = await closuresFor(list);
     return json(res, 200, {
-      threads: list.map((t) => chat.publicThread(t, s)),
+      threads: list.map((t) => withClosure(chat.publicThread(t, s), closed.get(t.id))),
       unread: chat.unreadTotal(s),
     });
   }
@@ -6283,7 +6496,7 @@ const server = createServer(async (req, res) => {
     /* Tell the other side now rather than on their next poll. */
     publish('thread-open', { threadId: t.id },
       (c) => c.sub === t.founderId || c.sub === t.mentorId);
-    return json(res, 200, { thread: chat.publicThread(t, s) });
+    return json(res, 200, { thread: withClosure(chat.publicThread(t, s), await closureFor(t)) });
   }
 
   if (path.startsWith('/api/threads/')) {
@@ -6301,11 +6514,26 @@ const server = createServer(async (req, res) => {
     if (!t || !side) return json(res, 404, { error: 'no such conversation' });
 
     if (!action && req.method === 'GET') {
-      return json(res, 200, { thread: chat.publicThread(t, s) });
+      return json(res, 200, { thread: withClosure(chat.publicThread(t, s), await closureFor(t)) });
     }
 
     if (action === 'messages' && req.method === 'POST') {
       if (side === 'admin') return json(res, 403, { error: 'administrators can read a conversation, not write in one' });
+
+      /* The session these two arranged is over — see the block at
+         pairClosure. Refused here rather than hidden in the browser, because
+         a closed conversation that a crafted POST can still write to is not
+         closed. 423 rather than 403: the thread is theirs, it is locked. */
+      const closure = await closureFor(t);
+      if (closure.closed) {
+        return json(res, 423, {
+          error: 'this conversation has closed',
+          detail: 'Your session with them is over, so this conversation is read-only. '
+            + 'Booking another meeting opens it again.',
+          closedAt: closure.closedAt,
+        });
+      }
+
       let raw = {};
       try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
       const msg = chat.post(t, side, raw?.text, raw?.files);
@@ -6337,13 +6565,13 @@ const server = createServer(async (req, res) => {
         meta: { threadId: t.id },
         dedupeKey: `thread:${t.id}`,
       });
-      return json(res, 201, { message: msg, thread: chat.publicThread(t, s) });
+      return json(res, 201, { message: msg, thread: withClosure(chat.publicThread(t, s)) });
     }
 
     if (action === 'read' && req.method === 'POST') {
-      if (side === 'admin') return json(res, 200, { ok: true, thread: chat.publicThread(t, s) });
+      if (side === 'admin') return json(res, 200, { ok: true, thread: withClosure(chat.publicThread(t, s), await closureFor(t)) });
       chat.markRead(t, side);
-      return json(res, 200, { ok: true, thread: chat.publicThread(t, s) });
+      return json(res, 200, { ok: true, thread: withClosure(chat.publicThread(t, s), await closureFor(t)) });
     }
 
     return json(res, 405, { error: 'method not allowed' });
