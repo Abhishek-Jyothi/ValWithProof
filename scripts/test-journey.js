@@ -42,6 +42,13 @@ const BOOT = process.argv.includes('--boot');
 const PORT = Number(process.env.PORT || (BOOT ? 8158 : 8080));
 const BASE = process.env.BASE || `http://127.0.0.1:${PORT}`;
 
+/* Booting its own gateway means owning its own administrator, so the mentor
+   section below does not depend on whatever .env happens to say. Against a
+   gateway somebody else started, fall back to the defaults the other suites
+   here use. */
+const ADMIN_USER = BOOT ? '000001' : (process.env.VWP_ADMIN_USER || '000001');
+const ADMIN_PASSWORD = BOOT ? 'journey-admin-pw-1' : (process.env.VWP_ADMIN_PASS || '15081947');
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let pass = 0;
@@ -243,6 +250,88 @@ try {
     stepOf(fresh, 'mentor').runnable === false);
   ok('a founder with no pitch has not done the investor step',
     stepOf(fresh, 'pitch').status === 'todo', stepOf(fresh, 'pitch').status);
+
+  /* ══════════════════════════════════════════════════════════════════════
+     What a mentor may see of it.
+
+     This is the consequential half. A mentor reading a founder's idea is the
+     most sensitive disclosure in the product and it already has a rule — the
+     title is visible, the text waits for the Mentor Confidentiality Agreement
+     for that ONE idea. The validation is part of the idea, so it has to ride
+     on exactly the same signature, and the only way to know it does is to
+     look before signing and after.
+     ══════════════════════════════════════════════════════════════════════ */
+
+  head('A MENTOR — the evidence rides on the same signature as the text');
+  const mreg = await call('m', 'POST', '/api/auth/mentor/register', {
+    name: 'Journey Mentor', email: `jmentor.${stamp}@example.test`, password: 'mentor-pass-991',
+  });
+  const mentorId = mreg.data?.mentor?.id;
+  ok('a mentor applies', mreg.status === 201 && Boolean(mentorId), `status ${mreg.status}`);
+  const mnda = await call('m', 'POST', '/api/security/nda/sign', {});
+  ok('  and signs the platform confidentiality agreement', mnda.status === 201, `status ${mnda.status}`);
+
+  const adm = await call('a', 'POST', '/api/auth/admin/login', {
+    user: ADMIN_USER, password: ADMIN_PASSWORD,
+  });
+  ok('an administrator signs in', adm.status === 200, `status ${adm.status}`);
+  const active = await call('a', 'PATCH', `/api/mentors/${mentorId}`, {
+    status: 'active', meetLink: 'https://meet.google.com/abc-defg-hij',
+    priceMode: 'free', sessionPriceInr: 0, sessionMins: 30,
+  });
+  ok('  and verifies them — browse is closed to anybody they have not',
+    active.status === 200, `status ${active.status}`);
+
+  const opened = await call('f', 'PATCH', `/api/ideas/${encodeURIComponent(ideaId)}`, { open: true });
+  ok('the founder opens this one idea to mentors', opened.status === 200 && opened.data?.idea?.open === true,
+    `status ${opened.status}`);
+
+  const browse1 = await call('m', 'GET', '/api/ideas/browse');
+  const seen1 = (browse1.data?.ideas ?? []).find((x) => x.id === ideaId);
+  ok('the idea reaches the mentor’s browse', browse1.status === 200 && Boolean(seen1),
+    `status ${browse1.status}`);
+  ok('  locked, because they have not signed for THIS idea', seen1?.locked === true);
+  ok('  the text is withheld', !seen1?.text);
+  ok('  the EVIDENCE is withheld too', seen1?.proof == null, JSON.stringify(seen1?.proof ?? null));
+  ok('  but they are told how many steps have been run, which says nothing about the idea',
+    Number(seen1?.ran) >= 1, String(seen1?.ran));
+
+  const read = await call('m', 'POST', `/api/ideas/${encodeURIComponent(ideaId)}/view`);
+  ok('the mentor confirms the agreement for this idea and reads it', read.status === 200,
+    `status ${read.status}`);
+  ok('  the text arrives', String(read.data?.text ?? '').length > 20);
+  ok('  and so does the validation, in the same answer', Boolean(read.data?.proof),
+    JSON.stringify(read.data?.proof ?? null).slice(0, 120));
+  ok('  with the prototype the founder actually ran',
+    Number(read.data?.proof?.prototype?.screens) > 0,
+    JSON.stringify(read.data?.proof?.prototype ?? null));
+
+  /* The PDF path is a handle on the Reports engine's cache and is not scoped
+     to a mentor. A mentor needs the number, the band and the risks; they do
+     not need a URL that hands out the whole report. */
+  const asText = JSON.stringify(read.data?.proof ?? {});
+  ok('  and no report handle crosses with it',
+    !/pdfUrl|reportId/.test(asText), asText.slice(0, 160));
+
+  const browse2 = await call('m', 'GET', '/api/ideas/browse');
+  const seen2 = (browse2.data?.ideas ?? []).find((x) => x.id === ideaId);
+  ok('browse now shows the idea unlocked', seen2?.locked === false);
+  ok('  with the evidence on the card', Boolean(seen2?.proof));
+
+  /* A different mentor has signed nothing for this idea. */
+  const m2 = await call('n', 'POST', '/api/auth/mentor/register', {
+    name: 'Other Mentor', email: `omentor.${stamp}@example.test`, password: 'mentor-pass-992',
+  });
+  await call('n', 'POST', '/api/security/nda/sign', {});
+  await call('a', 'PATCH', `/api/mentors/${m2.data?.mentor?.id}`, {
+    status: 'active', meetLink: 'https://meet.google.com/zzz-zzzz-zzz',
+    priceMode: 'free', sessionPriceInr: 0, sessionMins: 30,
+  });
+  const browse3 = await call('n', 'GET', '/api/ideas/browse');
+  const seen3 = (browse3.data?.ideas ?? []).find((x) => x.id === ideaId);
+  ok('a second mentor, who has signed for nothing, sees it locked', seen3?.locked === true);
+  ok('  and gets no evidence either — the signature is per mentor, per idea',
+    seen3?.proof == null, JSON.stringify(seen3?.proof ?? null));
 
   head('DELETION — an idea takes its results with it');
   const gone = await call('f', 'DELETE', `/api/ideas/${encodeURIComponent(ideaId)}`);

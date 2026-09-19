@@ -154,6 +154,30 @@ export async function forIdea(founderId, ideaId, text) {
   return withStaleness(row ?? emptyRow(founderId, ideaId, key), key);
 }
 
+/**
+ * The journeys for a list of ideas, in ONE read of the document.
+ *
+ * For the mentor's browse list, which draws up to sixty ideas at a time:
+ * calling forIdea() per row would read the same document sixty times. Each
+ * entry is keyed by idea id and has its staleness already resolved against
+ * the text as it reads today, because that is the only version of the text
+ * anybody else is going to see.
+ *
+ * Returns the STORED shape. What a mentor may be shown of it is decided in
+ * server.js, next to the rest of the redaction, and not here.
+ */
+export async function manyFor(rows) {
+  const store = await readJson(FILE, FALLBACK);
+  const out = new Map();
+  for (const r of rows) {
+    if (!r?.ideaId) continue;
+    const key = textKey(r.text);
+    const found = store.journeys.find((x) => x.ideaId === r.ideaId && x.founderId === r.founderId);
+    out.set(r.ideaId, withStaleness(found ?? emptyRow(r.founderId, r.ideaId, key), key));
+  }
+  return out;
+}
+
 /** Every journey this founder has, keyed by idea — for the history list,
  *  which shows how far each idea got without loading five of them. */
 export async function progressFor(founderId) {

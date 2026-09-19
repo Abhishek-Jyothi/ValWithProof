@@ -76,6 +76,22 @@ Everything else — who, when, topic, the Meet link that is the mentor's own —
 stays visible, so a mentor can decide whether to confirm without being shown
 what the confirmation protects. Declining a request needs none of it.
 
+**The validation is part of the idea.** A founder's score, prototype and API
+plan (`gateway/journey.js`) are derived from the idea text and are as private
+as it is, so they ride on the *same* signature and are released in the same
+answer — `proofForMentor()` in `gateway/server.js`, on
+`/api/ideas/browse` and `/api/ideas/:id/view`. Before the signature a mentor
+is told only **how many** steps have been run: a count carries nothing about
+the idea, and it is what lets them decide which card is worth opening.
+
+Two things are withheld even after the signature. A **stale** result — one
+computed against wording the founder has since edited — is dropped rather
+than shown, because it is an answer about text the mentor is not reading. And
+the report's `pdfUrl` / `reportId` never cross: they are handles on the
+Reports engine's cache, they are not scoped to a mentor, and an informed hour
+needs the number, the band and the risks rather than a URL that hands over
+the whole report.
+
 ---
 
 ## 3. Deep dive

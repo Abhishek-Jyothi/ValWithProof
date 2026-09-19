@@ -39,6 +39,7 @@
     "test:presence": "node scripts/test-presence.js --boot",
     "test:journey": "node scripts/test-journey.js --boot",
     "test:ui:journey": "node scripts/ui-journey-test.js",
+    "test:ui:proof": "node scripts/ui-proof-test.js",
     "test:id": "node scripts/test-mentor-id-and-link.js --boot",
     "test:security": "node scripts/test-security.js --boot"
   },

@@ -102,6 +102,28 @@ Consent is per idea, not per account.
 Each row in `/api/ideas` also carries `ran` — how many of the three runnable
 steps have been run over that idea, so the history can be compared at a glance.
 
+### What a mentor sees of the validation
+
+`/api/ideas/browse` and `/api/ideas/:id/view` carry two more fields, and they
+follow the idea **text** exactly — which is the rule the whole disclosure model
+rests on.
+
+| Field | Before the per-idea signature | After it |
+|---|---|---|
+| `text` | `''`, `locked: true` | the idea |
+| `ran` | the number of steps run (0–3) | the same |
+| `proof` | `null` | the score, prototype and API summaries |
+
+`ran` is a count and carries nothing about the idea, which is what makes it
+safe to show on a locked card: it is how a mentor decides which of sixty cards
+is worth opening.
+
+`proof` is redacted by `proofForMentor()` in `gateway/server.js`. Two things
+never cross, even after the signature: a **stale** result — it is an answer
+about words the mentor is not reading — and the report's `pdfUrl` /
+`reportId`, which are handles on the Reports engine's cache and are not scoped
+to a mentor.
+
 ---
 
 ## The validation journey

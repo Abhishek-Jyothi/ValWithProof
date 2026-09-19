@@ -1107,6 +1107,26 @@ tr:last-child td{border-bottom:0}
 .ndaok{margin-top:7px;font-size:11px;font-weight:600;color:var(--g700)}
 .ideacard-x.ndalocked{color:var(--muted);font-style:italic;-webkit-line-clamp:unset}
 .ringsheet-nda{margin:14px 0 0;font-size:12.5px;line-height:1.5;color:var(--g700);font-weight:500}
+/* ── what the founder already established ─────────────────────────────────
+   The validation behind an idea, on the card, once the NDA for that idea is
+   confirmed. It is the difference between an hour spent asking "so what is
+   the market" and an hour spent on the thing the founder is actually stuck
+   on. Redacted server-side by proofForMentor() in gateway/server.js — the
+   number, the band and the risks; never the PDF, never a stale answer. */
+.proof{margin-top:10px;padding:11px 13px;border-radius:10px;
+  background:var(--well,#F1F6F5);border:1px solid rgba(14,124,112,.22)}
+.proof-hd{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.proof-score{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--g700);line-height:1}
+.proof-score small{font-size:12px;font-weight:600;color:var(--muted)}
+.proof-band{font-size:12.5px;font-weight:700;color:var(--ink)}
+.proof-meta{margin-left:auto;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.proof-said{margin:7px 0 0;font-size:12.5px;line-height:1.55;color:var(--ink2)}
+.proof-risks{margin:7px 0 0;padding-left:16px;font-size:12.3px;line-height:1.5;color:var(--ink2)}
+.proof-risks li{margin:2px 0}
+.proof-rest{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.proof-bit{font-size:11.5px;padding:2px 8px;border-radius:999px;
+  background:#fff;border:1px solid rgba(14,124,112,.22);color:var(--ink2)}
+.ranbadge{font-size:11px;font-weight:700;color:var(--g700)}
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
      same in all five documents — keyboard focus, disabled and pressed
@@ -4009,6 +4029,39 @@ function ProfileEditor({me,patchMentor,notify,onDone}){
      no refund path here. It is also not a ring: the founder answers when they
      answer, and nothing expires.
    ══════════════════════════════════════════════════════════════════════════ */
+/* ── the validation, as a mentor reads it ─────────────────────────────────
+   Everything here is already redacted by the gateway (proofForMentor in
+   server.js) and every figure came out of an engine that produced it
+   deterministically. This component chooses nothing and computes nothing —
+   it draws what arrived, and leaves out whatever did not. */
+function ProofBlock({p}){
+  if(!p) return null;
+  const sc=p.score, pr=p.prototype, ap=p.apis;
+  const conf=sc&&sc.confidence!=null
+    ? Math.round(sc.confidence*(sc.confidence<=1?100:1)) : null;
+  const bits=[];
+  if(pr&&pr.screens!=null) bits.push(pr.screens+' screens'+(pr.flows!=null?', '+pr.flows+' flows':''));
+  if(pr&&pr.template) bits.push(pr.template);
+  if(ap&&ap.total!=null) bits.push(ap.total+' APIs planned');
+  if(ap&&ap.picks&&ap.picks.length) bits.push(ap.picks.join(' · '));
+  return <div className="proof">
+    <div className="proof-hd">
+      {sc&&sc.total!=null && <span className="proof-score">{sc.total}<small>/100</small></span>}
+      {sc&&sc.band && <span className="proof-band">{sc.band}</span>}
+      <span className="proof-meta">
+        {[sc&&sc.comparables?sc.comparables+' comparables':null,
+          sc&&sc.records?Number(sc.records).toLocaleString('en-IN')+' records':null,
+          conf!=null?conf+'% confidence':null].filter(Boolean).join(' · ')}
+      </span>
+    </div>
+    {sc&&sc.recommendation && <p className="proof-said">{sc.recommendation}</p>}
+    {sc&&sc.risks&&sc.risks.length>0 && <ul className="proof-risks">
+      {sc.risks.map((x,i)=><li key={i}>{x}</li>)}</ul>}
+    {bits.length>0 && <div className="proof-rest">
+      {bits.map((b,i)=><span className="proof-bit" key={i}>{b}</span>)}</div>}
+  </div>;
+}
+
 function BrowseIdeas({me,notify}){
   const [rows,setRows]=useState(null);
   const [err,setErr]=useState('');
@@ -4044,7 +4097,12 @@ function BrowseIdeas({me,notify}){
         {method:'POST',credentials:'same-origin'});
       const d=await res.json().catch(()=>({}));
       if(!res.ok) throw new Error(d.detail||d.error||('the server answered '+res.status));
-      setRows(list=>list.map(x=>x.id===r.id?{...x,text:d.text||x.text,locked:false,nda:d.nda||x.nda}:x));
+      /* `proof` arrives with the text, because the signature that unlocks one
+         unlocks the other — see POST /api/ideas/:id/view. */
+      setRows(list=>list.map(x=>x.id===r.id
+        ?{...x,text:d.text||x.text,locked:false,nda:d.nda||x.nda,
+          ran:typeof d.ran==='number'?d.ran:x.ran,proof:d.proof??x.proof}
+        :x));
       setSeen(s=>({...s,[r.id]:true}));
     }catch(e){ notify('Could not open this idea — '+e.message) }
     finally{ setBusy('') }
@@ -4131,6 +4189,13 @@ function BrowseIdeas({me,notify}){
             ? <p className="ideacard-x ndalocked">🔒 The full idea opens when you confirm the NDA for it.</p>
             : <p className={'ideacard-x'+(seen[r.id]?' all':'')}>{r.text}</p>}
           {f.oneLiner && <p className="help" style={{marginTop:8}}>{f.oneLiner}</p>}
+
+          {/* Before the signature, a count and nothing else — enough to
+              decide which card is worth opening, carrying nothing about the
+              idea. After it, the evidence itself. */}
+          {r.locked && r.ran>0 && <p className="ranbadge" style={{marginTop:8}}>
+            ✓ {r.ran} of 3 validation steps already run on this idea</p>}
+          {!r.locked && r.proof && <ProofBlock p={r.proof}/>}
 
           <div className="row wrap ideacard-act">
             <button className="btn sm" disabled={busy===r.id} onClick={()=>read(r)}

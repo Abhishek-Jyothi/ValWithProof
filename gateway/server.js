@@ -1445,6 +1445,57 @@ async function pitchStep(founderId) {
   };
 }
 
+/* ═══════════════════════════════════════════ what a mentor may see of it ══
+
+   A mentor reading a founder's idea is the most consequential disclosure in
+   this product, and it already has a rule: the title is visible, the TEXT
+   waits until the mentor confirms the Mentor Confidentiality Agreement for
+   that one idea. See `/api/ideas/browse` and `/api/ideas/:id/view`.
+
+   The validation is part of the idea, so it follows the text exactly. Before
+   the signature, a mentor is told only HOW MANY steps have been run — a
+   count, carrying nothing about the idea itself, and enough to decide which
+   of sixty cards is worth opening. After it, they get the same summary the
+   founder sees, through the same gate, on the same record.
+
+   Two things are deliberately withheld even then.
+
+   A STALE result is dropped rather than shown. It is an answer about words
+   the mentor is not reading — the founder has edited the idea since — and a
+   score that belongs to a different paragraph is worse than no score.
+
+   The PDF path never crosses. It is a handle on the Reports engine's cache,
+   it is not scoped to a mentor, and a mentor does not need it to have an
+   informed hour: they need the number, the band and the risks.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/** How many steps have been run over this idea, and nothing else. */
+const ranCount = (row) =>
+  journey.STEP_IDS.filter((id) => row?.steps?.[id]?.status === 'done').length;
+
+/** The summary itself — only behind the per-idea NDA signature. */
+function proofForMentor(row) {
+  const done = (id) => (row?.steps?.[id]?.status === 'done' ? row.steps[id].summary : null);
+  const score = done('score');
+  const proto = done('prototype');
+  const apis = done('apis');
+  if (!score && !proto && !apis) return null;
+  return {
+    score: score && {
+      total: score.total, band: score.band, confidence: score.confidence,
+      recommendation: score.recommendation, comparables: score.comparables,
+      records: score.records, risks: (score.risks ?? []).slice(0, 3),
+      /* No `pdfUrl`, no `reportId`. See the note above. */
+    },
+    prototype: proto && {
+      screens: proto.screens, flows: proto.flows, template: proto.template, theme: proto.theme,
+    },
+    apis: apis && {
+      total: apis.total, picks: (apis.picks ?? []).slice(0, 4).map((p) => p.name).filter(Boolean),
+    },
+  };
+}
+
 /** Everything the founder app's home page draws, in one call. */
 async function journeyView(founderId, ideaRow) {
   const [run, mentor, pitch] = await Promise.all([
@@ -3924,6 +3975,12 @@ const server = createServer(async (req, res) => {
     if (await ndaGate(res, s.sub)) return;
     const scopes = await security.signedScopes(s.sub);
     const rows = await ideas.browse({ limit: Number(url.searchParams.get('limit')) || 60 });
+    /* One read of the journeys document for the whole page, not one per card.
+       What comes back is the stored shape; what a mentor may see of it is
+       decided per row below, by the same signature that decides the text. */
+    const ran = await journey.manyFor(
+      rows.map((r) => ({ ideaId: r.id, founderId: r.founderId, text: r.text })),
+    ).catch(() => new Map());
     const mineOffers = await ideas.offersForMentor(s.sub);
     const byIdea = new Map(mineOffers.filter((o) => o.status !== 'withdrawn').map((o) => [o.ideaId, o]));
     const out = [];
@@ -3935,10 +3992,15 @@ const server = createServer(async (req, res) => {
          which is what "Read it" does (POST /api/ideas/:id/view). */
       const sig = scopes.get(security.ideaScope(r.id));
       const row = ideas.forMentor(r);
+      const jr = ran.get(r.id);
       out.push({
         ...row,
         text: sig ? row.text : '',
         locked: !sig,
+        /* A count before the signature, the evidence after it — the same
+           line the text is on. See the note above proofForMentor(). */
+        ran: ranCount(jr),
+        proof: sig ? proofForMentor(jr) : null,
         nda: { scope: security.ideaScope(r.id), signed: Boolean(sig), signedAt: sig?.at ?? null },
         founder: founders.publicProfile(profile, { name: acct?.name })
           ?? { name: acct?.name ?? 'A founder', photo: '', company: '', oneLiner: '' },
@@ -4100,9 +4162,17 @@ const server = createServer(async (req, res) => {
         founderId: open.founderId, mentorId: s.sub, ip: clientIp(req),
         once: 30 * 60_000,
       });
+      /* The signature that unlocks the text unlocks the evidence behind it in
+         the same answer, so the card does not have to ask twice for two
+         halves of one disclosure. Redacted by proofForMentor() — no PDF
+         handle, and nothing that has gone stale under an edit. */
+      const jr = (await journey.manyFor([{ ideaId: open.id, founderId: open.founderId, text: open.text }])
+        .catch(() => new Map())).get(open.id);
       return json(res, 200, {
         ok: true,
         text: open.text,
+        ran: ranCount(jr),
+        proof: proofForMentor(jr),
         nda: { scope, signed: true, signedAt: signature.at },
       });
     }

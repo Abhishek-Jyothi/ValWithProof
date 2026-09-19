@@ -102,6 +102,7 @@ npm run deploy:check      # build --check && preflight --prod
 | `ui-admin-test.js` | The Investors tab exists, is reachable, and shows the queue |
 | `ui-investor-test.js` | The form submits and the page moves |
 | `ui-supabase-test.js` | The buttons appear **only** when they should, against a stand-in Supabase |
+| `ui-proof-test.js` | The founder's evidence on the mentor's card, both states on one screen: a card the mentor has signed for shows the score and the screens, a card they have not shows a count of steps run and nothing else. Needs a gateway started with `VWP_SERVICES=prototypes` |
 | `ui-journey-test.js` | The validation panel: one Validate press starts the run without a second button and without jumping into a feature, a finished step shows the engine's own numbers, an engine that is not deployed is drawn as absent rather than as broken, the result survives a reload, and nothing spills sideways at 390px. Needs a gateway started with `VWP_SERVICES=prototypes` |
 
 Playwright is an **optional dependency**. The harnesses boot a stand-in gateway
