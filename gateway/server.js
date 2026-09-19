@@ -1468,6 +1468,10 @@ const publicRequest = (r) => ({
   videoState: r.meet?.state ?? 'creating',
   status: r.status,
   phase: instant.phaseOf(r),
+  /* The window the MENTOR picked when they confirmed — the number both
+     consoles count down. `confirmMins` rides along for rows written while the
+     founder was the one choosing; nothing new reads it. */
+  startMins: r.startMins ?? null,
   confirmMins: r.confirmMins ?? null,
   expiresAt: r.expiresAt,
   confirmedAt: r.confirmedAt ?? null,
@@ -2212,19 +2216,15 @@ async function startInstantMeeting(req, res) {
   const mentor = mentors.find((m) => m.id === String(body?.mentorId ?? ''));
   if (!mentor) return json(res, 404, { error: 'unknown mentor' });
 
-  /* How long the mentor has to confirm — the founder's choice of 2, 5 or 10
-     minutes. Checked before anything costs money. Absent means the default,
-     so an older founder app that does not send it still works. */
-  const confirmMins = body?.confirmMins === undefined || body?.confirmMins === null || body?.confirmMins === ''
-    ? instant.DEFAULT_CONFIRM_MINS
-    : instant.confirmWindow(body.confirmMins);
-  if (!confirmMins) {
-    return json(res, 400, {
-      error: 'bad_confirm_window',
-      detail: `Choose how long the mentor has to confirm: ${instant.CONFIRM_WINDOWS.join(', ')} minutes.`,
-      allowed: instant.CONFIRM_WINDOWS,
-    });
-  }
+  /* How long this will ring for, in the words the notification uses. Read off
+     the store's own constant so the sentence and the clock cannot drift. */
+  const ringMins = Math.round(instant.RING_MS / 60000);
+
+  /* Nothing to choose here any more. The founder asks; the request rings for
+     a fixed two minutes; the MENTOR answers with when they can start. A
+     `confirmMins` still arriving from an older founder app is ignored rather
+     than refused — it was a choice that is no longer theirs to make, and
+     rejecting it would break a tab somebody left open. */
 
   /* Before the room, the price and the ticket: is the mentor on the other end
      of this the person pressing the button? See sameHuman(). First, because
@@ -2379,7 +2379,6 @@ async function startInstantMeeting(req, res) {
        what the mentor's ring card shows as "already paid", and what a refund
        would be computed from. Neither is true of a session being re-entered. */
     priceInr: ticket ? Math.round(q.founderTotalPaise / 100) : 0,
-    confirmMins,
   });
 
   /* ── exactly one Google Meet room, and here is why ────────────────────
@@ -2448,12 +2447,12 @@ async function startInstantMeeting(req, res) {
   publish('instant-request', ready, (c) => c.role === 'mentor' && c.sub === mentor.id);
   await notify({
     role: 'mentor', sub: mentor.id, kind: 'instant-invite',
-    title: `${ready.founderName} wants to meet now — confirm within ${confirmMins} min`,
+    title: `${ready.founderName} wants to meet now — answer within ${ringMins} min`,
     body: ready.goal
       ? ready.goal.slice(0, 160)
-      : `${ready.sessionMins} minutes. Confirm, then start the meeting.`,
+      : `${ready.sessionMins} minutes. Say when you can start, then start it.`,
     href: '/mentor',
-    meta: { requestId: ready.id, expiresAt: ready.expiresAt, confirmMins, direction: 'incoming' },
+    meta: { requestId: ready.id, expiresAt: ready.expiresAt, ringMins, direction: 'incoming' },
     dedupeKey: `instant:${ready.id}`,
   });
   return json(res, 201, { request: hideRoomUntilStarted(ready), replayed: false, meeting: publicRequest(ready) });
@@ -6998,6 +6997,33 @@ const server = createServer(async (req, res) => {
     }
 
     if (action === 'accept' || action === 'decline') {
+      /* ── "when can you start?" ─────────────────────────────────────────
+         A mentor confirming a founder's request answers two questions in one
+         press: yes, and when. The second is the number that then counts down
+         on the founder's screen, so it is checked here — before anything is
+         written and before the NDA gate — rather than quietly rounded to a
+         window nobody chose.
+
+         Absent is allowed and means the middle one: a decline carries no time
+         at all, and a console written before this existed is an open tab, not
+         a bad request. */
+      let startMins = null;
+      if (action === 'accept') {
+        let answerBody = {};
+        try { answerBody = await readBody(req); } catch { /* the time is optional */ }
+        const asked = answerBody?.startMins;
+        if (asked !== undefined && asked !== null && asked !== '') {
+          startMins = instant.startWindow(asked);
+          if (!startMins) {
+            return json(res, 400, {
+              error: 'bad_start_window',
+              detail: `Say when you can start: ${instant.START_WINDOWS.join(', ')} minutes.`,
+              allowed: instant.START_WINDOWS,
+            });
+          }
+        }
+      }
+
       /* A mentor confirming is about to walk into the founder's room, so the
          platform agreement has to be in place first. The ring stays pending
          on a 428; the console shows the agreement and answers again. */
@@ -7012,7 +7038,8 @@ const server = createServer(async (req, res) => {
            and throws FORBIDDEN otherwise, which is the same check done once
            in the place that has the row rather than twice in two places that
            have to agree about who is who. */
-        out = await instant.respond(requestId, s.sub, action === 'accept' ? 'accepted' : 'declined');
+        out = await instant.respond(requestId, s.sub,
+          action === 'accept' ? 'accepted' : 'declined', { startMins });
       } catch (err) {
         return json(res, err.code === 'FORBIDDEN' ? 403 : 404, { error: err.message });
       }
@@ -7066,13 +7093,13 @@ const server = createServer(async (req, res) => {
       await notify({
         role: askerRole, sub: askerId, kind: 'instant-answer',
         title: confirmedOnly
-          ? `${otherSideName(r, askerRole)} confirmed — starting shortly`
+          ? `${otherSideName(r, askerRole)} confirmed — starting in ${instant.startMinsOf(r)} min`
           : r.status === 'accepted'
             ? `${otherSideName(r, askerRole)} is joining now`
             : `${otherSideName(r, askerRole)} can't make it`,
         body: confirmedOnly
-          ? `They will start the meeting within ${r.confirmMins || instant.DEFAULT_CONFIRM_MINS} minutes. `
-            + 'You can join as soon as they do.'
+          ? `They said they can start in about ${instant.startMinsOf(r)} minutes. `
+            + 'You can join the moment they do.'
           : r.status === 'accepted'
             ? 'The room is open — join when you are ready.'
             : 'Nothing was charged. Book a time instead.',

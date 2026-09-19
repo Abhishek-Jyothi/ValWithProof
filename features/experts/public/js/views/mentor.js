@@ -9,7 +9,7 @@ import { stars, atOffset, upcomingDays, dateKey, dateLabel, DAY_NAMES,
 import { toast, openModal, closeModal } from '../ui.js';
 import { navigate, viewToken, isStale } from '../router.js';
 import { withPayment } from '../pay.js';
-import { ringMentor, CONFIRM_WINDOWS, DEFAULT_CONFIRM_MINS } from '../call.js';
+import { ringMentor } from '../call.js';
 
 /* Which part of the founder's day an hour falls in. The boundaries are the
    ones people use when they say "morning" — not thirds of a clock.
@@ -150,12 +150,9 @@ export async function mentorView(root, id) {
      buying; storing them as separate states would be pretending the founder
      picks the price. */
   /* Browse's "⚡ Start now" lands here with Instant already chosen, so the
-     founder picks the confirm window and writes the goal on one screen. */
+     founder writes the goal and asks on one screen. */
   let meetKind = state.wantInstant === m.id ? 'instant' : 'scheduled';
   if (state.wantInstant === m.id) state.wantInstant = null;
-  /* How long the mentor has to confirm an instant request — the founder's
-     choice of 2, 5 or 10 minutes. State of this visit, like meetKind. */
-  let confirmMins = DEFAULT_CONFIRM_MINS;
   let topic = m.expertise?.[0] ?? 'Advisory';
   let goal = state.brief?.idea ?? '';
 
@@ -1138,26 +1135,25 @@ export async function mentorView(root, id) {
           el('b', 'Sending is not booking. '),
           `${m.name.split(' ')[0]} accepts your time or offers another one, and only then is it confirmed.`);
 
-    /* ── how long the mentor has to confirm ──────────────────────────────
-       Only on the instant option, and only while it can be used. The
-       founder's call: two minutes for "I am about to give up", ten for
-       "I can wait while they wrap something up". */
+    /* ── asking for a session right now ──────────────────────────────────
+       Only on the instant option, and only while it can be used.
+
+       There is nothing to choose here. This used to ask the founder how long
+       the mentor should have to confirm, which is a question about somebody
+       else's next ten minutes and therefore the wrong person to ask. The
+       mentor answers it now, with how soon they can be in the room, and all
+       this has to do is say so — so that a founder who presses the button
+       knows what the waiting is going to look like before they wait. */
     const who = m.name.split(' ')[0];
-    const windowPicker = meetKind === 'instant' && availableNow()
-      ? el('div.cwin', { role: 'group', 'aria-label': `How long ${who} has to confirm` },
-          el('div.cwin-label', `How long does ${who} have to confirm?`),
-          el('div.cwin-opts', CONFIRM_WINDOWS.map((n) => el('button.cwin-opt' + (confirmMins === n ? '.on' : ''), {
-            type: 'button',
-            'aria-pressed': confirmMins === n ? 'true' : 'false',
-            dataset: { mins: String(n) },
-            onclick: () => { if (confirmMins !== n) { confirmMins = n; render(); } },
-          }, `${n} min`))),
+    const instantAsk = meetKind === 'instant' && availableNow()
+      ? el('div.cwin', { role: 'group', 'aria-label': `Ask ${who} to meet now` },
+          el('div.cwin-label', `Ask ${who} to meet right now`),
           el('div.cwin-help',
-            `${who} confirms within ${confirmMins} min, then starts the meeting — you get a Join button `
-            + 'the moment they do. '
+            `${who} has 2 minutes to answer, and their answer says how soon they can start — `
+            + '2, 5 or 10 minutes. You get a Join button the moment they open the room. '
             + (inBookedSlot() || !paid
-              ? 'If they don’t, the request simply closes.'
-              : 'If they don’t confirm or start in time, you are refunded in full.')),
+              ? 'If they don’t answer, or don’t start in time, the request simply closes.'
+              : 'If they don’t answer, or don’t start in time, you are refunded in full.')),
           /* The goal, here as well as under the calendar: a mentor who is at
              their desk but has published no hours has no calendar card, and
              the request needs a line saying what it is about. */
@@ -1172,7 +1168,7 @@ export async function mentorView(root, id) {
 
     const instantRow = el('div', { style: { marginTop: '4px' } },
       typeChooser,
-      windowPicker,
+      instantAsk,
       gate,
       el('div.divider', { style: { margin: '13px 0' } }));
 
@@ -1301,7 +1297,7 @@ export async function mentorView(root, id) {
   /* The ask, the payment, the clock and the card all live in call.js, because
      the "at their desk now" row on Browse starts the same conversation and
      used to start it a completely different way — see the head of that file. */
-  const startInstant = () => ringMentor(m, { goal, confirmMins });
+  const startInstant = () => ringMentor(m, { goal });
 
   function updateBar() {
     if (!bar) return;
@@ -1311,7 +1307,7 @@ export async function mentorView(root, id) {
        nothing else. */
     if (meetKind === 'instant') {
       bar.textContent = goal.trim()
-        ? `They have ${confirmMins} min to confirm, then they start it`
+        ? `${m.name.split(' ')[0]} has 2 min to answer, and says when they can start`
         : 'Say what you want to cover';
       bar.style.color = goal.trim() ? 'var(--ink)' : 'var(--muted)';
       requestBtn.disabled = !goal.trim();

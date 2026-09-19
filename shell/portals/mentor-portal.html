@@ -533,6 +533,35 @@ h3{font-size:13px;margin:0 0 8px}
   .ringsheet-body{padding:16px}
   .ringsheet-face{width:46px;height:46px;font-size:15px}
   .ringsheet-name{font-size:16px}}
+/* ── "when can you start?" ───────────────────────────────────────────────
+   The mentor's half of the handshake, and the only thing in it the founder
+   cannot work out for themselves. Three pills rather than a dropdown: this is
+   answered in the few seconds before somebody gives up, and a dropdown is two
+   taps and a list to read. */
+.startwin{margin:16px 0 0}
+.startwin-label{font-size:11.5px;font-weight:700;color:var(--ink2);letter-spacing:.2px;
+  margin-bottom:7px}
+.startwin-opts{display:flex;gap:7px;flex-wrap:wrap}
+.startwin-opt{flex:1;min-width:74px;font:inherit;font-size:13.5px;font-weight:700;
+  padding:9px 6px;border-radius:10px;cursor:pointer;background:#fff;
+  border:1px solid var(--line);color:var(--ink2);
+  transition:border-color .16s,background .16s,color .16s}
+.startwin-opt:hover{border-color:var(--g600);color:var(--g700)}
+.startwin-opt.on{background:var(--g600);border-color:var(--g600);color:#fff}
+.startwin-opt:focus-visible{outline:2px solid var(--g600);outline-offset:2px}
+.startwin-opt:disabled{opacity:.55;cursor:not-allowed}
+/* The same control on the dark strip below. Same shape, inverted ground — one
+   request answered on two surfaces should not look like two features. */
+.arrive .startwin{margin-top:9px}
+.arrive .startwin-label{color:#A8CFCB}
+.arrive .startwin-opts{gap:6px}
+.arrive .startwin-opt{flex:none;min-width:0;font-size:12.5px;padding:6px 13px;
+  border-radius:999px;background:transparent;border-color:rgba(234,246,239,.26);color:#CFE6E4}
+.arrive .startwin-opt:hover{border-color:rgba(234,246,239,.55);color:#fff;
+  background:rgba(234,246,239,.06)}
+.arrive .startwin-opt.on{background:#fff;border-color:#fff;color:var(--g900)}
+.arrive .startwin-opt:focus-visible{outline:2px solid #7EE2D8;outline-offset:3px}
+
 .arrive{position:relative;display:flex;gap:16px;align-items:center;
   margin:0 0 16px;padding:18px 20px;border-radius:15px;
   background:linear-gradient(135deg,var(--g900) 0%,#0B4D46 100%);
@@ -4699,8 +4728,13 @@ function PayoutSetup({me,notify}){
    A founder asked for a meeting right now. The request takes the screen,
    in two steps:
 
-     CONFIRM   within the founder's window (2, 5 or 10 minutes) — or decline.
-               Confirming signs the confidentiality agreement for this
+     CONFIRM   within two minutes — and confirming means saying WHEN: 2, 5 or
+               10 minutes from now. That number is the promise the founder's
+               screen then counts down, which is why it is a choice and not a
+               default: a mentor who needs to finish a sentence somewhere else
+               says ten and is believed, instead of confirming and leaving
+               somebody watching an empty room wondering.
+               Confirming also signs the confidentiality agreement for this
                founder's room.
      START     the meeting, which opens this mentor's own Meet room. The
                founder is given Join only now, so nobody waits in an empty
@@ -4718,7 +4752,30 @@ function PayoutSetup({me,notify}){
 function instantDeadline(r){
   return r&&r.status==='accepted' ? (r.startBy||0) : (r&&r.expiresAt||0);
 }
-function IncomingRingSheet({request,answering,onAnswer,onStart,onWithdraw,onHide}){
+
+/* The windows a mentor may promise, in minutes. The gateway checks the number
+   again — this list is what the fingers can reach, not what the rule is. */
+const START_WINDOWS=[2,5,10];
+const DEFAULT_START_MINS=5;
+
+/* One control, drawn twice: on the sheet and on the strip. The ground it sits
+   on is the only difference between them, and that is CSS. */
+function StartWindowPicker({value,onPick,disabled,label}){
+  return <div className="startwin" role="group" aria-label={label||'When can you start?'}>
+    <div className="startwin-label">{label||'When can you start?'}</div>
+    <div className="startwin-opts">
+      {START_WINDOWS.map(n=>
+        <button key={n} type="button" disabled={disabled}
+                className={'startwin-opt'+(value===n?' on':'')}
+                aria-pressed={value===n?'true':'false'}
+                data-mins={n}
+                onClick={()=>onPick(n)}>
+          {n} min
+        </button>)}
+    </div>
+  </div>;
+}
+function IncomingRingSheet({request,answering,onAnswer,onStart,onWithdraw,onHide,startMins,onPickStart}){
   const confirmed=request.status==='accepted' && !request.startedAt;
   const [left,setLeft]=useState(Math.max(0,instantDeadline(request)-Date.now()));
 
@@ -4740,7 +4797,10 @@ function IncomingRingSheet({request,answering,onAnswer,onStart,onWithdraw,onHide
     .slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase()||'·';
   const first=(request.founderName||'this founder').split(' ')[0];
   const busy=answering===request.id;
-  const windowMins=Number(request.confirmMins)||5;
+  /* Before the answer: what this mentor is about to promise. After it: what
+     they promised, read back off the row rather than off the picker, because
+     the row is what the founder is counting down. */
+  const promised=Number(request.startMins)||DEFAULT_START_MINS;
 
   return <div className="ringwrap" role="dialog" aria-modal="true"
               aria-label={(confirmed?'Confirmed meeting with ':'Instant meeting request from ')+(request.founderName||'a founder')}>
@@ -4774,13 +4834,16 @@ function IncomingRingSheet({request,answering,onAnswer,onStart,onWithdraw,onHide
             {Number(request.priceInr)>0
               ? <> · <b>{inr(request.priceInr)} already paid</b>{confirmed?'.':' — declining refunds it in full.'}</>
               : <> · free session.</>}
-            {!confirmed && <> {first} gave you <b>{windowMins} min</b> to confirm.</>}
+            {confirmed && <> You said <b>{promised} min</b>, and that is the clock {first} is
+              watching.</>}
           </span>
           <span className="ringsheet-clockwrap">
             <span className={'ringsheet-clock'+(left<45000?' urgent':'')}>{mmss(left)}</span>
-            <small>{confirmed?'left to start':'left to confirm'}</small>
+            <small>{confirmed?'left to start':'left to answer'}</small>
           </span>
         </div>
+        {!confirmed && <StartWindowPicker value={startMins} onPick={onPickStart} disabled={busy}
+                                          label={'When can you start? '+first+' is told straight away'}/>}
         {!confirmed && <div className="ringsheet-nda">
           🔒 Confirming signs the Mentor Confidentiality Agreement for {first}.
         </div>}
@@ -4800,8 +4863,8 @@ function IncomingRingSheet({request,answering,onAnswer,onStart,onWithdraw,onHide
                   Decline
                 </button>
                 <button className="btn p" style={{flex:1.5}}
-                        onClick={()=>onAnswer(request,'confirm')} disabled={busy}>
-                  {busy?'Confirming…':'Confirm'}
+                        onClick={()=>onAnswer(request,'confirm',startMins)} disabled={busy}>
+                  {busy?'Confirming…':'Confirm · start in '+startMins+' min'}
                 </button>
               </>}
         </div>
@@ -5381,6 +5444,13 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
   /* Rings this mentor has pressed Hide on. Ids, not a boolean: hiding one
      request must not hide the next person who calls. */
   const [ringsHidden,setRingsHidden]=useState(()=>new Set());
+  /* How soon this mentor says they can start, per request. Held here rather
+     than inside the sheet so the sheet and the strip underneath it can never
+     be showing two different answers to the same question — they are one
+     answer, drawn twice. */
+  const [startPick,setStartPick]=useState({});
+  const pickFor=(id)=>startPick[id]??DEFAULT_START_MINS;
+  const pickStart=(id,mins)=>setStartPick(m=>({...m,[id]:mins}));
   /* `muted`, `mutedRef` and `audioRef` were here. Muting is one setting for
      the whole console, not a property of this strip — it lives in
      localStorage and is read by playTone(), and the switch for it is in the
@@ -5410,17 +5480,28 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
   },[requests.length]);
 
   /* ── the answer ─────────────────────────────────────────────────────────
-     Two steps. Confirm (or Decline) inside the founder's window; the row
-     stays, now confirmed, and the sheet turns into Start meeting. Start
-     builds the room and takes this tab into it — that is the moment the
-     founder is given Join. */
+     Two steps. Confirm (or Decline) inside the two minutes the request rings
+     for; the row stays, now confirmed, and the sheet turns into Start
+     meeting. Start builds the room and takes this tab into it — that is the
+     moment the founder is given Join.
+
+     A confirm carries the time with it: yes and when are one decision, so
+     they are one press and one round trip. Asking for the time afterwards
+     would put a second dialog in front of a person a founder is already
+     waiting on. */
   const upsertRequest=(row)=>setRequests(list=>list.some(x=>x.id===row.id)
     ? list.map(x=>x.id===row.id?{...x,...row}:x) : [...list,row]);
 
-  const answer=async(r,how)=>{
+  const answer=async(r,how,startMins)=>{
     setAnswering(r.id);
+    const mins=how==='confirm'?(startMins||pickFor(r.id)):null;
     try{
-      const res=await fetch('/api/instant/'+encodeURIComponent(r.id)+'/'+how,{method:'POST'});
+      const res=await fetch('/api/instant/'+encodeURIComponent(r.id)+'/'+how,{
+        method:'POST',
+        credentials:'same-origin',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify(mins?{startMins:mins}:{}),
+      });
       const out=await res.json().catch(()=>({}));
       if(!res.ok) throw new Error(out.detail||out.error||('gateway answered '+res.status));
       const first=String(r.founderName||'The founder').split(' ')[0];
@@ -5428,7 +5509,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       if(how==='confirm' && row.status==='accepted' && !row.startedAt){
         upsertRequest(row);
         setRingsHidden(h=>{ const n=new Set(h); n.delete(r.id); return n; });
-        notify('Confirmed — start the meeting when you are ready. '+first+' is waiting.');
+        notify('Confirmed — '+first+' has been told you will start in '
+          +(Number(row.startMins)||mins||DEFAULT_START_MINS)+' min.');
         return;
       }
       setRequests(list=>list.filter(x=>x.id!==r.id));
@@ -5757,8 +5839,9 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         Still the only dark surface on the page and the only one that moves,
         because a person waiting on a yes-or-no is categorically different
         from every other thing in this console. Two steps, both on a real
-        clock: CONFIRM inside the window the founder chose, then START the
-        meeting. Running out of either refunds the founder on its own. */}
+        clock: CONFIRM within two minutes — saying how soon you can be in the
+        room — then START the meeting inside the time you promised. Running out
+        of either refunds the founder on its own. */}
     {requests.map(r=>{
       const confirmed=r.status==='accepted' && !r.startedAt;
       const left=Math.max(0,Math.round((instantDeadline(r)-now)/1000));
@@ -5785,9 +5868,14 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           {r.goal && <div className="goal">{r.goal}</div>}
           <div className="arrive-wait">
             {left<=0 ? <>expired</>
-              : confirmed ? <>start within {clock} — {first} joins once you do</>
-              : <>confirm within {clock} — they gave you {Number(r.confirmMins)||5} min</>}
+              : confirmed ? <>start within {clock} — you said {Number(r.startMins)||DEFAULT_START_MINS} min</>
+              : <>answer within {clock}</>}
           </div>
+          {/* The same question the sheet asks, asked here too — this strip is
+              what a second caller waits in, and a request should not have to
+              be brought back to full screen to be answered. */}
+          {!confirmed && left>0 && <StartWindowPicker value={pickFor(r.id)}
+            disabled={answering===r.id} onPick={mins=>pickStart(r.id,mins)}/>}
         </div>
         {confirmed
           ? <>
@@ -5802,8 +5890,9 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
               <button className="arrive-no" onClick={()=>answer(r,'decline')} disabled={answering===r.id}>
                 Decline
               </button>
-              <button className="arrive-go" onClick={()=>answer(r,'confirm')} disabled={answering===r.id}>
-                {answering===r.id?'Confirming…':'Confirm'}
+              <button className="arrive-go" onClick={()=>answer(r,'confirm',pickFor(r.id))}
+                      disabled={answering===r.id}>
+                {answering===r.id?'Confirming…':'Confirm · '+pickFor(r.id)+' min'}
               </button>
             </>}
       </div>;
@@ -5820,6 +5909,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         || open.sort((a,b)=>instantDeadline(a)-instantDeadline(b))[0];
       return r ? <IncomingRingSheet request={r} answering={answering} onAnswer={answer}
         onStart={startMeeting} onWithdraw={withdrawMeeting}
+        startMins={pickFor(r.id)} onPickStart={mins=>pickStart(r.id,mins)}
         onHide={()=>setRingsHidden(s=>new Set(s).add(r.id))}/> : null;
     })()}
 

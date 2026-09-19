@@ -322,13 +322,13 @@ ok('mentors can no longer ring founders', inv.status === 410, `status ${inv.stat
 
 /* f2, not f1: f1 has a confirmed booking with this mentor, and a founder
    already in a meeting with them is — correctly — handed that one instead. */
-let ask = await call('f2', 'POST', '/api/instant/request', { mentorId, goal: 'Ten minutes on pricing', confirmMins: 5 });
+let ask = await call('f2', 'POST', '/api/instant/request', { mentorId, goal: 'Ten minutes on pricing' });
 if (ask.status === 402) {
   const bought = await call('f2', 'POST', '/api/expert/book', {
     mentorId, source: 'experts', topic: 'Now', idempotencyKey: `now-${stamp}`,
   });
   await call('f2', 'POST', '/api/payments/confirm', { orderId: bought.data?.payment?.orderId });
-  ask = await call('f2', 'POST', '/api/instant/request', { mentorId, goal: 'Ten minutes on pricing', confirmMins: 5 });
+  ask = await call('f2', 'POST', '/api/instant/request', { mentorId, goal: 'Ten minutes on pricing' });
 }
 ok('the founder asks for a meeting now', ask.status === 201, `status ${ask.status} ${JSON.stringify(ask.data).slice(0, 140)}`);
 const requestId = ask.data?.request?.id;
@@ -339,12 +339,14 @@ ok('a room id is reserved for it', Boolean(reserved), String(reserved));
 const notYet = await call('m', 'GET', `/api/meetings/${encodeURIComponent(reserved)}`);
 ok('and nothing is behind it while it waits for a confirm', notYet.status === 404, `status ${notYet.status}`);
 
-const conf = await call('m', 'POST', `/api/instant/${requestId}/confirm`, {});
-ok('the mentor confirms', done(conf) && conf.data?.phase === 'confirmed', `status ${conf.status}`);
+const conf = await call('m', 'POST', `/api/instant/${requestId}/confirm`, { startMins: 5 });
+ok('the mentor confirms, and says how soon they can start',
+  done(conf) && conf.data?.phase === 'confirmed' && conf.data?.request?.startMins === 5,
+  `status ${conf.status} ${JSON.stringify(conf.data?.request?.startMins)}`);
 const stillNot = await call('m', 'GET', `/api/meetings/${encodeURIComponent(reserved)}`);
 ok('and confirming does not open it either', stillNot.status === 404, `status ${stillNot.status}`);
 
-const again = await call('f2', 'POST', '/api/instant/request', { mentorId, goal: 'Same again', confirmMins: 5 });
+const again = await call('f2', 'POST', '/api/instant/request', { mentorId, goal: 'Same again' });
 ok('asking again finds the request that is already confirmed',
   done(again) && again.data?.replayed === true && again.data?.request?.id === requestId,
   `status ${again.status} replayed=${again.data?.replayed}`);

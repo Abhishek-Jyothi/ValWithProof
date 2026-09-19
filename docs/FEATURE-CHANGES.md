@@ -37,15 +37,45 @@ outside:
     the product did not have when the icon set was written.
 17. **The mentor profile tells the truth, and carries the security layer** —
     see `docs/SECURITY.md`.
-18. **Instant meetings are Request → Confirm → Start → Join** — the founder
-    picks how long the mentor has to confirm (2, 5 or 10 minutes), and gets a
-    Join button only once the mentor has started the meeting. See
-    `docs/MEETINGS.md`.
+18. **Instant meetings are Request → Confirm → Start → Join** — and the
+    founder gets a Join button only once the mentor has started the meeting.
+    See `docs/MEETINGS.md`.
+19. **The mentor says when** — the request rings for a fixed two minutes, and
+    the mentor's confirm carries how soon they can be in the room (2, 5 or 10
+    minutes). That number is what the founder's card counts down.
 
 Below is every file touched and why. `node scripts/verify.js` checks the current
 state against `docs/features.sha256`, which was re-baselined after these edits.
 
 ---
+
+## 19. The mentor says when, not the founder
+
+**`features/experts/public/js/call.js`**, **`ring.js`**, **`views/mentor.js`**,
+**`public/css/app.css`**.
+
+#18 let the founder choose how long the mentor had to confirm — which asks a
+person to guess at somebody else's next ten minutes. The ring is a fixed two
+minutes now, and the choice moved to the end of the call that can actually
+answer it: the mentor confirms *and says how soon they can be in the room* —
+**2, 5 or 10 minutes** — in one press. That number is what the founder's card
+counts down. "Ada said she can start in 5 min" is a person keeping an
+appointment; "waiting for confirmation" is a spinner.
+
+| File | Was | Now |
+|---|---|---|
+| `views/mentor.js` | the Instant option carried **"How long does X have to confirm?"** with 2 / 5 / 10 chips; the bar said "They have N min to confirm" | no chips — one line saying what the waiting will look like ("X has 2 minutes to answer, and their answer says how soon they can start"); the bar says "X has 2 min to answer, and says when they can start"; `ringMentor(m, { goal })` |
+| `call.js` | exported `CONFIRM_WINDOWS` / `DEFAULT_CONFIRM_MINS`, sent `confirmMins`, handled `400 bad_confirm_window` | sends no window; the 400 branch is gone with the choice; expiry copy says "did not answer in time" |
+| `ring.js` | confirmed phase: "Confirmed — waiting for X to start", clock labelled "left to confirm" / "left to start" | confirmed phase prints the mentor's own number — "X said they can start in N min", eyebrow "will start in N min", clock "until they start"; waiting says "Waiting for an answer…". `startMins` is read off the row, falling back to a pre-change row's `confirmMins` |
+| `app.css` | `.cwin-opts` / `.cwin-opt` chips on the founder's profile | those are gone; `.cwin` keeps the label and the help line. The picker now lives in the mentor console as `.startwin*` |
+
+Gateway side, for the record: `POST /api/instant/request` no longer takes a
+window (one sent by an older tab is ignored, not refused), `POST
+/api/instant/:id/confirm` takes `startMins` and answers `400 bad_start_window`
+without touching the row, and `startMinsOf(row)` is the single place that says
+which window a row is on — because the founder's card, the mentor's sheet and
+the notification that reaches whoever is looking at neither all print that
+number, and they have to print the same one.
 
 ## 18. Instant meetings: confirm window, Confirm → Start → Join
 

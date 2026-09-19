@@ -75,35 +75,47 @@ had agreed to anything.
 This is the handshake that was missing, in three steps:
 
 ```
-REQUEST   founder picks a confirm window (2, 5 or 10 min) and asks — pays now
+REQUEST   founder asks — pays now. Rings for a fixed 2 min
    │
-CONFIRM   mentor confirms inside that window (or declines)
+CONFIRM   mentor answers inside those 2 min, and the answer carries WHEN:
+   │      "I can start in 2 / 5 / 10 min" (or declines)
    │      → confirming signs the NDA for this founder's room
-   │      → founder sees "Confirmed — waiting for <mentor> to start"
+   │      → founder sees "Confirmed — <mentor> said they can start in N min"
    │
 START     mentor presses Start meeting → the room is built, their Meet opens
    │      → only now does the founder get a Join meeting button
 JOIN      founder joins by their own click
 ```
 
+Which end chooses is the whole design. The founder used to pick how long the
+mentor had to confirm, which asked them to guess at somebody else's next ten
+minutes. The mentor picks how soon they can start, which is the one thing only
+they know — and it is the number the founder's screen then counts down.
+
 | Phase (`phaseOf`) | Row state | Founder sees | Mentor sees |
 |---|---|---|---|
-| `waiting` | `status: pending` | "Waiting for confirmation…", confirm clock, Cancel | Confirm / Decline, confirm clock |
-| `confirmed` | `status: accepted`, `startedAt: null` | "Confirmed — waiting for X to start", start clock, Cancel | Start meeting / Can't make it, start clock |
+| `waiting` | `status: pending` | "Waiting for an answer…", ring clock, Cancel | 2 / 5 / 10 picker, Confirm · start in N min / Decline, ring clock |
+| `confirmed` | `status: accepted`, `startedAt: null` | "Confirmed — X said they can start in N min", start clock, Cancel | Start meeting / Can't make it, start clock |
 | `started` | `status: accepted`, `startedAt` set | Join meeting | — (they are in the room) |
 | `declined` / `expired` / `cancelled` | — | a sentence and a refund | the row goes |
 
 ### The two clocks
 
-- **`expiresAt` — the confirm deadline.** `createdAt + confirmMins`. The founder
-  chooses `confirmMins` on the Instant option: **2, 5 or 10** minutes
-  (`CONFIRM_WINDOWS`). The route refuses anything else with
-  `400 bad_confirm_window`; a request that sends nothing gets **5**
-  (`DEFAULT_CONFIRM_MINS`), so an older founder app keeps working.
-- **`startBy` — the start deadline.** Set on confirm: `confirmedAt +` the same
-  window. A mentor who confirms and never starts is treated exactly like one
-  who never answered — `expired` with `endReason: 'not_started'`, refunded,
-  both sides told.
+- **`expiresAt` — the answer deadline.** `createdAt + RING_MS`, a fixed **2
+  minutes**, chosen by nobody. It is short because this is a phone call: a
+  founder who has paid and is watching a spinner has given up long before a
+  longer window would have run out. A `confirmMins` still arriving from an
+  older founder app is ignored rather than refused.
+- **`startBy` — the start deadline.** Set on confirm: `confirmedAt +` the
+  window the **mentor** named — `startMins`, one of **2, 5 or 10**
+  (`START_WINDOWS`). `POST /api/instant/:id/confirm` refuses anything else with
+  `400 bad_start_window` and leaves the request pending; a confirm that sends
+  nothing gets **5** (`DEFAULT_START_MINS`), so an older console keeps working.
+  `startMinsOf(row)` is the one place that answers "which window is this row
+  on", falling back to a pre-change row's `confirmMins`, because three screens
+  print that number and they have to print the same one. A mentor who confirms
+  and never starts is treated exactly like one who never answered — `expired`
+  with `endReason: 'not_started'`, refunded, both sides told.
 
 Both are enforced on read (`sweep()` via `expireInstant()`), on every
 `start`, and by a 30-second background sweep so a refund does not wait for

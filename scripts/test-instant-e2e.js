@@ -20,11 +20,12 @@
      THE ROOM   no meet link, no board — checked before a founder commits
                 rather than after they have paid.
 
-   Then the handshake end to end, in its three steps: the founder REQUESTS
-   with a confirm window of their choosing (2, 5 or 10 minutes); the mentor
-   CONFIRMS inside it; the mentor STARTS the meeting — and only then can the
-   founder get into the room. Plus the ways out: decline, the founder
-   cancelling after a confirm, the mentor withdrawing after one.
+   Then the handshake end to end, in its three steps: the founder REQUESTS,
+   on a fixed two-minute ring; the mentor CONFIRMS inside it and their confirm
+   carries WHEN — 2, 5 or 10 minutes; the mentor STARTS the meeting inside the
+   window they named — and only then can the founder get into the room. Plus
+   the ways out: decline, the founder cancelling after a confirm, the mentor
+   withdrawing after one.
 
    Mentors no longer ring founders: /api/instant/invite answers 410.
 
@@ -189,20 +190,18 @@ head('FOUNDER -> MENTOR: request');
 const mTap = tap('m'); await mTap.ready; await new Promise(r => setTimeout(r, 400));
 const fTap = tap('f'); await fTap.ready; await new Promise(r => setTimeout(r, 400));
 
-const badWindow = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'x', sessionMins: 30, confirmMins: 7 });
-ok('a confirm window other than 2, 5 or 10 minutes is refused',
-  badWindow.status === 400 && badWindow.data?.error === 'bad_confirm_window'
-  && JSON.stringify(badWindow.data?.allowed) === '[2,5,10]',
-  `status ${badWindow.status} ${JSON.stringify(badWindow.data).slice(0,200)}`);
-
-const asked = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'Pricing, quickly', sessionMins: 30, confirmMins: 2 });
+/* A window sent by an older founder app is ignored rather than refused — it
+   was a choice that is no longer theirs to make, and a tab left open since
+   last week should still be able to ring somebody. */
+const asked = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'Pricing, quickly', sessionMins: 30, confirmMins: 7 });
 ok('the request is accepted by the gateway', asked.status === 201, `status ${asked.status} ${JSON.stringify(asked.data).slice(0,300)}`);
 const reqId = asked.data?.request?.id;
 const reserved = asked.data?.request?.meetingId;
-ok('it carries the founder\'s 2-minute confirm window',
-  asked.data?.request?.confirmMins === 2
-  && asked.data.request.expiresAt - asked.data.request.createdAt === 2 * 60000,
-  JSON.stringify({ c: asked.data?.request?.confirmMins }));
+ok('every request rings for the same two minutes, whatever the founder sends',
+  asked.data.request.expiresAt - asked.data.request.createdAt === 2 * 60000,
+  String(asked.data?.request?.expiresAt - asked.data?.request?.createdAt));
+ok('and carries no start window — that is the mentor\'s to name',
+  asked.data?.request?.startMins == null, String(asked.data?.request?.startMins));
 ok('a room is reserved for the request', asked.data?.request?.meet?.state === 'ready',
   JSON.stringify(asked.data?.request?.meet ?? null));
 ok('but the founder is NOT handed the room link before the mentor starts',
@@ -212,7 +211,9 @@ ok('but the founder is NOT handed the room link before the mentor starts',
 
 const rang = await mTap.wait('instant-request', (d) => d?.id === reqId, 6000);
 ok('the mentor console is rung over the live stream', Boolean(rang), `events: ${mTap.seen.map(x=>x.ev).join(',') || 'none'}`);
-ok('and the mentor sees the confirm window', rang?.confirmMins === 2, JSON.stringify(rang?.confirmMins));
+ok('and what they are rung with has no window on it yet',
+  rang?.startMins == null && rang?.expiresAt - rang?.createdAt === 2 * 60000,
+  JSON.stringify({ s: rang?.startMins }));
 
 const inbox = await call('m', 'GET', '/api/instant/inbox');
 ok('and it is in the mentor inbox', inbox.data?.requests?.some((r) => r.id === reqId), JSON.stringify(inbox.data).slice(0,200));
@@ -222,7 +223,7 @@ ok('and in the founder outgoing, without the link',
   mine.data?.requests?.some((r) => r.id === reqId && !r.meet?.url), JSON.stringify(mine.data).slice(0,200));
 
 const bell = await call('m', 'GET', '/api/notifications');
-ok('the mentor bell has a notification about it, naming the window',
+ok('the mentor bell has a notification about it, naming the two minutes to answer',
   (bell.data?.items ?? bell.data?.notifications ?? []).some((n) => n?.meta?.requestId === reqId && /2 min/.test(n.title)),
   JSON.stringify(bell.data).slice(0,300));
 
@@ -230,24 +231,40 @@ const earlyStart = await call('m', 'POST', `/api/instant/${reqId}/start`);
 ok('the mentor cannot start before confirming', earlyStart.status === 409 && earlyStart.data?.error === 'not_confirmed',
   `status ${earlyStart.status} ${JSON.stringify(earlyStart.data).slice(0,160)}`);
 
-head('FOUNDER -> MENTOR: confirm');
-const confirmed = await call('m', 'POST', `/api/instant/${reqId}/confirm`);
+head('FOUNDER -> MENTOR: confirm, and when');
+const badWindow = await call('m', 'POST', `/api/instant/${reqId}/confirm`, { startMins: 7 });
+ok('a start window other than 2, 5 or 10 minutes is refused',
+  badWindow.status === 400 && badWindow.data?.error === 'bad_start_window'
+  && JSON.stringify(badWindow.data?.allowed) === '[2,5,10]',
+  `status ${badWindow.status} ${JSON.stringify(badWindow.data).slice(0,200)}`);
+const stillPending = await call('m', 'GET', '/api/instant/inbox');
+ok('and refusing it leaves the request unanswered, not half-confirmed',
+  stillPending.data?.requests?.some((r) => r.id === reqId && r.status === 'pending'),
+  JSON.stringify(stillPending.data).slice(0,200));
+
+const confirmed = await call('m', 'POST', `/api/instant/${reqId}/confirm`, { startMins: 10 });
 ok('the mentor can confirm', confirmed.status === 200 && confirmed.data?.request?.status === 'accepted'
   && confirmed.data?.phase === 'confirmed',
   `status ${confirmed.status} ${JSON.stringify(confirmed.data).slice(0,240)}`);
 ok('confirming hands back no meeting yet — Start comes next', confirmed.data?.meetingId === null,
   String(confirmed.data?.meetingId));
-ok('and a start deadline as long as the confirm window',
-  confirmed.data?.startBy - confirmed.data?.request?.confirmedAt === 2 * 60000, String(confirmed.data?.startBy));
+ok('the window they named is on the row',
+  confirmed.data?.request?.startMins === 10, String(confirmed.data?.request?.startMins));
+ok('and the start deadline is that long, counted from the confirm',
+  confirmed.data?.startBy - confirmed.data?.request?.confirmedAt === 10 * 60000, String(confirmed.data?.startBy));
 
 const toldConfirmed = await fTap.wait('instant-update', (d) => d?.id === reqId && d?.status === 'accepted', 6000);
 ok('the founder is told it is confirmed', Boolean(toldConfirmed) && !toldConfirmed.startedAt,
   `events: ${fTap.seen.map(x=>x.ev).join(',') || 'none'}`);
+ok('and that event carries the time the mentor named — it is what their card counts down',
+  toldConfirmed?.startMins === 10 && Number(toldConfirmed?.startBy) > Date.now(),
+  JSON.stringify({ m: toldConfirmed?.startMins, by: toldConfirmed?.startBy }));
 ok('still without the room link', toldConfirmed && !toldConfirmed.meet?.url, JSON.stringify(toldConfirmed?.meet ?? null));
 
 const fBell = await call('f', 'GET', '/api/notifications');
-ok('the founder bell says "confirmed — starting shortly"',
-  (fBell.data?.items ?? []).some((n) => n?.meta?.requestId === reqId && /confirmed/i.test(n.title) && !n.href),
+ok('the founder bell says confirmed, and says when',
+  (fBell.data?.items ?? []).some((n) => n?.meta?.requestId === reqId
+    && /confirmed/i.test(n.title) && /10 min/.test(n.title) && !n.href),
   JSON.stringify((fBell.data?.items ?? []).map((n) => n.title)).slice(0,300));
 
 const stillInbox = await call('m', 'GET', '/api/instant/inbox');
@@ -261,7 +278,7 @@ const sneak = await call('f', 'POST', '/api/meetings', { id: reserved, mentorId,
 ok('nor create it themselves with the reserved id', sneak.status === 409 && sneak.data?.error === 'not_started',
   `status ${sneak.status} ${JSON.stringify(sneak.data).slice(0,160)}`);
 
-const pressAgain = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'again', sessionMins: 30, confirmMins: 5 });
+const pressAgain = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'again', sessionMins: 30 });
 ok('asking again while confirmed replays the same request',
   pressAgain.status === 200 && pressAgain.data?.replayed === true && pressAgain.data?.request?.id === reqId,
   `status ${pressAgain.status} ${JSON.stringify(pressAgain.data).slice(0,160)}`);
@@ -304,15 +321,15 @@ const closed = await call('m', 'PATCH', `/api/meetings/${meetingId}`, { status: 
 ok('the meeting can be closed', closed.status === 200, `status ${closed.status} ${JSON.stringify(closed.data).slice(0,200)}`);
 
 head('THE WAYS OUT');
-const d1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'decline me', sessionMins: 30, confirmMins: 5 });
+const d1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'decline me', sessionMins: 30 });
 const dec = await call('m', 'POST', `/api/instant/${d1.data?.request?.id}/decline`);
 ok('the mentor can decline', dec.status === 200 && dec.data?.request?.status === 'declined', `status ${dec.status}`);
 const decTold = await fTap.wait('instant-update', (d) => d?.id === d1.data?.request?.id && d?.status === 'declined', 6000);
 ok('and the founder is told', Boolean(decTold));
 
-const c1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'cancel me', sessionMins: 30, confirmMins: 10 });
+const c1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'cancel me', sessionMins: 30 });
 const c1Id = c1.data?.request?.id;
-await call('m', 'POST', `/api/instant/${c1Id}/confirm`);
+await call('m', 'POST', `/api/instant/${c1Id}/confirm`, { startMins: 5 });
 const fCancel = await call('f', 'POST', `/api/instant/${c1Id}/cancel`);
 ok('the founder can cancel after a confirm, before the start',
   fCancel.status === 200 && fCancel.data?.request?.status === 'cancelled', `status ${fCancel.status} ${JSON.stringify(fCancel.data).slice(0,160)}`);
@@ -321,11 +338,11 @@ ok('and the mentor console is told', Boolean(mCancelled));
 const startCancelled = await call('m', 'POST', `/api/instant/${c1Id}/start`);
 ok('a cancelled meeting cannot be started', startCancelled.status === 409, `status ${startCancelled.status}`);
 
-const w1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'withdraw', sessionMins: 30, confirmMins: 5 });
+const w1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'withdraw', sessionMins: 30 });
 const w1Id = w1.data?.request?.id;
 const noWithdraw = await call('m', 'POST', `/api/instant/${w1Id}/withdraw`);
 ok('there is nothing to withdraw before a confirm', noWithdraw.status === 409, `status ${noWithdraw.status}`);
-await call('m', 'POST', `/api/instant/${w1Id}/confirm`);
+await call('m', 'POST', `/api/instant/${w1Id}/confirm`, { startMins: 2 });
 const fWithdraw = await call('f', 'POST', `/api/instant/${w1Id}/withdraw`);
 ok('a founder cannot use the mentor\'s withdraw', fWithdraw.status === 403, `status ${fWithdraw.status}`);
 const mWithdraw = await call('m', 'POST', `/api/instant/${w1Id}/withdraw`);

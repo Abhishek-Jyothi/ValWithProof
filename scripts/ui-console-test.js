@@ -23,15 +23,15 @@
                         one — 400 KB of base64, six times the old body cap
                         that was silently rejecting every mentor's photo too.
      Join meeting       an instant request runs Request → Confirm → Start →
-                        Join. The founder picks how long the mentor has to
-                        confirm, sees "Confirmed — waiting to start", and only
-                        then gets Join — and the room opens as the TOP
-                        document. This app is framed at /f/experts, so
+                        Join. The founder asks, is told the minutes the MENTOR
+                        named, and only then gets Join — and the room opens as
+                        the TOP document. This app is framed at /f/experts, so
                         navigating `window.location` opened a whole meeting
                         room inside the feature pane, which reads as nothing
                         happening.
      the mentor side    no "Founders can ring you now" card; a request is
-                        Confirm, then Start meeting.
+                        answered with WHEN — 2, 5 or 10 minutes — and then
+                        Start meeting.
 
      node scripts/ui-console-test.js
      node scripts/ui-console-test.js --headed
@@ -232,7 +232,11 @@ async function main() {
     await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => sessionStorage.setItem('vwp.session',
       JSON.stringify({ role: 'mentor', label: 'Mentor', since: Date.now() })));
-    await page.goto(`${BASE}/mentor`, { waitUntil: 'networkidle' });
+    /* Not `networkidle`: this console holds a live stream open and beats a
+       presence heartbeat, so the network is never idle, and the page pulls a
+       font from a CDN a sandbox may not reach. Everything below waits for the
+       thing it needs. */
+    await page.goto(`${BASE}/mentor`, { waitUntil: 'domcontentloaded' });
 
     const gate = page.locator('button', { hasText: /Agree and open my console/i }).first();
     await gate.waitFor({ state: 'visible', timeout: 25000 });
@@ -359,7 +363,7 @@ async function main() {
     await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => sessionStorage.setItem('vwp.session',
       JSON.stringify({ role: 'founder', label: 'Founder', since: Date.now() })));
-    await page.goto(`${BASE}/app`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/app`, { waitUntil: 'domcontentloaded' });
     await sleep(1500);
     await page.evaluate(() => window.VWPProfile.open());
     await page.waitForSelector('.fp-photo', { timeout: 15000 });
@@ -488,13 +492,15 @@ async function main() {
     await instantRow.waitFor({ state: 'visible', timeout: 25000 });
     await noWizard();
     await instantRow.click();
-    const two = framed.locator('.cwin-opt[data-mins="2"]');
-    const hasPicker = await two.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false);
-    ok('choosing Instant offers the confirm window', hasPicker);
-    ok('  2, 5 and 10 minutes', (await framed.locator('.cwin-opt').allTextContents()).join(',') === '2 min,5 min,10 min',
-      (await framed.locator('.cwin-opt').allTextContents()).join(','));
-    await two.click();
-    ok('  and the choice sticks', await framed.locator('.cwin-opt.on').textContent() === '2 min');
+    const ask = framed.locator('.cwin');
+    const hasAsk = await ask.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false);
+    ok('choosing Instant says what the waiting will look like', hasAsk);
+    const askText = (await ask.innerText().catch(() => '')).replace(/\s+/g, ' ');
+    ok('  the mentor answers within two minutes', /2 minutes to answer/.test(askText), askText.slice(0, 220));
+    ok('  and their answer says how soon they can start',
+      /2, 5 or 10 minutes/.test(askText), askText.slice(0, 220));
+    ok('  THE FOUNDER IS ASKED TO CHOOSE NOTHING',
+      await framed.locator('.cwin-opt').count() === 0);
     await framed.locator('textarea.cwin-goal').fill('Fifteen minutes on your pricing page.');
     const askBtn = framed.locator('.buybar button.btn.p');
     ok('  the button says what it does', /instant/i.test(await askBtn.textContent()), await askBtn.textContent());
@@ -506,23 +512,33 @@ async function main() {
     ok('  and that they are being asked to confirm',
       /asked to confirm/.test(await framed.textContent('.ring-what')), await framed.textContent('.ring-what'));
     const clock0 = await framed.textContent('.ring-clock');
-    ok('  with the 2-minute confirm clock', /^[12]:\d\d$/.test(clock0), clock0);
+    ok('  with the 2-minute clock to answer', /^[12]:\d\d$/.test(clock0), clock0);
     ok('  and no Join yet', await framed.locator('.ring-yes').count() === 0);
 
-    const reqId = (await (await fctx.request.get(`${BASE}/api/instant/mine`)).json()).requests?.[0]?.id;
-    ok('the request is on the server with the chosen window', Boolean(reqId));
+    const mineRow = (await (await fctx.request.get(`${BASE}/api/instant/mine`)).json()).requests?.[0];
+    const reqId = mineRow?.id;
+    ok('the request is on the server', Boolean(reqId));
+    ok('  carrying no window yet — the mentor names it', mineRow?.startMins == null,
+      String(mineRow?.startMins));
 
     await noWizard();
 
     /* ── the mentor confirms ─────────────────────────────────────────── */
-    const conf = await mctx.request.post(`${BASE}/api/instant/${reqId}/confirm`);
-    ok('the mentor confirms', conf.status() === 200, String(conf.status()));
+    const conf = await mctx.request.post(`${BASE}/api/instant/${reqId}/confirm`, {
+      data: { startMins: 10 },
+    });
+    ok('the mentor confirms, and says when', conf.status() === 200, String(conf.status()));
     const sawConfirmed = await framed.locator('.ring-status', { hasText: 'Confirmed' })
       .waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
-    ok('THE FOUNDER SEES "CONFIRMED — WAITING FOR THEM TO START"', sawConfirmed,
+    ok('THE FOUNDER SEES "CONFIRMED", AND THE MINUTES THEY WERE PROMISED', sawConfirmed,
       await framed.locator('.ringcard').innerText().catch(() => ''));
+    ok('  naming them, rather than describing the wait',
+      /can start in 10 min/.test(await framed.textContent('.ring-status').catch(() => '')),
+      await framed.textContent('.ring-status').catch(() => ''));
     ok('  still with no Join button', await framed.locator('.ring-yes').count() === 0);
-    ok('  and a start clock', /left to start/.test(await framed.textContent('.ring-left')));
+    ok('  and a clock counting down to it',
+      /until they start/.test(await framed.textContent('.ring-left')),
+      await framed.textContent('.ring-left'));
     ok('  and the top window is still the app shell', /\/app\/experts$/.test(page.url()), page.url());
 
     /* ── the mentor starts ───────────────────────────────────────────── */
@@ -584,7 +600,7 @@ async function main() {
       && await mp.locator('.invite-open').count() === 0);
 
     const ask2 = await fctx.request.post(`${BASE}/api/instant/request`, {
-      data: { mentorId, goal: 'A second look at pricing.', sessionMins: 30, confirmMins: 5 },
+      data: { mentorId, goal: 'A second look at pricing.', sessionMins: 30 },
     });
     ok('the founder asks again', ask2.status() === 201, `${ask2.status()} ${(await ask2.text()).slice(0, 120)}`);
 
@@ -592,24 +608,53 @@ async function main() {
     await sheet.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
     ok('THE REQUEST TAKES THE MENTOR\'S SCREEN', await sheet.isVisible().catch(() => false));
     const sheetText = await sheet.innerText().catch(() => '');
-    ok('  saying how long they have to confirm', /5 min/.test(sheetText) && /left to confirm/.test(sheetText),
+    ok('  on a clock to answer, not to confirm a window the founder chose',
+      /left to answer/.test(sheetText) && !/left to confirm/.test(sheetText),
       sheetText.replace(/\s+/g, ' ').slice(0, 200));
-    ok('  with Confirm and Decline', await sheet.locator('button', { hasText: /^Confirm$/ }).count() === 1
-      && await sheet.locator('button', { hasText: /^Decline$/ }).count() === 1);
+
+    /* The mentor's half of the handshake: yes, and WHEN. */
+    const win = sheet.locator('.startwin-opt');
+    ok('  ASKING WHEN THEY CAN START', /When can you start/i.test(sheetText));
+    ok('  with 2, 5 and 10 minutes to choose from', await win.count() === 3
+      && (await win.allInnerTexts()).join(' ').replace(/\s+/g, ' ') === '2 min 5 min 10 min',
+      (await win.allInnerTexts()).join(' | '));
+    ok('  five preselected, so a mentor who just presses Confirm promises something sane',
+      await sheet.locator('.startwin-opt.on[data-mins="5"]').count() === 1);
+    ok('  and Confirm says what it is about to promise',
+      await sheet.locator('button', { hasText: /^Confirm · start in 5 min$/ }).count() === 1,
+      (await sheet.locator('.ringsheet-act button').allInnerTexts()).join(' | '));
+    ok('  with Decline beside it', await sheet.locator('button', { hasText: /^Decline$/ }).count() === 1);
     ok('  and no Start before the confirm', await sheet.locator('button', { hasText: 'Start meeting' }).count() === 0);
     ok('the strip lists it too', await mp.locator('.arrive[data-phase="waiting"]').count() === 1);
+    ok('  and can be answered there without going back to full screen',
+      await mp.locator('.arrive .startwin-opt').count() === 3);
 
-    await sheet.locator('button', { hasText: /^Confirm$/ }).click();
+    /* Pick ten, and the promise on the button follows the pick. */
+    await sheet.locator('.startwin-opt[data-mins="10"]').click();
+    ok('PICKING TEN CHANGES THE PROMISE',
+      await sheet.locator('button', { hasText: /^Confirm · start in 10 min$/ }).count() === 1,
+      (await sheet.locator('.ringsheet-act button').allInnerTexts()).join(' | '));
+    ok('  and the strip underneath agrees — one answer, drawn twice',
+      await mp.locator('.arrive .startwin-opt.on[data-mins="10"]').count() === 1);
+
+    await sheet.locator('button', { hasText: /^Confirm · start in 10 min$/ }).click();
     const startBtn = sheet.locator('button', { hasText: 'Start meeting' });
     const sawStart = await startBtn.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false);
     ok('CONFIRMING TURNS THE SHEET INTO START MEETING', sawStart);
-    ok('  saying it is confirmed', /Confirmed/.test(await sheet.innerText().catch(() => '')));
-    ok('  with a start clock', /left to start/.test(await sheet.innerText().catch(() => '')));
+    const confirmedText = await sheet.innerText().catch(() => '');
+    ok('  saying it is confirmed', /Confirmed/.test(confirmedText));
+    ok('  reading back the ten minutes they promised', /You said\s+10 min/.test(confirmedText),
+      confirmedText.replace(/\s+/g, ' ').slice(0, 220));
+    ok('  and the question is not asked twice', await sheet.locator('.startwin-opt').count() === 0);
+    ok('  with a start clock', /left to start/.test(confirmedText));
     ok('  and a way to back out', await sheet.locator('button', { hasText: /Can.t make it/ }).count() === 1);
     ok('the strip shows it confirmed', await mp.locator('.arrive[data-phase="confirmed"]').count() === 1);
     const fState = await (await fctx.request.get(`${BASE}/api/instant/mine`)).json();
     ok('the founder is waiting on the start',
       (fState.requests ?? []).some((r) => r.status === 'accepted' && !r.startedAt), JSON.stringify(fState).slice(0, 160));
+    ok('  on the clock the mentor named, not a default',
+      (fState.requests ?? []).some((r) => r.status === 'accepted' && r.startMins === 10),
+      JSON.stringify((fState.requests ?? []).map((r) => r.startMins)));
 
     const popup = mctx.waitForEvent('page', { timeout: 8000 }).catch(() => null);
     await startBtn.click();

@@ -134,7 +134,7 @@ const beat = await call('/mentor', 'POST', '/api/mentor/presence', {});
 ok('the mentor console is on the board', beat.data?.live === true, JSON.stringify(beat.data));
 
 const asked = await call('/f/experts', 'POST', '/api/instant/request', {
-  mentorId, goal: 'ten spare minutes?', sessionMins: 30, confirmMins: 5,
+  mentorId, goal: 'ten spare minutes?', sessionMins: 30,
 });
 const requestId = asked.data?.request?.id;
 ok('the founder tab asked, as the founder', asked.status === 201 && Boolean(requestId),
@@ -147,7 +147,7 @@ ok('the mentor console sees the request',
 
 /* THE regression. This answered 403 "not your request" before per-role
    cookies existed, because the POST went out as whoever signed in last. */
-const confirmed = await call('/mentor', 'POST', `/api/instant/${requestId}/confirm`);
+const confirmed = await call('/mentor', 'POST', `/api/instant/${requestId}/confirm`, { startMins: 5 });
 ok('Confirm is accepted from the mentor tab', confirmed.status === 200 && confirmed.data?.phase === 'confirmed',
   `status ${confirmed.status} ${JSON.stringify(confirmed.data).slice(0, 200)}`);
 
@@ -155,6 +155,9 @@ const waiting = await call('/f/experts', 'GET', '/api/instant/state');
 ok('the founder tab sees it confirmed and not started',
   (waiting.data?.outgoing ?? []).some((r) => r.id === requestId && r.status === 'accepted' && !r.startedAt),
   JSON.stringify(waiting.data).slice(0, 200));
+ok('and reads back the window the mentor tab named, not one of its own',
+  (waiting.data?.outgoing ?? []).some((r) => r.id === requestId && r.startMins === 5),
+  JSON.stringify(waiting.data?.outgoing ?? []).slice(0, 200));
 
 const started = await call('/mentor', 'POST', `/api/instant/${requestId}/start`);
 const meetingId = started.data?.meetingId;

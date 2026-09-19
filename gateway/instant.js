@@ -8,12 +8,13 @@
 
    This is the handshake that was missing, and it has three steps:
 
-     1. REQUEST   the founder asks, and chooses how long the mentor has to
-                  confirm — 2, 5 or 10 minutes. They pay now, so nothing is
-                  left to wait on once the mentor says yes.
-     2. CONFIRM   the mentor sees who is asking and what for, and confirms
-                  inside that window (or declines). Confirming signs the
-                  confidentiality agreement for this founder's room.
+     1. REQUEST   the founder asks. They pay now, so nothing is left to wait
+                  on once the mentor says yes. The request rings for two
+                  minutes and refunds itself if nobody picks up.
+     2. CONFIRM   the mentor sees who is asking and what for, and answers with
+                  WHEN — they can be in the room in 2, 5 or 10 minutes — or
+                  declines. Confirming signs the confidentiality agreement for
+                  this founder's room.
      3. START     the mentor starts the meeting — their own Meet room opens —
                   and only then is the founder given the way in. A founder
                   never sits in an empty room waiting for somebody who has
@@ -25,10 +26,20 @@
 
    ── the two clocks ──────────────────────────────────────────────────────
 
-   `expiresAt`  the confirm deadline: createdAt + the founder's window.
-   `startBy`    set on confirm: confirmedAt + the same window. A mentor who
-                confirms and then does not start is treated exactly like one
-                who did not answer — expired, refunded, both sides told.
+   `expiresAt`  the answer deadline: createdAt + RING_MS. Fixed, and short,
+                because this is a phone call: a founder who has paid and is
+                watching a spinner has given up long before a longer window
+                would have run out.
+   `startBy`    set on confirm: confirmedAt + the MENTOR's chosen window. It is
+                the promise they just made, and it is the number counting down
+                on the founder's screen. A mentor who confirms and then does
+                not start is treated exactly like one who did not answer —
+                expired, refunded, both sides told.
+
+   Which end of the call chooses is the whole design here. The founder used to
+   pick how long the mentor had to confirm, which asked them to guess at
+   somebody else's next ten minutes; the mentor picks how soon they can start,
+   which is the one thing only they know.
 
    A mentor's own invitation (initiator 'mentor') is the older, one-step
    handshake: three minutes, and a yes is the start. Mentors can no longer
@@ -43,18 +54,40 @@ const FALLBACK = { requests: [] };
 /* How long a mentor's own (legacy) invitation rings for. */
 export const TTL_MS = 3 * 60 * 1000;
 
-/* The confirm windows a founder may choose from, in minutes. Anything else is
-   refused by the route; a caller that sends nothing gets the middle one. */
-export const CONFIRM_WINDOWS = Object.freeze([2, 5, 10]);
-export const DEFAULT_CONFIRM_MINS = 5;
+/* How long a founder's request rings before it expires and refunds itself.
+   Fixed rather than chosen — see the header. */
+export const RING_MS = 2 * 60 * 1000;
 
-/** A valid window in minutes, or null. Accepts numbers and numeric strings. */
-export function confirmWindow(value) {
+/* The start windows a MENTOR may pick from when they confirm, in minutes:
+   "I can be in the room in 2 / 5 / 10 minutes". Anything else is refused by
+   the route; a caller that sends nothing gets the middle one. */
+export const START_WINDOWS = Object.freeze([2, 5, 10]);
+export const DEFAULT_START_MINS = 5;
+
+/** A valid start window in minutes, or null. Accepts numbers and strings. */
+export function startWindow(value) {
   const n = Number(value);
-  return CONFIRM_WINDOWS.includes(n) ? n : null;
+  return START_WINDOWS.includes(n) ? n : null;
 }
 
-const windowMsOf = (r) => (confirmWindow(r?.confirmMins) ?? DEFAULT_CONFIRM_MINS) * 60 * 1000;
+/* What these were called while the founder was the one choosing. Rows written
+   then carry `confirmMins`, and the three values did not change, so the old
+   names still answer correctly for anything that asks. Nothing new uses
+   them. */
+export const CONFIRM_WINDOWS = START_WINDOWS;
+export const DEFAULT_CONFIRM_MINS = DEFAULT_START_MINS;
+export const confirmWindow = startWindow;
+
+/**
+ * The start window a row is running on, in minutes.
+ *
+ * One place, because three screens print this number — the mentor's console,
+ * the founder's card and the notification that reaches whoever is not looking
+ * at either — and they have to print the same one. Falls back to the founder's
+ * old `confirmMins` on a row written before the choice changed hands.
+ */
+export const startMinsOf = (r) => startWindow(r?.startMins)
+  ?? startWindow(r?.confirmMins) ?? DEFAULT_START_MINS;
 
 export const STATUSES = ['pending', 'accepted', 'declined', 'expired', 'cancelled'];
 
@@ -125,12 +158,12 @@ export function phaseOf(r) {
  * `expertBookingId` is the paid ticket, already claimed by the route before
  * this is called. It is what a refund refers back to when the answer is no.
  */
-export async function create({ founderId, founderName, founderCompany, mentorId, mentorName, goal, sessionMins, expertBookingId = null, priceInr = 0, initiator = 'founder', confirmMins = null }) {
+export async function create({ founderId, founderName, founderCompany, mentorId, mentorName, goal, sessionMins, expertBookingId = null, priceInr = 0, initiator = 'founder' }) {
   const now = Date.now();
   const who = INITIATORS.includes(initiator) ? initiator : 'founder';
-  /* The founder's choice of how long the mentor has to confirm. A mentor's
-     own invitation keeps the old three-minute ring and has no window. */
-  const windowMins = who === 'founder' ? (confirmWindow(confirmMins) ?? DEFAULT_CONFIRM_MINS) : null;
+  /* How long this rings for. A founder's request gets the fixed two minutes;
+     a mentor's own invitation keeps the older three-minute ring. */
+  const ringMs = who === 'founder' ? RING_MS : TTL_MS;
   return mutate(FILE, FALLBACK, (store) => {
     /* One live request per founder–mentor pair. A second click while the
        first is still unanswered is the same question, not a new one, and
@@ -191,11 +224,16 @@ export async function create({ founderId, founderName, founderCompany, mentorId,
       meet: { state: 'creating', url: '', spaceId: '', provider: '', error: '', at: now },
       status: 'pending',
       createdAt: now,
-      confirmMins: windowMins,
-      expiresAt: now + (windowMins ? windowMins * 60 * 1000 : TTL_MS),
+      expiresAt: now + ringMs,
       answeredAt: null,
-      /* Filled in on confirm and on start. See the header. */
+      /* Filled in on confirm and on start. See the header.
+
+         `startMins` is the window the mentor picked, kept as the number they
+         pressed rather than derived from `startBy - confirmedAt` — two
+         consoles doing that arithmetic a second apart is how one of them ends
+         up saying "5 min" while the other says "4". */
       confirmedAt: null,
+      startMins: null,
       startBy: null,
       startedAt: null,
       endReason: '',
@@ -295,8 +333,12 @@ export async function failMeet(requestId, error) {
  * `responderId` rather than `mentorId`: the parameter was named for the only
  * caller it used to have, and a name that describes one caller is how the
  * second one ends up passing the wrong thing.
+ *
+ * `startMins` is the mentor's answer to "when can you start" — 2, 5 or 10 —
+ * and is what `startBy` is built from. It is meaningless on a decline and on
+ * a mentor's own invitation, and is ignored in both cases.
  */
-export async function respond(requestId, responderId, answer) {
+export async function respond(requestId, responderId, answer, { startMins = null } = {}) {
   if (!['accepted', 'declined'].includes(answer)) throw new Error('answer must be accepted or declined');
   return mutate(FILE, FALLBACK, (store) => {
     const i = store.requests.findIndex((r) => r.id === requestId);
@@ -312,11 +354,20 @@ export async function respond(requestId, responderId, answer) {
     }
     let next = { ...r, status: answer, answeredAt: now };
     if (answer === 'accepted') {
-      next = initiatorOf(r) === 'founder'
-        /* A founder's request: yes is a CONFIRM, and the start clock begins. */
-        ? { ...next, confirmedAt: now, startBy: now + windowMsOf(r) }
+      if (initiatorOf(r) === 'founder') {
+        /* A founder's request: yes is a CONFIRM, and it carries WHEN. The
+           mentor's pick becomes the start clock.
+
+           Falls back rather than refusing, because a console that confirms
+           without saying when is an older one, not a broken one, and the
+           founder on the other end should get a confirmed meeting on the
+           middle window rather than an error. */
+        const mins = startWindow(startMins) ?? startMinsOf(r);
+        next = { ...next, confirmedAt: now, startMins: mins, startBy: now + mins * 60 * 1000 };
+      } else {
         /* A mentor's own invitation: the founder saying yes is the start. */
-        : { ...next, confirmedAt: now, startedAt: now };
+        next = { ...next, confirmedAt: now, startedAt: now };
+      }
     } else {
       next.endReason = 'declined';
     }

@@ -4,7 +4,7 @@
    An instant meeting is a phone call between two people who are both at a
    screen right now, and it was surfaced as a badge on a bell. A badge is
    correct for "somebody replied to your thread" and wrong for this: the
-   window to answer is three minutes, the person on the other end is sitting
+   window to answer is two minutes, the person on the other end is sitting
    there watching a spinner, and a founder looking at another tab — or at this
    one, but not at the top-right corner of it — missed the call entirely and
    never knew it had happened.
@@ -18,11 +18,18 @@
      incoming   somebody is calling. Who, what about, how long is left, and
                 two buttons. Nothing else on the page is reachable.
      outgoing   you are asking. It moves through three phases, in place:
-                  waiting    — the mentor has N minutes to confirm; Cancel
-                  confirmed  — "Confirmed — waiting for them to start",
-                               with the start clock; Cancel
+                  waiting    — two minutes for them to answer; Cancel
+                  confirmed  — "Confirmed — they will start in N min", on the
+                               clock counting down to the time THEY named;
+                               Cancel
                   started    — they opened the room; Join meeting
                 A founder never gets a Join before the mentor has started.
+
+                The N in that middle line is the mentor's own answer, not a
+                platform default and not something this founder chose — which
+                is why the card prints it rather than describing the wait in
+                the abstract. "They will start in 5 min" is a person keeping
+                an appointment; "waiting for them to start" is a spinner.
 
    Both are the same card and the same clock, because they are the same event
    seen from the two ends of it.
@@ -127,7 +134,9 @@ function card(kind, request, handlers) {
      paid and is owed the reassurance that a no costs nothing. */
   const phase = kind === 'outgoing' ? phaseOf(request) : 'incoming';
   const first = String(theirs || 'They').split(' ')[0];
-  const windowMins = Number(request.confirmMins) || 5;
+  /* What the mentor said when they confirmed: 2, 5 or 10 minutes. Falls back
+     for a row from before the mentor was the one choosing. */
+  const startMins = Number(request.startMins) || Number(request.confirmMins) || 5;
   const paidNote = request.priceInr
     ? 'you are refunded in full'
     : 'nothing is charged';
@@ -137,9 +146,10 @@ function card(kind, request, handlers) {
       ? `${mins} min · free — they are offering the time`
       : `${mins} min${request.priceInr ? ` · ₹${Number(request.priceInr).toLocaleString('en-IN')} already paid` : ''}`)
     : phase === 'waiting'
-      ? `${mins} min · ${first} has ${windowMins} min to confirm. If they don’t, ${paidNote}.`
+      ? `${mins} min · ${first} has 2 min to answer. If they don’t, ${paidNote}.`
       : phase === 'confirmed'
-        ? `${mins} min · you can join the moment they start. If they don’t start in time, ${paidNote}.`
+        ? `${mins} min · ${first} said ${startMins} min — join the moment they start. `
+          + `If they don’t, ${paidNote}.`
         : `${mins} min on video.`;
 
   const deadline = deadlineOf(kind, request);
@@ -181,7 +191,7 @@ function card(kind, request, handlers) {
         }, 'Cancel'),
         el('div.ring-waiting' + (phase === 'confirmed' ? '.ok' : ''),
           el('span.ring-dots', el('i'), el('i'), el('i')),
-          el('span', phase === 'confirmed' ? `Waiting for ${first} to start…` : 'Waiting for confirmation…')));
+          el('span', phase === 'confirmed' ? `Waiting for ${first} to start…` : 'Waiting for an answer…')));
 
   /* ── whose screen this is ─────────────────────────────────────────────
      A layer that has taken the whole window without saying who it belongs to
@@ -211,13 +221,13 @@ function card(kind, request, handlers) {
             : phase === 'waiting'
               ? 'is being asked to confirm'
               : phase === 'confirmed'
-                ? 'confirmed your meeting'
+                ? `will start in ${startMins} min`
                 : 'started the meeting')))),
     el('div.ring-body',
       request.goal ? el('p.ring-goal', request.goal) : null,
       phase === 'confirmed'
         ? el('div.ring-status', { role: 'status' }, el('b', 'Confirmed'),
-          ` — waiting for ${first} to start the meeting`)
+          ` — ${first} said they can start in ${startMins} min`)
         : phase === 'started'
           ? el('div.ring-status.go', { role: 'status' }, el('b', 'Started'),
             ` — ${first} has opened the room`)
@@ -227,7 +237,7 @@ function card(kind, request, handlers) {
         clock
           ? el('span.ring-left', clock, el('small', kind === 'incoming'
             ? 'left to answer'
-            : phase === 'confirmed' ? 'left to start' : 'left to confirm'))
+            : phase === 'confirmed' ? 'until they start' : 'left to answer'))
           : null),
       actions),
     /* An escape hatch that is not an answer. Closing the card must not

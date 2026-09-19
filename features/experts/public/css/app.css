@@ -1366,18 +1366,14 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 .mtype.off .mtype-price{color:var(--muted);font-weight:600}
 .mtype-note{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:3px}
 
-/* How long the mentor has to confirm — the founder's choice, on the
-   instant option only. Three chips, one selected. */
+/* The instant ask, on the instant option only: what happens after the button
+   is pressed, and the one line saying what the session is about.
+
+   The three chips that were here went to the mentor's console, which is where
+   the question they answered now gets asked. */
 .cwin{margin:8px 0 2px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;
   background:var(--bg)}
 .cwin-label{font-size:12px;font-weight:700;color:var(--ink)}
-.cwin-opts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
-.cwin-opt{font:inherit;font-size:12.5px;font-weight:700;padding:6px 13px;border-radius:999px;
-  border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;
-  transition:border-color .12s,background .12s,color .12s}
-.cwin-opt:hover{border-color:var(--g600)}
-.cwin-opt.on{background:var(--g600);border-color:var(--g600);color:#fff}
-.cwin-opt:focus-visible{outline:2px solid var(--g600);outline-offset:2px}
 .cwin-help{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:7px}
 
 /* "free right now", on the instant row only, and only while it is true. */

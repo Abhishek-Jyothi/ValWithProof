@@ -23,18 +23,18 @@
 
    ── the three steps ──────────────────────────────────────────────────────
 
-     request   the founder picks how long the mentor has to confirm (2, 5 or
-               10 minutes) and asks. The card says "waiting for confirmation".
-     confirm   the mentor confirms inside that window. The card turns into
-               "Confirmed — waiting for <mentor> to start", with the start
-               clock, and still offers Cancel.
+     request   the founder asks. The card says "waiting for an answer", on a
+               two-minute clock the gateway owns.
+     confirm   the mentor answers, and their answer carries WHEN — 2, 5 or 10
+               minutes from now. The card turns into "Confirmed — <mentor>
+               will start in N min", counting down to the time they promised,
+               and still offers Cancel.
      start     the mentor opens the room. Only now does the card offer
                "Join meeting" — the founder never waits alone in a room.
 
    Everything it knows how to handle is a thing the gateway actually answers
    with:
 
-     400  the confirm window is not one of 2, 5 or 10
      401  not signed in as a founder
      402  the mentor charges — the shell's sheet takes the money and we retry,
           exactly once, with the ticket in hand
@@ -60,10 +60,6 @@ import { requestPayment } from './pay.js';
 import * as callLayer from './ring.js';
 
 const first = (name) => String(name || 'They').split(' ')[0];
-
-/** The confirm windows a founder may choose, in minutes. The gateway checks. */
-export const CONFIRM_WINDOWS = [2, 5, 10];
-export const DEFAULT_CONFIRM_MINS = 5;
 
 /**
  * Into the room, from inside the Experts frame or on its own. The URL comes
@@ -109,7 +105,7 @@ export function followOutgoing(request, { withName } = {}) {
       const money = req.priceInr ? 'you have been refunded in full' : 'nothing was charged';
       toast(callLayer.phaseOf(req) === 'confirmed'
         ? `${who} did not start the meeting in time — ${money}.`
-        : `${who} did not confirm in time — ${money}.`);
+        : `${who} did not answer in time — ${money}.`);
     },
     onJoin: (req) => joinRoom(req.meetingId),
   });
@@ -127,10 +123,9 @@ export function followOutgoing(request, { withName } = {}) {
  * reports everything to the person itself, so a caller that does not want to
  * know can ignore it.
  */
-export async function ringMentor(mentor, { goal = '', confirmMins = DEFAULT_CONFIRM_MINS } = {}, retrying = false) {
+export async function ringMentor(mentor, { goal = '' } = {}, retrying = false) {
   if (!mentor?.id) return { ok: false };
   const who = first(mentor.name);
-  const windowMins = CONFIRM_WINDOWS.includes(Number(confirmMins)) ? Number(confirmMins) : DEFAULT_CONFIRM_MINS;
 
   try {
     const res = await fetch('/api/instant/request', {
@@ -142,7 +137,6 @@ export async function ringMentor(mentor, { goal = '', confirmMins = DEFAULT_CONF
         sessionMins: mentor.sessionMins ?? 45,
         goal: goal || state.brief?.idea || '',
         founderCompany: state.account?.company ?? '',
-        confirmMins: windowMins,
       }),
     });
 
@@ -164,7 +158,7 @@ export async function ringMentor(mentor, { goal = '', confirmMins = DEFAULT_CONF
           : `${who} charges for sessions — open Experts inside ValWithProof to pay.`);
         return { ok: false };
       }
-      return ringMentor(mentor, { goal, confirmMins: windowMins }, true);
+      return ringMentor(mentor, { goal }, true);
     }
 
     if (res.status === 401) {
@@ -174,10 +168,6 @@ export async function ringMentor(mentor, { goal = '', confirmMins = DEFAULT_CONF
 
     const out = await res.json().catch(() => ({}));
 
-    if (res.status === 400) {
-      toast(out.detail || 'Choose how long they have to confirm.');
-      return { ok: false };
-    }
     if (res.status === 409) {
       toast(out.detail || `${who} is not available right now.`);
       return { ok: false };
@@ -208,7 +198,7 @@ export async function ringMentor(mentor, { goal = '', confirmMins = DEFAULT_CONF
       return { ok: true, ringing: true };
     }
 
-    toast(`Asked ${who} — they have ${windowMins} min to confirm`);
+    toast(`Asked ${who} — they have 2 min to answer`);
     return { ok: true };
   } catch (err) {
     toast(`Could not send the request: ${err.message}`);

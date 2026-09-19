@@ -156,23 +156,25 @@ scheduled end, so an overrunning session is never cut off.
 
 | Route | Method | Auth | Purpose |
 |---|---|---|---|
-| `/api/instant/request` | POST | founder | Ask a mentor for a meeting now. Body: `mentorId`, `goal`, `sessionMins`, **`confirmMins` — 2, 5 or 10** (default 5; anything else → `400 bad_confirm_window`). **Payment happens here** — except inside a booked slot of theirs, which is already paid for. An open request between the pair is replayed before any payment |
+| `/api/instant/request` | POST | founder | Ask a mentor for a meeting now. Body: `mentorId`, `goal`, `sessionMins`. Rings for a fixed **2 minutes** — there is no window to choose here, and a `confirmMins` from an older app is ignored, not refused. **Payment happens here** — except inside a booked slot of theirs, which is already paid for. An open request between the pair is replayed before any payment |
 | `/api/instant/ready` | GET | founder | May I ask this mentor right now, and why: `present`, `booked_slot`, or the blocker |
 | `/api/instant/invite` | POST | — | **410 `gone`** — mentors no longer ring founders |
 | `/api/instant/inbox` | GET | session | Requests I must act on — for a mentor, waiting **and** confirmed-not-started |
 | `/api/instant/mine` | GET | session | Requests I made (founders never see the room link before the start) |
 | `/api/instant/state` | GET | session | Both, plus expiry state |
-| `/api/instant/:id/confirm` | POST | mentor | Confirm inside the window. Signs the NDA for the room. Returns `phase: 'confirmed'`, `startBy`, `meetingId: null`. (`/accept` is the same action) |
+| `/api/instant/:id/confirm` | POST | mentor | Confirm inside the 2-minute ring, saying **when**: body `startMins` — **2, 5 or 10** (default 5; anything else → `400 bad_start_window`, and the request stays pending). Signs the NDA for the room. Returns `phase: 'confirmed'`, `request.startMins`, `startBy`, `meetingId: null`. (`/accept` is the same action) |
 | `/api/instant/:id/decline` | POST | mentor | Decline — refunds automatically |
 | `/api/instant/:id/start` | POST | mentor | Start a confirmed meeting: builds the room, marks the booking scheduled, tells the founder (Join). `409 not_confirmed` before a confirm; `409 too_late` past `startBy` (refunds). Idempotent |
 | `/api/instant/:id/withdraw` | POST | mentor | Back out of a confirmed meeting that has not started — refunds |
 | `/api/instant/:id/cancel` | POST | founder | Withdraw while waiting **or** confirmed — refunds automatically |
 
-A request moves `waiting → confirmed → started`. The confirm deadline is the
-founder's window; the start deadline is the same length again from the
-confirm. Running out of either expires the request and refunds it. The founder
-is not given the room link — in responses, events or `/api/meetings` — until
-the mentor has started the meeting.
+A request moves `waiting → confirmed → started` on two clocks: a fixed
+two-minute ring to answer, then the window the **mentor** named on the confirm
+(`startMins`) to actually start. Running out of either expires the request and
+refunds it. `startMins` rides on every founder-facing response and
+`instant-update` event, because it is the number the founder's card counts
+down. The founder is not given the room link — in responses, events or
+`/api/meetings` — until the mentor has started the meeting.
 
 ---
 

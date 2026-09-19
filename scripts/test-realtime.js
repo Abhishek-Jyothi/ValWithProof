@@ -237,7 +237,7 @@ await call('a', 'PATCH', `/api/mentors/${mentorId}`, {
   await call('f2', 'POST', '/api/payments/confirm', { orderId: buy.data?.payment?.orderId });
 
   const asked = await call('f2', 'POST', '/api/instant/request', {
-    mentorId, sessionMins: 30, goal: 'Quick one', confirmMins: 2,
+    mentorId, sessionMins: 30, goal: 'Quick one',
   });
   const requestId = asked.data?.request?.id;
   ok('the founder asks the mentor', Boolean(requestId) && !asked.data?.replayed,
@@ -246,9 +246,10 @@ await call('a', 'PATCH', `/api/mentors/${mentorId}`, {
   const fConfirmed = listen('f2', 'instant-update', (d) => d.id === requestId && d.status === 'accepted' && !d.startedAt);
   await new Promise((r) => setTimeout(r, 400));
   let t = Date.now();
-  await call('m', 'POST', `/api/instant/${encodeURIComponent(requestId)}/confirm`, {});
+  await call('m', 'POST', `/api/instant/${encodeURIComponent(requestId)}/confirm`, { startMins: 2 });
   const ev1 = await fConfirmed;
   ok('the founder is pushed the confirm', Boolean(ev1), 'no instant-update within 6s');
+  ok('carrying the window the mentor named', ev1?.startMins === 2, String(ev1?.startMins));
   ok('promptly', ev1 && Date.now() - t < 1500, `${Date.now() - t}ms`);
   const early = await call('f2', 'GET', `/api/meetings/${encodeURIComponent(ev1?.meetingId ?? 'none')}`);
   ok('and there is no room to open yet', early.status === 404 || early.status === 403, `status ${early.status}`);

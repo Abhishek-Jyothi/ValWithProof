@@ -78,8 +78,8 @@ npm run deploy:check      # build --check && preflight --prod
 | `test-money.js` | Payment, access and messaging, against a **real** gateway over **real** HTTP — nothing reaches into a module |
 | `test-paywall.js` | The expert paywall end to end, in the order a founder meets it |
 | `test-payment-flow.js` | The payment layer driven over HTTP |
-| `test-instant.js` | The handshake's store rules: who may answer, withdraw and start; the founder's 2/5/10-minute confirm window; confirm → start; both clocks running out; legacy mentor invitations |
-| `test-instant-e2e.js` | The same handshake over the wire — request with a window, confirm, start, join; the founder never sees the room before the start; decline, cancel-after-confirm, mentor withdraw; `/api/instant/invite` is 410. The isolated suite once passed while the feature was broken in practice, which is why this one exists |
+| `test-instant.js` | The handshake's store rules: who may answer, withdraw and start; the fixed two-minute ring and the mentor's 2/5/10-minute start window; confirm → start; both clocks running out; legacy mentor invitations |
+| `test-instant-e2e.js` | The same handshake over the wire — request, confirm **with a start window** (and `400 bad_start_window` leaving the row pending), start, join; the founder never sees the room before the start, and does see the minutes the mentor named; decline, cancel-after-confirm, mentor withdraw; `/api/instant/invite` is 410. The isolated suite once passed while the feature was broken in practice, which is why this one exists |
 | `test-instant-roles.js` | One browser, two roles — the founder tab asks, the mentor tab confirms and starts, both join; the bug where one sign-in silently broke the other tab |
 | `test-join-alert.js` | When one person's workspace opens, the other is notified — stored, counted and ringing |
 | `test-realtime.js` | The other screen learns in real time: a mentor accepting, either side answering a ring |
