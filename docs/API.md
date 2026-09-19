@@ -446,6 +446,43 @@ admin endpoint cannot be talked into redefining something that is not a price.
 
 ---
 
+## The administrator's console
+
+Four read-only routes, in `gateway/admin.js`. Read-only on purpose:
+everything that CHANGES something already has a route of its own, written
+next to the rule it enforces.
+
+| Route | Method | Auth | Purpose |
+|---|---|---|---|
+| `/api/admin/overview` | GET | admin | The front page — what is waiting, rolling 24h/7d/30d windows, all-time totals, and the last 20 audit entries |
+| `/api/admin/system` | GET | admin | Engines from the supervisor, which store is live and whether it survives a restart, validation counts, and recent warnings and errors |
+| `/api/admin/founders/:id/record` | GET | admin | One founder: account, profile, ideas, bookings, rooms, thread and ticket counts, money, activity |
+| `/api/admin/mentors/:id/record` | GET | admin | One mentor: registry row, verification, sessions, earnings, every NDA scope they have signed, reports against them, activity |
+
+An id that does not exist answers **404**, not 403.
+
+### What an operator may read of an idea
+
+The consent rule in `ideas.js` is per idea and its default is no. **An
+administrator is not an exception to it.**
+
+| | Idea the founder opened | Idea they have not |
+|---|---|---|
+| `title` | the first line | `null` |
+| `text` | the idea | `null` |
+| `chars`, `createdAt`, `views`, `ran` | yes | yes |
+| score `total`, `band`, `confidence`, `comparables` | yes | yes |
+| score `recommendation`, `risks`; prototype `template` | yes | `null` / `[]` |
+
+A number and a band say how the market reads an idea. A recommendation, a
+risk sentence and a template name are prose *about that specific idea* and go
+with the text. An operator who genuinely needs a private idea has the founder
+in front of them and can ask.
+
+`/api/admin/system` carries no idea text at any level — it is counts only.
+
+---
+
 ## Accounts administration
 
 | Route | Method | Auth | Purpose |

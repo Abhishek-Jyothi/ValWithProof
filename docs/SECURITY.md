@@ -92,6 +92,16 @@ Reports engine's cache, they are not scoped to a mentor, and an informed hour
 needs the number, the band and the risks rather than a URL that hands over
 the whole report.
 
+**And an administrator is not an exception to the consent rule.** The
+operator console (`gateway/admin.js`) shows a founder's ideas: one they have
+opened to mentors comes back whole, and one they have not comes back as a
+row — a date, a length, how many steps ran and the score — with no title, no
+text, and none of the prose *about* that idea (the recommendation, the risk
+sentences, the prototype's template name). A number and a band say how the
+market reads an idea; the rest says what it is. See the head of
+`gateway/admin.js`, and `test-admin.js`, which is the thing that keeps it
+true.
+
 ---
 
 ## 3. Deep dive

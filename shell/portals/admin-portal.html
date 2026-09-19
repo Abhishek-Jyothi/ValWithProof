@@ -72,7 +72,14 @@ input,select,textarea{font:inherit;color:inherit}
 
 .topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);
   backdrop-filter:blur(9px);border-bottom:1px solid var(--line);margin-bottom:20px}
-.topbar-in{max-width:1200px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:14px}
+/* Two rows, always. The section strip used to sit between the brand and the
+   account block on one line: with six sections that fitted, and with eleven
+   it ran off the right-hand edge with nothing to say so — Support and Trust
+   & Safety, the two most likely to be opened in a hurry, were the ones that
+   disappeared. Giving the strip its own full-width row costs 30px of chrome
+   and means the number of sections stops being a layout constraint. */
+.topbar-in{max-width:1200px;margin:0 auto;padding:9px 20px 7px;display:flex;
+  align-items:center;gap:14px;flex-wrap:wrap;row-gap:4px}
 .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:-.3px}
 .logo .mark{width:27px;height:27px;border-radius:8px;background:linear-gradient(140deg,var(--g600),var(--g900));
   color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}
@@ -227,6 +234,38 @@ textarea.inp{resize:vertical;min-height:76px}
 .slot.mine{border-color:var(--g500);background:var(--g100);color:var(--g700)}
 .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin-top:9px;flex-wrap:wrap}
 .dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+/* Three states an engine or a record row can be in, and only three. Green is
+   answering, red is a fault, grey is a deployment that does not carry it —
+   which is a choice rather than a failure and must not be drawn as one. */
+.dot.ok{background:var(--g600)}
+.dot.bad{background:var(--danger)}
+.dot.off{background:#C3CFCE}
+/* A plain stack of rows separated by a hairline. The first row's border is
+   suppressed by the container so a list never opens with a stray rule. */
+.list{display:flex;flex-direction:column}
+.list>*:first-child{border-top:0 !important}
+
+/* ── one person's record ──────────────────────────────────────────────────
+   The drawer is wider than the verification drawer it sits beside, because
+   what it holds is a history rather than a decision. */
+.drawer.rec{width:min(720px,100%)}
+.rec-sec{border-top:1px solid var(--line);padding-top:14px;margin-top:2px}
+.rec-sec>h3{margin:0 0 3px}
+.rec-sec>.help{margin:0 0 10px}
+.rec-idea{border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:9px;
+  background:var(--panel)}
+.rec-idea.shut{background:var(--g50);border-style:dashed}
+.rec-idea-t{font-weight:700;font-size:13.5px;margin:0 0 3px}
+.rec-idea-x{font-size:12.5px;line-height:1.55;color:var(--ink2);margin:6px 0 0;
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.rec-idea-x.all{-webkit-line-clamp:unset}
+.rec-score{display:inline-flex;align-items:baseline;gap:4px;font-weight:800;color:var(--g700)}
+.rec-score b{font-size:19px;letter-spacing:-.02em}
+.rec-score span{font-size:11px;color:var(--muted);font-weight:600}
+.rec-priv{font-size:11.5px;color:var(--muted);font-style:italic}
+.rec-row{display:flex;gap:10px;align-items:center;padding:7px 0;
+  border-top:1px solid var(--line);font-size:12.5px}
+.rec-row .grow{flex:1;min-width:0}
 
 .scrim{position:fixed;inset:0;background:rgba(8,32,22,.42);z-index:60;display:flex;justify-content:flex-end}
 .drawer{width:min(580px,100%);background:var(--bg);height:100%;overflow:auto;box-shadow:-8px 0 32px rgba(15, 33, 55,.2)}
@@ -395,7 +434,28 @@ tr:last-child td{border-bottom:0}
 .sendrow textarea:focus{border-color:var(--g500)}
 
 /* ── top-bar sections ───────────────────────────────────────────────────── */
-.topnav{display:flex;gap:4px;margin-left:26px}
+/* Eleven sections do not fit on a phone, and until now they simply ran off
+   the right-hand edge: the bar was a flex row with no wrapping and no
+   scrolling, so on a 390px screen everything past "Investors" was
+   unreachable — including Support and Trust & Safety, which are the two an
+   administrator is most likely to be opening from a phone.
+
+   The same answer `.tabs` already uses a few rules above: the strip scrolls,
+   and a mask on the right edge is what says there is more. Below 1100px the
+   bar wraps the strip onto its own line first, so the account block is not
+   competing with it for the same row. */
+.topnav{display:flex;gap:4px;order:3;width:100%;margin:2px 0 0;overflow-x:auto;
+  scrollbar-width:none;-ms-overflow-style:none}
+.topnav::-webkit-scrollbar{display:none}
+.topnav button{flex:none;white-space:nowrap}
+/* Below the width where eleven names fit on one line, the strip scrolls and a
+   mask on the right edge is what says there is more — the same answer `.tabs`
+   uses a few rules above, rather than a second idea about the same problem. */
+@media(max-width:1180px){
+  .topnav{padding-right:26px;
+    -webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);
+    mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%)}
+}
 .topnav button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;
   color:var(--ink2);padding:7px 13px;border-radius:9px;cursor:pointer;
   display:inline-flex;align-items:center;gap:7px;transition:background .14s ease,color .14s ease}
@@ -700,7 +760,11 @@ const Verified=({m})=>{
 /* ═══════════════ APP ═══════════════ */
 
 function App(){
-  const [section,setSection]=useState('mentors');
+  /* Home, not Mentors. Nine queues and no front page meant the console
+     opened on whichever one happened to be first in the list, and an
+     administrator's first question — "is anything waiting on me" — was
+     answered by reading nine badges one at a time. */
+  const [section,setSection]=useState('home');
   /* ── declared first, and that is load-bearing ────────────────────────────
      `session` used to be declared BELOW the two badge effects that list it as
      a dependency, and the effects were quietly dead because of it.
@@ -899,6 +963,8 @@ function App(){
           Folding any two of them into one tab strip made the second look like
           a filter on the first, which is how a whole console goes unused. */}
       <nav className="topnav">
+        <button className={section==='home'?'on':''} onClick={()=>setSection('home')}>
+          Home</button>
         <button className={section==='mentors'?'on':''} onClick={()=>setSection('mentors')}>
           Mentors{pendingReview>0 && <span className="navcount">{pendingReview}</span>}</button>
         <button className={section==='founders'?'on':''} onClick={()=>setSection('founders')}>
@@ -917,6 +983,8 @@ function App(){
           Support{supportWaiting>0 && <span className="navcount red">{supportWaiting}</span>}</button>
         <button className={section==='safety'?'on':''} onClick={()=>setSection('safety')}>
           Trust &amp; Safety{reportsOpen>0 && <span className="navcount red">{reportsOpen}</span>}</button>
+        <button className={section==='system'?'on':''} onClick={()=>setSection('system')}>
+          System</button>
       </nav>
       <div className="spacer"/>
       <div className="signedin">
@@ -926,6 +994,8 @@ function App(){
     </div></div>
 
     <div className="app">
+      {section==='home' && <HomeConsole notify={notify} onAuthLost={authLost} go={setSection}/>}
+      {section==='system' && <SystemConsole onAuthLost={authLost}/>}
       {section==='mentors' && <AdminConsole mentors={mentors} load={load} decide={decide}
         refresh={()=>pull()} notify={notify} onAuthLost={authLost}/>}
       {section==='founders' && <FoundersConsole notify={notify} onAuthLost={authLost}/>}
@@ -1184,6 +1254,297 @@ function Panel({busy,err,empty,icon,children,retry}){
   if(empty) return <div className="card"><div className="empty">
     <span className="ico">{icon||'—'}</span>{empty}</div></div>;
   return children;
+}
+
+/* ══════════════════════════════════════════════════════════════════ home ══
+
+   The console had nine queues and no front page, so it opened on whichever
+   section happened to be first and the question an administrator actually
+   arrives with — "is anything waiting on me" — was answered by reading nine
+   badges one at a time.
+
+   Three bands, in the order the question is asked. What is waiting. What has
+   happened lately. How big the thing is. Every number is counted by the
+   gateway (/api/admin/overview), so this page and the sections it links into
+   cannot disagree about what "this week" means.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+const ACTION_WORDS={
+  'nda.confirmed':'confirmed the agreement','idea.read':'read an idea',
+  'mentor.suspended':'was suspended','mentor.reinstated':'was reinstated',
+  'booking.confirmed':'confirmed a booking','booking.declined':'declined a booking',
+  'report.filed':'filed a report','payout.paid':'was paid out',
+};
+
+function HomeConsole({notify,onAuthLost,go}){
+  const [d,setD]=useState(null);
+  const [err,setErr]=useState('');
+
+  const load=async()=>{
+    try{ setD(await adminGet('/api/admin/overview')); setErr('') }
+    catch(e){ if(e.auth) return onAuthLost(); setErr(e.message) }
+  };
+  useEffect(()=>{ load() },[]);
+  useEffect(()=>{ const t=setInterval(load,20000); return ()=>clearInterval(t) },[]);
+
+  const w=d&&d.waiting;
+  /* Only the queues that have somebody in them. A row of zeroes is a wall to
+     read past; what is waiting is a short list or it is nothing. */
+  const queues=w?[
+    ['Mentors to verify',w.mentorsPending,'mentors'],
+    ['Investors to decide',w.investorsPending,'investors'],
+    ['Support waiting',w.supportWaiting,'support'],
+    ['Reports open',w.reportsOpen,'safety'],
+    ['Payouts due',w.payoutsDue,'money'],
+    ['In a room now',w.liveNow,'meetings'],
+  ].filter(([,n])=>Number(n)>0):[];
+
+  const Band=({title,v})=><div className="card pad">
+    <h3 style={{marginBottom:10}}>{title}</h3>
+    <div className="grid g4">
+      <div className="card stat"><div className="n">{v.founders}</div>
+        <div className="l">New founders</div><div className="d">&nbsp;</div></div>
+      <div className="card stat"><div className="n">{v.mentors}</div>
+        <div className="l">New mentors</div><div className="d">&nbsp;</div></div>
+      <div className="card stat"><div className="n">{v.paid}</div>
+        <div className="l">Paid sessions</div>
+        <div className="d">{v.bookings} requested</div></div>
+      <div className="card stat"><div className="n">{v.revenue}</div>
+        <div className="l">Taken</div>
+        <div className="d">{v.completed} delivered</div></div>
+    </div>
+  </div>;
+
+  return <>
+    <div className="row" style={{alignItems:'flex-start'}}>
+      <div className="grow">
+        <h1>Overview</h1>
+        <p className="sub">What is waiting on a person, what has happened lately, and how big
+          the thing is. Counted by the gateway, so every section below agrees with this page.</p>
+      </div>
+    </div>
+
+    <Panel busy={!d&&!err} err={err} retry={load}>
+      {d && <>
+        {queues.length>0
+          ? <div className="card pad" style={{marginBottom:18}}>
+              <h3 style={{marginBottom:10}}>Waiting on you</h3>
+              <div className="row wrap" style={{gap:10}}>
+                {queues.map(([label,n,to])=>
+                  <button key={label} className="btn" onClick={()=>go(to)}>
+                    {label} <b style={{marginLeft:6}}>{n}</b></button>)}
+              </div>
+            </div>
+          : <div className="card" style={{marginBottom:18}}>
+              <div className="empty"><span className="ico">✓</span>
+                Nothing is waiting on you. Every queue is clear.</div>
+            </div>}
+
+        <div style={{display:'grid',gap:14,marginBottom:18}}>
+          <Band title="Last 24 hours" v={d.day}/>
+          <Band title="Last 7 days" v={d.week}/>
+          <Band title="Last 30 days" v={d.month}/>
+        </div>
+
+        <div className="card pad" style={{marginBottom:18}}>
+          <h3 style={{marginBottom:10}}>All time</h3>
+          <div className="grid g5">
+            <div className="card stat"><div className="n">{d.totals.founders}</div>
+              <div className="l">Founders</div><div className="d">&nbsp;</div></div>
+            <div className="card stat"><div className="n">{d.totals.mentorsActive}</div>
+              <div className="l">Mentors verified</div>
+              <div className="d">{d.totals.mentorsAll} applied</div></div>
+            <div className="card stat"><div className="n">{d.totals.ideas}</div>
+              <div className="l">Ideas validated</div>
+              <div className="d">{d.totals.validationsComplete} all three steps</div></div>
+            <div className="card stat"><div className="n">{d.totals.sessionsCompleted}</div>
+              <div className="l">Sessions delivered</div>
+              <div className="d">{d.totals.bookings} requested</div></div>
+            <div className="card stat"><div className="n">{d.totals.display.lifetime}</div>
+              <div className="l">Taken, all time</div><div className="d">&nbsp;</div></div>
+          </div>
+        </div>
+
+        <div className="card pad">
+          <h3 style={{marginBottom:4}}>Recently</h3>
+          <div className="help" style={{marginBottom:10}}>
+            The audit log's own words — the product's record of what happened, not a
+            second telling of it. Times in {TZ_LABEL}.
+          </div>
+          {d.recent.length===0
+            ? <p className="help" style={{margin:0}}>Nothing recorded yet.</p>
+            : <div className="list">
+                {d.recent.map(e=><div className="row" key={e.seq}
+                  style={{padding:'7px 0',borderTop:'1px solid var(--line)',gap:10,fontSize:12.5}}>
+                  <span style={{color:'var(--muted)',minWidth:120}}>{stamp(e.at)}</span>
+                  <span style={{flex:1,minWidth:0}}>
+                    <b>{e.actor&&e.actor.name?e.actor.name:(e.actor&&e.actor.role)||'system'}</b>
+                    {' '}{ACTION_WORDS[e.action]||e.action}
+                    {e.target&&e.target.label?<> — {e.target.label}</>:null}
+                  </span>
+                </div>)}
+              </div>}
+        </div>
+      </>}
+    </Panel>
+  </>;
+}
+
+/* ════════════════════════════════════════════════════════════════ system ══
+
+   Whether the engines are answering, whether the store survives a restart,
+   and what has recently gone wrong.
+
+   An administrator used to learn that Reports was down when a founder told
+   them. The supervisor has known all along — it was simply never asked in
+   the one console whose job is to know.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+const ENGINE_WORDS={running:'running',starting:'starting',failed:'not running',
+  blocked:'setup needed',stopped:'stopped',off:'not deployed'};
+
+function SystemConsole({onAuthLost}){
+  const [d,setD]=useState(null);
+  const [err,setErr]=useState('');
+
+  const load=async()=>{
+    try{ setD(await adminGet('/api/admin/system')); setErr('') }
+    catch(e){ if(e.auth) return onAuthLost(); setErr(e.message) }
+  };
+  useEffect(()=>{ load() },[]);
+  useEffect(()=>{ const t=setInterval(load,10000); return ()=>clearInterval(t) },[]);
+
+  const hrs=ms=>{
+    const m=Math.round((Number(ms)||0)/60000);
+    if(m<60) return m+'m';
+    if(m<1440) return Math.round(m/60)+'h';
+    return Math.round(m/1440)+'d';
+  };
+
+  return <>
+    <div className="row" style={{alignItems:'flex-start'}}>
+      <div className="grow">
+        <h1>System</h1>
+        <p className="sub">The four engines, where the data lives, and the last things that went
+          wrong. Read-only — nothing on this page changes anything.</p>
+      </div>
+    </div>
+
+    <Panel busy={!d&&!err} err={err} retry={load}>
+      {d && <>
+        <div className="grid g4" style={{marginBottom:18}}>
+          <div className="card stat"><div className="n">{hrs(d.gateway.uptimeMs)}</div>
+            <div className="l">Gateway up</div><div className="d">{d.gateway.node}</div></div>
+          <div className="card stat"><div className="n">{d.gateway.rssMb} MB</div>
+            <div className="l">Memory</div><div className="d">{d.gateway.heapMb} MB heap</div></div>
+          <div className="card stat"><div className="n">{d.engines.filter(e=>e.ready).length}
+            <span style={{fontSize:'.55em',fontWeight:600}}> / {d.engines.length}</span></div>
+            <div className="l">Engines answering</div>
+            <div className="d">{d.engines.filter(e=>e.status==='off').length} not deployed</div></div>
+          <div className="card stat"><div className="n">{(d.validation&&d.validation.failing)||0}</div>
+            <div className="l">Validation steps failing</div>
+            <div className="d">{(d.validation&&d.validation.ideas)||0} ideas run</div></div>
+        </div>
+
+        {/* The combination that loses accounts, said out loud rather than
+            left to be inferred from two environment variables. */}
+        <div className="card pad" style={{marginBottom:18}}>
+          <h3 style={{marginBottom:10}}>Where the data lives</h3>
+          {!d.storage.durable && <div className="banner warn" style={{marginBottom:12}}><span>⚠</span>
+            <div><b>This store does not survive a restart.</b> The collections are files in
+              <code style={{margin:'0 4px'}}>{d.storage.dataDir}</code> and the state mirror is off.
+              On a host without a disk that means every account, booking and payment is lost on
+              the next deploy. Set <code>VWP_STORE=supabase</code>, or turn <code>VWP_STATE_SYNC</code> on.</div>
+          </div>}
+          <table style={{width:'100%',fontSize:12.5}}><tbody>
+            <tr><td style={{color:'var(--muted)',width:150,padding:'4px 0'}}>Store driver</td>
+              <td style={{fontWeight:600}}>{d.storage.driver}</td></tr>
+            <tr><td style={{color:'var(--muted)',padding:'4px 0'}}>State mirror</td>
+              <td style={{fontWeight:600}}>{d.storage.stateSync?'on':'off'}</td></tr>
+            <tr><td style={{color:'var(--muted)',padding:'4px 0'}}>Survives a restart</td>
+              <td style={{fontWeight:600,color:d.storage.durable?'var(--g700)':'var(--bad,#DC2626)'}}>
+                {d.storage.durable?'yes':'no'}</td></tr>
+            <tr><td style={{color:'var(--muted)',padding:'4px 0'}}>Data directory</td>
+              <td style={{fontWeight:600,wordBreak:'break-all'}}>{d.storage.dataDir||'—'}</td></tr>
+            <tr><td style={{color:'var(--muted)',padding:'4px 0'}}>Public URL</td>
+              <td style={{fontWeight:600}}>{d.gateway.publicUrl||'—'}</td></tr>
+          </tbody></table>
+        </div>
+
+        <div className="card pad" style={{marginBottom:18}}>
+          <h3 style={{marginBottom:4}}>The engines</h3>
+          <div className="help" style={{marginBottom:10}}>
+            An engine that is <b>not deployed</b> is a choice this image made, not a fault —
+            nothing here will start it. One that is <b>not running</b> is a fault.
+          </div>
+          <div className="list">
+            {d.engines.map(e=><div key={e.id} className="row"
+              style={{padding:'9px 0',borderTop:'1px solid var(--line)',gap:10,alignItems:'flex-start'}}>
+              <span className={'dot '+(e.ready?'ok':e.status==='off'?'off':'bad')}
+                style={{marginTop:5}}/>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontWeight:700,fontSize:13}}>{e.label}
+                  <span className="help" style={{marginLeft:7,fontWeight:500}}>{e.id}</span></div>
+                <div className="meta">{ENGINE_WORDS[e.status]||e.status}
+                  {e.origin?' · '+e.origin:(e.port?' · port '+e.port:'')}
+                  {e.ready&&e.uptimeMs?' · up '+hrs(e.uptimeMs):''}
+                  {e.detail?' · '+e.detail:''}</div>
+                {!e.ready && e.hint && <code style={{display:'block',marginTop:5,fontSize:11.5}}>{e.hint}</code>}
+                {!e.ready && (e.tail||[]).length>0 && <code style={{display:'block',marginTop:5,
+                  fontSize:11,whiteSpace:'pre-wrap'}}>{e.tail.join('\n')}</code>}
+              </div>
+            </div>)}
+          </div>
+        </div>
+
+        {d.validation && <div className="card pad" style={{marginBottom:18}}>
+          <h3 style={{marginBottom:4}}>Validation</h3>
+          <div className="help" style={{marginBottom:10}}>
+            Counts only. What the engines have produced across everybody — no idea text,
+            no founder, no summary.
+          </div>
+          <table style={{width:'100%',fontSize:12.5}}>
+            <thead><tr>
+              <th style={{textAlign:'left',color:'var(--muted)',fontWeight:600,padding:'4px 0'}}>Step</th>
+              <th style={{textAlign:'right',color:'var(--muted)',fontWeight:600}}>Done</th>
+              <th style={{textAlign:'right',color:'var(--muted)',fontWeight:600}}>Failed</th>
+              <th style={{textAlign:'right',color:'var(--muted)',fontWeight:600}}>Not answering</th>
+              <th style={{textAlign:'right',color:'var(--muted)',fontWeight:600}}>Not deployed</th>
+            </tr></thead>
+            <tbody>
+              {Object.entries(d.validation.steps).map(([id,v])=><tr key={id}>
+                <td style={{fontWeight:600,padding:'4px 0'}}>{id}</td>
+                <td style={{textAlign:'right'}}>{v.done}</td>
+                <td style={{textAlign:'right',color:v.failed?'var(--bad,#DC2626)':'inherit'}}>{v.failed}</td>
+                <td style={{textAlign:'right',color:v.unavailable?'var(--bad,#DC2626)':'inherit'}}>{v.unavailable}</td>
+                <td style={{textAlign:'right',color:'var(--muted)'}}>{v.off}</td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>}
+
+        <div className="card pad">
+          <h3 style={{marginBottom:4}}>Recent warnings and errors</h3>
+          <div className="help" style={{marginBottom:10}}>
+            Kept in memory since this process started, redacted the same way the log stream is,
+            and dropped on restart. This is a glance, not a log store.
+          </div>
+          {d.errors.length===0
+            ? <p className="help" style={{margin:0}}>Nothing has gone wrong since the gateway started.</p>
+            : <div className="list">
+                {d.errors.map((e,i)=><div key={i} className="row"
+                  style={{padding:'7px 0',borderTop:'1px solid var(--line)',gap:10,alignItems:'flex-start'}}>
+                  <span className="tag" style={{flex:'none',
+                    color:e.level==='error'?'var(--bad,#DC2626)':'var(--warn,#B45309)'}}>{e.level}</span>
+                  <span style={{color:'var(--muted)',minWidth:118,fontSize:12}}>{stamp(e.at)}</span>
+                  <code style={{flex:1,minWidth:0,fontSize:11.5,whiteSpace:'pre-wrap',
+                    wordBreak:'break-word'}}>{e.text}</code>
+                </div>)}
+              </div>}
+        </div>
+      </>}
+    </Panel>
+  </>;
 }
 
 /* ── founders ────────────────────────────────────────────────────────────── */
@@ -1774,15 +2135,114 @@ function FoundersConsole({notify,onAuthLost}){
       </div>
     </Panel>
 
-    {open && <FounderDrawer row={open} onClose={()=>setOpen(null)} onRemove={remove}/>}
+    {open && <FounderRecord id={open.id} name={open.name} onClose={()=>setOpen(null)}
+      onRemove={remove} onAuthLost={onAuthLost}/>}
     {adding && <AddAccountSheet kind="founder" onClose={()=>setAdding(false)}
       onAdded={load} notify={notify} onAuthLost={onAuthLost}/>}
   </>;
 }
 
-function FounderDrawer({row,onClose,onRemove}){
+/* ══════════════════════════════════════════════════ one person's record ══
+
+   A founder used to be four numbers on a row and a profile in a drawer. The
+   product knew a great deal more — every idea they had written, what the
+   engines made of it, every booking, every room they sat in, every ticket
+   they raised — and showed none of it in one place. To answer "who is this
+   and what have they done here" you opened four sections and joined it up in
+   your head.
+
+   ── the one thing this does NOT show ────────────────────────────────────
+
+   A private idea's TEXT. The consent rule in ideas.js is per idea and its
+   default is no, and it would have been easy to decide that an administrator
+   is the exception. The gateway decides otherwise (see the head of
+   gateway/admin.js): an idea the founder has opened to mentors is shown as a
+   mentor would see it, and one they have not is a row with a date, a score
+   and no words. This component draws whichever of the two arrived; it has no
+   opinion and no second path.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+const PAY_WORDS={paid:'paid',payment_pending:'payment pending',payment_failed:'payment failed',
+  payment_cancelled:'cancelled',refunded:'refunded',partially_refunded:'part refunded',draft:'draft'};
+const SESSION_WORDS={not_scheduled:'not scheduled',scheduled:'scheduled',completed:'completed',
+  cancelled:'cancelled',no_show:'no show'};
+
+function RecIdea({idea}){
+  const [open,setOpen]=useState(false);
+  const v=idea.validation;
+  return <div className={'rec-idea'+(idea.open?'':' shut')}>
+    <div className="row" style={{alignItems:'flex-start',gap:10}}>
+      <div className="grow" style={{minWidth:0}}>
+        {idea.open
+          ? <p className="rec-idea-t">{idea.title}</p>
+          : <p className="rec-idea-t rec-priv">Private idea — not opened to mentors</p>}
+        <div className="meta">
+          written {stamp(idea.createdAt)}
+          {idea.updatedAt!==idea.createdAt?' · edited '+ago(idea.updatedAt):''}
+          {' · '}{idea.chars} characters
+          {idea.open?' · read by '+idea.views+' mentor'+(idea.views===1?'':'s'):''}
+        </div>
+      </div>
+      {v&&v.score&&v.score.total!=null && <span className="rec-score">
+        <b>{v.score.total}</b><span>/100</span></span>}
+    </div>
+
+    {idea.open && idea.text && <>
+      <p className={'rec-idea-x'+(open?' all':'')}>{idea.text}</p>
+      {idea.text.length>240 && <button className="btn sm" style={{marginTop:7}}
+        onClick={()=>setOpen(o=>!o)}>{open?'Show less':'Read it all'}</button>}
+    </>}
+    {!idea.open && <p className="rec-priv" style={{margin:'7px 0 0'}}>
+      You can see that it exists and how it scored, not what it says. The founder has not
+      opened this one.</p>}
+
+    <div className="row wrap" style={{gap:6,marginTop:9}}>
+      <span className="tag">{idea.ran} of 3 run</span>
+      {idea.stale && <span className="tag" style={{color:'var(--warn)'}}>edited since</span>}
+      {v&&v.score&&v.score.band && <span className="tag">{v.score.band}</span>}
+      {v&&v.score&&v.score.comparables ? <span className="tag">{v.score.comparables} comparables</span>:null}
+      {v&&v.prototype&&v.prototype.screens!=null ? <span className="tag">{v.prototype.screens} screens</span>:null}
+      {v&&v.apis&&v.apis.total!=null ? <span className="tag">{v.apis.total} APIs</span>:null}
+    </div>
+    {idea.open && v && v.score && v.score.recommendation &&
+      <p className="help" style={{marginTop:8}}>{v.score.recommendation}</p>}
+  </div>;
+}
+
+function Activity({rows}){
+  if(!rows || rows.length===0) return <p className="help" style={{margin:0}}>Nothing recorded.</p>;
+  return <div className="list">
+    {rows.map(e=><div className="rec-row" key={e.seq}>
+      <span style={{color:'var(--muted)',minWidth:118}}>{stamp(e.at)}</span>
+      <span className="grow">
+        <b>{e.actor&&e.actor.name?e.actor.name:(e.actor&&e.actor.role)||'system'}</b>
+        {' '}{ACTION_WORDS[e.action]||e.action}
+        {e.target&&e.target.label?<> — {e.target.label}</>:null}
+      </span>
+    </div>)}
+  </div>;
+}
+
+function FounderRecord({id,name,onClose,onRemove,onAuthLost}){
+  const [d,setD]=useState(null);
+  const [err,setErr]=useState('');
   const [confirming,setConfirming]=useState(false);
-  const p=row.profile||{};
+
+  useEffect(()=>{
+    let stop=false;
+    (async()=>{
+      try{
+        const r=await adminGet('/api/admin/founders/'+encodeURIComponent(id)+'/record');
+        if(!stop) setD(r);
+      }catch(e){
+        if(e.auth) return onAuthLost&&onAuthLost();
+        if(!stop) setErr(e.message);
+      }
+    })();
+    return ()=>{stop=true};
+  },[id]);
+
+  const p=(d&&d.profile)||{};
   const facts=[
     ['Company',p.company],['Role',p.role],['Where',p.location],
     ['Stage',p.stage],['Market',p.market],['Team',p.teamSize],
@@ -1790,35 +2250,53 @@ function FounderDrawer({row,onClose,onRemove}){
   ].filter(([,v])=>v);
 
   return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
-    <div className="drawer">
+    <div className="drawer rec">
       <div className="dhead">
-        <Av n={row.name} c="#0E7C70" s={48}/>
+        <Av n={(d&&d.account.name)||name} c="#0E7C70" s={48}/>
         <div style={{flex:1,minWidth:0}}>
-          <h2 style={{marginBottom:2}}>{row.name}</h2>
-          <div className="meta">{row.email} · joined {row.since?new Date(row.since).toLocaleDateString():'—'}</div>
+          <h2 style={{marginBottom:2}}>{(d&&d.account.name)||name}</h2>
+          <div className="meta">{d?d.account.email:'…'}
+            {d&&d.account.since?' · joined '+stamp(d.account.since):''}</div>
         </div>
         <button className="btn gh" onClick={onClose}>✕</button>
       </div>
 
       <div className="dbody">
-        <div className="grid g4" style={{marginBottom:16}}>
-          <div className="card stat"><div className="n">{row.display.spent}</div>
-            <div className="l">Spent</div><div className="d">&nbsp;</div></div>
-          <div className="card stat"><div className="n">{row.paidBookings}</div>
-            <div className="l">Paid sessions</div>
-            <div className="d">{row.bookings} requested</div></div>
-          <div className="card stat"><div className="n">{row.completedSessions}</div>
-            <div className="l">Completed</div><div className="d">&nbsp;</div></div>
-          <div className="card stat"><div className="n">{row.threads}</div>
-            <div className="l">Conversations</div><div className="d">&nbsp;</div></div>
-        </div>
+        {err && <div className="banner warn"><span>⚠</span><div>{err}</div></div>}
+        {!d && !err && <p className="help">Loading the record…</p>}
 
-        {p.completeness>0 ? <>
-          <div className="card pad" style={{marginBottom:14}}>
+        {d && <>
+          {d.account.locked && <div className="banner warn"><span>🔒</span>
+            <div><b>This account is locked.</b> {d.account.lockReason||'No reason was written down.'}
+              {d.account.lockedAt?' · '+stamp(d.account.lockedAt):''}</div></div>}
+
+          <div className="grid g4">
+            <div className="card stat"><div className="n">{d.money.display.spent}</div>
+              <div className="l">Spent</div>
+              <div className="d">{d.money.refundedPaise?d.money.display.refunded+' refunded':' '}</div></div>
+            <div className="card stat"><div className="n">{d.money.paid}</div>
+              <div className="l">Paid sessions</div>
+              <div className="d">{d.money.requested} requested</div></div>
+            <div className="card stat"><div className="n">{d.ideas.length}</div>
+              <div className="l">Ideas written</div>
+              <div className="d">{d.ideas.filter(i=>i.open).length} open to mentors</div></div>
+            <div className="card stat"><div className="n">{d.ideas.filter(i=>i.ran>0).length}</div>
+              <div className="l">Validated</div>
+              <div className="d">{d.money.mentorsMet} mentor{d.money.mentorsMet===1?'':'s'} met</div></div>
+          </div>
+
+          <div className="rec-sec">
+            <h3>Their ideas</h3>
+            <div className="help">Everything they have written here, newest first. An idea is private
+              until the founder opens that one to mentors — including from you.</div>
+            {d.ideas.length===0
+              ? <p className="help" style={{margin:0}}>They have not written one yet.</p>
+              : d.ideas.map(i=><RecIdea key={i.id} idea={i}/>)}
+          </div>
+
+          {p.completeness>0 && <div className="rec-sec">
             <h3>Their profile</h3>
-            <div className="help" style={{marginBottom:10}}>
-              {p.completeness}% complete · written for the mentors they book, not public.
-            </div>
+            <div className="help">{p.completeness}% complete · written for the mentors they book.</div>
             {p.oneLiner && <p style={{fontSize:13.5,margin:'0 0 10px',lineHeight:1.6}}>{p.oneLiner}</p>}
             <table style={{width:'100%',fontSize:12.5}}><tbody>
               {facts.map(([k,v])=><tr key={k}>
@@ -1826,41 +2304,217 @@ function FounderDrawer({row,onClose,onRemove}){
                 <td style={{fontWeight:600}}>{v}</td></tr>)}
             </tbody></table>
             {(p.domains||[]).length>0 && <div className="row wrap" style={{gap:5,marginTop:11}}>
-              {p.domains.map(d=><span className="tag" key={d}>{d}</span>)}</div>}
-            {(p.challenges||[]).length>0 && <>
-              <h3 style={{marginTop:14}}>Stuck on</h3>
-              <div className="row wrap" style={{gap:5}}>
-                {p.challenges.map(c=><span className="tag g" key={c}>{c}</span>)}</div></>}
-            {p.askingFor && <>
-              <h3 style={{marginTop:14}}>What they want from a mentor</h3>
-              <div style={{fontSize:13,lineHeight:1.6,color:'var(--ink2)'}}>{p.askingFor}</div></>}
-            {p.about && <>
-              <h3 style={{marginTop:14}}>About the company</h3>
-              <div style={{fontSize:13,lineHeight:1.6,color:'var(--ink2)',whiteSpace:'pre-wrap'}}>{p.about}</div></>}
-            {(p.website||p.linkedin) && <div className="row wrap" style={{gap:8,marginTop:12}}>
-              {p.website && <a className="btn sm" href={p.website} target="_blank" rel="noopener noreferrer">Website ↗</a>}
-              {p.linkedin && <a className="btn sm" href={p.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>}
-            </div>}
+              {p.domains.map(x=><span className="tag" key={x}>{x}</span>)}</div>}
+          </div>}
+
+          <div className="rec-sec">
+            <h3>Sessions</h3>
+            <div className="help">Every booking they have made, whatever became of it.</div>
+            {d.bookings.length===0
+              ? <p className="help" style={{margin:0}}>None yet.</p>
+              : <div className="list">{d.bookings.map(b=><div className="rec-row" key={b.id}>
+                  <span className="grow"><b>{b.mentor||b.mentorId}</b>
+                    {b.topic?' — '+b.topic:''}</span>
+                  <span className="tag">{PAY_WORDS[b.paymentStatus]||b.paymentStatus}</span>
+                  <span className="tag">{SESSION_WORDS[b.sessionStatus]||b.sessionStatus}</span>
+                  <span style={{fontWeight:700,minWidth:64,textAlign:'right'}}>{b.display.total}</span>
+                  <span style={{color:'var(--muted)',minWidth:62,textAlign:'right'}}>{ago(b.createdAt)}</span>
+                </div>)}</div>}
           </div>
-        </> : <div className="banner" style={{marginBottom:14}}><span>○</span>
-          <div>This founder has not filled in a profile. Mentors see their name and nothing else,
-            which is most of why a booking from them gets declined.</div></div>}
+
+          {d.meetings.length>0 && <div className="rec-sec">
+            <h3>Rooms</h3>
+            <div className="help">Times in {TZ_LABEL}.</div>
+            <div className="list">{d.meetings.map(m=><div className="rec-row" key={m.id}>
+              <span className="grow"><b>{m.mentor||m.mentorId}</b>{m.topic?' — '+m.topic:''}</span>
+              <span className="tag">{m.status}</span>
+              <span style={{color:'var(--muted)'}}>
+                {m.startedAt?clock(m.startedAt):'—'}{m.endedAt?' → '+clock(m.endedAt):''}</span>
+            </div>)}</div>
+          </div>}
+
+          <div className="rec-sec">
+            <h3>Conversations and tickets</h3>
+            <div className="help">How many, and when — not what was said. A message a founder sent a
+              mentor is theirs, and reading it is not one of the jobs on this page.</div>
+            <div className="row wrap" style={{gap:8}}>
+              <span className="tag">{d.threads.length} thread{d.threads.length===1?'':'s'}</span>
+              <span className="tag">{d.support.length} support ticket{d.support.length===1?'':'s'}</span>
+            </div>
+            {d.support.length>0 && <div className="list" style={{marginTop:9}}>
+              {d.support.map(t=><div className="rec-row" key={t.id}>
+                <span style={{color:'var(--muted)',minWidth:74}}>{t.ref}</span>
+                <span className="grow">{t.subject}</span>
+                <span className="tag">{t.status}</span>
+                <span style={{color:'var(--muted)'}}>{ago(t.updatedAt)}</span>
+              </div>)}</div>}
+          </div>
+
+          <div className="rec-sec">
+            <h3>Activity</h3>
+            <div className="help">From the audit log — what happened to their things, and who did it.</div>
+            <Activity rows={d.activity}/>
+          </div>
+
+          {onRemove && <div className="rec-sec">
+            <h3>Remove this account</h3>
+            <div className="help">Their bookings and payments are kept. Money that moved is a fact
+              about the past, and a mentor who was paid stays paid.</div>
+            {confirming
+              ? <div className="row" style={{gap:8}}>
+                  <button className="btn" onClick={()=>setConfirming(false)}>Keep it</button>
+                  <button className="btn danger" onClick={()=>onRemove(d.account)}>
+                    Yes, remove {d.account.name}</button>
+                </div>
+              : <button className="btn danger" onClick={()=>setConfirming(true)}>Remove account</button>}
+          </div>}
+        </>}
+      </div>
+    </div>
+  </div>;
+}
+
+/* ═══════════════════════════════════════════════════════ a mentor's record ══
+
+   The other half of the same argument. The mentors section is a decision
+   queue — approve, reject, suspend — and it showed what a decision needs.
+   What it never showed was the person's history on the platform: the
+   sessions they actually delivered, what they are owed, every idea they
+   have confirmed the agreement for, and every complaint filed against them.
+
+   The NDA list is the one worth reading twice. A mentor who has confirmed
+   the agreement for eleven ideas has read eleven founders' ideas, and that
+   is the number a suspension decision turns on.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+function MentorRecord({id,name,onClose,onAuthLost}){
+  const [d,setD]=useState(null);
+  const [err,setErr]=useState('');
+
+  useEffect(()=>{
+    let stop=false;
+    (async()=>{
+      try{
+        const r=await adminGet('/api/admin/mentors/'+encodeURIComponent(id)+'/record');
+        if(!stop) setD(r);
+      }catch(e){
+        if(e.auth) return onAuthLost&&onAuthLost();
+        if(!stop) setErr(e.message);
+      }
+    })();
+    return ()=>{stop=true};
+  },[id]);
+
+  const m=d&&d.mentor;
+  return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
+    <div className="drawer rec">
+      <div className="dhead">
+        <Av n={(m&&m.name)||name} c="#0B6A61" s={48} src={(m&&m.photo)||undefined}/>
+        <div style={{flex:1,minWidth:0}}>
+          <h2 style={{marginBottom:2}}>{(m&&m.name)||name}</h2>
+          <div className="meta">{m?[m.title,m.company].filter(Boolean).join(' · '):'…'}
+            {m&&m.email?' · '+m.email:''}</div>
+        </div>
+        <button className="btn gh" onClick={onClose}>✕</button>
       </div>
 
-      <div className="dfoot">
-        {confirming
-          ? <>
-              <span style={{fontSize:12.5,color:'var(--danger)',fontWeight:600,flex:1}}>
-                Remove the account? Their bookings, payments and conversations are kept.
-              </span>
-              <button className="btn" onClick={()=>setConfirming(false)}>Cancel</button>
-              <button className="btn dg" onClick={()=>onRemove(row)}>Remove account</button>
-            </>
-          : <>
-              <button className="btn dg" onClick={()=>setConfirming(true)}>Remove account</button>
-              <div style={{flex:1}}/>
-              <button className="btn" onClick={onClose}>Close</button>
-            </>}
+      <div className="dbody">
+        {err && <div className="banner warn"><span>⚠</span><div>{err}</div></div>}
+        {!d && !err && <p className="help">Loading the record…</p>}
+
+        {d && <>
+          {m.status!=='active' && <div className="banner warn"><span>⚠</span>
+            <div><b>This mentor is {m.status}.</b>
+              {m.suspendedReason?' '+m.suspendedReason:''}</div></div>}
+
+          <div className="grid g4">
+            <div className="card stat"><div className="n">{d.earnings.completed}</div>
+              <div className="l">Sessions delivered</div>
+              <div className="d">{d.earnings.sessions} paid for</div></div>
+            <div className="card stat"><div className="n">{d.earnings.display.paidOut}</div>
+              <div className="l">Paid out</div><div className="d">&nbsp;</div></div>
+            <div className="card stat"><div className="n">{d.earnings.display.due}</div>
+              <div className="l">Owed now</div><div className="d">&nbsp;</div></div>
+            <div className="card stat"><div className="n">{d.nda.scopes.length}</div>
+              <div className="l">Agreements confirmed</div>
+              <div className="d">rooms and ideas</div></div>
+          </div>
+
+          <div className="rec-sec">
+            <h3>Verification</h3>
+            <div className="help">What has been checked, and what is only claimed.</div>
+            <div className="row wrap" style={{gap:6}}>
+              <span className="tag">{m.status}</span>
+              {m.idVerified && <span className="tag">ID checked</span>}
+              {m.linkedinVerified && <span className="tag">LinkedIn checked</span>}
+              {m.companyVerified && <span className="tag">Company checked</span>}
+              {m.locked && <span className="tag" style={{color:'var(--danger)'}}>locked</span>}
+              {m.meetLink
+                ? <span className="tag">has a room</span>
+                : <span className="tag" style={{color:'var(--warn)'}}>no meeting link</span>}
+            </div>
+            {d.verification && <div className="help" style={{marginTop:8}}>
+              {typeof d.verification==='string'?d.verification:JSON.stringify(d.verification)}</div>}
+          </div>
+
+          <div className="rec-sec">
+            <h3>Sessions</h3>
+            {d.sessions.length===0
+              ? <p className="help" style={{margin:0}}>None yet.</p>
+              : <div className="list">{d.sessions.map(b=><div className="rec-row" key={b.id}>
+                  <span className="grow"><b>{b.founder||b.founderId}</b>{b.topic?' — '+b.topic:''}</span>
+                  <span className="tag">{SESSION_WORDS[b.sessionStatus]||b.sessionStatus}</span>
+                  <span className="tag">{b.payoutStatus}</span>
+                  <span style={{fontWeight:700,minWidth:64,textAlign:'right'}}>{b.display.earned}</span>
+                  <span style={{color:'var(--muted)',minWidth:62,textAlign:'right'}}>{ago(b.createdAt)}</span>
+                </div>)}</div>}
+          </div>
+
+          <div className="rec-sec">
+            <h3>What they have signed</h3>
+            <div className="help">The platform agreement once, then one confirmation per room or
+              idea. A mentor who has confirmed for eleven ideas has read eleven founders' ideas.</div>
+            <p className="help" style={{margin:'0 0 8px'}}>
+              Platform agreement {d.nda.platform
+                ? <>confirmed {stamp(d.nda.platform.at)} · version {d.nda.platform.version}</>
+                : <b style={{color:'var(--warn)'}}>not signed</b>}
+              {' '}· current version {d.nda.version}
+            </p>
+            {d.nda.scopes.length===0
+              ? <p className="help" style={{margin:0}}>Nothing confirmed yet.</p>
+              : <div className="list">{d.nda.scopes.map(x=><div className="rec-row" key={x.scope}>
+                  <span className="grow" style={{fontFamily:'var(--mono)',fontSize:11.5}}>{x.scope}</span>
+                  <span className="tag">{x.method||'—'}</span>
+                  <span style={{color:'var(--muted)'}}>{stamp(x.at)}</span>
+                </div>)}</div>}
+          </div>
+
+          {d.reports.length>0 && <div className="rec-sec">
+            <h3>Reports against them</h3>
+            <div className="list">{d.reports.map(r=><div className="rec-row" key={r.id}>
+              <span className="tag">{r.category}</span>
+              <span className="grow">{r.details}</span>
+              <span className="tag">{r.status}</span>
+              <span style={{color:'var(--muted)'}}>{ago(r.at||r.createdAt)}</span>
+            </div>)}</div>
+          </div>}
+
+          {d.meetings.length>0 && <div className="rec-sec">
+            <h3>Rooms</h3>
+            <div className="help">Times in {TZ_LABEL}.</div>
+            <div className="list">{d.meetings.map(x=><div className="rec-row" key={x.id}>
+              <span className="grow"><b>{x.founder||x.founderId}</b>{x.topic?' — '+x.topic:''}</span>
+              <span className="tag">{x.status}</span>
+              <span style={{color:'var(--muted)'}}>
+                {x.startedAt?clock(x.startedAt):'—'}{x.endedAt?' → '+clock(x.endedAt):''}</span>
+            </div>)}</div>
+          </div>}
+
+          <div className="rec-sec">
+            <h3>Activity</h3>
+            <Activity rows={d.activity}/>
+          </div>
+        </>}
       </div>
     </div>
   </div>;
@@ -2995,6 +3649,13 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
   const [adding,setAdding]=useState(false);
   const [search,setSearch]=useState('');
   const [detail,setDetail]=useState(null);
+  /* Separate from `detail`, and deliberately. The View drawer is the
+     VERIFICATION drawer — the claims, the documents, the decision. The
+     record is the history: what they delivered, what they are owed, which
+     founders' ideas they have confirmed the agreement for. Two different
+     questions, and folding them into one drawer makes the second look like a
+     tab on the first. */
+  const [record,setRecord]=useState(null);
   const [sortKey,setSortKey]=useState('name');
   const [sortDir,setSortDir]=useState(1);
 
@@ -3158,6 +3819,7 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
               <td>
                 <div className="row wrap" style={{gap:5}}>
                   <button className="btn sm" onClick={()=>setDetail(m)}>View</button>
+                  <button className="btn sm" onClick={()=>setRecord(m)}>Record</button>
                   {m.status==='pending'&&<button className="btn sm p" onClick={()=>verify(m)}>Verify</button>}
                   {m.status==='pending'&&<button className="btn sm dg" onClick={()=>reject(m)}>Reject</button>}
                   {m.status==='rejected'&&<button className="btn sm" onClick={()=>restore(m)}>Restore</button>}
@@ -3192,6 +3854,8 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
       onAdded={refresh} notify={notify} onAuthLost={onAuthLost}/>}
     {detail&&<AdminDetailDrawer m={detail} onClose={()=>setDetail(null)} onVerify={verify} onReject={reject}
       onRestore={restore} onSuspend={suspend} onReinstate={reinstate}/>}
+    {record&&<MentorRecord id={record.id} name={record.name} onClose={()=>setRecord(null)}
+      onAuthLost={onAuthLost}/>}
     {suspending&&<SuspendSheet mentor={suspending} onClose={()=>setSuspending(null)}
       onDone={()=>{ setSuspending(null); refresh(); }} notify={notify} onAuthLost={onAuthLost}/>}
   </>;

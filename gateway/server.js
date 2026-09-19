@@ -70,6 +70,7 @@ import * as support from './support.js';
 import { handleTerms, hasAccepted as hasAcceptedTerms, stampFor as termsStampFor } from './terms.js';
 import { termsPage, privacyPage } from './policies.js';
 import { handleMoney } from './money/routes.js';
+import { handleAdminConsole } from './admin.js';
 import { pricing, formatInr } from './money/config.js';
 import { gateExpertBooking, isExpertBooking, paymentRequired } from './money/meter.js';
 import { claimPaidBooking, getBooking as getMoneyBooking, hasPaidSessionWith, listBookings, quote as quoteFor } from './money/experts.js';
@@ -83,7 +84,7 @@ import * as notifications from './notifications.js';
 import * as investors from './investors.js';
 import * as supabase from './supabase.js';
 import { startReminders } from './reminders.js';
-import { flush as flushState, mirror as mirrorState, schedulePush } from './state-sync.js';
+import { enabled as stateSyncEnabled, flush as flushState, mirror as mirrorState, schedulePush } from './state-sync.js';
 import { cancelBooking, markScheduled } from './money/experts.js';
 import * as settlement from './money/settlement.js';
 import * as security from './security.js';
@@ -6030,6 +6031,37 @@ const server = createServer(async (req, res) => {
          character away from the routes a mentor may call. */
       || path.startsWith('/api/payouts/')
       || path.startsWith('/api/admin/')) {
+    /* The administrator's read-only console routes go first: they claim
+       exact paths, and the money layer claims the whole `/api/admin/` prefix
+       after them. Read-only on purpose — everything that CHANGES something
+       has a route of its own, written next to the rule it enforces. */
+    const seen = await handleAdminConsole(req, res, url, path, {
+      json,
+      session: sessionFromReq(req),
+      mentors,
+      meetings,
+      founderAccounts: listFounders(),
+      profileFor: async (fid) => founders.publicProfile(await founders.get(fid)),
+      /* Trimmed here rather than in admin.js: what a thread or a ticket is
+         belongs to the module that owns it, and the console needs the shape
+         of the conversation rather than its contents. A message a founder
+         sent a mentor is not an operator's to read off a list. */
+      threadsFor: (fid) => chat.mine({ role: 'founder', sub: fid }).map((t) => ({
+        id: t.id, mentorId: t.mentorId, updatedAt: t.updatedAt,
+        messages: Array.isArray(t.messages) ? t.messages.length : 0,
+      })),
+      supportFor: (sub) => support.mine({ role: 'founder', sub }).map((t) => ({
+        id: t.id, ref: t.ref, subject: t.subject, topic: t.topic,
+        status: t.status, createdAt: t.createdAt, updatedAt: t.updatedAt,
+      })),
+      supportCounts: () => support.queueCounts(),
+      investorsPending: async () => (await investors.count()).pending,
+      stateSync: stateSyncEnabled(),
+      publicUrl: PUBLIC_URL,
+      dataDir: DATA_DIR,
+    });
+    if (seen) return;
+
     const handled = await handleMoney(req, res, url, path, {
       json,
       readBody,

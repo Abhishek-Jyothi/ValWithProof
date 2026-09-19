@@ -218,7 +218,49 @@ const real = {
   debug: console.debug.bind(console),
 };
 
+/* ──────────────────────────────────────────────────── the last things wrong ──
+   A small ring of the most recent warnings and errors, kept in memory so the
+   administrator's System screen can show them.
+
+   This is not a log store and must never become one. Logs go to the stream
+   the host retains; what this answers is the one question an operator has at
+   a glance — "is anything going wrong right now" — which a person should not
+   have to open a hosting dashboard to learn, and which is invisible on a free
+   plan whose log stream is a few hours deep.
+
+   Bounded, redacted through the same `scrub` as everything else, and dropped
+   on restart. Errors only at first glance, warnings too because a warning
+   here is usually the thing that becomes an error later. */
+
+const RECENT_MAX = 60;
+const recentRing = [];
+
+/** The most recent warnings and errors, newest first. Redacted. */
+export const recent = (limit = RECENT_MAX) => recentRing.slice(-limit).reverse();
+
+function remember(levelName_, args) {
+  if (levelName_ !== 'error' && levelName_ !== 'warn') return;
+  let text;
+  try {
+    text = args.map((a) => {
+      if (typeof a === 'string') return a;
+      if (a instanceof Error) return `${a.message}${a.stack ? `\n${a.stack.split('\n').slice(1, 3).join('\n')}` : ''}`;
+      try { return JSON.stringify(a); } catch { return String(a); }
+    }).join(' ');
+  } catch { return; }
+  /* Through the same redaction as the stream. A token that must not reach a
+     log file must not reach an admin screen either. */
+  try { text = redact(text); } catch { /* keep it as it is */ }
+  recentRing.push({ at: Date.now(), level: levelName_, text: text.slice(0, 600) });
+  if (recentRing.length > RECENT_MAX) recentRing.shift();
+}
+
 function emit(levelName_, method, args) {
+  /* Remembered whether or not the level gate lets it through to the stream.
+     An operator running at `warn` should still see errors on the screen, and
+     an error that was filtered out of the log is exactly the one nobody
+     would otherwise find. */
+  remember(levelName_, args);
   if (!enabled(levelName_)) return;
   try { method(...args.map(scrub)); }
   catch { /* a broken stream, or an object that will not format */ }
@@ -235,6 +277,7 @@ export const log = {
   levelName,
   setLevel,
   enabled,
+  recent,
 };
 
 /* ─────────────────────────────────────────────────────────────── install ── */

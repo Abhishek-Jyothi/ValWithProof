@@ -99,7 +99,7 @@ of an instant-meeting handshake while testing.
 | `/app`, `/app/:module` | The founder app shell: one chrome, four framed engines |
 | `/mentor` | The mentor console — bookings, availability, profile, earnings, payouts |
 | `/investor` (`/intros`) | The investor portal, and the founder's side of the same introduction records |
-| `/admin` | The administrator console — verification, accounts, pricing, ledger, support |
+| `/admin` | The administrator console — an overview, verification, accounts, pricing, ledger, support, and one record page per person |
 | `/meeting` | The meeting room — one document, two roles, decided by the session |
 
 ---

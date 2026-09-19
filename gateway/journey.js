@@ -190,6 +190,43 @@ export async function progressFor(founderId) {
   return out;
 }
 
+/**
+ * How the validation layer is doing, across everybody.
+ *
+ * For the administrator's System screen. Counts only — no idea text, no
+ * founder, no summary: the question this answers is whether the engines are
+ * producing anything, and the answer must not require reading a single
+ * person's private paragraph.
+ */
+export async function stats() {
+  const store = await readJson(FILE, FALLBACK);
+  const byStep = {};
+  for (const id of STEP_IDS) byStep[id] = { done: 0, failed: 0, unavailable: 0, off: 0, running: 0, todo: 0 };
+  let ideas = 0;
+  let complete = 0;
+  let lastAt = 0;
+  for (const row of store.journeys) {
+    ideas += 1;
+    let done = 0;
+    for (const id of STEP_IDS) {
+      const st = row.steps?.[id];
+      const word = st?.status ?? 'todo';
+      if (byStep[id][word] != null) byStep[id][word] += 1;
+      if (word === 'done') { done += 1; lastAt = Math.max(lastAt, st.at ?? 0); }
+    }
+    if (done === STEP_IDS.length) complete += 1;
+  }
+  return {
+    ideas,
+    complete,
+    lastAt,
+    steps: byStep,
+    /* Anything that ended badly, across every step. The number an operator
+       actually wants: "is something broken". */
+    failing: STEP_IDS.reduce((t, id) => t + byStep[id].failed + byStep[id].unavailable, 0),
+  };
+}
+
 /* ══════════════════════════════════════════════════════════════════ writes ══ */
 
 async function patchStep(founderId, ideaId, stepId, patch, key) {

@@ -110,6 +110,15 @@ and a process restarting mid-call all converge on exactly one attempt.
 
 ---
 
+### Not stored anywhere
+
+`gateway/log.js` keeps the last 60 warnings and errors in memory for the
+administrator's System screen. It is bounded, redacted through the same
+`redact()` as the log stream, and dropped on restart. It is a glance, not a
+log store — retention belongs to the host.
+
+---
+
 ## The synchronous files
 
 `gateway/auth.js` reads `credentials.json` **synchronously, at import time** —
