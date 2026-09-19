@@ -1,0 +1,169 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   ValWithProof — the validation journey.
+
+   The founder app used to be four tools that happened to share an input box.
+   This is the panel that makes them one thing: the idea, the five steps, what
+   each one found, and the single next thing worth doing.
+
+   No colours, sizes or radii of its own — everything here is a token from
+   shell.css, so this panel moves with the rest of the product the next time
+   the palette does. The one judgement it makes on its own is the step state
+   colours, and each of the five is a token: brand for done and running, warn
+   for a result that has gone behind the idea, down for a failure, and the
+   muted line colour for an engine this image does not ship.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.jy { max-width: 860px; margin: 0 auto 8px; padding: 0 24px; }
+
+/* ── the header ───────────────────────────────────────────────────────── */
+
+.jy-hd {
+  display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap;
+  margin: 0 0 16px;
+}
+.jy-hd-l { flex: 1; min-width: 0; }
+.jy-hd h2 { font-size: 19px; margin: 0 0 4px; letter-spacing: -.015em; }
+.jy-hd p {
+  margin: 0; font-size: 13.5px; color: var(--text-3); line-height: 1.55;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.jy-hd-r { display: flex; align-items: center; gap: 12px; }
+
+/* How far along, as a word and a bar. The bar is the honest one: five steps,
+   and the ones that cannot run in this deployment are still five. */
+.jy-count { font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.jy-bar { width: 96px; height: 5px; border-radius: var(--r-full); background: var(--surface-2); overflow: hidden; }
+.jy-bar i { display: block; height: 100%; background: var(--grad-btn); transition: width .45s ease; }
+
+/* ── the headline, once there is a score ──────────────────────────────── */
+
+.jy-proof {
+  display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+  padding: 18px 22px; margin: 0 0 16px;
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: linear-gradient(0deg, rgba(14,124,112,.04), rgba(14,124,112,.04)), var(--surface);
+}
+.jy-score { display: flex; align-items: baseline; gap: 4px; }
+.jy-score b { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--brand); }
+.jy-score span { font-size: 15px; color: var(--text-3); font-weight: 500; }
+.jy-proof-said { flex: 1; min-width: 220px; }
+.jy-proof-said b { display: block; font-size: 14.5px; margin: 0 0 3px; }
+.jy-proof-said p { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.55; }
+.jy-proof-meta { font-size: 12px; color: var(--text-3); font-family: var(--mono); }
+
+/* ── the one next thing ───────────────────────────────────────────────── */
+
+.jy-next {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 14px 18px; margin: 0 0 18px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  background: var(--surface);
+}
+.jy-next-t { flex: 1; min-width: 200px; }
+.jy-next-t b { display: block; font-size: 14px; }
+.jy-next-t span { font-size: 12.5px; color: var(--text-3); line-height: 1.5; }
+
+/* ── the steps ────────────────────────────────────────────────────────── */
+
+.jy-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+
+.jy-card {
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: var(--surface); padding: 16px 18px;
+}
+.jy-card[data-state="done"]    { border-color: rgba(14, 124, 112, .34); }
+.jy-card[data-state="running"] { border-color: rgba(14, 124, 112, .34); }
+.jy-card[data-state="stale"]   { border-color: rgba(180, 83, 9, .32); }
+.jy-card[data-state="failed"], .jy-card[data-state="unavailable"] { border-color: rgba(220, 38, 38, .28); }
+.jy-card[data-state="off"]     { background: var(--surface-2); }
+
+.jy-top { display: flex; align-items: flex-start; gap: 14px; }
+.jy-num {
+  flex: none; width: 26px; height: 26px; border-radius: var(--r-full);
+  display: grid; place-items: center;
+  font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums;
+  background: var(--surface-2); color: var(--text-3); border: 1px solid var(--line);
+}
+.jy-card[data-state="done"] .jy-num { background: var(--grad-btn); color: #fff; border-color: transparent; }
+.jy-card[data-state="running"] .jy-num { border-color: var(--brand); color: var(--brand); }
+.jy-hd-txt { flex: 1; min-width: 0; }
+.jy-hd-txt h3 { margin: 0 0 3px; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.jy-hd-txt p  { margin: 0; font-size: 12.8px; color: var(--text-3); line-height: 1.55; }
+
+.jy-state {
+  flex: none; font-size: 11.5px; font-weight: 600; letter-spacing: .02em;
+  padding: 3px 9px; border-radius: var(--r-full);
+  background: var(--surface-2); color: var(--text-3); border: 1px solid var(--line);
+  text-transform: lowercase;
+}
+.jy-card[data-state="done"] .jy-state    { background: rgba(14,124,112,.10); color: var(--brand); border-color: rgba(14,124,112,.28); }
+.jy-card[data-state="running"] .jy-state { background: rgba(14,124,112,.10); color: var(--brand); border-color: rgba(14,124,112,.28); }
+.jy-card[data-state="stale"] .jy-state   { background: rgba(180,83,9,.10);  color: var(--warn);  border-color: rgba(180,83,9,.28); }
+.jy-card[data-state="failed"] .jy-state,
+.jy-card[data-state="unavailable"] .jy-state { background: rgba(220,38,38,.08); color: var(--down); border-color: rgba(220,38,38,.24); }
+
+/* The one moving thing on the page, and it is moving because a process
+   somewhere really is working. */
+.jy-card[data-state="running"] .jy-state::before {
+  content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px;
+  border-radius: var(--r-full); background: var(--brand);
+  animation: jy-pulse 1.1s ease-in-out infinite;
+}
+@keyframes jy-pulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .jy-card[data-state="running"] .jy-state::before { animation: none; opacity: .9; }
+  .jy-bar i { transition: none; }
+}
+
+/* ── what a step found ────────────────────────────────────────────────── */
+
+.jy-body { margin: 12px 0 0 40px; }
+.jy-body:empty { display: none; }
+
+.jy-facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 10px; }
+.jy-fact { min-width: 0; }
+.jy-fact b { display: block; font-size: 15px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.jy-fact span { font-size: 11.5px; color: var(--text-3); }
+
+.jy-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.jy-chip {
+  font-size: 11.5px; padding: 3px 9px; border-radius: var(--r-full);
+  background: var(--surface-2); color: var(--text-2); border: 1px solid var(--line);
+}
+
+.jy-list { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 5px; }
+.jy-list li { font-size: 12.8px; color: var(--text-2); line-height: 1.5; }
+.jy-list li b { font-weight: 600; color: var(--text); }
+.jy-said { margin: 0 0 10px; font-size: 13px; color: var(--text-2); line-height: 1.6; }
+.jy-err { margin: 0 0 10px; font-size: 12.8px; color: var(--down); line-height: 1.55; }
+/* An engine this image does not ship is a fact about the deployment, not a
+   failure. It gets the tertiary ink, not the red. */
+.jy-note { margin: 0 0 10px; font-size: 12.8px; color: var(--text-3); line-height: 1.55; }
+.jy-when { font-size: 11.5px; color: var(--text-3); font-family: var(--mono); }
+
+.jy-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 0 40px; }
+.jy-mini {
+  font: inherit; font-size: 12.5px; font-weight: 550;
+  padding: 6px 12px; border-radius: var(--r-full); cursor: pointer;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong);
+}
+.jy-mini:hover { background: var(--surface-hover); }
+.jy-mini.go { background: var(--grad-btn); color: #fff; border-color: transparent; box-shadow: var(--glow); }
+.jy-mini.go:hover { transform: translateY(-1px); }
+.jy-mini[disabled] { opacity: .5; cursor: not-allowed; transform: none; }
+.jy-link { font-size: 12.5px; color: var(--brand); text-decoration: none; font-weight: 550; }
+.jy-link:hover { text-decoration: underline; }
+
+/* ── the phone ────────────────────────────────────────────────────────── */
+
+@media (max-width: 620px) {
+  .jy { padding: 0 16px; }
+  .jy-hd { align-items: flex-start; }
+  .jy-hd-r { width: 100%; justify-content: space-between; }
+  .jy-proof { gap: 14px; padding: 16px; }
+  .jy-score b { font-size: 34px; }
+  /* The number column is a luxury at this width — the text needs the room
+     more than the alignment does. */
+  .jy-body, .jy-acts { margin-left: 0; }
+  .jy-acts .jy-mini { flex: 1; text-align: center; }
+}

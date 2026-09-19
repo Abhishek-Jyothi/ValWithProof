@@ -89,6 +89,7 @@ all.
 | `/api/ideas/:id` | PATCH | owner | Edit, or flip `open` — the whole privacy model |
 | `/api/ideas/:id` | DELETE | owner | Remove |
 | `/api/ideas/:id/view` | POST | mentor | Record a read — counted once per mentor, not per page load |
+| `/api/ideas/:id/work` | POST | owner | Make an older idea the one being worked on — touches `updatedAt`, which is what `currentFor()` reads |
 | `/api/ideas/:id/offer` | POST | mentor | "I would like to talk about this" |
 | `/api/offers` | GET | session | Offers made to me / by me |
 | `/api/offers/:id/accept` | POST | founder | Accept — opens a thread |
@@ -97,6 +98,52 @@ all.
 
 `open` is `false` on every idea until the founder turns it on **for that idea**.
 Consent is per idea, not per account.
+
+Each row in `/api/ideas` also carries `ran` — how many of the three runnable
+steps have been run over that idea, so the history can be compared at a glance.
+
+---
+
+## The validation journey
+
+| Route | Method | Auth | Purpose |
+|---|---|---|---|
+| `/api/journey` | GET | founder | The five steps over one idea, what each found, and the next thing worth doing |
+| `/api/journey/run` | POST | founder | Run some or all of the three runnable steps, in the background |
+
+Both take an optional `?idea=<id>`; without it the founder's current idea is
+used. An idea that is not the caller's answers **404**, not 403 — an idea id is
+short and a journey carries the idea's results.
+
+`POST` takes `{ "steps": ["score"] }` or an empty body for all three. It
+returns **immediately** with the steps marked `running` and the gateway calls
+the engines behind it; the shell polls `GET` until nothing is running. Steps
+whose engine this image does not ship are dropped from the run rather than
+started and failed.
+
+### The five steps
+
+| Step | Run or derived | Engine | Where the answer comes from |
+|---|---|---|---|
+| `score` | run | `reports-api` | `POST /api/validate` — total, band, confidence, comparables, risks, next steps, PDF path |
+| `prototype` | run | `prototypes` | `POST /api/prototype` — screens, flows, template, theme |
+| `apis` | run | `apis-server` | `POST /api/recommend` — capabilities, picks, monthly estimate |
+| `mentor` | derived | — | Bookings owned by this founder (`money/ownership.js`) |
+| `pitch` | derived | — | `security.filterPitches()` over the Experts engine's pitches |
+
+A run step's answer is **summarised** and kept in the `journeys` collection.
+A derived step is read live from the record that owns it and nothing about it
+is stored here — a second copy of a fact that lives elsewhere is a second copy
+that can disagree with it.
+
+### Statuses
+
+`todo` · `running` · `done` · `stale` · `off` · `unavailable` · `failed`
+
+`stale` means the idea has been edited since the step ran. Nothing is
+recomputed silently: the old answer stays readable and the founder is asked.
+`off` means the engine is not in this deployment — the card offers no button,
+because an action that can only fail is worse than an honest absence.
 
 ---
 

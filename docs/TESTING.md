@@ -88,6 +88,7 @@ npm run deploy:check      # build --check && preflight --prod
 | `test-meet.js` | The mentor owns the room |
 | `test-meeting-mail.js` | Which notices a booking has earned, and what each says — everything that happens before a socket is needed |
 | `test-ideas.js` | The consent rule. An idea is the most private text in this product |
+| `test-journey.js` | One idea, five steps, kept. Ownership (another founder's journey is a 404), honesty (an engine this image does not ship says so before anything is run), the run itself against the real prototype engine, staleness after an edit, and deletion taking the results with it |
 | `test-supabase.js` | The gateway's whole interaction with Supabase is one request, tested against a Supabase that is not there |
 | `test-store-supabase.js` | **Two writers racing on the same collection cannot both win** — the entire reason that driver exists |
 | `test-logging.js` | Levels, redaction and that a dead log stream does not kill the process |
@@ -101,6 +102,7 @@ npm run deploy:check      # build --check && preflight --prod
 | `ui-admin-test.js` | The Investors tab exists, is reachable, and shows the queue |
 | `ui-investor-test.js` | The form submits and the page moves |
 | `ui-supabase-test.js` | The buttons appear **only** when they should, against a stand-in Supabase |
+| `ui-journey-test.js` | The validation panel: one Validate press starts the run without a second button and without jumping into a feature, a finished step shows the engine's own numbers, an engine that is not deployed is drawn as absent rather than as broken, the result survives a reload, and nothing spills sideways at 390px. Needs a gateway started with `VWP_SERVICES=prototypes` |
 
 Playwright is an **optional dependency**. The harnesses boot a stand-in gateway
 and drive the real UI at desktop and mobile widths. `PW_CHROMIUM` points at an

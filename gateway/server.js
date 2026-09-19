@@ -64,6 +64,7 @@ import {
 import * as chat from './threads.js';
 import * as founders from './founders.js';
 import * as ideas from './ideas.js';
+import * as journey from './journey.js';
 import * as files from './files.js';
 import * as support from './support.js';
 import { handleTerms, hasAccepted as hasAcceptedTerms, stampFor as termsStampFor } from './terms.js';
@@ -73,7 +74,7 @@ import { pricing, formatInr } from './money/config.js';
 import { gateExpertBooking, isExpertBooking, paymentRequired } from './money/meter.js';
 import { claimPaidBooking, getBooking as getMoneyBooking, hasPaidSessionWith, listBookings, quote as quoteFor } from './money/experts.js';
 import { paymentsMode, payoutsMode } from './money/razorpay.js';
-import { claim as claimBooking, filterBookings, ownerOf as bookingOwner, ownerMap as bookingOwnerMap, paymentOf as bookingPayment } from './money/ownership.js';
+import { bookingsOwnedBy, claim as claimBooking, filterBookings, ownerOf as bookingOwner, ownerMap as bookingOwnerMap, paymentOf as bookingPayment } from './money/ownership.js';
 import { cancelAndRefund } from './money/refunds.js';
 import * as slotHolds from './money/holds.js';
 import { SLOT_GRACE_MS, pairClosure, slotStartMs } from './thread-window.js';
@@ -1350,6 +1351,152 @@ function slotIsSpent(b) {
    conversation stays open. Silencing two people because a store could not be
    read is a worse failure than a thread that outstays its session.
    ══════════════════════════════════════════════════════════════════════════ */
+
+/* ═══════════════════════════════════════════════ the journey, as one answer ══
+
+   The three run steps from journey.js, plus the two the product already
+   knows: has a mentor been booked over this idea, and has it been put in
+   front of investors. Both are read live from the records that own them.
+
+   The mentor step is NOT scoped to one idea, and that is deliberate rather
+   than sloppy: an Experts booking is made against a brief the founder writes
+   in that engine, which is not the same object as the idea row here, and
+   pretending to a founder that their booking belongs to idea #2 when nothing
+   recorded that would be the product inventing a link. "You have a session
+   booked" is true and useful; "you have a session booked about this idea" is
+   a claim there is no evidence for.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/** The next thing worth doing, from the five statuses. A lookup, in order. */
+function nextStep(steps) {
+  const at = (id) => steps.find((x) => x.id === id) ?? {};
+  const score = at('score');
+  if (score.status === 'todo' || score.status === 'stale') {
+    return { id: 'score', label: score.status === 'stale' ? 'Re-score the edited idea' : 'Score the idea',
+      why: 'Everything else is easier to judge once you know how it reads against the record.' };
+  }
+  if (score.status === 'running') return { id: 'score', label: 'Scoring…', why: 'The engine is reading the idea.' };
+  for (const id of ['prototype', 'apis']) {
+    const st = at(id);
+    if (st.status === 'todo' || st.status === 'stale') {
+      return { id, label: st.status === 'stale' ? `Re-run ${st.name.toLowerCase()}` : st.name, why: st.line };
+    }
+  }
+  const mentor = at('mentor');
+  if (mentor.status !== 'done') {
+    return { id: 'mentor', label: 'Take it to somebody who has done it',
+      why: 'You have the evidence. An hour with an operator is what turns it into a decision.' };
+  }
+  const pitch = at('pitch');
+  if (pitch.status !== 'done') {
+    return { id: 'pitch', label: 'Put it in front of investors',
+      why: 'Your report goes with it, and your contact details stay hidden until you approve a meeting.' };
+  }
+  return { id: null, label: 'Every step is done', why: 'Edit the idea and run it again when it changes.' };
+}
+
+/** Has this founder booked a mentor, and is one coming up. */
+async function mentorStep(founderId) {
+  let owned = [];
+  let rows = [];
+  try {
+    [owned, rows] = await Promise.all([bookingsOwnedBy(founderId), allExpertBookings()]);
+  } catch { return { status: 'todo', summary: null }; }
+  const mine = new Set(owned);
+  const theirs = rows.filter((b) => mine.has(b?.id));
+  if (!theirs.length) return { status: 'todo', summary: null };
+
+  const LIVE = new Set(['pending', 'rescheduled', 'confirmed']);
+  const upcoming = theirs.filter((b) => LIVE.has(b?.status));
+  const done = theirs.filter((b) => b?.status === 'done');
+  const shown = upcoming[0] ?? done[0] ?? theirs[0];
+  return {
+    status: (upcoming.length || done.length) ? 'done' : 'todo',
+    at: null,
+    summary: {
+      total: theirs.length,
+      upcoming: upcoming.length,
+      completed: done.length,
+      mentor: shown?._mentor?.name ?? null,
+      state: shown?.status ?? null,
+      topic: String(shown?.topic ?? '').slice(0, 120) || null,
+    },
+  };
+}
+
+/** Has this idea been registered with investors. */
+async function pitchStep(founderId) {
+  const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
+  if (!port) return { status: 'todo', summary: null };
+  let mine = [];
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/api/pitches`, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return { status: 'todo', summary: null };
+    mine = await security.filterPitches(await r.json(), founderId);
+  } catch { return { status: 'todo', summary: null }; }
+  if (!Array.isArray(mine) || !mine.length) return { status: 'todo', summary: null };
+  return {
+    status: 'done',
+    summary: {
+      total: mine.length,
+      state: String(mine[0]?.status ?? '').slice(0, 40) || null,
+      company: String(mine[0]?.company ?? mine[0]?.name ?? '').slice(0, 80) || null,
+    },
+  };
+}
+
+/** Everything the founder app's home page draws, in one call. */
+async function journeyView(founderId, ideaRow) {
+  const [run, mentor, pitch] = await Promise.all([
+    journey.forIdea(founderId, ideaRow.id, ideaRow.text),
+    mentorStep(founderId),
+    pitchStep(founderId),
+  ]);
+
+  /* An engine this image does not ship cannot be run, and offering a button
+     that can only fail is worse than saying so. A step that HAS a result from
+     before the engine was switched off keeps it — the answer was true when it
+     was computed and deleting it would lose a founder's work — but it is
+     flagged, so the card can say the engine behind it is gone. */
+  const can = journey.availability();
+  const steps = journey.STEPS.map((meta) => {
+    const cur = run.steps[meta.id];
+    const off = can[meta.id] === 'off';
+    const kept = cur.status === 'done' || cur.status === 'stale';
+    return {
+      id: meta.id,
+      name: meta.name,
+      verb: meta.verb,
+      line: meta.line,
+      module: meta.module,
+      runnable: !off,
+      engine: can[meta.id],
+      ...cur,
+      status: off && !kept ? 'off' : cur.status,
+      error: off && !kept ? 'Not part of this deployment.' : cur.error,
+    };
+  });
+
+  steps.push({
+    id: 'mentor', name: 'Ask somebody who has done it', verb: 'Find mentors',
+    line: 'Operators ranked on the same brief — skill, domain depth, reliability and schedule fit.',
+    module: 'experts', runnable: false, error: null, ...mentor,
+  });
+  steps.push({
+    id: 'pitch', name: 'Put it in front of investors', verb: 'Register it',
+    line: 'Your report goes with it. Your contact details stay hidden until you approve a meeting.',
+    module: 'pitch', runnable: false, error: null, ...pitch,
+  });
+
+  return {
+    idea: ideas.mine(ideaRow),
+    steps,
+    next: nextStep(steps),
+    running: journey.running(founderId),
+    done: steps.filter((x) => x.status === 'done').length,
+    total: steps.length,
+  };
+}
 
 /** Every Experts booking, unenriched — one call for a whole-inbox sweep. */
 async function allExpertBookings() {
@@ -3747,8 +3894,13 @@ const server = createServer(async (req, res) => {
     if (s?.role !== 'founder') return json(res, s ? 403 : 401, { error: 'founders only' });
     const rows = await ideas.listFor(s.sub);
     const offers = await ideas.offersForFounder(s.sub);
+    /* How far each one got. One read of the journeys document for the whole
+       list rather than one per row — the history is the only place a founder
+       can compare two ideas, and "scored, prototyped, nothing since" is the
+       thing they are comparing. */
+    const progress = await journey.progressFor(s.sub).catch(() => ({}));
     return json(res, 200, {
-      ideas: rows.map(ideas.mine),
+      ideas: rows.map((r) => ({ ...ideas.mine(r), ran: progress[r.id] ?? 0 })),
       /* Attached here rather than fetched separately: an offer is only ever
          read in the context of the idea it was made about. */
       offers: offers.filter((o) => o.status === 'open' || Date.now() - (o.answeredAt ?? 0) < 7 * 86400000),
@@ -3806,6 +3958,66 @@ const server = createServer(async (req, res) => {
     return json(res, 403, { error: 'founders and mentors only' });
   }
 
+  /* ══════════════════════════════════════════════════ the validation journey ══
+
+     What has actually been run over one idea, and what to do next.
+
+     The engines were joined by a query string and by nothing else: the shell
+     handed each one `?idea=` and no part of the product knew whether any of
+     them had answered. A founder who scored an idea on Monday had nothing to
+     show for it on Tuesday, and Experts could not tell a mentor that the idea
+     they were about to spend an hour on had scored 41 against 278,288
+     records — because nothing had kept the 41.
+
+     Three steps are RUN by gateway/journey.js and kept. Two are DERIVED here
+     from records that already exist — a booking, a pitch — because a second
+     copy of a fact that lives somewhere else is a second copy that can be
+     wrong. `next` is a lookup over those five statuses, not a suggestion
+     engine: the product's rule is that nothing it says is invented, and that
+     has to hold in the layer that ties the engines together as much as in the
+     ones that do the work.
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  if (path === '/api/journey' || path === '/api/journey/run') {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in first' });
+    if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
+
+    /* Whichever idea was asked for, or the one they are working on. Always
+       checked against the owner: an idea id is guessable and a journey
+       carries the idea's results. */
+    const wantedId = url.searchParams.get('idea');
+    let row;
+    if (wantedId) {
+      row = await ideas.get(wantedId);
+      if (!row || row.founderId !== s.sub) return json(res, 404, { error: 'unknown idea' });
+    } else {
+      row = await ideas.currentFor(s.sub);
+    }
+    if (!row) {
+      return json(res, 200, {
+        idea: null, steps: [], next: { id: 'idea', label: 'Write your idea' }, running: [],
+      });
+    }
+
+    if (path === '/api/journey/run') {
+      if (req.method !== 'POST') return json(res, 405, { error: 'POST only' });
+      let body = {};
+      try { body = await readBody(req); } catch { body = {}; }
+      const asked = Array.isArray(body?.steps) && body.steps.length
+        ? body.steps.filter((x) => journey.STEP_IDS.includes(x))
+        : journey.STEP_IDS;
+      /* Never start a step whose engine this image does not ship. It would
+         run, fail, and write `off` over a card that already said `off` —
+         a founder watching "Run every step" would see two of the five flash
+         through running on their way back to where they started. */
+      const can = journey.availability();
+      journey.run(s.sub, row.id, row.text, asked.filter((x) => can[x] !== 'off'));
+    }
+
+    return json(res, 200, await journeyView(s.sub, row));
+  }
+
   /* ── one idea, by id ───────────────────────────────────────────────────── */
   if (path.startsWith('/api/ideas/')) {
     const [ideaId, action] = path.slice('/api/ideas/'.length).split('/');
@@ -3823,10 +4035,24 @@ const server = createServer(async (req, res) => {
       return json(res, 200, { idea: ideas.mine(row) });
     }
 
+    /* "Work on this" in the history. Makes an older idea the current one, so
+       the validation panel above the list is about the idea whose button was
+       just pressed rather than about whichever was saved last. */
+    if (action === 'work' && req.method === 'POST') {
+      if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
+      const row = await ideas.touch(ideaId, s.sub);
+      if (!row) return json(res, 404, { error: 'unknown idea' });
+      return json(res, 200, { idea: ideas.mine(row) });
+    }
+
     if (!action && req.method === 'DELETE') {
       if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
       const row = await ideas.remove(ideaId, s.sub);
       if (!row) return json(res, 404, { error: 'unknown idea' });
+      /* The score, the prototype and the API plan were about THIS idea. An
+         idea a founder has deleted must not leave its results behind in a
+         second file nobody thinks to look in. */
+      await journey.removeForIdea(s.sub, ideaId).catch(() => { /* best effort */ });
       return json(res, 200, { ok: true });
     }
 

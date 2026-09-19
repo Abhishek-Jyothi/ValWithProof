@@ -58,6 +58,28 @@ attached.
 
 `/go/:module` opens one engine in its own tab, unframed, carrying the idea.
 
+### The validation panel
+
+Framing alone made four engines reachable from one place; it did not make them
+one product. The shell handed each of them `?idea=` and nothing knew whether
+any had answered — a score did not survive a reload, and no screen could tell
+a founder what they had already learned about their own idea.
+
+`assets/journey.js` draws that record: the idea, five steps, what each one
+found and the single next thing worth doing. It reads `GET /api/journey` and
+writes nothing except by asking the gateway to run a step — the answers live in
+`gateway/journey.js`, which is why they outlast the tab.
+
+Three rules it keeps. It never invents a number: everything on a card came out
+of an engine that produced it deterministically. It never reaches into a frame
+and it does not route — navigation is a `vwp:go` event, the same contract
+`profile.js` uses, which is what lets `shell.js` stay the only router. And it
+polls only while the gateway says something is running.
+
+`shell.js` tells it the idea changed with a `vwp:idea` event; `{ run: true }`
+on that event is the Validate button, which starts the whole validation rather
+than jumping into one engine.
+
 ---
 
 ## Assets
@@ -65,6 +87,7 @@ attached.
 | File | Size | Purpose |
 |---|---:|---|
 | `shell.css` / `shell.js` | 37 KB / 28 KB | The chrome, the rail, the framing, the live stream client |
+| `journey.css` / `journey.js` | 6 KB / 13 KB | The validation panel: five steps over one idea, and what each one found |
 | `pay.css` / `pay.js` | 21 KB / 51 KB | The payment sheet: quote, split, terms gate, Razorpay Checkout |
 | `profile.css` / `profile.js` | 12 KB / 31 KB | Founder and mentor profile editing |
 | `attach.css` / `attach.js` | 10 KB / 16 KB | The attachment control used by threads, the meeting room and support |

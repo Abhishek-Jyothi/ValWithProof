@@ -82,6 +82,7 @@ real critical section across any number of processes.
 | `founder_profiles` | `gateway/founders.js` | The founder profile — claims, never verified. Also carries `meetLink`, the founder's own Meet room, which is deliberately **not** in `publicProfile`: it is a door, not a fact about the company |
 | `ideas` | `gateway/ideas.js` | A founder's ideas and their per-idea `open` flag |
 | `idea_offers` | `gateway/ideas.js` | "I would like to talk about this" |
+| `journeys` | `gateway/journey.js` | One row per idea: which of the three runnable steps have been run over it, and a **summary** of each answer — never the engine's full response |
 | `instant_requests` | `gateway/instant.js` | Live instant-meeting handshakes |
 | `notifications` | `gateway/notifications.js` | The durable per-person bell feed |
 | `investors` | `gateway/investors.js` | Investor accounts |

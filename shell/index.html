@@ -48,6 +48,9 @@
 <!-- The founder's profile. A mentor answers three screens before they may be
      listed; this is the other side of that introduction. -->
 <link rel="stylesheet" href="/assets/profile.css">
+<!-- The validation journey: one idea, five steps, and what each one found.
+     The panel that turns four framed tools into one product. -->
+<link rel="stylesheet" href="/assets/journey.css">
 
 <script>
 /* ── the gate ──────────────────────────────────────────────────────────────
@@ -262,6 +265,19 @@
 
           <p class="idea-note" id="ideaNote" hidden></p>
         </div>
+
+        <!-- ── the journey ─────────────────────────────────────────────────
+             Four engines used to be joined by a query string and by nothing
+             else: the shell handed each one `?idea=` and no part of the
+             product knew whether any of them had answered. A score did not
+             survive a reload, and nothing could tell you what you had
+             already learned about your own idea.
+
+             This is where that is kept. Filled by assets/journey.js from
+             /api/journey, which is the gateway's record rather than this
+             page's memory — see gateway/journey.js.
+             ──────────────────────────────────────────────────────────── -->
+        <section class="jy" id="journey" hidden></section>
 
         <!-- ── everything you have written ─────────────────────────────────
              There was one idea in this product and it was a variable on the

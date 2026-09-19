@@ -692,6 +692,14 @@ h1 {
 .idea-offer .btn { padding: 7px 14px; font-size: 13px; }
 .idea-offer.done { background: var(--surface-2); border-color: var(--line); }
 
+/* How much of the validation has been run over one idea. Sits beside the
+   read count, in the same tertiary ink — it is context on a row, not a
+   headline; the headline is the panel above the list. */
+.idea-ran {
+  font-size: 11.5px; color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
 .ideas-empty {
   border: 1px dashed var(--line-strong); border-radius: var(--r-lg);
   padding: 22px; text-align: center; font-size: 13.5px; color: var(--text-3);

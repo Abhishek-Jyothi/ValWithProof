@@ -34,6 +34,41 @@ is a session with a mentor who charges**, and the price is set by that mentor.
 
 ---
 
+## The one thing that joins them
+
+For a long time the engines were joined by a query string and by nothing else.
+The shell handed each of them `?idea=`, and no part of the product knew whether
+any of them had answered: a score did not survive a reload, and nothing could
+tell a founder — or the mentor about to spend an hour with them — what had
+already been established about the idea.
+
+A **validation** is a record now. One idea, five steps, and what each one
+found, kept where the product can read it.
+
+| Step | How it is known |
+|---|---|
+| Score the idea | Run — the gateway calls the Reports engine itself and keeps a summary |
+| Build the screens | Run — the Prototypes engine, the same way |
+| Plan the build | Run — the APIs engine, the same way |
+| Ask somebody who has done it | Derived from the bookings this founder owns |
+| Put it in front of investors | Derived from the pitches this founder owns |
+
+The three run steps are called **server-side** and their answers summarised
+into the `journeys` collection, so they outlast the tab. The two derived steps
+are read live from the records that already own them, because a second copy of
+a fact is a second copy that can be wrong.
+
+Two rules hold this together and are enforced in code. **A result belongs to
+the words that produced it** — edit the idea and the steps go `stale` rather
+than quietly staying current, and nothing is recomputed until the founder says
+so. **An engine that is not in this deployment says so** before anything is
+run, rather than offering a button that can only fail.
+
+See `gateway/journey.js`, `shell/assets/journey.js`, and `/api/journey` in
+`docs/API.md`.
+
+---
+
 ## The four roles
 
 | Role | Door | How an account is made |

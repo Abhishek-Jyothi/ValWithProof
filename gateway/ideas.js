@@ -168,6 +168,30 @@ export async function save(founderId, text) {
   });
 }
 
+/**
+ * Make an older idea the one being worked on.
+ *
+ * "The idea you are on" is the most recently touched row — that is how
+ * currentFor() answers, and it is what the framed features are handed. The
+ * history's "Work on this" button used to only copy the text into the box,
+ * which meant the validation panel above it went on showing a different
+ * idea's results until something happened to be saved. Touching the row is
+ * what makes the button mean what it says.
+ *
+ * `updatedAt` only. The text is unchanged, so any results already computed
+ * against it are still about these words and must not be marked stale.
+ */
+export async function touch(ideaId, founderId) {
+  return mutate(FILE, FALLBACK, (store) => {
+    const i = store.ideas.findIndex((r) => r.id === ideaId && r.founderId === founderId);
+    if (i < 0) return { value: undefined, out: null };
+    const next = { ...store.ideas[i], updatedAt: Date.now() };
+    const ideas = store.ideas.slice();
+    ideas[i] = next;
+    return { value: { ...store, ideas }, out: next };
+  });
+}
+
 /** The founder opens one idea to mentors, or closes it again. */
 export async function setOpen(ideaId, founderId, open) {
   return mutate(FILE, FALLBACK, (store) => {

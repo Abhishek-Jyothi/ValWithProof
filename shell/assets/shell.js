@@ -22,6 +22,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { mountProfileChip, offerProfileOnce } from './profile.js';
+import { mountJourney } from './journey.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -128,6 +129,10 @@ async function saveIdea(text) {
   await poll();
   /* The row that was just written, or edited, is in the list below. */
   loadIdeas();
+  /* And the validation panel above it is now about different words. It owns
+     its own state and does its own fetch; this only says that something
+     changed, the same way the profile panel is told about a navigation. */
+  window.dispatchEvent(new CustomEvent('vwp:idea'));
   return idea;
 }
 
@@ -210,6 +215,10 @@ function paintIdeas() {
       + '<input type="checkbox" data-act="open"' + (r.open ? ' checked' : '') + '>'
       + '<span class="track"></span><span class="lbl">Open to mentors</span></label>'
       + '<span class="idea-views">' + views + '</span>'
+      /* What has been run over this one. The panel above says it for the
+         idea being worked on; this is the only place two ideas can be
+         compared, which is the whole reason the history exists. */
+      + (r.ran ? '<span class="idea-ran">' + r.ran + ' of 3 run</span>' : '')
       + '<span class="idea-acts">'
       + '<button class="idea-mini" data-act="expand" type="button">'
       + (expanded.has(r.id) ? 'Less' : 'Read it') + '</button>'
@@ -244,6 +253,17 @@ function wireIdeaList() {
       if (!r) return;
       el.input.value = r.text;
       paintIdea();
+      /* Copying the text into the box is not the same as working on it. The
+         idea a founder is ON is the most recently touched row — it is what
+         the framed features are handed and what the validation panel is
+         about — so pressing this has to touch it, or the panel goes on
+         showing a different idea's results. */
+      try {
+        await fetch('/api/ideas/' + encodeURIComponent(id) + '/work',
+          { method: 'POST', credentials: 'same-origin' });
+      } catch { /* the panel stays on the old idea; nothing is lost */ }
+      window.dispatchEvent(new CustomEvent('vwp:idea'));
+      loadIdeas();
       el.input.focus();
       el.input.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
@@ -255,6 +275,8 @@ function wireIdeaList() {
       paintIdeas();
       try { await fetch('/api/ideas/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' }); }
       catch { loadIdeas(); }
+      /* Its score and its prototype went with it — see the DELETE route. */
+      window.dispatchEvent(new CustomEvent('vwp:idea'));
       return;
     }
     if (act === 'accept' || act === 'decline') {
@@ -301,8 +323,12 @@ function paintIdea() {
   el.go.disabled = el.input.value.trim().length < 12;
   if (!idea) { el.note.hidden = true; return; }
   el.note.hidden = false;
+  /* This used to say "pick one from the sidebar", which was the product
+     telling a founder to go and organise themselves across four tools. The
+     panel below now says what has been run and what is worth doing next, so
+     the line points at it instead of at a list of names. */
   el.note.innerHTML =
-    `Running across all four features. Pick one from the sidebar — none of them will ask for the idea again.`;
+    `Saved. Your validation is below — every step runs on these words, and none of them will ask again.`;
 }
 
 el.input.addEventListener('input', paintIdea);
@@ -317,7 +343,12 @@ el.form.addEventListener('submit', async (e) => {
   if (text.length < 12) return;
   el.go.disabled = true;
   await saveIdea(text);
-  route('/app/reports');
+  /* It used to jump straight into Reports, which is one of five steps and
+     not always one this deployment ships. Pressing Validate now starts the
+     whole validation and leaves the founder looking at it — the panel is
+     what the button was always promising. */
+  window.dispatchEvent(new CustomEvent('vwp:idea', { detail: { run: true } }));
+  $('#journey')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 });
 
 /* ── the landing page moved out ──────────────────────────────────────────
@@ -632,6 +663,14 @@ window.addEventListener('keydown', (e) => {
      shell — they have no founder profile and are not offered one. */
   mountProfileChip();
   offerProfileOnce();
+
+  /* The validation panel. Its own fetch, its own state, its own polling —
+     this file's three jobs do not include drawing a feature's results.
+
+     Founders only. The route is founders-only too, so mounting it for an
+     administrator trying the shell would buy a 403 on every page load and
+     nothing else. */
+  if (readSession()?.role === 'founder') mountJourney();
 
   await poll();
   setInterval(poll, 2500);
