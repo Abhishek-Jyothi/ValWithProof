@@ -1,7 +1,7 @@
 # One design system, four engines
 
 The four features were built separately and each arrived with its own visual
-identity: Reports light editorial, Prototypes dark navy, the API engine light
+identity: Reports light editorial, the API engine light
 Tailwind slate, Experts light green. Behind one dark shell, moving between them
 felt like leaving one product and entering another.
 
@@ -134,7 +134,6 @@ swapped at the root and every screen follows.
 | Feature | How |
 |---|---|
 | **Reports** | Its `:root` block already used `--bg`, `--text`, `--border`, `--brand-500` — the same names the shell uses, and the same brand blue. Only the values changed, light to dark. Zero component edits. |
-| **Prototypes** | Already dark. Its navy was a few degrees off (`#0b0d12` vs `#0B1120`) and its accent was indigo `#6d7cff` rather than the brand blue. Values realigned; structure untouched. |
 | **Experts** | The largest shift — a light green theme to dark navy. Its `--g500…--g900` green ramp is remapped onto the brand blues, so every `var(--g600)` in the app picks up the new colour without being found and edited. |
 | **APIs** | Written in Tailwind utilities (`bg-white`, `text-slate-900`, `border-slate-200`) hardcoded across components. Rather than rewrite them, `tailwind.config.js` redefines `white` and **inverts the `slate` ramp** — `slate-50` becomes the darkest, `slate-900` the lightest. Every existing utility resolves to the right dark-mode colour on its own. |
 

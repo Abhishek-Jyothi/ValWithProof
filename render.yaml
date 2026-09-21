@@ -83,11 +83,11 @@ services:
       - key: NODE_ENV
         value: production
 
-      # Experts, Prototypes and the compiled APIs server are in the image
+      # Experts and the compiled APIs server are in the image
       # (see .dockerignore). Reports is its own service — it wants Python and
       # a ~190 MB index — and reports itself as off here.
       - key: VWP_SERVICES
-        value: experts,prototypes,apis-server
+        value: experts,apis-server
 
       # ── the alternative to the disk ─────────────────────────────────────
       #

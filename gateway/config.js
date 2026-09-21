@@ -1,14 +1,13 @@
 /* ─────────────────────────────────────────────────────────────────────────
    ValWithProof — service registry.
 
-   The four features are vendored under features/ EXACTLY as they were built.
+   The three features are vendored under features/ EXACTLY as they were built.
    Not one line of their source is edited. Everything below configures them
    from the outside, using only the environment variables and CLI flags each
    project already supports:
 
      Reports      api/main.py reads --port from uvicorn; frontend/vite.config.js
                   already proxies /api -> 127.0.0.1:8000, so the API keeps 8000.
-     Prototypes   app/server.js   -> `const PORT = Number(process.env.PORT || 4000)`
      APIs         server/src/config.ts -> `num('PORT', 4000)`; web reads
                   import.meta.env.VITE_API_BASE_URL (Vite forwards prefixed
                   process.env vars through loadEnv).
@@ -168,7 +167,6 @@ export const INTERNAL_TOKEN = process.env.VWP_INTERNAL_TOKEN || randomBytes(24).
 export const PORTS = {
   reportsApi:   num('REPORTS_API_PORT', 8000),   // pinned: the Reports Vite proxy targets it
   reportsWeb:   num('REPORTS_WEB_PORT', 5191),
-  prototypes:   num('PROTOTYPES_PORT', 4010),
   apisServer:   num('APIS_SERVER_PORT', 4020),
   apisWeb:      num('APIS_WEB_PORT', 5192),
   experts:      num('EXPERTS_PORT', 3010),
@@ -267,19 +265,6 @@ export const SERVICES = [
     needs: { dir: 'node_modules', hint: 'npm install --prefix features/reports/frontend' },
   },
   {
-    id: 'prototypes',
-    feature: 'prototypes',
-    label: 'Prototype generator',
-    kind: 'ui',
-    cwd: join(FEATURES, 'prototypes'),
-    cmd: 'node',
-    args: ['app/server.js'],
-    env: { PORT: String(PORTS.prototypes) },
-    port: PORTS.prototypes,
-    health: '/api/examples',
-    note: 'Zero dependencies and no build step, exactly as shipped. Serves its own UI and API on one port.',
-  },
-  {
     id: 'apis-server',
     feature: 'apis',
     label: 'API engine',
@@ -289,7 +274,7 @@ export const SERVICES = [
     args: APIS_SERVER_BUILT ? ['server/dist/index.js'] : ['run', 'dev:server'],
     /* NO LANGUAGE MODEL, ANYWHERE IN THIS PRODUCT.
 
-       The API engine is the only one of the four that can use one: given a
+       The API engine is the only one of the three that can use one: given a
        key it writes nicer prose in its explanations. It never affected a
        single score — the ranking is deterministic, from the bundled
        catalogue — so what a key bought was phrasing.
@@ -445,7 +430,6 @@ export const PROXY = [
   (REPORTS_WEB_BUILT
     ? { prefix: '/f/reports',  dir: REPORTS_WEB_DIST,  strip: true,  label: 'Reports UI' }
     : { prefix: '/f/reports',  port: PORTS.reportsWeb, strip: false, label: 'Reports UI' }),
-  { prefix: '/f/prototypes',  port: PORTS.prototypes, strip: true,  label: 'Prototypes' },
   { prefix: '/f/apis-api',    port: PORTS.apisServer, strip: true,  label: 'API engine' },
   /* `dir` rather than `port`: the compiled UI is files, and the gateway serves
      them itself rather than proxying to a dev server that is not running.
@@ -471,14 +455,6 @@ export const MODULES = [
     blurb: 'Evidence-backed scoring against 278,288 real records. Comparables, personas, pricing and a downloadable PDF.',
     origin: '/f/reports',
     services: REPORTS_WEB_BUILT ? ['reports-api'] : ['reports-api', 'reports-web'],
-  },
-  {
-    id: 'prototypes',
-    name: 'Prototypes',
-    tagline: 'Turn your idea into screens',
-    blurb: 'A deterministic generator that reads your idea and builds a themed, navigable prototype — then exports it as a runnable React project.',
-    origin: '/f/prototypes',
-    services: ['prototypes'],
   },
   {
     id: 'apis',

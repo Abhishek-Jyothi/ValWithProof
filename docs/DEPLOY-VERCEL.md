@@ -36,7 +36,7 @@ A host with memory              Reports
   Render / Fly, 2 GB+           the Python engine and its index
   a persistent disk             features/reports/data/cache
 
-Same or another container       Prototypes, APIs, Experts
+Same or another container       APIs, Experts
                                 small Node processes, no special needs
 
 Postgres / Supabase             money, once there is more than one process

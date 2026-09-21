@@ -75,7 +75,6 @@ function ideaForAdmin(row, jr) {
   const open = row.open === true;
   const steps = jr?.steps ?? {};
   const score = steps.score?.status === 'done' ? steps.score.summary : null;
-  const proto = steps.prototype?.status === 'done' ? steps.prototype.summary : null;
   const apis = steps.apis?.status === 'done' ? steps.apis.summary : null;
 
   return {
@@ -94,7 +93,7 @@ function ideaForAdmin(row, jr) {
     lastViewedAt: row.lastViewedAt ?? null,
     ran: journey.STEP_IDS.filter((id) => steps[id]?.status === 'done').length,
     stale: journey.STEP_IDS.some((id) => steps[id]?.status === 'stale'),
-    validation: (score || proto || apis) ? {
+    validation: (score || apis) ? {
       /* The number and the band on any idea — they describe how the market
          reads it, not what it says. The recommendation and the risks are
          prose ABOUT this idea and go with the text. */
@@ -104,7 +103,6 @@ function ideaForAdmin(row, jr) {
         recommendation: open ? score.recommendation : null,
         risks: open ? (score.risks ?? []).slice(0, 3) : [],
       },
-      prototype: proto && { screens: proto.screens, flows: proto.flows, template: open ? proto.template : null },
       apis: apis && { total: apis.total, monthly: apis.monthly, currency: apis.currency },
     } : null,
   };

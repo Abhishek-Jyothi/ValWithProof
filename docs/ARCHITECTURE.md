@@ -64,7 +64,6 @@ first.
 |---|---|---|---:|---|
 | `reports-api` | Reports | `python -m uvicorn api.main:app` | 8000 | `/api/health` |
 | `reports-web` | Reports | `npm run dev` (Vite) | 5191 | `/` |
-| `prototypes` | Prototypes | `node app/server.js` | 4010 | `/api/examples` |
 | `apis-server` | APIs | `node server/dist/index.js` *or* `npm run dev:server` | 4020 | `/health` |
 | `apis-web` | APIs | `npm run dev -w @vwp/web` (Vite) | 5192 | `/` |
 | `experts` | Experts | `node server/index.js` | 3010 | `/api/health` |
@@ -114,7 +113,6 @@ know an engine is a separate process.
 | `/api/report` | reports-api | no | The Reports engine answers `pdf_url: "/api/report/<id>.pdf"` — a root path it builds itself, in a file this product does not edit |
 | `/f/reports-api` | reports-api | yes | |
 | `/f/reports` | reports-web *or* `frontend/dist` | yes | `dir` when built, `port` when not |
-| `/f/prototypes` | prototypes | yes | Serves from its own root |
 | `/f/apis-api` | apis-server | yes | |
 | `/f/apis` | apis-web *or* `web/dist` | yes | `dir` when built, `port` when not |
 | `/f/experts` | experts | yes | Serves from its own root |

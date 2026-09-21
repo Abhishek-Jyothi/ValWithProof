@@ -3,7 +3,7 @@
 
    Installs each feature's dependencies where that feature expects them —
    inside its own folder, using its own lockfile. Nothing is hoisted, no
-   shared node_modules, no root workspace pulling four dependency trees into
+   shared node_modules, no root workspace pulling three dependency trees into
    one resolution. The whole point of this product is that each engine keeps
    running exactly as its authors built it, and that includes how it resolves
    its imports.
@@ -11,8 +11,8 @@
      node scripts/setup.js
      node scripts/setup.js --skip-python     if you will install Python deps yourself
 
-   Prototypes and Experts have zero runtime dependencies, so they are already
-   ready and appear as skipped rather than installed.
+   Experts has zero runtime dependencies, so it is already ready and appears
+   as skipped rather than installed.
    ───────────────────────────────────────────────────────────────────────── */
 
 import { spawnSync } from 'node:child_process';
@@ -56,11 +56,6 @@ const STEPS = [
     cmd: npm,
     args: ['run', 'build:shared'],
     note: 'Both the API server and its UI import @vwp/shared from dist/, so it is compiled before either can boot.',
-  },
-  {
-    name: 'Prototypes',
-    cwd: F('prototypes'),
-    skip: () => 'zero dependencies — nothing to install',
   },
   {
     name: 'Experts',

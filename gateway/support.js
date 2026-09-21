@@ -61,7 +61,7 @@ export const TOPICS = [
   'Payments & refunds',
   'Meetings & scheduling',
   'Mentor verification',
-  'Reports & prototypes',
+  'Reports & API plans',
   'Something else',
 ];
 

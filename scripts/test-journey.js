@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────────────────────────────────
-   One idea, five steps, and a record of what has actually been run.
+   One idea, four steps, and a record of what has actually been run.
 
    The product had four engines joined by a query string. The shell handed
    each one `?idea=` and nothing anywhere knew whether any of them had
@@ -14,9 +14,12 @@
      honesty       an engine this image does not ship reports `off`, before
                    anything is run, rather than offering a button that can
                    only fail.
-     the run       the prototype engine — the one with no dependencies, so it
-                   really runs here — is called server-side and its answer is
-                   kept as a summary that survives a second request.
+     the run       an engine is called server-side and its answer is kept as
+                   a summary that survives a second request. Reports is the
+                   one engine that can be addressed REMOTELY — the supervisor
+                   health-checks VWP_REPORTS_ORIGIN rather than spawning a
+                   process — so a stand-in on loopback exercises the real
+                   path here without Python or a 190 MB index.
      staleness     editing the idea does not silently keep yesterday's result
                    as current. It goes `stale`, and nothing is recomputed
                    until the founder says so.
@@ -31,6 +34,7 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 import { spawn } from 'node:child_process';
+import { createReportsStub } from './stub-reports.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -51,6 +55,19 @@ const ADMIN_PASSWORD = BOOT ? 'journey-admin-pw-1' : (process.env.VWP_ADMIN_PASS
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/* ── the stand-in Reports engine ──────────────────────────────────────────
+   Reports is the one engine the supervisor can address REMOTELY — it health-
+   checks VWP_REPORTS_ORIGIN instead of spawning a process — so a stand-in on
+   loopback exercises the real path here without Python or a 190 MB index.
+   Shared with test-admin.js and the UI harnesses; see scripts/stub-reports.js
+   for the payload and why its shape matters. */
+const REPORTS_STUB_PORT = Number(process.env.REPORTS_STUB_PORT || 8159);
+let stub = null;
+if (BOOT) {
+  stub = createReportsStub();
+  await new Promise((r) => stub.listen(REPORTS_STUB_PORT, '127.0.0.1', r));
+}
+
 let pass = 0;
 let fail = 0;
 const ok = (label, cond, detail = '') => {
@@ -67,12 +84,13 @@ if (BOOT) {
     cwd: ROOT,
     env: {
       ...process.env,
-      /* The one engine in this repository with no dependencies to install, so
-         the run assertions below exercise the real path rather than a stub.
-         Reports wants Python and a ~190 MB index; the API engine wants a
-         build. Both are `off` here, which is the deployment case this also
-         has to be honest about. */
-      VWP_SERVICES: 'prototypes',
+      /* Reports only, and pointed at the stand-in above. A remote service
+         needs nothing installed here, so the run assertions below go through
+         the real supervisor → callEngine → summarise → store path. The API
+         engine wants a build and stays `off`, which is the deployment case
+         this also has to be honest about. */
+      VWP_SERVICES: 'reports-api',
+      VWP_REPORTS_ORIGIN: `http://127.0.0.1:${REPORTS_STUB_PORT}`,
       VWP_DATA_DIR: mkdtempSync(join(tmpdir(), 'vwp-journey-')),
       GATEWAY_PORT: String(PORT), PORT: String(PORT), HOST: '127.0.0.1',
       VWP_ADMIN_USER: '000001',
@@ -163,54 +181,55 @@ try {
   ok('the journey answers', first.status === 200, `status ${first.status}`);
   ok('  it is about the idea that was just saved', first.data?.idea?.id === ideaId,
     String(first.data?.idea?.id));
-  ok('  five steps, in order', (first.data?.steps ?? []).map((s) => s.id).join(',')
-    === 'score,prototype,apis,mentor,pitch',
+  ok('  four steps, in order', (first.data?.steps ?? []).map((s) => s.id).join(',')
+    === 'score,apis,mentor,pitch',
     (first.data?.steps ?? []).map((s) => s.id).join(','));
   ok('  nothing claims to be done', (first.data?.steps ?? []).every((s) => s.status !== 'done'));
-  /* Reports is not in this image, so the first thing worth doing is the
-     first thing that CAN be done. Suggesting a step the deployment cannot
-     run would be the product pointing at a button it has just disabled. */
-  ok('  the next step skips the engine this image does not ship',
-    first.data?.next?.id === 'prototype', JSON.stringify(first.data?.next));
+  ok('  the first thing worth doing is the score',
+    first.data?.next?.id === 'score', JSON.stringify(first.data?.next));
 
   head('HONESTY — an engine this image does not ship');
-  ok('Reports says off rather than offering a button', stepOf(first.data, 'score').status === 'off',
-    stepOf(first.data, 'score').status);
-  ok('  and is marked unrunnable', stepOf(first.data, 'score').runnable === false);
+  ok('the API engine says off rather than offering a button',
+    stepOf(first.data, 'apis').status === 'off', stepOf(first.data, 'apis').status);
+  ok('  and is marked unrunnable', stepOf(first.data, 'apis').runnable === false);
   ok('  with a reason a founder can read',
-    /deployment/i.test(String(stepOf(first.data, 'score').error ?? '')),
-    String(stepOf(first.data, 'score').error));
-  ok('the API engine says the same', stepOf(first.data, 'apis').status === 'off',
-    stepOf(first.data, 'apis').status);
-  ok('the prototype engine, which IS shipped, is ready to run',
-    stepOf(first.data, 'prototype').status === 'todo'
-    && stepOf(first.data, 'prototype').runnable === true,
-    JSON.stringify({ status: stepOf(first.data, 'prototype').status,
-      runnable: stepOf(first.data, 'prototype').runnable }));
+    /deployment/i.test(String(stepOf(first.data, 'apis').error ?? '')),
+    String(stepOf(first.data, 'apis').error));
+  ok('Reports, which IS reachable, is ready to run',
+    stepOf(first.data, 'score').status === 'todo'
+    && stepOf(first.data, 'score').runnable === true,
+    JSON.stringify({ status: stepOf(first.data, 'score').status,
+      runnable: stepOf(first.data, 'score').runnable }));
 
   head('THE RUN — the gateway calls the engine itself');
-  const started = await call('f', 'POST', '/api/journey/run', { steps: ['prototype'] });
+  const started = await call('f', 'POST', '/api/journey/run', { steps: ['score'] });
   ok('the run is accepted immediately', started.status === 200, `status ${started.status}`);
   ok('  and does not block on the engine',
-    ['running', 'todo'].includes(stepOf(started.data, 'prototype').status),
-    stepOf(started.data, 'prototype').status);
+    ['running', 'todo'].includes(stepOf(started.data, 'score').status),
+    stepOf(started.data, 'score').status);
 
-  const after = await settle('f', 'prototype');
-  const proto = stepOf(after, 'prototype');
-  ok('the step finishes done', proto.status === 'done', `${proto.status} — ${proto.error ?? ''}`);
-  ok('  with screens counted', Number(proto.summary?.screens) > 0, JSON.stringify(proto.summary?.screens));
-  ok('  a product name off the idea', Boolean(proto.summary?.productName), String(proto.summary?.productName));
-  ok('  screen titles to show on the card', (proto.summary?.screenTitles ?? []).length > 0,
-    JSON.stringify(proto.summary?.screenTitles));
-  ok('  and it took a measurable amount of time', Number(proto.ms) >= 0, String(proto.ms));
+  const after = await settle('f', 'score');
+  const scored = stepOf(after, 'score');
+  ok('the step finishes done', scored.status === 'done', `${scored.status} — ${scored.error ?? ''}`);
+  ok('  with a total off the engine', Number(scored.summary?.total) > 0,
+    JSON.stringify(scored.summary?.total));
+  ok('  a band to put on the card', Boolean(scored.summary?.band), String(scored.summary?.band));
+  ok('  the comparables counted', Number(scored.summary?.comparables) > 0,
+    JSON.stringify(scored.summary?.comparables));
+  ok('  three names a founder can go and look up',
+    (scored.summary?.examples ?? []).length === 3, JSON.stringify(scored.summary?.examples));
+  ok('  and it took a measurable amount of time', Number(scored.ms) >= 0, String(scored.ms));
 
   head('IT IS KEPT — a second request is not a second run');
   const again = await call('f', 'GET', '/api/journey');
-  ok('the result is still there', stepOf(again.data, 'prototype').status === 'done');
+  ok('the result is still there', stepOf(again.data, 'score').status === 'done');
   ok('  byte for byte the same summary',
-    JSON.stringify(stepOf(again.data, 'prototype').summary) === JSON.stringify(proto.summary));
-  ok('  and the next step has moved on', again.data?.next?.id !== 'prototype',
-    JSON.stringify(again.data?.next));
+    JSON.stringify(stepOf(again.data, 'score').summary) === JSON.stringify(scored.summary));
+  /* The API engine is next in STEPS order and is not in this image. Naming it
+     anyway would be the product pointing at a button it has just disabled, so
+     the suggestion has to step over it. */
+  ok('  and the next step steps over the engine this image does not ship',
+    again.data?.next?.id === 'mentor', JSON.stringify(again.data?.next));
 
   head('OWNERSHIP — somebody else’s idea is not readable');
   const reg2 = await call('g', 'POST', '/api/auth/founder/register', {
@@ -231,17 +250,17 @@ try {
   ok('the founder edits the idea', edited.status === 200 && edited.data?.current?.id === ideaId,
     `status ${edited.status}, id ${edited.data?.current?.id}`);
   const stale = await call('f', 'GET', '/api/journey');
-  ok('the prototype result goes stale rather than staying current',
-    stepOf(stale.data, 'prototype').status === 'stale', stepOf(stale.data, 'prototype').status);
-  ok('  the old answer is still there to read', Boolean(stepOf(stale.data, 'prototype').summary));
+  ok('the score goes stale rather than staying current',
+    stepOf(stale.data, 'score').status === 'stale', stepOf(stale.data, 'score').status);
+  ok('  the old answer is still there to read', Boolean(stepOf(stale.data, 'score').summary));
   ok('  and the product asks rather than recomputing',
-    stale.data?.next?.id === 'prototype', JSON.stringify(stale.data?.next));
+    stale.data?.next?.id === 'score', JSON.stringify(stale.data?.next));
 
-  const rerun = await call('f', 'POST', '/api/journey/run', { steps: ['prototype'] });
+  const rerun = await call('f', 'POST', '/api/journey/run', { steps: ['score'] });
   ok('re-running is accepted', rerun.status === 200, `status ${rerun.status}`);
-  const fresh = await settle('f', 'prototype');
-  ok('  and the result is current again', stepOf(fresh, 'prototype').status === 'done',
-    stepOf(fresh, 'prototype').status);
+  const fresh = await settle('f', 'score');
+  ok('  and the result is current again', stepOf(fresh, 'score').status === 'done',
+    stepOf(fresh, 'score').status);
 
   head('THE DERIVED STEPS — read from records that own them');
   ok('a founder with no booking has not done the mentor step',
@@ -302,9 +321,9 @@ try {
   ok('  the text arrives', String(read.data?.text ?? '').length > 20);
   ok('  and so does the validation, in the same answer', Boolean(read.data?.proof),
     JSON.stringify(read.data?.proof ?? null).slice(0, 120));
-  ok('  with the prototype the founder actually ran',
-    Number(read.data?.proof?.prototype?.screens) > 0,
-    JSON.stringify(read.data?.proof?.prototype ?? null));
+  ok('  with the score the founder actually ran',
+    Number(read.data?.proof?.score?.total) > 0,
+    JSON.stringify(read.data?.proof?.score ?? null));
 
   /* The PDF path is a handle on the Reports engine's cache and is not scoped
      to a mentor. A mentor needs the number, the band and the risks; they do
@@ -351,4 +370,5 @@ console.log('\n  ─────────────────────
 if (fail) console.log(`\x1b[31m  ${fail} failed\x1b[0m, ${pass} passed.`);
 else console.log(`\x1b[32m  all ${pass} passed.\x1b[0m`);
 if (child) child.kill('SIGTERM');
+if (stub) stub.close();
 process.exit(fail ? 1 : 0);

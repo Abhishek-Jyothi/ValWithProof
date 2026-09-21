@@ -46,7 +46,6 @@ being a public one. Nothing with a real value belongs in it.
 | `VWP_REPORTS_ORIGIN` | — | When set, the Reports engine is somebody else's origin: the supervisor probes it instead of spawning uvicorn, and the proxy dials it instead of loopback |
 | `REPORTS_API_PORT` | `8000` | **Pinned** — the Reports Vite config proxies `/api` there |
 | `REPORTS_WEB_PORT` | `5191` | |
-| `PROTOTYPES_PORT` | `4010` | |
 | `APIS_SERVER_PORT` | `4020` | |
 | `APIS_WEB_PORT` | `5192` | |
 | `EXPERTS_PORT` | `3010` | |

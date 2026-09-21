@@ -1307,9 +1307,9 @@ function Room({meeting, setMeeting}){
 
   useEffect(() => { const t = setInterval(()=>setNow(Date.now()), 1000); return ()=>clearInterval(t) }, []);
 
-  /* Ctrl+B collapses the sidebar, the same shortcut the shell and the prototype
-     preview use. Not while somebody is typing a message — Ctrl+B is bold in
-     every text field anybody has ever used. */
+  /* Ctrl+B collapses the sidebar, the same shortcut the shell uses. Not while
+     somebody is typing a message — Ctrl+B is bold in every text field anybody
+     has ever used. */
   useEffect(() => {
     const onKey = e => {
       if(!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'b' || e.altKey || e.shiftKey) return;

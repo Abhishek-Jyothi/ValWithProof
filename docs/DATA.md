@@ -240,7 +240,6 @@ disk-less host they do not survive a restart.
 |---|---|---|
 | Experts | `features/experts/data/` — `account`, `bookings`, `briefs`, `mentors`, `pitches`, `threads`, `tickets`, `wallet` | `DATA_DIR_OVERRIDE` moves it to `$VWP_DATA_DIR/experts` in a container. Four files are mirrored by state-sync. `wallet.json` is dead |
 | Reports | `features/reports/data/` — the 58 MB knowledge base, the 21 MB serving copy, the index cache | Gitignored and rebuildable; fetched from object storage at build time |
-| Prototypes | `features/prototypes/data/`, `intelligence/db/graph.db` | Compiled artefacts, in the repository |
 | APIs | Bundled catalogue in source, or Postgres | The bundled one is always used here |
 
 The **verified mentor registry** is the gateway's `DATA_DIR/mentors.json`, not

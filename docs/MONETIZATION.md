@@ -5,7 +5,6 @@ One currency, and one priced thing.
 ```
 FOUNDER
 ├─ Reports             FREE       generate, read, download the PDF
-├─ Prototypes          FREE       generate, browse, export the project
 ├─ APIs                FREE       no wallet, no payment, no SKU
 │
 └─ Expert marketplace  ₹ INR      real money, paid to a real person
@@ -16,7 +15,7 @@ FOUNDER
 ## Product Credits were removed
 
 There used to be a second currency: Product Credits, an internal usage unit
-that bought Reports and Prototypes. It is gone — the wallet, the append-only
+that bought Reports. It is gone — the wallet, the append-only
 ledger, the packs, the SKUs, the download paywall, the sidebar card, the
 welcome grant and every environment variable that configured it.
 
@@ -87,7 +86,7 @@ browser ─► GATEWAY ───────────────────
               └─ otherwise                        402 with the full quote
 ```
 
-Everything else is forwarded untouched. Report and prototype downloads used to
+Everything else is forwarded untouched. Report downloads used to
 be metered here too; those branches are gone, so there is no expression left in
 `meter.js` that could charge for one.
 
@@ -319,7 +318,7 @@ pass — holding an unguessable link is what makes somebody a participant, and
 closing that would break every mentor's "copy founder link".
 
 **Only small JSON routes are buffered.** Response filtering needs the body,
-and buffering a prototype export or a report PDF to inspect it would be
+and buffering a report PDF to inspect it would be
 absurd. Two paths are in the set; everything else still streams.
 
 ---

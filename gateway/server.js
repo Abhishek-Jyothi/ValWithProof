@@ -2,11 +2,11 @@
    ValWithProof — gateway.
 
    One port for the whole product. Serves the landing page and the app shell,
-   supervises the four feature processes, and exposes a small control API the
+   supervises the three feature processes, and exposes a small control API the
    shell uses to know what is actually alive.
 
-   node:http only, zero dependencies — the same constraint two of the four
-   features hold themselves to.
+   node:http only, zero dependencies — the same constraint one of the three
+   features holds itself to.
 
      GET  /                       the public page — what the product is, for a
                                   reader who has not signed in
@@ -15,9 +15,9 @@
      GET  /admin                  admin console  (username + password of its own)
      GET  /app                    app shell   (also /app/reports, /app/apis, …)
      GET  /api/modules            what the shell frames, and where
-     GET  /api/status             live status of all six processes
+     GET  /api/status             live status of all five processes
      GET  /api/logs/:id           last 60 lines from one process
-     GET  /api/health             one aggregate answer for all four features
+     GET  /api/health             one aggregate answer for all three features
      GET  /meeting                the meeting room  (?id= &role=mentor|founder)
      GET  /api/auth/me            the current session's role  (null if none)
      POST /api/auth/mentor/register  apply + create a credential, sign in
@@ -397,8 +397,8 @@ function proxyRequest(rule, req, res, url, opts = {}) {
          is asking (money/ownership.js) and filters on the way back.
 
          Only for the handful of small JSON routes that need it — everything
-         else still streams straight through, because buffering a prototype
-         export or a 500 MB report to inspect it would be absurd. */
+         else still streams straight through, because buffering a 500 MB
+         report to inspect it would be absurd. */
       if (!transform) {
         res.writeHead(up.statusCode ?? 502, { ...up.headers, ...(extra ?? {}) });
         up.pipe(res);
@@ -1355,7 +1355,7 @@ function slotIsSpent(b) {
 
 /* ═══════════════════════════════════════════════ the journey, as one answer ══
 
-   The three run steps from journey.js, plus the two the product already
+   The two run steps from journey.js, plus the two more the product already
    knows: has a mentor been booked over this idea, and has it been put in
    front of investors. Both are read live from the records that own them.
 
@@ -1368,7 +1368,7 @@ function slotIsSpent(b) {
    a claim there is no evidence for.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/** The next thing worth doing, from the five statuses. A lookup, in order. */
+/** The next thing worth doing, from the four statuses. A lookup, in order. */
 function nextStep(steps) {
   const at = (id) => steps.find((x) => x.id === id) ?? {};
   const score = at('score');
@@ -1377,11 +1377,10 @@ function nextStep(steps) {
       why: 'Everything else is easier to judge once you know how it reads against the record.' };
   }
   if (score.status === 'running') return { id: 'score', label: 'Scoring…', why: 'The engine is reading the idea.' };
-  for (const id of ['prototype', 'apis']) {
-    const st = at(id);
-    if (st.status === 'todo' || st.status === 'stale') {
-      return { id, label: st.status === 'stale' ? `Re-run ${st.name.toLowerCase()}` : st.name, why: st.line };
-    }
+  const apis = at('apis');
+  if (apis.status === 'todo' || apis.status === 'stale') {
+    return { id: 'apis', label: apis.status === 'stale' ? `Re-run ${apis.name.toLowerCase()}` : apis.name,
+      why: apis.line };
   }
   const mentor = at('mentor');
   if (mentor.status !== 'done') {
@@ -1478,18 +1477,14 @@ const ranCount = (row) =>
 function proofForMentor(row) {
   const done = (id) => (row?.steps?.[id]?.status === 'done' ? row.steps[id].summary : null);
   const score = done('score');
-  const proto = done('prototype');
   const apis = done('apis');
-  if (!score && !proto && !apis) return null;
+  if (!score && !apis) return null;
   return {
     score: score && {
       total: score.total, band: score.band, confidence: score.confidence,
       recommendation: score.recommendation, comparables: score.comparables,
       records: score.records, risks: (score.risks ?? []).slice(0, 3),
       /* No `pdfUrl`, no `reportId`. See the note above. */
-    },
-    prototype: proto && {
-      screens: proto.screens, flows: proto.flows, template: proto.template, theme: proto.theme,
     },
     apis: apis && {
       total: apis.total, picks: (apis.picks ?? []).slice(0, 4).map((p) => p.name).filter(Boolean),
@@ -3523,9 +3518,9 @@ const server = createServer(async (req, res) => {
        It is recognised here, on the way past, which is the only place in the
        product that sees every feature request.
 
-       Reports and Prototypes used to be metered here too, in Product
-       Credits. They are free now — not zero-priced, but unpriced. There is
-       no branch left above this one that could charge for a download.
+       Reports used to be metered here too, in Product Credits. It is free
+       now — not zero-priced, but unpriced. There is no branch left above
+       this one that could charge for a download.
 
        This is why nothing under features/ had to change to add a paywall.
        A feature is not asked to enforce a rule it was never built to know
@@ -3948,7 +3943,7 @@ const server = createServer(async (req, res) => {
     const offers = await ideas.offersForFounder(s.sub);
     /* How far each one got. One read of the journeys document for the whole
        list rather than one per row — the history is the only place a founder
-       can compare two ideas, and "scored, prototyped, nothing since" is the
+       can compare two ideas, and "scored, planned, nothing since" is the
        thing they are comparing. */
     const progress = await journey.progressFor(s.sub).catch(() => ({}));
     return json(res, 200, {
@@ -4032,10 +4027,10 @@ const server = createServer(async (req, res) => {
      they were about to spend an hour on had scored 41 against 278,288
      records — because nothing had kept the 41.
 
-     Three steps are RUN by gateway/journey.js and kept. Two are DERIVED here
-     from records that already exist — a booking, a pitch — because a second
-     copy of a fact that lives somewhere else is a second copy that can be
-     wrong. `next` is a lookup over those five statuses, not a suggestion
+     Two steps are RUN by gateway/journey.js and kept. Two more are DERIVED
+     here from records that already exist — a booking, a pitch — because a
+     second copy of a fact that lives somewhere else is a second copy that can
+     be wrong. `next` is a lookup over those four statuses, not a suggestion
      engine: the product's rule is that nothing it says is invented, and that
      has to hold in the layer that ties the engines together as much as in the
      ones that do the work.
@@ -4112,7 +4107,7 @@ const server = createServer(async (req, res) => {
       if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
       const row = await ideas.remove(ideaId, s.sub);
       if (!row) return json(res, 404, { error: 'unknown idea' });
-      /* The score, the prototype and the API plan were about THIS idea. An
+      /* The score and the API plan were about THIS idea. An
          idea a founder has deleted must not leave its results behind in a
          second file nobody thinks to look in. */
       await journey.removeForIdea(s.sub, ideaId).catch(() => { /* best effort */ });
@@ -7784,7 +7779,7 @@ const server = createServer(async (req, res) => {
    gateway to stop serving, and until now all three were.
 
    `onFatal` runs only for the case that IS fatal — an uncaught exception
-   that is not a stream error — and its one job is to take the four child
+   that is not a stream error — and its one job is to take the three child
    processes down with us rather than leave them orphaned on their ports for
    the next boot to collide with. */
 installCrashHandlers({ onFatal: () => { try { stopAll(); } catch { /* nothing left to stop */ } } });
@@ -7996,9 +7991,9 @@ server.listen(GATEWAY_PORT, HOST, () => {
     + `, ${waiting} awaiting verification`);
   /* SERVICE_IDS is null when nothing was switched off, which is the laptop
      case and the sentence that was always printed. A deploy that ships only
-     the meeting system should not claim four features are on their way. */
+     the meeting system should not claim three features are on their way. */
   if (SERVICE_IDS === null) {
-    log.banner('  Four features are booting. The shell shows each one as it');
+    log.banner('  Three features are booting. The shell shows each one as it');
     log.banner('  comes up; Reports takes longest because of its index.\n');
   } else if (SERVICE_IDS.length === 0) {
     log.banner('  Features     none — VWP_SERVICES is set. The meeting system,');
@@ -8049,7 +8044,7 @@ let closing = false;
 function shutdown(signal) {
   if (closing) return;
   closing = true;
-  console.log(`\n  ${signal} — stopping four features and the gateway.`);
+  console.log(`\n  ${signal} — stopping three features and the gateway.`);
   stopAll();
   /* The debounced state push, forced and waited on. Anything still sitting
      in that timer leaves with the container, and on a deploy with no disk

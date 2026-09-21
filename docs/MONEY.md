@@ -1,7 +1,7 @@
 # Money
 
 Everything under `gateway/money/`. The only priced thing in this product is a
-session with a mentor who charges — Reports, Prototypes and APIs are free, not
+session with a mentor who charges — Reports and APIs are free, not
 zero-priced but *unpriced*, and there is no expression anywhere in the meter
 that could charge for a download.
 

@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    ValWithProof — product shell
-   One chrome for the landing page and for all four features.
+   One chrome for the landing page and for all three features.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
@@ -261,7 +261,7 @@ body.rail-collapsed .rail-collapse { position: static; margin: 0 auto 4px; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .32; } }
 
 /* ══ the Experts price mark ═══════════════════════════════════════════════
-   One tag, on one nav item. Reports, Prototypes and APIs are free and carry
+   One tag, on one nav item. Reports and APIs are free and carry
    nothing — a row of "FREE" badges is three pieces of furniture saying the
    same thing, and the thing they say is the default. Only the item that can
    cost money is marked, so the mark means something.

@@ -17,10 +17,10 @@
 
    ── what is stored, and what is not ──────────────────────────────────────
 
-   Three steps are RUN and their answers are kept here: the score, the
-   prototype and the API plan. Each one is a single call to an engine the
-   gateway is already proxying, made from the server rather than from a frame,
-   so the answer lands somewhere the product can read it afterwards.
+   Two steps are RUN and their answers are kept here: the score and the API
+   plan. Each one is a single call to an engine the gateway is already
+   proxying, made from the server rather than from a frame, so the answer
+   lands somewhere the product can read it afterwards.
 
    Two more steps are DERIVED and nothing about them is stored here: whether
    a mentor has been booked, and whether the idea has been put in front of
@@ -29,9 +29,9 @@
    copy that can disagree with it. `derive()` in server.js reads them live.
 
    What is kept per step is a SUMMARY, not the engine's answer. A validation
-   response carries eighty comparables and a prototype carries every screen;
-   storing them would put megabytes into a JSON document that is rewritten on
-   every save, to show a headline number and three examples. The engine is
+   response carries eighty comparables and an API plan carries every match
+   it considered; storing them would put megabytes into a JSON document that
+   is rewritten on every save, to show a headline number and three examples. The engine is
    still there, one click away, for the whole thing.
 
    ── staleness ────────────────────────────────────────────────────────────
@@ -64,7 +64,7 @@ const KEEP_PER_FOUNDER = 60;
 
 /* ══════════════════════════════════════════════════════════════════ steps ══
 
-   The three that are run here. `service` is the supervisor id that has to be
+   The two that are run here. `service` is the supervisor id that has to be
    up for the step to be possible — which is how a deployment that ships
    Experts and not Reports says "not part of this deployment" instead of
    spinning forever. */
@@ -81,15 +81,6 @@ export const STEPS = [
        a free plan, where the first request of the day wakes the machine. Two
        minutes is not generous, it is honest about a cold start. */
     timeoutMs: 120_000,
-  },
-  {
-    id: 'prototype',
-    module: 'prototypes',
-    service: 'prototypes',
-    name: 'Build the screens',
-    verb: 'Build it',
-    line: 'A themed, navigable prototype generated from the same words — no design brief, no model.',
-    timeoutMs: 45_000,
   },
   {
     id: 'apis',
@@ -381,9 +372,9 @@ async function callEngine(step, body) {
   try { data = await res.json(); } catch { data = null; }
 
   if (!res.ok) {
-    /* FastAPI says `detail`, Express says `error` or `message`, the
-       prototype engine says `error`. Take whichever is there and keep it
-       short — this goes on a card, not into a log. */
+    /* FastAPI says `detail`, Express says `error` or `message`. Take
+       whichever is there and keep it short — this goes on a card, not into
+       a log. */
     const said = data?.detail ?? data?.error?.message ?? data?.error ?? data?.message ?? null;
     return { ok: false, status: 'failed', error: String(said ?? `The engine answered ${res.status}.`).slice(0, 300) };
   }
@@ -436,26 +427,6 @@ function summariseScore(d) {
   };
 }
 
-function summarisePrototype(d) {
-  const c = d.counts ?? {};
-  return {
-    buildId: str(d.buildId, 60),
-    previewId: str(d.previewId, 60),
-    productName: str(d.productName, 80),
-    template: str(d.template?.label ?? d.template?.id, 60),
-    industry: str(d.industry, 60),
-    theme: str(d.theme?.label ?? d.theme?.name ?? d.theme?.id, 60),
-    screens: c.screens ?? null,
-    flows: c.flows ?? null,
-    features: c.features ?? null,
-    entities: c.entities ?? null,
-    rules: c.rules ?? null,
-    /* Six titles is enough to recognise your own product in a list and short
-       enough to sit on a card. */
-    screenTitles: (Array.isArray(d.screens) ? d.screens : []).slice(0, 6).map((s) => str(s.title, 60)).filter(Boolean),
-  };
-}
-
 function summariseApis(d) {
   const recs = Array.isArray(d.recommendations) ? d.recommendations : [];
   return {
@@ -477,14 +448,13 @@ function summariseApis(d) {
 /* The request each engine wants, and what to keep from what it says back. */
 const CALLS = {
   score:     { path: '/api/validate',  body: (idea) => ({ idea: idea.slice(0, 2000) }), keep: summariseScore },
-  prototype: { path: '/api/prototype', body: (idea) => ({ idea }),                      keep: summarisePrototype },
   apis:      { path: '/api/recommend', body: (idea) => ({ idea }),                      keep: summariseApis },
 };
 
 /* ════════════════════════════════════════════════════════════════ running ══
 
    One run per founder at a time. Not a queue and not a worker pool: a founder
-   pressing the button twice must not put two full validations through three
+   pressing the button twice must not put two full validations through both
    engines, and the honest answer to "run it again while it is running" is
    "it is already running".
 

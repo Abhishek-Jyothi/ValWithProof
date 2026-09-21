@@ -1,7 +1,7 @@
 /* ─────────────────────────────────────────────────────────────────────────
    The administrator's new screens, in a browser.
 
-   test-admin.js proves the four routes over HTTP, including the one that
+   test-admin.js proves the same routes over HTTP, including the one that
    matters: a private idea comes back without its text. This proves the
    screens that draw them — that Home opens first, that System says which
    engines are answering, and that a founder's record shows an open idea
@@ -11,7 +11,9 @@
    the right-hand edge of a phone with nothing to say so, which is how
    Support and Trust & Safety became unreachable there.
 
-     VWP_SERVICES=prototypes VWP_DATA_DIR=/tmp/vwp GATEWAY_PORT=8182 \
+     node scripts/stub-reports.js &
+     VWP_SERVICES=reports-api VWP_REPORTS_ORIGIN=http://127.0.0.1:8159 \
+       VWP_DATA_DIR=/tmp/vwp GATEWAY_PORT=8182 \
        PORT=8182 HOST=127.0.0.1 VWP_ADMIN_PASSWORD=x node gateway/server.js
      BASE=http://127.0.0.1:8182 VWP_ADMIN_PASS=x node scripts/ui-admin-record-test.js
    ───────────────────────────────────────────────────────────────────────── */
@@ -52,10 +54,10 @@ try {
   ok('the founder registers', Boolean(reg?.founder?.founderId), String(reg?.founder?.founderId));
 
   const runOne = async () => {
-    await fp.request.post(`${BASE}/api/journey/run`, { data: { steps: ['prototype'] } });
+    await fp.request.post(`${BASE}/api/journey/run`, { data: { steps: ['score'] } });
     for (let i = 0; i < 80; i += 1) {
       const v = await (await fp.request.get(`${BASE}/api/journey`)).json();
-      if ((v.steps ?? []).some((x) => x.id === 'prototype' && x.status === 'done')) return true;
+      if ((v.steps ?? []).some((x) => x.id === 'score' && x.status === 'done')) return true;
       await fp.waitForTimeout(400);
     }
     return false;
@@ -115,7 +117,7 @@ try {
     null, { timeout: 15000 });
   await page.waitForSelector('.dot.ok, .dot.off', { timeout: 15000 });
   const sysText = await page.innerText('.app');
-  ok('the engines are listed', /Prototype generator|prototypes/i.test(sysText));
+  ok('the engines are listed', /Reports engine|reports-api/i.test(sysText));
   ok('  the one this image does not ship reads as a choice, not a fault',
     /not deployed/i.test(sysText));
   ok('  the store is named', /Store driver/i.test(sysText));
@@ -135,7 +137,7 @@ try {
   ok('  the open idea is readable', /veterinarians/i.test(drawer));
   ok('  the private one is NOT', !/laboratory/i.test(drawer), drawer.slice(0, 200));
   ok('  and it says why', /not opened to mentors/i.test(drawer));
-  ok('  while still showing it was validated', /of 3 run/i.test(drawer));
+  ok('  while still showing it was validated', /of 2 run/i.test(drawer));
   ok('  sessions, conversations and activity are on the page',
     /Sessions/i.test(drawer) && /Conversations and tickets/i.test(drawer) && /Activity/i.test(drawer));
 

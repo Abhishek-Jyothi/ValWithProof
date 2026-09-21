@@ -88,8 +88,8 @@ npm run deploy:check      # build --check && preflight --prod
 | `test-meet.js` | The mentor owns the room |
 | `test-meeting-mail.js` | Which notices a booking has earned, and what each says — everything that happens before a socket is needed |
 | `test-ideas.js` | The consent rule. An idea is the most private text in this product |
-| `test-admin.js` | The administrator's four read-only routes, and the disclosure inside them: the routes are administrators-only, an unknown id is a 404, and **a founder's private idea comes back with no title, no text and no prose about it** — while an idea they opened comes back whole |
-| `test-journey.js` | One idea, five steps, kept. Ownership (another founder's journey is a 404), honesty (an engine this image does not ship says so before anything is run), the run itself against the real prototype engine, staleness after an edit, and deletion taking the results with it |
+| `test-admin.js` | The administrator's read-only routes, and the disclosure inside them: the routes are administrators-only, an unknown id is a 404, and **a founder's private idea comes back with no title, no text and no prose about it** — while an idea they opened comes back whole |
+| `test-journey.js` | One idea, four steps, kept. Ownership (another founder's journey is a 404), honesty (an engine this image does not ship says so before anything is run), the run itself — the supervisor can address Reports remotely, so `scripts/stub-reports.js` stands behind `VWP_REPORTS_ORIGIN` and the real call path is exercised with nothing installed — staleness after an edit, and deletion taking the results with it |
 | `test-supabase.js` | The gateway's whole interaction with Supabase is one request, tested against a Supabase that is not there |
 | `test-store-supabase.js` | **Two writers racing on the same collection cannot both win** — the entire reason that driver exists |
 | `test-logging.js` | Levels, redaction and that a dead log stream does not kill the process |
@@ -103,9 +103,9 @@ npm run deploy:check      # build --check && preflight --prod
 | `ui-admin-test.js` | The Investors tab exists, is reachable, and shows the queue |
 | `ui-investor-test.js` | The form submits and the page moves |
 | `ui-supabase-test.js` | The buttons appear **only** when they should, against a stand-in Supabase |
-| `ui-admin-record-test.js` | The console's new screens: it opens on Home, System reports which engines are answering and carries no idea text, a founder's record draws an open idea whole and a private one as a row with no words, and every one of the eleven sections fits on the bar. Needs a gateway started with `VWP_SERVICES=prototypes` |
-| `ui-proof-test.js` | The founder's evidence on the mentor's card, both states on one screen: a card the mentor has signed for shows the score and the screens, a card they have not shows a count of steps run and nothing else. Needs a gateway started with `VWP_SERVICES=prototypes` |
-| `ui-journey-test.js` | The validation panel: one Validate press starts the run without a second button and without jumping into a feature, a finished step shows the engine's own numbers, an engine that is not deployed is drawn as absent rather than as broken, the result survives a reload, and nothing spills sideways at 390px. Needs a gateway started with `VWP_SERVICES=prototypes` |
+| `ui-admin-record-test.js` | The console's new screens: it opens on Home, System reports which engines are answering and carries no idea text, a founder's record draws an open idea whole and a private one as a row with no words, and every one of the eleven sections fits on the bar. Needs `scripts/stub-reports.js` and a gateway started with `VWP_SERVICES=reports-api VWP_REPORTS_ORIGIN=…` |
+| `ui-proof-test.js` | The founder's evidence on the mentor's card, both states on one screen: a card the mentor has signed for shows the score and the comparables, a card they have not shows a count of steps run and nothing else. Needs `scripts/stub-reports.js` and a gateway started with `VWP_SERVICES=reports-api VWP_REPORTS_ORIGIN=…` |
+| `ui-journey-test.js` | The validation panel: one Validate press starts the run without a second button and without jumping into a feature, a finished step shows the engine's own numbers, an engine that is not deployed is drawn as absent rather than as broken, the result survives a reload, and nothing spills sideways at 390px. Needs `scripts/stub-reports.js` and a gateway started with `VWP_SERVICES=reports-api VWP_REPORTS_ORIGIN=…` |
 
 Playwright is an **optional dependency**. The harnesses boot a stand-in gateway
 and drive the real UI at desktop and mobile widths. `PW_CHROMIUM` points at an
@@ -159,7 +159,6 @@ server will actually see rather than what your shell happens to export.
 | Engine | Command | Coverage |
 |---|---|---|
 | Experts | `npm test` in `features/experts` | API + UI (jsdom) + `python3 pipeline/run.py --selftest` |
-| Prototypes | `npm test` in `features/prototypes` | 64 checks: determinism, validation, invariants, model parity, themes |
 | APIs | `npm test` in `features/apis` | 39 tests (vitest) |
 | Reports | `python tests/verify.py` | 64 checks — re-derives the numbers independently |
 | Reports | `python tests/test_api_contract.py` | 37 checks — the UI's fields exist in the API |

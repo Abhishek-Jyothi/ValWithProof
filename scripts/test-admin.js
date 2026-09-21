@@ -27,6 +27,7 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 import { spawn } from 'node:child_process';
+import { createReportsStub } from './stub-reports.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -53,16 +54,30 @@ const ok = (label, cond, detail = '') => {
 };
 const head = (t) => console.log(`\n\x1b[1m${t}\x1b[0m\n  ─────────────────────────────────────────────`);
 
+/* ── the stand-in Reports engine ──────────────────────────────────────────
+   Reports is the one engine the supervisor can address REMOTELY, so a
+   stand-in on loopback gives this suite a real validation to redact without
+   Python or a 190 MB index. Nothing in its payload quotes the idea it was
+   sent, so a leak of the founder's words below could only come from the
+   gateway. See scripts/stub-reports.js. */
+const REPORTS_STUB_PORT = Number(process.env.REPORTS_STUB_PORT || 8164);
+let stub = null;
+if (BOOT) {
+  stub = createReportsStub();
+  await new Promise((r) => stub.listen(REPORTS_STUB_PORT, '127.0.0.1', r));
+}
+
 let child = null;
 if (BOOT) {
   child = spawn(process.execPath, [join(ROOT, 'gateway', 'server.js')], {
     cwd: ROOT,
     env: {
       ...process.env,
-      /* The one engine with nothing to install, so a real validation exists
-         to be redacted. The other two are off, which the System view has to
-         report as a deployment choice rather than a fault. */
-      VWP_SERVICES: 'prototypes',
+      /* Reports only, pointed at the stand-in above, so a real validation
+         exists to be redacted. The API engine is off, which the System view
+         has to report as a deployment choice rather than a fault. */
+      VWP_SERVICES: 'reports-api',
+      VWP_REPORTS_ORIGIN: `http://127.0.0.1:${REPORTS_STUB_PORT}`,
       VWP_DATA_DIR: mkdtempSync(join(tmpdir(), 'vwp-admin-')),
       GATEWAY_PORT: String(PORT), PORT: String(PORT), HOST: '127.0.0.1',
       VWP_ADMIN_USER: ADMIN_USER,
@@ -132,6 +147,7 @@ try {
   if (!ok('an administrator signs in', adm.status === 200, `status ${adm.status}`)) {
     console.log('\n  Stopped: nothing below can pass without this.');
     if (child) child.kill('SIGTERM');
+if (stub) stub.close();
     process.exit(1);
   }
 
@@ -145,7 +161,7 @@ try {
      one. */
   const shut = await call('f', 'POST', '/api/idea', { idea: SHUT_IDEA });
   const shutId = shut.data?.current?.id;
-  await call('f', 'POST', '/api/journey/run', { steps: ['prototype'] });
+  await call('f', 'POST', '/api/journey/run', { steps: ['score'] });
   let ranShut = 0;
   for (let i = 0; i < 80 && !ranShut; i += 1) {
     const v = await call('f', 'GET', '/api/journey');
@@ -156,7 +172,7 @@ try {
 
   const opened = await call('f', 'POST', '/api/idea', { idea: OPEN_IDEA });
   const openId = opened.data?.current?.id;
-  await call('f', 'POST', '/api/journey/run', { steps: ['prototype'] });
+  await call('f', 'POST', '/api/journey/run', { steps: ['score'] });
   let ranOpen = 0;
   for (let i = 0; i < 80 && !ranOpen; i += 1) {
     const v = await call('f', 'GET', '/api/journey');
@@ -221,17 +237,17 @@ try {
   const engines = sys.data?.engines ?? [];
   ok('  every engine is listed', engines.length >= 4, String(engines.length));
   ok('  the one this image ships is running',
-    engines.find((e) => e.id === 'prototypes')?.ready === true,
-    JSON.stringify(engines.find((e) => e.id === 'prototypes') ?? null).slice(0, 120));
+    engines.find((e) => e.id === 'reports-api')?.ready === true,
+    JSON.stringify(engines.find((e) => e.id === 'reports-api') ?? null).slice(0, 120));
   ok('  the ones it does not are `off`, not failed',
-    engines.filter((e) => e.id.startsWith('reports')).every((e) => e.status === 'off'));
+    engines.filter((e) => e.id.startsWith('apis')).every((e) => e.status === 'off'));
   ok('  it says which store is live', typeof sys.data?.storage?.driver === 'string',
     String(sys.data?.storage?.driver));
   ok('  and whether it survives a restart', typeof sys.data?.storage?.durable === 'boolean');
   ok('  validation counts are there, and are counts only',
     Number(sys.data?.validation?.ideas) >= 2
-    && Number(sys.data?.validation?.steps?.prototype?.done) >= 2,
-    JSON.stringify(sys.data?.validation?.steps?.prototype ?? null));
+    && Number(sys.data?.validation?.steps?.score?.done) >= 2,
+    JSON.stringify(sys.data?.validation?.steps?.score ?? null));
   ok('  no idea text reaches the system view',
     !JSON.stringify(sys.data ?? {}).includes('veterinarians'));
   ok('  and recent warnings are collected', Array.isArray(sys.data?.errors));
@@ -278,17 +294,18 @@ try {
     Number(shutRow?.ran) >= 1 && Number(shutRow?.chars) > 0,
     JSON.stringify({ ran: shutRow?.ran, chars: shutRow?.chars }));
   ok('  with the numbers the engine produced',
-    Number(shutRow?.validation?.prototype?.screens) > 0,
-    JSON.stringify(shutRow?.validation?.prototype ?? null));
-  /* The prototype's template name is a description OF this idea — "Marketplace",
-     "Healthcare" — so it goes with the text, exactly as the score's risk
-     sentences and recommendation do. */
+    Number(shutRow?.validation?.score?.total) > 0,
+    JSON.stringify(shutRow?.validation?.score ?? null));
+  /* The recommendation and the risk sentences are prose ABOUT this idea, so
+     they go with the text. The number and the band describe how the market
+     reads it and say nothing the founder wrote. */
   ok('  and the prose about it withheld',
-    shutRow?.validation?.prototype?.template === null,
-    JSON.stringify(shutRow?.validation?.prototype?.template));
+    shutRow?.validation?.score?.recommendation === null
+    && (shutRow?.validation?.score?.risks ?? []).length === 0,
+    JSON.stringify(shutRow?.validation?.score?.recommendation));
   ok('  where the open idea keeps it',
-    typeof openRow?.validation?.prototype?.template === 'string',
-    JSON.stringify(openRow?.validation?.prototype?.template));
+    typeof openRow?.validation?.score?.recommendation === 'string',
+    JSON.stringify(openRow?.validation?.score?.recommendation));
 
   head('ONE MENTOR, JOINED UP');
   const mMiss = await call('a', 'GET', '/api/admin/mentors/nobody/record');

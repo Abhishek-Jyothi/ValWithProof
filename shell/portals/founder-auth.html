@@ -184,7 +184,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(17,148,136,.18)}
   <div class="head">
     <img class="mk" src="/assets/logo.svg" alt="" aria-hidden="true">
     <h1 id="title">Create your founder account</h1>
-    <p id="sub">Your reports, prototypes and mentor sessions live here.</p>
+    <p id="sub">Your reports, API plans and mentor sessions live here.</p>
   </div>
 
   <div class="box">
@@ -282,8 +282,8 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(17,148,136,.18)}
     <div class="grant" id="grant">
       <b>Everything except a mentor's time is free</b>
       <span class="amt">Free</span>
-      <span>Reports, prototypes and API recommendations — generate as many as you
-      like, download them, export the code. No wallet, no balance, no card.
+      <span>Reports and API recommendations — generate as many as you like and
+      download them. No wallet, no balance, no card.
       Booking a mentor who charges is the only thing that costs anything, and
       you see the exact amount in rupees before you confirm it.</span>
     </div>
@@ -371,7 +371,7 @@ function setMode(next) {
   el.forgot.style.display = next === 'in' ? 'block' : 'none';
   el.title.textContent = up ? 'Create your founder account'
     : reset ? 'Choose a new password' : 'Welcome back';
-  el.sub.textContent = up ? 'Your reports, prototypes and mentor sessions live here.'
+  el.sub.textContent = up ? 'Your reports, API plans and mentor sessions live here.'
     : reset ? 'This link works once, and only for the next 30 minutes.'
       : 'Sign in to your founder account.';
   el.go.textContent = up ? 'Create account' : reset ? 'Set new password' : 'Sign in';

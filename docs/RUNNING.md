@@ -206,20 +206,6 @@ npm run dev -- --port 5191
 
 → http://localhost:5191
 
-### Prototypes — backend and frontend in one process
-
-```cmd
-cd features\prototypes
-set PORT=4010 && node app\server.js
-```
-
-```powershell
-cd features\prototypes
-$env:PORT="4010"; node app\server.js
-```
-
-→ http://localhost:4010 — zero dependencies, no build step, no `npm install` needed.
-
 ### APIs — build the shared types first
 
 ```cmd
@@ -295,7 +281,6 @@ two processes fight for the same port.
 | **Product** | **8080** | `npm start` |
 | Reports backend | 8000 | `python -m uvicorn api.main:app --port 8000` |
 | Reports frontend | 5191 | `npm run dev -- --port 5191` |
-| Prototypes | 4010 | `node app/server.js` with `PORT=4010` |
 | APIs backend | 4020 | `npm run dev:server` with `PORT=4020` |
 | APIs frontend | 5192 | `npm run dev -w @vwp/web -- --port 5192` |
 | Experts | 3010 | `node server/index.js` with `PORT=3010` |
@@ -348,7 +333,7 @@ robocopy "$env:USERPROFILE\Downloads\Report - valwithproof\valwithproof\data" `
 
 Or rebuild it: `python run_pipeline.py` inside `features\reports`.
 
-**Reports and APIs sit on "starting…" while Prototypes and Experts go green** — those two
+**Reports and APIs sit on "starting…" while Experts goes green** — those two
 are the ones that run a Vite dev server, and there are two ordinary causes.
 
 *It is still bundling.* Vite's first cold start on Windows can take 30–60 seconds while it
@@ -368,7 +353,7 @@ npm run dev -- --port 5191 --host 127.0.0.1
 ```
 
 **A feature loads but looks broken** — open it unframed to rule out the shell:
-`http://localhost:8080/go/prototypes` sends you straight to the feature on its own origin.
+`http://localhost:8080/go/apis` sends you straight to the feature on its own origin.
 
 ---
 

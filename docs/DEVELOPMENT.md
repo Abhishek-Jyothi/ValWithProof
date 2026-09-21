@@ -4,7 +4,7 @@
 
 | | Version | Needed for |
 |---|---|---|
-| **Node** | ≥ 20 | The gateway, Prototypes, Experts, APIs |
+| **Node** | ≥ 20 | The gateway, Experts, APIs |
 | **Python** | 3.10+ (3.12 tested) | The Experts pipeline (stdlib only) and the Reports engine |
 | **npm** | with Node | Reports UI, APIs workspaces |
 
@@ -75,7 +75,7 @@ want it while working on the meeting system.
 
 ```bash
 VWP_SERVICES=experts                       # just the marketplace
-VWP_SERVICES=experts,prototypes            # add the generator
+VWP_SERVICES=experts,apis-server           # add the API engine
 VWP_SERVICES=none                          # the gateway and the shell alone
 ```
 
@@ -162,7 +162,6 @@ ValWithProof-Product/
 │
 ├── features/                 the four engines, vendored unmodified
 │   ├── reports/                Python · FastAPI · ReportLab · React UI
-│   ├── prototypes/             Node ESM · zero deps · no build
 │   ├── apis/                   TypeScript · 3 workspaces · Express + React
 │   └── experts/                Node http · vanilla ES modules · Python pipeline
 │
@@ -189,7 +188,6 @@ Each engine still runs on its own, exactly as its authors built it:
 
 ```bash
 cd features/experts   && npm start          # :3000
-cd features/prototypes && npm start         # :4000
 cd features/apis      && npm run dev        # API :4000, web :5173
 cd features/reports   && uvicorn api.main:app --reload --port 8000
 cd features/reports/frontend && npm run dev # :5173

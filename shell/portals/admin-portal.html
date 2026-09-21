@@ -1425,7 +1425,7 @@ function SystemConsole({onAuthLost}){
     <div className="row" style={{alignItems:'flex-start'}}>
       <div className="grow">
         <h1>System</h1>
-        <p className="sub">The four engines, where the data lives, and the last things that went
+        <p className="sub">The three engines, where the data lives, and the last things that went
           wrong. Read-only — nothing on this page changes anything.</p>
       </div>
     </div>
@@ -2197,11 +2197,10 @@ function RecIdea({idea}){
       opened this one.</p>}
 
     <div className="row wrap" style={{gap:6,marginTop:9}}>
-      <span className="tag">{idea.ran} of 3 run</span>
+      <span className="tag">{idea.ran} of 2 run</span>
       {idea.stale && <span className="tag" style={{color:'var(--warn)'}}>edited since</span>}
       {v&&v.score&&v.score.band && <span className="tag">{v.score.band}</span>}
       {v&&v.score&&v.score.comparables ? <span className="tag">{v.score.comparables} comparables</span>:null}
-      {v&&v.prototype&&v.prototype.screens!=null ? <span className="tag">{v.prototype.screens} screens</span>:null}
       {v&&v.apis&&v.apis.total!=null ? <span className="tag">{v.apis.total} APIs</span>:null}
     </div>
     {idea.open && v && v.score && v.score.recommendation &&

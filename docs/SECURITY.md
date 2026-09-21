@@ -76,7 +76,7 @@ Everything else — who, when, topic, the Meet link that is the mentor's own —
 stays visible, so a mentor can decide whether to confirm without being shown
 what the confirmation protects. Declining a request needs none of it.
 
-**The validation is part of the idea.** A founder's score, prototype and API
+**The validation is part of the idea.** A founder's score and API
 plan (`gateway/journey.js`) are derived from the idea text and are as private
 as it is, so they ride on the *same* signature and are released in the same
 answer — `proofForMentor()` in `gateway/server.js`, on
@@ -97,7 +97,7 @@ operator console (`gateway/admin.js`) shows a founder's ideas: one they have
 opened to mentors comes back whole, and one they have not comes back as a
 row — a date, a length, how many steps ran and the score — with no title, no
 text, and none of the prose *about* that idea (the recommendation, the risk
-sentences, the prototype's template name). A number and a band say how the
+sentences). A number and a band say how the
 market reads an idea; the rest says what it is. See the head of
 `gateway/admin.js`, and `test-admin.js`, which is the thing that keeps it
 true.

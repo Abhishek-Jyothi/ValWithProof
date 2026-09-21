@@ -52,7 +52,6 @@ const WORDS = {
    MODULES in gateway/config.js. */
 const ROUTE = {
   score: '/app/reports',
-  prototype: '/app/prototypes',
   apis: '/app/apis',
   mentor: '/app/experts',
   pitch: '/app/pitch',
@@ -60,7 +59,6 @@ const ROUTE = {
 
 const OPEN = {
   score: 'Open Reports',
-  prototype: 'Open Prototypes',
   apis: 'Open the API planner',
   mentor: 'Find mentors',
   pitch: 'Open Investor Pitch',
@@ -117,21 +115,6 @@ function bodyScore(s) {
   return out.join('');
 }
 
-function bodyPrototype(s) {
-  if (!s) return '';
-  const out = [];
-  out.push(`<div class="jy-facts">
-    ${s.screens != null ? fact(num(s.screens), 'screens') : ''}
-    ${s.flows != null ? fact(num(s.flows), 'user flows') : ''}
-    ${s.features != null ? fact(num(s.features), 'features read') : ''}
-    ${s.entities != null ? fact(num(s.entities), 'data entities') : ''}
-  </div>`);
-  const said = [s.productName, s.template, s.industry, s.theme].filter(Boolean);
-  if (said.length) out.push(`<p class="jy-said">${esc(said.join(' · '))}</p>`);
-  out.push(chips(s.screenTitles));
-  return out.join('');
-}
-
 function bodyApis(s) {
   if (!s) return '';
   const out = [];
@@ -170,7 +153,7 @@ function bodyPitch(s) {
 }
 
 const BODY = {
-  score: bodyScore, prototype: bodyPrototype, apis: bodyApis, mentor: bodyMentor, pitch: bodyPitch,
+  score: bodyScore, apis: bodyApis, mentor: bodyMentor, pitch: bodyPitch,
 };
 
 /* ── one card ───────────────────────────────────────────────────────────── */

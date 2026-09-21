@@ -7,7 +7,7 @@ Production is three pieces:
         │  rewrites /api /f /go /app /healthz
         ▼
    valwithproof-*.onrender.com         Render — the gateway, in Docker
-        │                                (Experts + Prototypes + APIs inside)
+        │                                (Experts + APIs inside)
         ├─────────► Supabase             Postgres store, state-sync, Auth
         ├─────────► Razorpay             orders, Route transfers, refunds
         ├─────────► Google               Meet rooms
@@ -26,7 +26,7 @@ Production is three pieces:
 |---|---|
 | 1 · `apis-build` | `npm ci` in `features/apis`, then `build:shared`, the server, and the web bundle with `VITE_API_BASE_URL=/f/apis-api --base=/f/apis/`, then `npm prune --omit=dev` |
 | 2 · `reports-build` | The Reports UI with `VITE_API_URL=/f/reports-api --base=/f/reports/` |
-| 3 · the product | `node:22-alpine` + `python3`, the gateway, the shell, the scripts, Experts, Prototypes, and the two builds' output |
+| 3 · the product | `node:22-alpine` + `python3`, the gateway, the shell, the scripts, Experts, and the two builds' output |
 
 **Both `--base` and the API base URL are decided at build time** because Vite
 inlines them. Change a proxy prefix in `gateway/config.js` and these have to
@@ -44,7 +44,6 @@ one `apk` line rather than a second builder stage.
 | Engine | In the image? | Why |
 |---|---|---|
 | Experts | **yes** | Zero dependencies, `node:http`, a JSON store — a few hundred kilobytes |
-| Prototypes | **yes** | Same, 5 MB once `ml/` and `examples/` are excluded |
 | APIs | **yes**, compiled | A dev server is not a thing to deploy; its build output is |
 | Reports engine | **no** | Python, pip and a ~190 MB index held in memory. Its own service |
 | Reports UI | **yes**, compiled | 170 kB of static files. It was only ever absent because it shared a name with the engine |
@@ -56,7 +55,7 @@ ENV HOST=0.0.0.0            # loopback in a container accepts nothing from outsi
 ENV GATEWAY_PORT=8080
 ENV VWP_DATA_DIR=/data
 ENV VWP_STATE_SYNC=on       # /data does not survive without a volume
-ENV VWP_SERVICES=experts,prototypes,apis-server
+ENV VWP_SERVICES=experts,apis-server
 ENV NODE_ENV=production     # arms the admin-password refusal; skips dev deps
 VOLUME ["/data"]
 USER node

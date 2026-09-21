@@ -2,7 +2,7 @@
 
 ValWithProof takes one thing from a founder — a written startup idea — and runs
 four independent engines over it: it scores the idea against real market
-records, generates a working prototype from it, works out which third-party
+records, works out which third-party
 APIs the build would need, and matches the founder with people who have done
 the work before and will spend an hour on it.
 
@@ -21,7 +21,6 @@ Operated by Abhishek Jyothi as a sole proprietorship. Public contact:
 | Engine | What it answers | How |
 |---|---|---|
 | **Reports** | Is this idea any good? | Hybrid lexical + LSA retrieval over a 278,288-record knowledge base built from 21 startup datasets, then a transparent weighted score, then a ReportLab PDF |
-| **Prototypes** | What would it look like? | A deterministic generator: JSON templates, a 151-entry feature map, 60 rules, 24 layout archetypes and 1,000 industry themes produce a screen-by-screen spec plus a runnable React + Vite project |
 | **APIs** | What would I have to integrate? | The idea is read for the capabilities it implies, then matched against a catalogue of 780 APIs across 12 categories and ranked on 8 weighted signals |
 | **Experts** | Who can help me? | A Python pipeline reads the founder's brief and ranks verified mentors on six weighted dimensions; the founder books an hour and pays for it |
 
@@ -29,7 +28,7 @@ A fifth sidebar entry, **Investor Pitch**, lives at a hash route inside the
 Experts app: a founder registers an idea with their validation report attached,
 and their contact details stay hidden until they approve a meeting.
 
-Reports, Prototypes and APIs are free. **The only priced thing in the product
+Reports and APIs are free. **The only priced thing in the product
 is a session with a mentor who charges**, and the price is set by that mentor.
 
 ---
@@ -48,7 +47,6 @@ found, kept where the product can read it.
 | Step | How it is known |
 |---|---|
 | Score the idea | Run — the gateway calls the Reports engine itself and keeps a summary |
-| Build the screens | Run — the Prototypes engine, the same way |
 | Plan the build | Run — the APIs engine, the same way |
 | Ask somebody who has done it | Derived from the bookings this founder owns |
 | Put it in front of investors | Derived from the pitches this founder owns |
@@ -150,7 +148,7 @@ enforced; this is the list.
         │  · reverse-proxies /f/*      │
         └───┬───────┬───────┬──────┬───┘
             │       │       │      │
-      /f/reports  /f/prototypes  /f/apis  /f/experts
+      /f/reports  /f/apis  /f/experts
             │       │       │      │
       ┌─────▼──┐ ┌──▼───┐ ┌─▼───┐ ┌▼──────┐
       │Reports │ │Proto-│ │APIs │ │Experts│

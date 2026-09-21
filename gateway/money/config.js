@@ -10,7 +10,7 @@
 
      INR — real money, in PAISE. Buys expert sessions, and nothing else.
 
-   Reports, Prototypes and APIs are free. There is no usage unit, no wallet
+   Reports and APIs are free. There is no usage unit, no wallet
    and no internal balance anywhere in the product; the only thing that has a
    price is a conversation with a real person, and that price is set by the
    person having it. Product Credits used to sit alongside this and were

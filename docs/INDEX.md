@@ -30,7 +30,7 @@ file is named so you can check.
   five surfaces, the four roles, and the rules the product holds itself to.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — the gateway, the process supervisor,
   the reverse proxy, the ports, the build step, and the request lifecycle.
-- **[ENGINES.md](ENGINES.md)** — Reports, Prototypes, APIs and Experts in
+- **[ENGINES.md](ENGINES.md)** — Reports, APIs and Experts in
   detail: what each does, how it is started, and how the gateway talks to it.
 
 ### Interfaces

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "ValWithProof — one product over four unmodified feature engines: Reports, Prototypes, APIs and Experts.",
+  "description": "ValWithProof — one product over three unmodified feature engines: Reports, APIs and Experts.",
   "engines": {
     "node": ">=20"
   },

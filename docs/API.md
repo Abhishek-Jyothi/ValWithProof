@@ -112,7 +112,7 @@ rests on.
 |---|---|---|
 | `text` | `''`, `locked: true` | the idea |
 | `ran` | the number of steps run (0–3) | the same |
-| `proof` | `null` | the score, prototype and API summaries |
+| `proof` | `null` | the score and API summaries |
 
 `ran` is a count and carries nothing about the idea, which is what makes it
 safe to show on a locked card: it is how a mentor decides which of sixty cards
@@ -148,7 +148,6 @@ started and failed.
 | Step | Run or derived | Engine | Where the answer comes from |
 |---|---|---|---|
 | `score` | run | `reports-api` | `POST /api/validate` — total, band, confidence, comparables, risks, next steps, PDF path |
-| `prototype` | run | `prototypes` | `POST /api/prototype` — screens, flows, template, theme |
 | `apis` | run | `apis-server` | `POST /api/recommend` — capabilities, picks, monthly estimate |
 | `mentor` | derived | — | Bookings owned by this founder (`money/ownership.js`) |
 | `pitch` | derived | — | `security.filterPitches()` over the Experts engine's pitches |
@@ -472,7 +471,7 @@ administrator is not an exception to it.**
 | `text` | the idea | `null` |
 | `chars`, `createdAt`, `views`, `ran` | yes | yes |
 | score `total`, `band`, `confidence`, `comparables` | yes | yes |
-| score `recommendation`, `risks`; prototype `template` | yes | `null` / `[]` |
+| score `recommendation`, `risks` | yes | `null` / `[]` |
 
 A number and a band say how the market reads an idea. A recommendation, a
 risk sentence and a template name are prose *about that specific idea* and go
@@ -522,7 +521,6 @@ Reached through the proxy. See [ENGINES.md](ENGINES.md) for what each does.
 | Engine | Prefix | Documented at |
 |---|---|---|
 | Reports | `/f/reports-api`, `/api/report` | [ENGINES.md#reports](ENGINES.md#reports--validate-your-startup-idea) |
-| Prototypes | `/f/prototypes` | [ENGINES.md#prototypes](ENGINES.md#prototypes--turn-your-idea-into-screens) |
 | APIs | `/f/apis-api` | [ENGINES.md#apis](ENGINES.md#apis--find-the-apis-you-need) |
 | Experts | `/f/experts` | [ENGINES.md#experts](ENGINES.md#experts--ask-people-who-have-done-it) |
 

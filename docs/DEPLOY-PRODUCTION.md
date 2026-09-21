@@ -286,7 +286,6 @@ Three of the four feature engines are not in it:
 | Engine | Why not |
 |---|---|
 | Reports | Python, pip, and a 209 MB search index that is gitignored and cannot be rebuilt at deploy time |
-| Prototypes | Runs fine; a large tree nothing in the deployed product links to yet |
 | APIs | Two Vite dev servers, and dev servers are dev servers |
 
 They are switched off with `VWP_SERVICES=experts`, and the shell reports them as

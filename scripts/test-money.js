@@ -18,9 +18,9 @@
    plus the inbox, password resets, and the rule that a meeting's join link
    dies with the meeting.
 
-   Stand-in feature processes are started on the Reports, Prototypes and
-   Experts ports, because several of these cases are about what the gateway
-   does around a feature rather than what the feature does.
+   Stand-in feature processes are started on the Reports and Experts ports,
+   because several of these cases are about what the gateway does around a
+   feature rather than what the feature does.
 
    Everything runs against a scratch data directory that is created and
    removed here, so the suite never touches data/.
@@ -38,7 +38,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const PORT = 8199;
 const REPORTS_PORT = 8198;
-const PROTO_PORT = 8197;
 const BASE = `http://127.0.0.1:${PORT}`;
 
 const DATA = mkdtempSync(join(tmpdir(), 'vwp-money-'));
@@ -125,7 +124,16 @@ class Client {
    because that is what the real engine mints. Both are free now — the meter
    that used to stand in front of the download is gone. */
 const REPORT_ID = 'abc123def456';
+/* One id that fails on purpose, so the gateway's behaviour around a broken
+   feature is observable. Hex, like the others, and checked before the PDF
+   branch below. */
+const REPORT_FAIL = 'deadbeef0000';
 const reportsStub = createServer((req, res) => {
+  if (req.url.includes(REPORT_FAIL)) {
+    res.writeHead(500, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'the report builder exploded on purpose' }));
+    return;
+  }
   if (req.url.startsWith('/api/validate')) {
     let raw = ''; req.on('data', (c) => { raw += c; });
     req.on('end', () => {
@@ -142,35 +150,6 @@ const reportsStub = createServer((req, res) => {
   }
   res.writeHead(200, { 'content-type': 'application/json' });
   res.end('{"status":"ready"}');
-});
-
-/* Prototypes. Two build ids, because two different things need proving:
-   one download that works, and one that fails on purpose so the gateway's
-   behaviour around a broken feature is observable. */
-const BUILD_ID = 'build-xyz-01';
-const PROTO_OK = 'build-good-01';
-const PROTO_FAIL = 'build-boom-01';
-const protoStub = createServer((req, res) => {
-  if (/\/download\/(html|zip)$/.test(req.url)) {
-    if (req.url.includes(PROTO_FAIL)) {
-      res.writeHead(500, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ error: 'exporter exploded on purpose' }));
-      return;
-    }
-    res.writeHead(200, { 'content-type': 'text/html' });
-    res.end('<!doctype html><title>prototype</title>');
-    return;
-  }
-  if (req.url.startsWith('/api/prototype')) {
-    req.on('data', () => {});
-    req.on('end', () => {
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ previewId: BUILD_ID, ok: true }));
-    });
-    return;
-  }
-  res.writeHead(200, { 'content-type': 'application/json' });
-  res.end('[]');
 });
 
 /* Experts: just enough of it to prove the room materializes from a booking.
@@ -243,11 +222,9 @@ const gateway = spawn(process.execPath, ['gateway/server.js'], {
     VWP_ADMIN_ACCOUNTS: '',
     VWP_STORE: 'json',
     REPORTS_API_PORT: String(REPORTS_PORT),
-    PROTOTYPES_PORT: String(PROTO_PORT),
     EXPERTS_PORT: String(EXPERTS_PORT),
     VWP_INITIAL_PRODUCT_CREDITS: '100',
     VWP_COST_BASIC_REPORT: '10',
-    VWP_COST_BASIC_PROTOTYPE: '30',
     VWP_EXPERT_PLATFORM_FEE_PCT: '20',
     /* No Razorpay keys: simulated mode, which is what makes the whole
        lifecycle runnable in a test at all. */
@@ -273,7 +250,6 @@ async function waitForPort(url, ms = 15000) {
 function cleanup() {
   try { gateway.kill(); } catch {}
   try { reportsStub.close(); } catch {}
-  try { protoStub.close(); } catch {}
   try { expertsStub.close(); } catch {}
   try { rmSync(DATA, { recursive: true, force: true }); } catch {}
 }
@@ -282,7 +258,6 @@ function cleanup() {
 
 async function run() {
   reportsStub.listen(REPORTS_PORT, '127.0.0.1');
-  protoStub.listen(PROTO_PORT, '127.0.0.1');
   expertsStub.listen(EXPERTS_PORT, '127.0.0.1');
 
   if (!await waitForPort(`${BASE}/healthz`)) {
@@ -381,9 +356,6 @@ async function run() {
     const third = await founder.go(`/api/report/${'0'.repeat(5)}f1aa.pdf`);
     check('re-downloading is free', again.status === 200, `status ${again.status}`);
     check('a DIFFERENT report is free too', third.status === 200, `status ${third.status}`);
-
-    const proto = await founder.go(`/f/prototypes/api/prototype/${PROTO_OK}/download/html`);
-    check('a prototype export downloads', proto.status === 200, `status ${proto.status}`);
   }
 
   /* ═══════════════════════════════════════════════════════════ TEST 3 ══ */
@@ -421,7 +393,7 @@ async function run() {
     /* This used to be the refund case: charge, forward, the feature 500s,
        refund. With no charge there is nothing to refund and nothing to get
        wrong — the failure is passed through and that is the whole story. */
-    const bad = await founder.go(`/f/prototypes/api/prototype/${PROTO_FAIL}/download/zip`);
+    const bad = await founder.go(`/api/report/${REPORT_FAIL}.pdf`);
     check('the feature failure is passed through', bad.status >= 500, `status ${bad.status}`);
     check('no payment route was consulted',
       (await founder.go('/api/credits/wallet')).status === 404);

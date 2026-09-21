@@ -3,7 +3,7 @@
 
    The third person in the room, and the last one to arrive.
 
-   A founder validates an idea here, builds a prototype from it and takes it
+   A founder validates an idea here, plans the build from it and takes it
    to a mentor. What happened next was that they left. The product's own
    README records that an Investor Pitch feature existed once and was removed,
    and removing it was right at the time — it was a form that went nowhere.

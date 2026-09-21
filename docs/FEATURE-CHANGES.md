@@ -43,6 +43,9 @@ outside:
 19. **The mentor says when** — the request rings for a fixed two minutes, and
     the mentor's confirm carries how soon they can be in the room (2, 5 or 10
     minutes). That number is what the founder's card counts down.
+20. **Prototypes removed from the product entirely** — the engine, its proxy
+    route, its sidebar entry and the journey step that ran it. See
+    "Prototypes removed" below.
 
 Below is every file touched and why. `node scripts/verify.js` checks the current
 state against `docs/features.sha256`, which was re-baselined after these edits.
@@ -207,7 +210,30 @@ comparables-count control used to offer — `topK` is now fixed at 50.
 
 ---
 
-## Prototypes — `features/prototypes/`
+## Prototypes removed
+
+`features/prototypes/` is **gone**, and with it everything that pointed at it:
+`PROTOTYPES_PORT`, the supervisor entry, the `/f/prototypes` proxy rule and the
+`prototypes` module in `MODULES` (all `gateway/config.js`); the `prototype`
+step and its summariser in `gateway/journey.js`; the sidebar item in
+`shell/index.html`; the card, the how-it-works step and the FAQ entry on the
+landing page; the COPY stage and the `VWP_SERVICES` entry in the `Dockerfile`
+and `render.yaml`.
+
+The journey is **four steps** now — score, APIs, mentor, pitch — of which two
+are run and kept. A founder who had run the step keeps nothing: the summary
+lived under `steps.prototype` in the journeys document and is simply no longer
+read, so an old row carries a key nothing looks at rather than an orphaned
+screen.
+
+The suites that used this engine as their real-but-dependency-free stand-in
+moved to Reports, which the supervisor can address remotely — see
+`scripts/stub-reports.js` and `docs/TESTING.md`.
+
+The section below is the record of what was edited inside the engine while it
+was still here, kept because this file is the archaeology of `features/`.
+
+### What had been changed inside it
 
 | File | Change |
 |---|---|
@@ -286,15 +312,15 @@ longer exists:
 Expert payments, founder accounts and the one paywall the product has were
 added without editing a single file under `features/`.
 
-The gateway already proxies every request to all four engines, so the gate is
+The gateway already proxies every request to every engine, so the gate is
 applied on the way past — matched route, founder session, price from the price
 list, forward or refuse. A feature is never asked to enforce a rule it was not
 built to know about; it simply never receives the request.
 
 **Product Credits are gone entirely.** They used to be metered here too, on the
 report and prototype download routes. That whole system was removed — the
-wallet, the ledger, the packs, the SKUs, the 402 on a download — so Reports,
-Prototypes and APIs are now free by construction rather than by configuration.
+wallet, the ledger, the packs, the SKUs, the 402 on a download — so Reports and
+APIs are now free by construction rather than by configuration.
 No file under `features/` had to change for the removal either: the meter
 simply stopped matching those routes.
 
@@ -311,9 +337,9 @@ the API base, the gateway now serves the path the feature already asks for
 (`PROXY` in `gateway/config.js`). One rule outside `features/` instead of one
 edit inside it.
 
-**Nothing is charged for a download any more.** `GET /api/report/{id}.pdf` and
-`GET /api/prototype/{id}/download/{html,zip}` used to be the paid surface. They
-are ordinary proxied routes now. The rule above still applies to the one thing
+**Nothing is charged for a download any more.** `GET /api/report/{id}.pdf` used
+to be the paid surface, alongside the prototype export routes that have since
+left the product with their engine. It is an ordinary proxied route now. The rule above still applies to the one thing
 that does cost money — `POST /f/experts/api/bookings` for a mentor who charges.
 
 See [`MONETIZATION.md`](MONETIZATION.md).
@@ -785,6 +811,9 @@ the booking itself is still charged in rupees. Display only: nothing in the
 payment path reads `currency`.
 
 ## 15. Prototype accuracy
+
+*History. The engine these files belonged to was removed from the product —
+see "Prototypes removed" above.*
 
 `features/prototypes/src/normalize/Normalizer.js`
 `features/prototypes/src/normalize/lexicon.json`

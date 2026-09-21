@@ -7,10 +7,16 @@
    releases is actually drawn, and that the block renders without throwing.
 
    The two states are asserted on the same screen: a card the mentor has
-   signed for shows the score, the screens and the risks; a card they have
-   not shows a count of steps run and nothing else.
+   signed for shows the score, the comparables and the risks; a card they
+   have not shows a count of steps run and nothing else.
 
-     VWP_SERVICES=prototypes VWP_DATA_DIR=/tmp/vwp GATEWAY_PORT=8182 \
+   Reports is the one engine the supervisor addresses remotely, so the
+   stand-in in scripts/stub-reports.js gives the founder a real validation
+   with nothing to install:
+
+     node scripts/stub-reports.js &
+     VWP_SERVICES=reports-api VWP_REPORTS_ORIGIN=http://127.0.0.1:8159 \
+       VWP_DATA_DIR=/tmp/vwp GATEWAY_PORT=8182 \
        PORT=8182 HOST=127.0.0.1 VWP_ADMIN_PASSWORD=x node gateway/server.js
      BASE=http://127.0.0.1:8182 VWP_ADMIN_PASS=x node scripts/ui-proof-test.js
 
@@ -53,7 +59,7 @@ try {
   const saved = await (await fp.request.post(`${BASE}/api/idea`, { data: { idea: IDEA } })).json();
   const ideaId = saved?.current?.id;
   ok('the idea is saved', Boolean(ideaId));
-  await fp.request.post(`${BASE}/api/journey/run`, { data: { steps: ['prototype'] } });
+  await fp.request.post(`${BASE}/api/journey/run`, { data: { steps: ['score'] } });
   let ran = 0;
   for (let i = 0; i < 80 && !ran; i += 1) {
     const v = await (await fp.request.get(`${BASE}/api/journey`)).json();
@@ -128,8 +134,8 @@ try {
   ok('the evidence appears on the card once the agreement is confirmed', true);
 
   const proofText = await page.textContent('.ideacard .proof');
-  ok('  showing the prototype the founder actually ran',
-    /screens/i.test(proofText ?? ''), proofText?.slice(0, 160));
+  ok('  showing the score the founder actually ran',
+    /comparables/i.test(proofText ?? ''), proofText?.slice(0, 160));
   ok('  and the idea text is open too',
     ((await page.textContent('.ideacard .ideacard-x')) ?? '').length > 40);
 

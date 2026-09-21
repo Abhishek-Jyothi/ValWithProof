@@ -36,8 +36,8 @@ CYAN = (0x2D, 0xD4, 0xBF)
 
 HEADLINE = 'Validate your startup idea\nwith proof, not opinions.'
 WORDMARK = 'ValWithProof'
-FOOTER = ('An evidence-backed report, a working prototype, the right APIs,'
-          '\nand answers from operators who have shipped something like it.')
+FOOTER = ('An evidence-backed report, the right APIs, and answers'
+          '\nfrom operators who have shipped something like it.')
 
 PLEX = ['IBMPlexSans-SemiBold.ttf', 'IBMPlexSans-Regular.ttf', 'IBMPlexSans-Bold.ttf']
 SEARCH = [

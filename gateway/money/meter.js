@@ -2,8 +2,8 @@
    ValWithProof — the meter.
 
    This is the paywall, and it lives in the gateway because the gateway is
-   already the only thing every request passes through. Reports, Prototypes,
-   APIs and Experts are four separate processes on loopback ports; nothing
+   already the only thing every request passes through. Reports, APIs and
+   Experts are three separate processes on loopback ports; nothing
    reaches any of them except through the proxy in server.js. So the charge
    can be applied here, before the forward — and not one file inside
    features/ has to know that money exists.
@@ -14,13 +14,12 @@
 
    ── what is charged ──────────────────────────────────────────────────────
 
-   Exactly one thing: a session with a mentor who has named a price. Reports,
-   Prototypes and APIs are free — not zero-priced, but unpriced. There is no
+   Exactly one thing: a session with a mentor who has named a price. Reports
+   and APIs are free — not zero-priced, but unpriced. There is no
    expression anywhere in this file that could charge for a download, which
    is a stronger guarantee than a zero in a price list.
 
-   This file used to also meter Product Credits on report and prototype
-   downloads. That whole system is gone: no wallet, no ledger, no SKUs, no
+   This file used to also meter Product Credits on report downloads. That whole system is gone: no wallet, no ledger, no SKUs, no
    402 on a download. What is left is the one gate that guards real money
    owed to a real person.
    ───────────────────────────────────────────────────────────────────────── */
@@ -43,8 +42,7 @@ export function meteredRoutes() {
   return {
     money: [{ ...EXPERT_BOOKING, note: 'real INR, paid to a real person' }],
     free: [
-      'downloading a report', 'downloading a prototype',
-      'generating anything', '/f/apis-api/*', '/f/apis/*',
+      'downloading a report', 'generating anything', '/f/apis-api/*', '/f/apis/*',
       'everything not listed under money',
     ],
   };

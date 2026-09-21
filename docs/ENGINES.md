@@ -1,4 +1,4 @@
-# The four engines
+# The three engines
 
 Each engine is a complete product that was built on its own and is vendored
 here unmodified. `npm run verify` hashes every file under `features/` against
@@ -113,88 +113,6 @@ service (`features/reports/render.yaml`) and the gateway reaches it over the
 network via `VWP_REPORTS_ORIGIN`. Its **UI** *is* in the image — compiled in a
 builder stage to 170 kB of static files and served off disk — so the front half
 of the feature works even while the engine is elsewhere.
-
----
-
-## Prototypes — *Turn your idea into screens*
-
-`features/prototypes/` · Node ESM · **zero dependencies** · no build step
-
-Takes the signals extracted from an idea and emits a JSON **prototype spec**:
-screens, navigation, user flows, a sitemap, a theme, and a decision trace.
-
-```
-idea → normalize → rules → template → rules → screens → navigation
-     → flows → sitemap → theme → spec → renderer
-```
-
-**No LLM is called at runtime. No network. No randomness.** `Math.random()` and
-`Date.now()` appear nowhere in `src/`. The same idea always produces
-byte-identical output, which is what makes prototypes diffable, cacheable and
-explainable. `spec.meta.buildId` is a hash of the extracted signals, so it works
-directly as a cache key.
-
-### What is in the box
-
-| Piece | Count | Where |
-|---|---:|---|
-| Prototype templates | 11 (+ abstract base) | `src/templates/*.template.json` |
-| Baseline screens every template inherits | 11 | `src/templates/base.template.json` |
-| Feature mappings | 151 | `src/features/feature-map.*.json` |
-| Rules | 60 across 4 rule sets | `src/rules/rulesets/*.json` |
-| Layout archetypes | 24 | `src/screens/archetypes.json` |
-| UI primitives | 25, reached by ~180 component names | `src/renderers/aliases.js` |
-| Industry themes | 1,000 across 100 industries | `src/theme/industry-themes.json` |
-| Base themes | 7 | `src/theme/themes.json` |
-| Export targets | React + Vite (TS or JS) | `src/export/targets/` |
-
-Industry detection is backed by a classifier trained on **75,658 real startup
-descriptions** (`ml/README.md`). Training happens in Python; inference is plain
-JavaScript scoring a JSON model, so the runtime stays dependency-free.
-
-### Public API
-
-```js
-import { generatePrototype, renderPrototypeToHtml } from '@valwithproof/prototype-engine';
-
-const spec = generatePrototype({ idea, problem, industry, users,
-                                 platform, businessModel, coreFeatures });
-
-spec.meta.templateId;        // 'healthcare'
-spec.screens.length;         // 26
-spec.screens[4].regions;     // { header, toolbar, main }
-spec.flows.flows[0].steps;   // landing → search → listing-detail → booking → …
-spec.trace;                  // every rule that fired, and what it produced
-
-renderPrototypeToHtml(spec);           // one self-contained HTML file
-```
-
-Also `@valwithproof/prototype-engine/react` (a `PrototypePreview` component) and
-`/html`.
-
-### Export
-
-`ProjectExporter` turns a spec into a runnable React + Vite project and zips it
-with `ZipWriter` — a reproducible ZIP written against `node:zlib` only, no
-dependency.
-
-### Its own documentation
-
-`features/prototypes/docs/` carries six deep dives the engine's authors wrote:
-`ARCHITECTURE.md`, `PIPELINE.md`, `AUTHORING.md`, `THEMING.md`, `EXPORT.md`,
-`SCHEMA.md`.
-
-### Design constraints
-
-- No hardcoded HTML. Screens are JSON; the renderer is the only place markup
-  exists, written against 25 primitives rather than per-template markup.
-- Content is data. Templates, features, rules, archetypes, sections and themes
-  are all JSON — a new vertical is a JSON edit, not a code change.
-- Explainable output. `spec.trace` records every rule that fired; each screen
-  carries `meta.sources` and `meta.injections`. That is the *proof* half.
-- Degrades instead of failing. Unknown features become synthesised screens,
-  unknown components become labelled placeholders, thin input produces a
-  smaller prototype plus a warning.
 
 ---
 

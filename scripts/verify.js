@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────────────────────────────────
-   Verify that the four features are byte-for-byte what they were.
+   Verify that the three features are byte-for-byte what they were.
 
    The promise this product makes is that nothing inside features/ has been
    modified. A promise is worth more when it can be checked, so this walks

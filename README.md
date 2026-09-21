@@ -17,7 +17,8 @@ On Windows you can double-click `start.cmd` instead. On macOS or Linux, `./start
 Four working projects existed: a validation report engine, a prototype generator, an
 API recommendation engine, and an expert marketplace. They were built to four different
 architectures — Python and Node, React and vanilla JS, Vite 5 and Vite 6, four
-persistence models — and they collided on ports, on routes, and on style.
+persistence models — and they collided on ports, on routes, and on style. *(The
+prototype generator has since been removed from the product; three engines remain.)*
 
 The usual answer is to rewrite all four into one codebase. That answer throws away
 working software, and it is how a working thing becomes a broken thing.
@@ -51,7 +52,6 @@ to every feature in the URL, so none of them ask again:
 ```
 Write the idea once
    ├─→ Reports        scores it against 278,288 real records
-   ├─→ Prototypes     builds 20-odd themed screens from it
    ├─→ APIs           reads it for the capabilities it implies
    └─→ Experts        matches operators on the same text
 ```
@@ -125,16 +125,15 @@ ValWithProof-Product/
 ├─ vercel.json                  the frontend, and the rewrites that keep one origin
 └─ supabase/migrations/         the store table, if you use the Postgres driver
 │
-└─ features/                    ← untouched, all four
+└─ features/                    ← untouched, all three
    ├─ reports/                  FastAPI + React 18 + Vite 5
-   ├─ prototypes/               node:http, zero dependencies
    ├─ apis/                     Express + TS + React + Vite 6 + Tailwind
    └─ experts/                  node:http, zero dependencies, JSON store
 ```
 
 ---
 
-## How the four are wired
+## How the three are wired
 
 Every feature already read a port from its environment. That is the whole trick: the
 collisions are resolved by configuration, not by editing.
@@ -143,7 +142,6 @@ collisions are resolved by configuration, not by editing.
 |---|---|---|---|
 | Reports | `uvicorn api.main:app` | 8000 | `--port` on the command line |
 | Reports UI | `vite` | 5191 | `--port 5191 --strictPort` |
-| Prototypes | `node app/server.js` | 4010 | `PORT` — the file already reads it |
 | APIs | `npm run dev:server` | 4020 | `PORT`, plus `CORS_ORIGINS=*` |
 | APIs UI | `vite` | 5192 | `--port`, plus `VITE_API_BASE_URL` |
 | Experts | `node server/index.js` | 3010 | `PORT`, `HOST`, `LOG=off` |
@@ -270,7 +268,7 @@ leave.
 |---|---|
 | Message them before booking, and after | Reply from the **Inbox** tab in their console |
 | Share startup details — name, stage, traction, what they want from the session | Read all of it *before* joining, on the confirmed booking |
-| Attach a pitch deck, validation report, prototype or document | Open every file the founder shared |
+| Attach a pitch deck, validation report or document | Open every file the founder shared |
 | Share their screen | Share their screen |
 | Chat, and write shared notes | Chat, and write shared notes |
 | Request a follow-up session | Accept or decline it, and write recommendations |
@@ -408,7 +406,7 @@ founder is relying on.
 
 ## Investors
 
-A founder validates an idea here, builds a prototype from it and takes it to a
+A founder validates an idea here, plans the build from it and takes it to a
 mentor. What happened next was that they left.
 
 An investor is now an account, on exactly the mentor's terms: they apply, they
@@ -556,13 +554,12 @@ One currency, and one priced thing.
 
 ```
 Reports      free      generate, read, download the PDF
-Prototypes   free      generate, browse, export the React project
 APIs         free      no wallet, no payment, no SKU
 Experts      real ₹    paid to a real person, at a price they set
 ```
 
-**There is no credit system.** Product Credits used to buy Reports and
-Prototypes, and the whole thing is gone — the wallet, the ledger, the packs,
+**There is no credit system.** Product Credits used to buy Reports, and the
+whole thing is gone — the wallet, the ledger, the packs,
 the download paywall, the sidebar card and every environment variable that
 configured it. Deleted rather than switched off: there is no zero in a price
 list to find and no flag that turns it back on.
@@ -680,11 +677,10 @@ by one root is exactly the kind of change this product exists to avoid.
   Reports — UI                   npm install
   APIs — server + UI             npm install          (npm workspaces)
   APIs — shared wire types       npm run build:shared
-  Prototypes                     nothing — zero dependencies
   Experts                        nothing — zero dependencies
 ```
 
-That fourth step matters: both the API server and its UI import `@vwp/shared` from `dist/`,
+That last build step matters: both the API server and its UI import `@vwp/shared` from `dist/`,
 and the project's `dev:server` script does not build it on its own. Without it you get a
 module-not-found at boot. The gateway checks for it and tells you, rather than dying.
 
@@ -703,7 +699,6 @@ Booted end to end, every process up, real requests answered:
 ```
   reports-api    running   :8000     278,288 records loaded
   reports-web    running   :5191
-  prototypes     running   :4010     20 screens, theme veterinary-4, no network
   apis-server    running   :4020     7 APIs ranked from the bundled catalogue
   apis-web       running   :5192     typecheck clean across shared, server and web
   experts        running   :3010     book → confirm → complete, no credits anywhere

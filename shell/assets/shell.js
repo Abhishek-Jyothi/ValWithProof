@@ -218,7 +218,7 @@ function paintIdeas() {
       /* What has been run over this one. The panel above says it for the
          idea being worked on; this is the only place two ideas can be
          compared, which is the whole reason the history exists. */
-      + (r.ran ? '<span class="idea-ran">' + r.ran + ' of 3 run</span>' : '')
+      + (r.ran ? '<span class="idea-ran">' + r.ran + ' of 2 run</span>' : '')
       + '<span class="idea-acts">'
       + '<button class="idea-mini" data-act="expand" type="button">'
       + (expanded.has(r.id) ? 'Less' : 'Read it') + '</button>'
@@ -275,7 +275,7 @@ function wireIdeaList() {
       paintIdeas();
       try { await fetch('/api/ideas/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' }); }
       catch { loadIdeas(); }
-      /* Its score and its prototype went with it — see the DELETE route. */
+      /* Its score and its API plan went with it — see the DELETE route. */
       window.dispatchEvent(new CustomEvent('vwp:idea'));
       return;
     }
@@ -343,7 +343,7 @@ el.form.addEventListener('submit', async (e) => {
   if (text.length < 12) return;
   el.go.disabled = true;
   await saveIdea(text);
-  /* It used to jump straight into Reports, which is one of five steps and
+  /* It used to jump straight into Reports, which is one of four steps and
      not always one this deployment ships. Pressing Validate now starts the
      whole validation and leaves the founder looking at it — the panel is
      what the button was always promising. */
@@ -352,7 +352,7 @@ el.form.addEventListener('submit', async (e) => {
 });
 
 /* ── the landing page moved out ──────────────────────────────────────────
-   The four feature cards, their icon set and the team grid used to be
+   The feature cards, their icon set and the team grid used to be
    rendered into this document, because this document was the landing page as
    well as the app. It is not any more: everything that describes the product
    is at /, in shell/portals/home.html, where somebody who has not signed in
@@ -361,14 +361,14 @@ el.form.addEventListener('submit', async (e) => {
    ───────────────────────────────────────────────────────────────────────── */
 
 /* ── the rail, described ─────────────────────────────────────────────────
-   A list of five names tells you what exists and nothing about what any of
+   A list of four names tells you what exists and nothing about what any of
    them does. The gateway already carries a one-line tagline per module and the
    shell was only using it as a page title, so the rail says it out loud. Short
    enough to read at a glance, and it comes from /api/modules rather than being
    typed here twice. */
 
 const RAIL_LINES = {
-  home: 'Write it once, run all four',
+  home: 'Write it once, run all three',
 };
 
 function describeRail() {

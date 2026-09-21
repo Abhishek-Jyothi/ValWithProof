@@ -4036,12 +4036,10 @@ function ProfileEditor({me,patchMentor,notify,onDone}){
    it draws what arrived, and leaves out whatever did not. */
 function ProofBlock({p}){
   if(!p) return null;
-  const sc=p.score, pr=p.prototype, ap=p.apis;
+  const sc=p.score, ap=p.apis;
   const conf=sc&&sc.confidence!=null
     ? Math.round(sc.confidence*(sc.confidence<=1?100:1)) : null;
   const bits=[];
-  if(pr&&pr.screens!=null) bits.push(pr.screens+' screens'+(pr.flows!=null?', '+pr.flows+' flows':''));
-  if(pr&&pr.template) bits.push(pr.template);
   if(ap&&ap.total!=null) bits.push(ap.total+' APIs planned');
   if(ap&&ap.picks&&ap.picks.length) bits.push(ap.picks.join(' · '));
   return <div className="proof">
@@ -4194,7 +4192,7 @@ function BrowseIdeas({me,notify}){
               decide which card is worth opening, carrying nothing about the
               idea. After it, the evidence itself. */}
           {r.locked && r.ran>0 && <p className="ranbadge" style={{marginTop:8}}>
-            ✓ {r.ran} of 3 validation steps already run on this idea</p>}
+            ✓ {r.ran} of 2 validation steps already run on this idea</p>}
           {!r.locked && r.proof && <ProofBlock p={r.proof}/>}
 
           <div className="row wrap ideacard-act">
@@ -6897,7 +6895,7 @@ function SupportBot({who,onClose,notify}){
       <div className="escrow">
         <select className="inp sm" value={topic} onChange={e=>setTopic(e.target.value)}>
           {['Account & sign-in','Payments & refunds','Meetings & scheduling','Mentor verification',
-            'Reports & prototypes','Something else'].map(t=><option key={t}>{t}</option>)}</select>
+            'Reports & API plans','Something else'].map(t=><option key={t}>{t}</option>)}</select>
         {clip}
         <button className="btn sm blk" disabled={busy} onClick={escalate}>
           {busy?'Opening…':'Open a ticket'}</button>

@@ -7,12 +7,15 @@
    engine's real numbers, and that an engine this image does not ship is drawn
    as absent rather than as broken.
 
-   Run it against a gateway started with VWP_SERVICES=prototypes — the one
-   engine in this repository with nothing to install, so the run assertions
-   exercise the real path rather than a stub, and the other two are genuinely
-   off, which is the deployment case this also has to be honest about:
+   Run it against a gateway whose only engine is Reports, pointed at the
+   stand-in in scripts/stub-reports.js. Reports is the one engine the
+   supervisor addresses remotely, so it needs nothing installed, and the API
+   engine is genuinely off — which is the deployment case this also has to be
+   honest about:
 
-     VWP_SERVICES=prototypes VWP_DATA_DIR=/tmp/vwp GATEWAY_PORT=8182 \
+     node scripts/stub-reports.js &
+     VWP_SERVICES=reports-api VWP_REPORTS_ORIGIN=http://127.0.0.1:8159 \
+       VWP_DATA_DIR=/tmp/vwp GATEWAY_PORT=8182 \
        PORT=8182 HOST=127.0.0.1 VWP_ADMIN_PASSWORD=x node gateway/server.js
      BASE=http://127.0.0.1:8182 node scripts/ui-journey-test.js
 
@@ -88,31 +91,31 @@ try {
   await page.waitForSelector('#journey .jy-card', { timeout: 15000 });
   ok('the panel appears without a second click', await page.isVisible('#journey'));
   const cards = await page.$$eval('.jy-card', (n) => n.map((c) => c.dataset.step));
-  ok('  all five steps are drawn, in order',
-    cards.join(',') === 'score,prototype,apis,mentor,pitch', cards.join(','));
+  ok('  all four steps are drawn, in order',
+    cards.join(',') === 'score,apis,mentor,pitch', cards.join(','));
   ok('  and the shell did not jump into a feature',
     new URL(page.url()).pathname === '/app', page.url());
 
   head('HONESTY — an engine this image does not ship');
-  const scoreState = await page.getAttribute('.jy-card[data-step="score"]', 'data-state');
-  ok('Reports is drawn as not deployed', scoreState === 'off', String(scoreState));
+  const apisState = await page.getAttribute('.jy-card[data-step="apis"]', 'data-state');
+  ok('the API engine is drawn as not deployed', apisState === 'off', String(apisState));
   ok('  and offers no button that could only fail',
-    (await page.$$('.jy-card[data-step="score"] [data-run]')).length === 0);
+    (await page.$$('.jy-card[data-step="apis"] [data-run]')).length === 0);
   ok('  the card says so in words a founder can read',
-    /not deployed/i.test(await page.textContent('.jy-card[data-step="score"] .jy-state')));
+    /not deployed/i.test(await page.textContent('.jy-card[data-step="apis"] .jy-state')));
   ok('  and does not draw a deployment fact as a failure',
-    (await page.$$('.jy-card[data-step="score"] .jy-err')).length === 0);
+    (await page.$$('.jy-card[data-step="apis"] .jy-err')).length === 0);
 
-  head('THE RUN — the prototype engine really answers');
+  head('THE RUN — the Reports engine really answers');
   await page.waitForFunction(
-    () => document.querySelector('.jy-card[data-step="prototype"]')?.dataset.state === 'done',
+    () => document.querySelector('.jy-card[data-step="score"]')?.dataset.state === 'done',
     null, { timeout: 60000 },
   );
-  ok('the prototype step reaches done', true);
-  const body = await page.textContent('.jy-card[data-step="prototype"] .jy-body');
-  ok('  and shows the engine’s own numbers', /screens/i.test(body), body?.slice(0, 120));
-  const facts = await page.$$eval('.jy-card[data-step="prototype"] .jy-fact b', (n) => n.map((x) => x.textContent));
-  ok('  with a screen count above zero', facts.some((f) => Number(f) > 0), facts.join(','));
+  ok('the score step reaches done', true);
+  const body = await page.textContent('.jy-card[data-step="score"] .jy-body');
+  ok('  and shows the engine’s own numbers', /comparables/i.test(body), body?.slice(0, 120));
+  const facts = await page.$$eval('.jy-card[data-step="score"] .jy-fact b', (n) => n.map((x) => x.textContent));
+  ok('  with a total above zero', facts.some((f) => parseFloat(f) > 0), facts.join(','));
   ok('  the progress bar has moved',
     Number((await page.textContent('.jy-count'))?.match(/(\d+) of/)?.[1] ?? 0) >= 1,
     await page.textContent('.jy-count'));
@@ -120,14 +123,14 @@ try {
   head('NEXT — the product says one thing to do');
   ok('a next step is offered', await page.isVisible('.jy-next'));
   ok('  and it is not the engine that is not deployed',
-    (await page.getAttribute('.jy-next [data-next]', 'data-next')) !== 'score',
+    (await page.getAttribute('.jy-next [data-next]', 'data-next')) !== 'apis',
     String(await page.getAttribute('.jy-next [data-next]', 'data-next')));
 
   head('IT SURVIVES — a reload is not a re-run');
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('.jy-card[data-step="prototype"]', { timeout: 15000 });
+  await page.waitForSelector('.jy-card[data-step="score"]', { timeout: 15000 });
   await page.waitForFunction(
-    () => document.querySelector('.jy-card[data-step="prototype"]')?.dataset.state === 'done',
+    () => document.querySelector('.jy-card[data-step="score"]')?.dataset.state === 'done',
     null, { timeout: 20000 },
   );
   ok('the result is still on the page after a reload', true);
@@ -137,7 +140,7 @@ try {
   await page.click('#ideaGo');
   await page.waitForFunction(
     () => ['stale', 'running', 'done'].includes(
-      document.querySelector('.jy-card[data-step="prototype"]')?.dataset.state),
+      document.querySelector('.jy-card[data-step="score"]')?.dataset.state),
     null, { timeout: 20000 },
   );
   ok('the card reacts to the edit', true);

@@ -1,9 +1,7 @@
-# Three of the four feature engines are not in this image. See Dockerfile.
+# Two of the three feature engines are not in this image. See Dockerfile.
 #
 #   reports     wants Python, pip and a 209 MB search index that is gitignored
 #               and cannot be rebuilt at deploy time
-#   prototypes  runs, but is a large tree nothing in the deployed product
-#               links to yet
 #   apis        two Vite servers, and Vite dev servers are dev servers
 #
 # EXPERTS IS THE EXCEPTION, and it is in. It is the half of the marketplace a
@@ -46,17 +44,6 @@ features/reports/vwp/
 features/reports/frontend/node_modules/
 features/reports/frontend/dist/
 features/reports/frontend/public/reports/
-
-# The prototype generator: a zero-dependency node:http server, so it ships
-# for the same reason Experts does. Only what app/server.js actually reaches
-# for — ml/ is 34 MB of training material and examples/ is 4 MB of fixtures,
-# and nothing at run time imports either.
-!features/prototypes/
-features/prototypes/ml/
-features/prototypes/examples/
-features/prototypes/docs/
-features/prototypes/tools/
-features/prototypes/node_modules/
 
 features/experts/node_modules/
 features/experts/**/__pycache__/

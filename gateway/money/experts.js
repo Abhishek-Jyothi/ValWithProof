@@ -1,8 +1,8 @@
 /* ─────────────────────────────────────────────────────────────────────────
    ValWithProof — expert sessions, paid in real money.
 
-   The only thing in the product that costs anything. Reports, Prototypes and
-   APIs are free, so this file has no sibling and no shared balance to reason
+   The only thing in the product that costs anything. Reports and APIs are
+   free, so this file has no sibling and no shared balance to reason
    about: a rupee here is a rupee owed to a real person for a real hour.
 
    Money is INTEGER PAISE throughout. ₹1,000 is 100000. Every arithmetic

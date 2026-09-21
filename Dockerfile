@@ -7,9 +7,9 @@
 # presence are served by this process, and its video is a Google Meet call in
 # the mentor's own room, which never touches this container at all.
 #
-# Three of the four feature engines ship here: Experts, Prototypes and APIs.
-# APIs is compiled in a builder stage below rather than run as the dev servers
-# it uses on a laptop.
+# Two of the three feature engines ship here: Experts and APIs. APIs is
+# compiled in a builder stage below rather than run as the dev servers it
+# uses on a laptop.
 #
 # What is still NOT in here is Reports: it wants Python, pip and a ~190 MB
 # search index that is gitignored and fetched from object storage at build
@@ -109,16 +109,9 @@ COPY scripts/ ./scripts/
 # The Experts engine — the half of the marketplace a founder uses to FIND a
 # mentor, as opposed to the half that runs the meeting once one is booked.
 # Zero dependencies, node:http, a JSON store: it costs a few hundred kilobytes
-# and starts instantly, which is why it is the one of the four that ships.
-# See .dockerignore for why the other three do not.
+# and starts instantly, which is why it ships as source.
+# See .dockerignore for what is left behind.
 COPY features/experts/ ./features/experts/
-
-# The prototype generator. Zero dependencies and a node:http server, like
-# Experts — 5 MB once ml/ and examples/ are left behind (.dockerignore), and
-# it answers on 4010 the moment the supervisor starts it. Reports and APIs
-# still do not ship: Reports wants Python and a 209 MB index, and the APIs UI
-# is a Vite dev server.
-COPY features/prototypes/ ./features/prototypes/
 
 # The APIs engine, as stage 1 left it: the compiled server, the compiled UI,
 # the shared wire types both import, and the pruned runtime dependencies. No
@@ -165,8 +158,8 @@ ENV VWP_STATE_SYNC=on
 # No video setting. Each mentor's own Google Meet link lives on their profile
 # in the registry under VWP_DATA_DIR, so it survives a redeploy with the rest
 # of the mentor record and there is nothing here to keep in sync.
-# Which engines this image is allowed to start. Experts, Prototypes and the
-# APIs server are in the image; `apis-web` is not a process here at all (it is
+# Which engines this image is allowed to start. Experts and the APIs server
+# are in the image; `apis-web` is not a process here at all (it is
 # compiled, and the gateway serves the files), and Reports is a separate
 # service. Anything not named reports itself as OFF rather than as broken — a
 # feature that is legitimately not deployed must not look like one that has
@@ -174,7 +167,7 @@ ENV VWP_STATE_SYNC=on
 #
 # Overridable at run time. `VWP_SERVICES=none` gives the meeting system alone,
 # which is a smaller thing to keep alive if that is all you need.
-ENV VWP_SERVICES=experts,prototypes,apis-server
+ENV VWP_SERVICES=experts,apis-server
 # Production, said out loud. Two things read it: the gateway refuses to boot on
 # the administrator passwords that ship in the source (see the refusal in
 # server.js — a container is never somebody's laptop), and npm skips dev
