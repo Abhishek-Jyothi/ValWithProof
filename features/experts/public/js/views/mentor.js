@@ -1284,10 +1284,17 @@ export async function mentorView(root, id) {
        concludes the product is broken; one who reads "this mentor charges
        for their time" has learned something true in the same glance.
 
-       Only one of Paid and Free is ever live, because the mentor decides
-       which. Presenting them as two buttons a founder chooses between would
-       be the thing this codebase already refuses to do elsewhere: a button
-       that looks free and then opens a payment sheet. */
+       There is no "Free meeting" row any more, and that is the point. A
+       mentor may still set their sessions free — that is their decision and
+       it still works — but it was never the FOUNDER's decision, and this list
+       used to present it as one: two scheduled rows, Paid and Free, exactly
+       one of them ever live and the other drawn off with an explanation of
+       why the founder could not have the thing they had just been shown.
+
+       A founder does not request a free meeting. They request a meeting, and
+       what it costs is whatever the mentor charges — which is printed on the
+       row. One scheduled row says that; two said "here is an option you may
+       not have", which is a worse sentence however politely it is worded. */
     const typePrice = { paid: null, instant: null };   // filled by loadQuote
 
     function typeRow({ kind, key, name, price, note, live, on, off, reason }) {
@@ -1336,16 +1343,22 @@ export async function mentorView(root, id) {
 
     const typeChooser = el('div.mtypes',
       typeRow({
-        kind: 'scheduled', key: 'paid', name: 'Paid meeting',
-        price: paid ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}` : '—',
+        /* `key` stays 'paid' so loadQuote() still finds this price element to
+           overwrite with the server's total. It names the row's part in the
+           quote, not a claim about what the session costs. */
+        kind: 'scheduled', key: 'paid', name: 'Scheduled meeting',
+        price: paid ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}` : 'Free',
         note: openHours
           ? `Choose an hour on the calendar · ${mins} min on video. `
-            + 'You pay when you send the request, and it stays a request until they accept it.'
+            + (paid
+              ? 'You pay when you send the request, and it stays a request until they accept it.'
+              : 'Nothing to pay — it stays a request until they accept it.')
           : `${mins} min on video. ${first} has no open hours right now — ask them for one `
             + 'and they can open it for you.',
-        on: paid && meetKind === 'scheduled',
-        off: !paid,
-        reason: `${m.name.split(' ')[0]} does not charge for sessions — yours is free. Choose Free meeting below.`,
+        /* Never drawn off. It is the scheduled path, it always exists, and
+           whether it costs anything is the mentor's business and is on the
+           row. */
+        on: meetKind === 'scheduled',
       }),
       typeRow({
         kind: 'instant', key: 'instant', name: 'Instant meeting',
@@ -1378,18 +1391,7 @@ export async function mentorView(root, id) {
             : 'Ask them for a time — or check back: this turns on by itself whenever they have '
               + 'their console open.'),
       }),
-      typeRow({
-        kind: 'scheduled', name: 'Free meeting',
-        price: 'Free',
-        note: openHours
-          ? `Choose an hour on the calendar · ${mins} min on video. Nothing to pay — it stays `
-            + 'a request until they accept it.'
-          : `${mins} min on video, free. ${first} has no open hours right now — ask them for `
-            + 'one and they can open it for you.',
-        on: !paid && meetKind === 'scheduled',
-        off: paid,
-        reason: `${m.name.split(' ')[0]} charges for their time. The price is above.`,
-      }));
+    );
 
     /* ── the thing a founder must not get wrong ──────────────────────────
        Paying is not booking. Said here, on the option, before anything is

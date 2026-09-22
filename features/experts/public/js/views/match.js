@@ -90,7 +90,7 @@ export function matchView(root) {
   /* Match on arrival, once, if there is an idea and nothing ranked yet. */
   if (SHARED_IDEA && !state.matchResult && !busy) run();
 
-  /* "Free right now" expires on its own, so the rail has to notice — and the
+  /* "At their desk" expires on its own, so the rail has to notice — and the
      mentors are re-read, because somebody switching themselves on is the
      other half of the same fact. Stopped by the router on the way out; see
      the note at the head of router.js. */
@@ -125,7 +125,7 @@ export function matchView(root) {
   function hero() {
     const all = state.mentors ?? [];
     const live = all.filter(isAvailableNow).length;
-    const free = all.filter(m => m.priceMode !== 'paid').length;
+    const paid = all.filter(m => m.priceMode === 'paid').length;
     const meetings = all.reduce((n, m) => n + (m.sessions ?? 0), 0);
     const rated = all.filter(m => m.rating);
     const avg = rated.length
@@ -141,9 +141,18 @@ export function matchView(root) {
         'you commit, and one payment covers the meeting and the conversation around it.'),
       el('div.xstats',
         el('div.xstat', el('b', all.length), el('span', 'Verified mentors')),
+        /* "Free right now" counted mentors who were AVAILABLE, in a product
+           where free also means costs nothing — the same word for two things,
+           one slot apart from a stat that meant the other one. It is "At their
+           desk" now, which is what Browse has always called it and what the
+           number actually is.
+
+           The fallback was "Meet for free". A mentor may still charge nothing;
+           a counter pointing founders at the ones who do is a founder
+           requesting a free meeting, and this app does not do that any more. */
         live
-          ? el('div.xstat.live', el('b', live), el('span', 'Free right now'))
-          : el('div.xstat', el('b', free), el('span', 'Meet for free')),
+          ? el('div.xstat.live', el('b', live), el('span', 'At their desk'))
+          : el('div.xstat', el('b', paid), el('span', 'Set their own price')),
         el('div.xstat', el('b', meetings.toLocaleString('en-IN')), el('span', 'Meetings held')),
         avg ? el('div.xstat', el('b', `${avg}★`), el('span', 'Average rating')) : null),
       el('div.xhero-act',

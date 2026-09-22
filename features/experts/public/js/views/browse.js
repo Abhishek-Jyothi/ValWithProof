@@ -105,7 +105,6 @@ export function browseView(root) {
     };
 
     const paidCount = all.filter((m) => m.priceMode === 'paid').length;
-    const freeCount = all.length - paidCount;
 
     mount(root,
       /* The same hero band Find a mentor opens with, saying the other thing:
@@ -124,7 +123,13 @@ export function browseView(root) {
           nowCount
             ? el('div.xstat.live', el('b', nowCount), el('span', 'At their desk'))
             : null,
-          freeCount ? el('div.xstat', el('b', freeCount), el('span', 'Meet for free')) : null,
+          /* "Meet for free" stood here, counting the mentors who charge
+             nothing. A mentor may still be free — that is their call and it
+             still works — but a counter inviting founders to go and find one
+             is the founder requesting a free meeting, which is the thing this
+             app no longer does. What is left says the same fact from the side
+             that is actually true of the marketplace: the price is the
+             mentor's to set. */
           paidCount ? el('div.xstat', el('b', paidCount), el('span', 'Set their own price')) : null),
         el('div.xhero-act',
           nowCount
