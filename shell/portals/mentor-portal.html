@@ -58,6 +58,7 @@
 <!-- Says which role this page is, on every request it makes. Must come
      before anything that fetches — see the head of the file. -->
 <script src="/assets/role.js"></script>
+<script src="/assets/icons.js"></script>
 <link rel="stylesheet" href="/assets/attach.css">
 <!-- Picking, downscaling and uploading attachments. Classic script on
      purpose: this document compiles its JSX in the browser and Babel
@@ -1375,9 +1376,28 @@ let swingTheBell = () => {};
    Drawn, one stroke weight. Not glyphs: an emoji renders as a different
    picture on every platform, at a weight nobody chose. ══════════════════ */
 
-const Ico = ({d}) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-  strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-  {d.map((p,i)=><path key={i} d={p}/>)}</svg>;
+/* Two ways in, because this console had an icon component before the product
+   had an icon SET.
+
+   `<Ico d={[...]}/>` is the original: raw path data, used by the ICONS map
+   below and by the rail. `<Ico n="warn"/>` is the new one: a name from
+   /assets/icons.js, which is where every icon in the product now comes from.
+   Both are kept because the first has forty call sites in this file and the
+   second is what the rest of the product uses; one component answering to
+   both is better than two components that look identical.
+
+   A name the set does not have falls through to being PRINTED — several call
+   sites pass a typographic glyph on purpose (the ○ ◔ ◑ ✓ progression on the
+   payout state), and they keep working through the same component. */
+const Ico = ({d, n, size = 16, cls = 'ico'}) => {
+  if (d) return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {d.map((p,i)=><path key={i} d={p}/>)}</svg>;
+  const markup = (window.vwpIconMarkup || (() => ''))(n, size);
+  return markup
+    ? <span className={cls} aria-hidden="true" dangerouslySetInnerHTML={{__html: markup}}/>
+    : <span className={cls} aria-hidden="true">{n}</span>;
+};
 
 const ICONS = {
   bolt:()=><Ico d={['M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5z']}/>,
@@ -2257,7 +2277,7 @@ function App(){
 
     {room && <VideoRoom booking={room} onClose={()=>setRoom(null)} {...ctx}/>}
 
-    {!support && <button className="fab" onClick={()=>setSupport(true)}>💬 Support
+    {!support && <button className="fab" onClick={()=>setSupport(true)}>Support
       {supportUnread>0 && <span className="fabdot">{supportUnread}</span>}</button>}
     {support && <SupportBot who="mentor" onClose={()=>setSupport(false)} notify={notify}/>}
 
@@ -2335,7 +2355,7 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
       <div><b>{FOUNDER.name}</b> <span style={{color:'#919DAB'}}>· {booking.topic}</span></div>
       <div style={{flex:1}}/>
       <span className="tag g" style={{background:'#283F5B',color:'#96DFDB',borderColor:'#2D445F'}}>
-        🎥 Video meeting</span>
+        Video meeting</span>
       <span style={{color:'#919DAB',fontVariantNumeric:'tabular-nums'}}>{mm}:{ss}</span>
     </div>
 
@@ -2347,9 +2367,9 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
           <div className="pip">You</div>
         </div></div>
         <div className="ctrls">
-          <button className={'cbtn '+(mic?'':'off')} onClick={()=>setMic(!mic)}>{mic?'🎙':'🔇'}</button>
-          <button className={'cbtn '+(cam?'':'off')} onClick={()=>setCam(!cam)}>{cam?'📹':'🚫'}</button>
-          <button className="cbtn">🖥</button>
+          <button className={'cbtn '+(mic?'':'off')} onClick={()=>setMic(!mic)}><Ico n={mic?"mic":"micoff"} size={18}/></button>
+          <button className={'cbtn '+(cam?'':'off')} onClick={()=>setCam(!cam)}><Ico n={cam?"video":"block"} size={18}/></button>
+          <button className="cbtn"><Ico n="screen" size={18}/></button>
           <button className="cbtn end" onClick={finish}>End</button>
         </div>
         <div style={{fontSize:11.5,color:'#0B2545'}}>Business & market advisory only — technical guidance out of scope</div>
@@ -2638,13 +2658,13 @@ function MentorNdaGate({me,children}){
   if(state==='checking') return <div className="card pad" style={{maxWidth:640,margin:'0 auto'}}>
     <p className="help" style={{margin:0}}>Checking your confidentiality agreement…</p></div>;
   if(state==='error') return <div className="card pad" style={{maxWidth:640,margin:'0 auto'}}>
-    <div className="banner warn" style={{margin:0}}><span>⚠</span>
+    <div className="banner warn" style={{margin:0}}><Ico n="warn" size={17}/>
       <div><b>Could not load the confidentiality agreement.</b> {err}
         <button className="btn sm" style={{marginLeft:8}} onClick={check}>Try again</button></div></div>
   </div>;
 
   return <div className="card pad ndagate" style={{maxWidth:680,margin:'0 auto'}}>
-    <div className="eyebrow">🔒 Protecting founders' ideas</div>
+    <div className="eyebrow">Protecting founders' ideas</div>
     <h2 style={{margin:'6px 0 4px',fontSize:19,letterSpacing:'-.01em'}}>{doc.title}</h2>
     <p className="help" style={{margin:'0 0 12px'}}>{doc.lede}</p>
 
@@ -2661,7 +2681,7 @@ function MentorNdaGate({me,children}){
       <div>You will also confirm this agreement for <b>each founder</b> — on their request, idea or
         meeting room — before their words are shown to you. Founders can see when you did.</div></div>
 
-    {err && <div className="banner warn" style={{marginTop:12}}><span>⚠</span><div>{err}</div></div>}
+    {err && <div className="banner warn" style={{marginTop:12}}><Ico n="warn" size={17}/><div>{err}</div></div>}
 
     <label style={{display:'flex',alignItems:'flex-start',gap:10,marginTop:14,
       fontSize:12.5,lineHeight:1.5,cursor:'pointer'}}>
@@ -2777,7 +2797,7 @@ function MentorTermsGate({me,children}){
         </li>)}
     </ol>
 
-    {err && <div className="banner warn" style={{marginTop:12}}><span>⚠</span><div>{err}</div></div>}
+    {err && <div className="banner warn" style={{marginTop:12}}><Ico n="warn" size={17}/><div>{err}</div></div>}
 
     <label style={{display:'flex',alignItems:'flex-start',gap:10,marginTop:14,
       fontSize:12.5,lineHeight:1.5,cursor:'pointer'}}>
@@ -3153,7 +3173,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
         </div>
         {f.minPrice && f.maxPrice && +f.minPrice >= +f.maxPrice &&
           <div className="help" style={{color:'var(--danger)',marginTop:8,fontWeight:600}}>
-            ⚠ Maximum price must be higher than minimum price.</div>}
+            Maximum price must be higher than minimum price.</div>}
 
         <div className="banner" style={{marginTop:14}}><span>◆</span>
           <div>Based on <b>{f.band}</b>{willBump?` and $10M+ verified revenue`:''}, you will show as
@@ -3186,12 +3206,12 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
           <input className="inp" value={f.refs} onChange={e=>set('refs',e.target.value)} placeholder="a@co.com, b@co.com"/></div>
         <div className="row" style={{marginTop:14,padding:'12px 14px',background:'var(--g50)',
           border:'1px dashed var(--line)',borderRadius:11}}>
-          <span style={{fontSize:18}}>🪪</span>
+          <Ico n="id" size={18}/>
           <div style={{flex:1}}><div style={{fontWeight:700,fontSize:12.5}}>Government ID</div>
             <div className="help">Required. Checked within 48 hours; your profile stays hidden until it clears.</div></div>
           <button className={'btn sm '+(f.idFile?'p':'')} onClick={()=>set('idFile',!f.idFile)}>
             {f.idFile?'✓ Uploaded':'Upload'}</button></div>
-        {err && <div className="banner warn" style={{marginTop:14}}><span>⚠</span><div>{err}</div></div>}
+        {err && <div className="banner warn" style={{marginTop:14}}><Ico n="warn" size={17}/><div>{err}</div></div>}
         <div className="row" style={{marginTop:16}}>
           <button className="btn" onClick={()=>setStep(2)}>Back</button>
           <div style={{flex:1}}/>
@@ -3207,7 +3227,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
       {rtDone && <div className="banner" style={{marginTop:0,marginBottom:10}}><span>✓</span>
         <div><b>Password changed.</b> Sign in with your new one.</div></div>}
       {!rtDone && rtErr && <div className="banner warn" style={{marginTop:0,marginBottom:10}}>
-        <span>⚠</span><div>{rtErr}</div></div>}
+        <Ico n="warn" size={17}/><div>{rtErr}</div></div>}
       <p className="help" style={{marginBottom:10}}>Sign in with the email and password you registered
         with to reopen your console and see where your verification stands.</p>
       <div className="row" style={{gap:8}}>
@@ -3236,7 +3256,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
         background:'none',color:'var(--muted)',fontWeight:500,fontSize:12}}
         disabled={fpBusy} onClick={forgot}>{fpBusy?'Sending…':'Forgot your password?'}</button>}
 
-      {sent && <div className="banner" style={{marginTop:12,marginBottom:0}}><span>✉</span>
+      {sent && <div className="banner" style={{marginTop:12,marginBottom:0}}><Ico n="mail" size={17}/>
         <div>{sent.detail}
           {/* Only on plain localhost, and only because this product has no
               mail server yet. Over a network the token never leaves the
@@ -3413,7 +3433,7 @@ function FileChip({file,meetingId,align}){
     <img src={A_.urlFor(file,{meeting:meetingId,inline:true})} alt={file.name} loading="lazy"/>
     <span className="fchip-cap">{file.name}</span></a>;
   return <a className={'fchip doc '+(align||'')} href={href} target="_blank" rel="noopener noreferrer">
-    <span className="fchip-ico" style={{background:d.tint}}>{d.icon}</span>
+    <span className="fchip-ico" style={{background:d.tint}}><Ico n={d.icon} size={13}/></span>
     <span className="fchip-meta">
       <span className="fchip-name">{file.name}</span>
       <span className="fchip-sub">{d.label} · {A_.humanSize(file.size)} · download</span></span></a>;
@@ -3432,11 +3452,11 @@ function PendingTray({items,onRemove,busy}){
   const A_=A();
   return <div className="tray">
     {items.map(f=>{
-      const d=A_?A_.describe(f.kind):{icon:'📎',tint:'#0B2545'};
+      const d=A_?A_.describe(f.kind):{icon:'clip',tint:'#0B2545'};
       return <span className="trayitem" key={f.id}>
         {f.inline
           ? <img className="trayimg" src={A_?A_.urlFor(f,{inline:true}):''} alt=""/>
-          : <span className="trayico" style={{background:d.tint}}>{d.icon}</span>}
+          : <span className="trayico" style={{background:d.tint}}><Ico n={d.icon} size={13}/></span>}
         <span className="trayname" title={f.name}>{f.name}</span>
         <span className="traysz">{A_?A_.humanSize(f.size):''}</span>
         <button className="trayx" onClick={()=>onRemove(f.id)} title="Remove">✕</button>
@@ -3579,10 +3599,10 @@ function Inbox({me,notify}){
     return d.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()];
   };
 
-  if(err) return <div className="card pad"><div className="banner warn"><span>⚠</span><div>{err}</div></div></div>;
+  if(err) return <div className="card pad"><div className="banner warn"><Ico n="warn" size={17}/><div>{err}</div></div></div>;
 
   if(!threads.length) return <div className="card">
-    <div className="empty"><span className="ico">💬</span>
+    <div className="empty"><Ico n="message" size={28}/>
       No conversations yet.<br/>
       <span style={{fontSize:12}}>A founder can message you from your profile, and a conversation
         opens on its own when one books you. Replies land here.</span></div>
@@ -3600,19 +3620,19 @@ function Inbox({me,notify}){
             <div className="pv">{last
               ? (last.from==='mentor'?'You: ':'')
                 + (last.text || (last.files&&last.files.length
-                    ? '📎 '+(last.files.length>1?last.files.length+' attachments':last.files[0].name)
+                    ? (last.files.length>1?last.files.length+' attachments':last.files[0].name)
                     : ''))
               : 'No messages yet'}</div>
           </div>
           {t.closed && <span className="thread-closed"
-            title="Closed when the session ended">🔒</span>}
+            title="Closed when the session ended"><Ico n="lock" size={13}/></span>}
           {t.unread>0 && <span className="unread">{t.unread}</span>}
         </button>;
       })}
     </div>
 
     {!current && <div className="card"><div className="empty">
-      <span className="ico">💬</span>Pick a conversation.</div></div>}
+      <Ico n="message" size={28}/>Pick a conversation.</div></div>}
 
     {current && <div className="card convo" ref={convoRef}>
       <div className="convohd">
@@ -3642,7 +3662,7 @@ function Inbox({me,notify}){
            type in would be offering a message that cannot be sent. Read-only,
            not gone — the history is the record of what was agreed. */
         ? <div className="sendrow closedrow">
-            <span className="closedrow-ico">🔒</span>
+            <Ico n="lock" size={17} cls="closedrow-ico"/>
             <div className="closedrow-main">
               <div className="closedrow-line">This conversation closed when the session ended</div>
               <div className="help">Everything here stays readable. It opens again if this
@@ -3651,7 +3671,7 @@ function Inbox({me,notify}){
           </div>
         : <div className="sendrow">
             <button className="clip" onClick={att.browse} disabled={!!att.busy}
-              title="Attach an image, PDF, deck or document">📎</button>
+              title="Attach an image, PDF, deck or document"><Ico n="clip" size={17}/></button>
             <textarea ref={draftRef} value={draft}
               placeholder={'Message '+((current.withName||'them').split(' ')[0])+'…'}
               onChange={e=>setDraft(e.target.value)}
@@ -3660,7 +3680,7 @@ function Inbox({me,notify}){
               onClick={send}>{busy?'Sending…':'Send'}</button>
           </div>}
       <div className="dropveil"><div className="dropveil-in">
-        <span style={{fontSize:26}}>📎</span>
+        <Ico n="clip" size={26}/>
         <div><b>Drop to attach</b><div className="help" style={{marginTop:2}}>
           Images, PDF, decks, documents — up to 6 at a time</div></div></div></div>
     </div>}
@@ -3787,7 +3807,7 @@ function PhotoField({value,name,color,onChange}){
         {value && <button className="btn sm dg" disabled={busy}
           onClick={()=>{setErr('');onChange('')}}>Remove</button>}
       </div>
-      {err && <div className="help" style={{color:'var(--danger)',marginTop:8,fontWeight:600}}>⚠ {err}</div>}
+      {err && <div className="help" style={{color:'var(--danger)',marginTop:8,fontWeight:600}}>{err}</div>}
       {!err && !value && <div className="help" style={{marginTop:8}}>
         No photo yet — your card shows <b>{ini(name)}</b> until you add one.</div>}
       <input ref={ref} type="file" accept="image/*" style={{display:'none'}}
@@ -3904,7 +3924,7 @@ function ProfileEditor({me,patchMentor,notify,onDone}){
           {REVENUES.map(r=><option key={r}>{r}</option>)}</select></div>
     </div>
 
-    {atRisk.length>0 && <div className="banner warn" style={{marginTop:14}}><span>⚠</span>
+    {atRisk.length>0 && <div className="banner warn" style={{marginTop:14}}><Ico n="warn" size={17}/>
       <div><b>This edit changes something already verified.</b> {atRisk.join(' and ')}
         {atRisk.length>1?' go':' goes'} back to the review queue when you save. Your profile stays
         live and bookable in the meantime — the tick comes back once an administrator has looked
@@ -3968,13 +3988,13 @@ function ProfileEditor({me,patchMentor,notify,onDone}){
             onChange={e=>set('maxPrice',e.target.value)} placeholder="0"/></div></div>
     </div>
     {priceBad && <div className="help" style={{color:'var(--danger)',marginTop:8,fontWeight:600}}>
-      ⚠ Maximum must be higher than minimum.</div>}
+      Maximum must be higher than minimum.</div>}
     {priced && !priceBad && <div className="banner" style={{marginTop:12,marginBottom:0}}><span>◆</span>
       <div>Founders will see <b>{money(f.minPrice,f.currency)}–{money(f.maxPrice,f.currency)}</b> on your
         profile.{f.currency!=='INR' && <> Sessions are still settled in rupees — this range is a guide,
         and the exact charge comes from the price you set under <b>Session setup</b>.</>}</div></div>}
 
-    {err && <div className="banner warn" style={{marginTop:14}}><span>⚠</span><div>{err}</div></div>}
+    {err && <div className="banner warn" style={{marginTop:14}}><Ico n="warn" size={17}/><div>{err}</div></div>}
 
     <div className="row" style={{marginTop:18}}>
       <button className="btn" onClick={onDone}>Cancel</button>
@@ -4170,12 +4190,12 @@ function BrowseIdeas({me,notify}){
         tab by its label. Two warnings about one missing field is one of them
         being ignored. `canOffer` above still gates the buttons. */}
 
-    {err && <div className="banner warn" style={{marginTop:0}}><span>⚠</span><div>{err}</div></div>}
+    {err && <div className="banner warn" style={{marginTop:0}}><Ico n="warn" size={17}/><div>{err}</div></div>}
 
     {rows===null && <div className="card pad"><p className="help" style={{margin:0}}>Loading…</p></div>}
 
     {rows!==null && rows.length===0 && <div className="card">
-      <div className="empty"><span className="ico">💡</span>
+      <div className="empty"><Ico n="bolt" size={28}/>
         No founder has opened an idea to mentors yet. When one does it appears here, newest first.</div></div>}
 
     {rows!==null && rows.length>0 && <div className="ideagrid">
@@ -4195,7 +4215,7 @@ function BrowseIdeas({me,notify}){
 
           <h3 className="ideacard-t">{r.title}</h3>
           {r.locked
-            ? <p className="ideacard-x ndalocked">🔒 The full idea opens when you confirm the NDA for it.</p>
+            ? <p className="ideacard-x ndalocked">The full idea opens when you confirm the NDA for it.</p>
             : <p className={'ideacard-x'+(seen[r.id]?' all':'')}>{r.text}</p>}
           {f.oneLiner && <p className="help" style={{marginTop:8}}>{f.oneLiner}</p>}
 
@@ -4209,7 +4229,7 @@ function BrowseIdeas({me,notify}){
           <div className="row wrap ideacard-act">
             <button className="btn sm" disabled={busy===r.id} onClick={()=>read(r)}
               title={r.locked?'Confirms the Mentor Confidentiality Agreement for this idea':''}>
-              {busy===r.id?'Opening…':seen[r.id]?'Show less':r.locked?'🔒 Confirm NDA & read':'Read it'}</button>
+              {busy===r.id?'Opening…':seen[r.id]?'Show less':r.locked?'Confirm NDA & read':'Read it'}</button>
             <div style={{flex:1}}/>
             {answered
               ? <span className="tkbadge">{answered.status==='accepted'?'Accepted':'Declined'}</span>
@@ -4383,7 +4403,7 @@ function ManualPayout({me,data,notify,reload}){
       <p className="help" style={{margin:'5px 0 0',fontSize:11}}>Only the last four digits are stored —
         enough for our records, useless to anybody else.</p></div>
 
-    {err && <div className="banner warn" style={{marginTop:12}}><span>⚠</span><div>{err}</div></div>}
+    {err && <div className="banner warn" style={{marginTop:12}}><Ico n="warn" size={17}/><div>{err}</div></div>}
 
     <div className="row wrap" style={{marginTop:16,gap:10,alignItems:'center',justifyContent:'flex-end'}}>
       {!ok && <p className="whymissing">Still needs {missing.length>1
@@ -4499,7 +4519,7 @@ function PayoutSetup({me,notify}){
       say:'Razorpay has your details and is setting the account up. Nothing else is needed from you right now.'},
     VERIFIED:{tag:'Under review',tone:'pending',ico:'◑',step:1,
       say:'Razorpay has everything it needs and is reviewing the account. This is usually a day or two.'},
-    RESTRICTED:{tag:'Needs your attention',tone:'warn',ico:'⚠',step:1,
+    RESTRICTED:{tag:'Needs your attention',tone:'warn',ico:'warn',step:1,
       say:'Razorpay needs something else before it can settle to this account. What is outstanding is listed below.'},
     ACTIVE:{tag:'Active',tone:'ok',ico:'✓',step:2,
       say:'Your account is cleared. Completed sessions are settled to it automatically.'},
@@ -4556,7 +4576,7 @@ function PayoutSetup({me,notify}){
       <div className="stat"><div className="n">{e.display.paid}</div><div className="l">Already paid out</div></div>
     </div>
 
-    {!configured && owed && <div className="banner warn" style={{marginTop:0}}><span>⚠</span>
+    {!configured && owed && <div className="banner warn" style={{marginTop:0}}><Ico n="warn" size={17}/>
       <div><b>{e.display.due} is owed to you and there is nowhere to send it.</b> {manual
         ? 'Add your UPI id below — the money is yours either way, it just cannot leave until there is '
           +'an address to send it to.'
@@ -4576,7 +4596,7 @@ function PayoutSetup({me,notify}){
             width of two words beside the heading; everything on this screen —
             whether a session can be paid out at all — hangs off it. */}
         <div className={'paystate '+(STATE.tone==='warn'?'warn':STATE.tone==='ok'?'ok':'')}>
-          <span className="ico" aria-hidden="true">{STATE.ico}</span>
+          <Ico n={STATE.ico} size={17}/>
           <div><b>{STATE.tag}</b><span className="say">{STATE.say}</span></div>
         </div>
 
@@ -4627,7 +4647,7 @@ function PayoutSetup({me,notify}){
             {acc.simulated?<> <b>(simulated — no Razorpay keys are configured on this deployment)</b></>:null}</div></div>}
 
         {(acc.requirements||[]).length>0 && <div className="banner warn" style={{marginTop:0,marginBottom:14}}>
-          <span>⚠</span><div><b>Razorpay still needs:</b>
+          <Ico n="warn" size={17}/><div><b>Razorpay still needs:</b>
             <ul style={{margin:'6px 0 0 16px',padding:0}}>
               {acc.requirements.map((r,i)=><li key={i} style={{fontSize:12.5}}>
                 {r.field||'a detail'}{r.reason?' — '+r.reason:''}
@@ -4635,7 +4655,7 @@ function PayoutSetup({me,notify}){
               </li>)}
             </ul></div></div>}
 
-        {legacy?.configured && <div className="banner warn" style={{marginTop:0,marginBottom:14}}><span>⚠</span>
+        {legacy?.configured && <div className="banner warn" style={{marginTop:0,marginBottom:14}}><Ico n="warn" size={17}/>
           <div><b>Your old payout details are no longer used.</b> Payouts now go through a Razorpay
             account in your own name. Re-enter your bank details below; the old record
             {legacy.method==='upi'?<> (UPI {legacy.upiId})</>:<> ({legacy.accountMasked})</>} will stop
@@ -4696,14 +4716,14 @@ function PayoutSetup({me,notify}){
           <span className="help" style={{margin:0}}>I accept Razorpay's terms for receiving settlements,
             and confirm this account is in my name.</span></label>
 
-        {err && <div className="banner warn" style={{marginTop:12}}><span>⚠</span><div>{err}</div></div>}
+        {err && <div className="banner warn" style={{marginTop:12}}><Ico n="warn" size={17}/><div>{err}</div></div>}
 
         {/* The last refusal, if there is one and nothing has been tried since.
             A mentor who closed the tab and came back used to find "Not
             configured" and no reason at all — the explanation lived in a
             React state variable that died with the page. It is on the record
             now, and it clears itself the moment a submission goes through. */}
-        {!err && acc.lastError && <div className="banner warn" style={{marginTop:12}}><span>⚠</span>
+        {!err && acc.lastError && <div className="banner warn" style={{marginTop:12}}><Ico n="warn" size={17}/>
           <div><b>Razorpay did not accept the last attempt.</b> {acc.lastError.message}
             {acc.lastError.field?<> <span className="help" style={{display:'inline'}}>
               (field: {acc.lastError.field})</span></>:null}
@@ -4919,7 +4939,7 @@ function IncomingRingSheet({request,answering,onAnswer,onStart,onWithdraw,onHide
         {!confirmed && <StartWindowPicker value={startMins} onPick={onPickStart} disabled={busy}
                                           label={'When can you start? '+first+' is told straight away'}/>}
         {!confirmed && <div className="ringsheet-nda">
-          🔒 Confirming signs the Mentor Confidentiality Agreement for {first}.
+          Confirming signs the Mentor Confidentiality Agreement for {first}.
         </div>}
         <div className="ringsheet-act">
           {confirmed
@@ -4980,7 +5000,7 @@ function ReportSheet({against,context,notify,onClose}){
   };
   return <div className="mwrap" onMouseDown={e=>{ if(e.target===e.currentTarget) onClose() }}>
     <div className="modal" role="dialog" aria-modal="true" aria-label={'Report '+against.name}>
-      <div className="eyebrow">⚑ Report misuse</div>
+      <div className="eyebrow">Report misuse</div>
       <h2 style={{margin:'6px 0 4px',fontSize:17}}>Report {against.name}</h2>
       <p className="help" style={{margin:'0 0 12px'}}>Only ValWithProof administrators see this, and
         you will be told what they decide.</p>
@@ -4993,7 +5013,7 @@ function ReportSheet({against,context,notify,onClose}){
       <textarea className="inp" rows={5} maxLength={2000} value={details}
         placeholder="What was said or done, and when."
         onChange={e=>setDetails(e.target.value)}/>
-      {err && <div className="banner warn" style={{marginTop:10,marginBottom:0}}><span>⚠</span><div>{err}</div></div>}
+      {err && <div className="banner warn" style={{marginTop:10,marginBottom:0}}><Ico n="warn" size={17}/><div>{err}</div></div>}
       <div className="row" style={{marginTop:14,justifyContent:'flex-end',gap:8}}>
         <button className="btn" onClick={onClose}>Cancel</button>
         <button className="btn p" disabled={busy||!category||details.trim().length<10} onClick={send}>
@@ -5034,7 +5054,7 @@ function ProposeSheet({booking,me,onSend,onClose}){
         their payment stands, so accepting books the session they have already paid for.</p>
 
       {!days.length
-        ? <div className="banner warn" style={{marginTop:0}}><span>⚠</span>
+        ? <div className="banner warn" style={{marginTop:0}}><Ico n="warn" size={17}/>
             <div>You have no published hours left this week that the founder has not already
               offered. Set your availability under <b>Availability</b>, or decline this request —
               declining costs you nothing and refunds them in full.</div></div>
@@ -5987,7 +6007,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         onHide={()=>setRingsHidden(s=>new Set(s).add(r.id))}/> : null;
     })()}
 
-    {load.error && <div className="banner warn" style={{marginTop:14}}><span>⚠</span>
+    {load.error && <div className="banner warn" style={{marginTop:14}}><Ico n="warn" size={17}/>
       <div><b>Not in touch with the gateway.</b> {load.error}. What you see below may be out of date,
         and changes you make now may not save.</div></div>}
 
@@ -6068,7 +6088,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       notify={notify} onClose={()=>setReporting(null)}/>}
 
     {tab==='requests' && <div className="card">
-      {!reqs.length && <div className="empty"><span className="ico">📥</span>No pending requests.</div>}
+      {!reqs.length && <div className="empty"><Ico n="down" size={28}/>No pending requests.</div>}
       {reqs.map(b=>{
         /* Who actually asked. This card read FOUNDER.name — the built-in
            sample founder — on every row, so four different people's requests
@@ -6102,7 +6122,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
           {b.briefLocked && !b.sample
             ? <div className="ndalock">
-                <span className="ndalock-ic" aria-hidden="true">🔒</span>
+                <span className="ndalock-ic" aria-hidden="true"><Ico n="lock" size={15}/></span>
                 <div className="grow"><b>Brief protected by NDA.</b> Confirm the Mentor Confidentiality
                   Agreement for {who.split(' ')[0]} to read what they wrote and answer. {who.split(' ')[0]} can
                   see when you did. Declining needs nothing.</div>
@@ -6111,7 +6131,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
               </div>
             : <div style={{fontSize:12.5,marginTop:9,background:'var(--g50)',padding:'10px 12px',
                 borderRadius:10,border:'1px solid var(--line2)'}}>{b.goal}
-                {!b.sample && b.nda && b.nda.signed && <div className="ndaok">🔒 Read under the NDA you
+                {!b.sample && b.nda && b.nda.signed && <div className="ndaok">Read under the NDA you
                   confirmed {new Date(b.nda.signedAt).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</div>}
               </div>}
           <div style={{marginTop:10,fontSize:11.5,fontWeight:700,color:'var(--ink2)'}}>
@@ -6128,7 +6148,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
             <button className="btn sm dg" onClick={()=>decline(b)}>Decline (no penalty)</button>
             <div style={{flex:1}}/>
             {!b.sample && b.founderId && <button className="btn sm q" onClick={()=>setReporting(b)}
-              title="Report this founder to ValWithProof">⚑ Report</button>}
+              title="Report this founder to ValWithProof">Report</button>}
           </div>
         </div></div>;})}
     </div>}
@@ -6188,7 +6208,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
     {/* ═══ History — every meeting, and what came out of it ═══ */}
     {tab==='hist' && <div className="card">
-      {!meetings.length && <div className="empty"><span className="ico">🗂</span>
+      {!meetings.length && <div className="empty"><Ico n="folder" size={28}/>
         No meetings yet.<br/>
         <span style={{fontSize:12}}>A meeting appears here the moment you join the room for one.</span>
       </div>}
@@ -6240,7 +6260,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
             <a className="btn sm" href={'/meeting?id='+encodeURIComponent(m.id)+'&role=mentor&home=/mentor'}>
               {m.status==='done'?'Reopen':'Workspace'}</a>
             {m.status!=='done' && (m.googleMeetUrl||m.meetLink) &&
-              <button className="btn p sm" onClick={()=>joinVideo(m.id)}>📹 Join Meet ↗</button>}
+              <button className="btn p sm" onClick={()=>joinVideo(m.id)}>Join Meet ↗</button>}
           </div>
         </div>;
       })}
@@ -6322,20 +6342,20 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         <span><i className="dot" style={{background:'#fff',border:'1px solid var(--line)'}}/>Closed</span>
         <span style={{marginLeft:'auto',fontWeight:700,color:openCount?'var(--g700)':'var(--danger)'}}>
           {openCount} hour{openCount===1?'':'s'} open this week</span></div>
-      {!openCount && <div className="banner warn" style={{marginTop:12,marginBottom:0}}><span>⚠</span>
+      {!openCount && <div className="banner warn" style={{marginTop:12,marginBottom:0}}><Ico n="warn" size={17}/>
         <div><b>Nothing is open.</b> Founders cannot book you until at least one hour is.</div></div>}
-      <div className="banner" style={{marginTop:14,marginBottom:0}}><span>🔔</span>
+      <div className="banner" style={{marginTop:14,marginBottom:0}}><Ico n="bell" size={17}/>
         <div>You'll get {prefs.email?'an email':''}{prefs.email&&prefs.sms?', ':''}{prefs.sms?'an SMS':''}
           {prefs.call?' and a reminder call':''} before every confirmed meeting.</div></div>
     </div>}
 
     {tab==='upc' && <>
-      <div className="banner warn"><span>⚠️</span>
+      <div className="banner warn"><Ico n="warn" size={17}/>
         <div><b>Cancelling a confirmed meeting costs you.</b> A {Math.round(CANCEL_COMMISSION*100)}%
           commission is deducted from your earnings, your public cancellation count rises, and the founder
           is refunded and offered replacement mentors immediately. Declining <i>before</i> you confirm is free.</div></div>
       <div className="card">
-        {!conf.length && <div className="empty"><span className="ico">📅</span>Nothing confirmed.</div>}
+        {!conf.length && <div className="empty"><Ico n="calendar" size={28}/>Nothing confirmed.</div>}
         {conf.map(b=>{const d=new Date(b.date+'T00:00:00Z');
           const th=fmtH(b.utcHour,me.tzOff),fo=fmtH(b.utcHour,FOUNDER.tzOff);
           const fee=Math.round(priceOf(b)*CANCEL_COMMISSION);
@@ -6344,7 +6364,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
             <div className="grow"><div className="ttl">{FOUNDER.name} · {b.topic}</div>
               <div className="meta">{DNAME[d.getUTCDay()]} {d.getUTCDate()} Aug · <b>{th.t}</b> yours · {fo.t} theirs</div>
               <div className="row wrap" style={{gap:6,marginTop:6}}>
-                <span className="tag g">🎥 Video</span>
+                <span className="tag g">Video</span>
                 <span className="tag">{me.sessionMins||45} min</span>
                 <span className="tag" title={me.priceMode==='paid'
                   ? 'The founder pays '+inr(myTotal)+'; '+inr(myTotal-myKeep)+' of it is the platform fee'
@@ -6372,7 +6392,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
                   {st.traction && <div style={{fontSize:12.5,marginTop:5,color:'var(--ink2)'}}>
                     <b>Traction:</b> {st.traction}</div>}
                   {docs.length>0 && <div className="row wrap" style={{gap:5,marginTop:8}}>
-                    {docs.map(f=><span className="tag" key={f.id}>📎 {f.name}</span>)}</div>}
+                    {docs.map(f=><span className="tag" key={f.id}>{f.name}</span>)}</div>}
                 </div>;
               })()}
             </div>
@@ -6393,10 +6413,10 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
                 ? <span className="tag" title="The link closed when this meeting ended">✓ Meeting ended</span>
                 : me.meetLink
                   ? <a className="btn sm" href={me.meetLink} target="_blank" rel="noopener noreferrer">
-                      📹 Google Meet ↗</a>
+                      Google Meet ↗</a>
                   : <button className="btn sm" style={{borderColor:'#ffffff',background:'var(--warn-soft)',color:'#0b2545'}}
                       title="Founders have no Join button until you add one"
-                      onClick={()=>setTab('setup')}>⚠ Add your Meet link</button>}
+                      onClick={()=>setTab('setup')}>Add your Meet link</button>}
               {/* The founder's way in. One room, two links — the same record,
                   entered as the other role. */}
               <button className="btn sm" onClick={()=>copyFounderLink(b)}>Copy founder link</button>
@@ -6432,7 +6452,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           different numbers, shown as two columns, with the fee visible as the
           difference rather than hidden inside a percentage. */}
       <div className="card">
-        {!done.length && <div className="empty"><span className="ico">💸</span>
+        {!done.length && <div className="empty"><Ico n="receipt" size={28}/>
           No completed sessions yet.<br/>
           <span style={{fontSize:12}}>Earnings appear here once a session is marked complete.</span></div>}
         {!!done.length && <table>
@@ -6663,7 +6683,7 @@ function GovernmentId({me,notify,onChange}){
               to do anything else.</div></div>}
     </>}
 
-    {err && <div className="banner warn" style={{marginTop:14,marginBottom:0}}><span>⚠</span><div>{err}</div></div>}
+    {err && <div className="banner warn" style={{marginTop:14,marginBottom:0}}><Ico n="warn" size={17}/><div>{err}</div></div>}
 
     <p className="help" style={{marginTop:12,marginBottom:0,fontSize:11}}>Only you and a ValWithProof
       administrator can open this file. Founders never see it, and it is never attached to your public
@@ -6865,10 +6885,10 @@ function SupportBot({who,onClose,notify}){
   const A_=window.VWPAttach;
   const tray=(pending.length>0||uploading) ? <div className="tray">
     {pending.map(f=>{
-      const d=A_?A_.describe(f.kind):{icon:'📎',tint:'#0B2545'};
+      const d=A_?A_.describe(f.kind):{icon:'clip',tint:'#0B2545'};
       return <span className="trayitem" key={f.id}>
         {f.inline ? <img className="trayimg" src={A_.urlFor(f,{inline:true})} alt=""/>
-                  : <span className="trayico" style={{background:d.tint}}>{d.icon}</span>}
+                  : <span className="trayico" style={{background:d.tint}}><Ico n={d.icon} size={13}/></span>}
         <span className="trayname" title={f.name}>{f.name}</span>
         <button className="trayx" onClick={()=>setPending(p=>p.filter(x=>x.id!==f.id))}>✕</button>
       </span>;
@@ -6877,11 +6897,11 @@ function SupportBot({who,onClose,notify}){
   </div> : null;
 
   const clip = <button className="clip sm" disabled={!!uploading} title="Attach a screenshot or a document"
-    onClick={async()=>{ if(!A_) return; const c=await A_.pick(); if(c.length) take(c) }}>📎</button>;
+    onClick={async()=>{ if(!A_) return; const c=await A_.pick(); if(c.length) take(c) }}><Ico n="clip" size={17}/></button>;
 
   return <div className="chatwin" ref={bodyRef}>
     <div className="cwh">
-      <span style={{fontSize:17}}>🛟</span>
+      <Ico n="life" size={18}/>
       <div style={{flex:1}}><div className="t">ValWithProof Support</div>
         <div className="s">{pane==='chat'?'Answers instantly · opens a real ticket':'Your tickets with the admin team'}</div></div>
       <button className="x" style={{background:'rgba(255,255,255,.2)',color:'#fff'}} onClick={onClose}>✕</button>

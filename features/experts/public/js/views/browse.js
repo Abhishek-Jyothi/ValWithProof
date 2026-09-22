@@ -98,7 +98,7 @@ export function browseView(root) {
           el('div.row', { style: { marginTop: '13px', gap: '8px' } },
             el('button.btn', { onclick: () => navigate(`/mentor/${m.id}`) }, 'View profile & book'),
             now
-              ? el('button.btn.p', { onclick: () => startInstant(m) }, '⚡ Start now')
+              ? el('button.btn.p', { onclick: () => startInstant(m) }, 'Start now')
               : null,
             el('div', { style: { flex: '1' } }),
             el('button.btn.sm', { onclick: () => navigate(`/messages/${m.id}`) }, 'Message'))));
@@ -135,7 +135,7 @@ export function browseView(root) {
           nowCount
             ? el('button.btn.p', {
                 onclick: () => { view.onlyNow = true; paint(); },
-              }, `⚡ Show the ${nowCount} at their desk now`)
+              }, `Show the ${nowCount} at their desk now`)
             : null,
           el('button.btn', { onclick: () => navigate('/match') }, 'Rank them against my brief')))),
 
@@ -163,7 +163,7 @@ export function browseView(root) {
           el('button', {
             class: `chip${view.onlyNow ? ' on' : ''}`,
             onclick: () => { view.onlyNow = !view.onlyNow; paint(); },
-          }, '⚡ At their desk')),
+          }, 'At their desk')),
         (view.q || view.domain || view.topic || view.onlyNow)
           ? el('div.row', { style: { marginTop: '10px' } },
               el('span.help', { style: { marginTop: '0' } },
@@ -177,8 +177,8 @@ export function browseView(root) {
       list.length
         ? el('div.grid', { style: { gap: '13px' } }, list.map(card))
         : all.length
-          ? empty('🔍', 'No mentor matches those filters.', 'Clear one and try again.')
-          : empty('👤', 'No verified mentors yet.',
+          ? empty('search', 'No mentor matches those filters.', 'Clear one and try again.')
+          : empty('user', 'No verified mentors yet.',
               'Mentors appear here once an administrator verifies their application.'));
   };
 

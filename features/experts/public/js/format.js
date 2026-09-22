@@ -1,6 +1,7 @@
 /* Formatting + small shared UI atoms. */
 
 import { el } from './dom.js';
+import { icon } from './icons.js';
 
 /* `inr` lived here — it formatted credit prices in rupees. Nothing in this app
    charges for anything any more, so there is no money left to format.
@@ -96,12 +97,16 @@ export const verifiedBadge = m => {
 
 export const mentorTag = () => el('span.tag.g', '◆ Business mentor');
 
-export const empty = (icon, text, action) =>
-  el('div.card.empty', el('span.ico', icon), text, action ? el('div', { style: { marginTop: '12px' } }, action) : null);
+/* `name` is an icon from icons.js, not a glyph. It used to be the emoji
+   itself, passed in by each caller — which is how one product ended up with
+   a magnifying glass, a shrug and a rocket all meaning "nothing here". */
+export const empty = (name, text, action) =>
+  el('div.card.empty', icon(name, 28), text,
+    action ? el('div', { style: { marginTop: '12px' } }, action) : null);
 
 export const errorBar = (err, retry) =>
   el('div.errbar',
-    el('span', '⚠️'),
+    icon('warn', 18),
     el('div', { style: { flex: 1 } },
       el('b', err.status === 0 ? 'Cannot reach the server' : 'Something went wrong'),
       el('div', { style: { marginTop: '3px' } }, err.message),
@@ -129,7 +134,7 @@ export function attachmentChip(f) {
         el('img', { src: A.urlFor(f, { inline: true }), alt: f.name, loading: 'lazy' }),
         el('span.fchip-cap', f.name))
     : el('a.fchip.doc', { href: A.urlFor(f), target: '_blank', rel: 'noopener noreferrer' },
-        el('span.fchip-ico', { style: { background: d.tint } }, d.icon),
+        el('span.fchip-ico', { style: { background: d.tint } }, icon(d.icon, 14)),
         el('span.fchip-meta',
           el('span.fchip-name', f.name),
           el('span.fchip-sub', `${d.label} · ${A.humanSize(f.size)} · download`)));

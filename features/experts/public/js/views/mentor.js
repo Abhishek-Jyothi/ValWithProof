@@ -1,6 +1,7 @@
 /* Mentor profile — proof, history, slot picker, booking. */
 
 import { el, mount } from '../dom.js';
+import { icon } from '../icons.js';
 import { api } from '../api.js';
 import { state, refresh } from '../store.js';
 import { portrait } from '../portrait.js';
@@ -88,6 +89,17 @@ function weekLabel(start) {
   return `${ds} ${MONTH_ABBR[ms - 1]} ${ys} – ${de} ${MONTH_ABBR[me - 1]} ${ye}`;
 }
 
+/* What a session includes, in one place. It was two copies of the same five
+   rows — one in the rail, one in the booking card — which is how a list ends
+   up saying two different things about the same product. */
+const INCLUDED = (mins) => [
+  ['video',   `${mins} minutes on video — link created instantly`],
+  ['message', 'Direct messages with your mentor, before and after'],
+  ['doc',     'They read your brief before you meet'],
+  ['lock',    'Only after confirming the NDA for your meeting'],
+  ['repeat',  'Cancel any time before it starts'],
+];
+
 export async function mentorView(root, id) {
   /* This view fetches before it paints, and a founder who presses Back while
      that fetch is in flight has already been given another view. Painting
@@ -101,7 +113,7 @@ export async function mentorView(root, id) {
     m = await api.mentor(id);
   } catch (err) {
     if (isStale(token)) return;
-    return mount(root, errorBar(err), empty('🤷', 'Mentor not found.',
+    return mount(root, errorBar(err), empty('search', 'Mentor not found.',
       el('button.btn.p', { onclick: () => navigate('/match') }, 'Back to matching')));
   }
   if (isStale(token)) return;
@@ -149,7 +161,7 @@ export async function mentorView(root, id) {
      Showing them as separate rows is honest about what the founder is
      buying; storing them as separate states would be pretending the founder
      picks the price. */
-  /* Browse's "⚡ Start now" lands here with Instant already chosen, so the
+  /* Browse's "Start now" lands here with Instant already chosen, so the
      founder writes the goal and asks on one screen. */
   let meetKind = state.wantInstant === m.id ? 'instant' : 'scheduled';
   if (state.wantInstant === m.id) state.wantInstant = null;
@@ -255,7 +267,7 @@ export async function mentorView(root, id) {
            these conversations start. Opening the thread is idempotent — the
            button can be pressed twice without producing two inboxes.
 
-           The label used to turn into "🔒 Message · paid" once `access`
+           The label used to turn into "Message · paid" once `access`
            answered. A padlock on a button is a claim that the thing behind it
            is shut, and what is actually behind this one is a thread that opens
            and a note saying the mentor answers it as part of a paid session —
@@ -263,7 +275,7 @@ export async function mentorView(root, id) {
            it does; the sheet it opens says what it costs. */
         el('button.btn.sm', {
           onclick: () => navigate(`/messages/${m.id}`),
-        }, '💬 Message'),
+        }, 'Message'),
         el('button.btn.sm', { onclick: () => navigate('/match') }, '← Back')),
       hero(),
       accessBar(),
@@ -274,7 +286,8 @@ export async function mentorView(root, id) {
           safetyCard(), verificationCard(), contactCard()),
         el('div.profile-side', bookRail())) : null,
       tab === 'availability' ? availabilityPanel() : null,
-      tab === 'reviews' ? reviewsPanel() : null);
+      tab === 'reviews' ? reviewsPanel() : null,
+      similarSection());
 
     /* The sheet lives in #modal-root, outside the tree mount() just replaced,
        so it survives a render — but its contents are built from the same
@@ -328,7 +341,7 @@ export async function mentorView(root, id) {
         el('div.row.wrap', { style: { gap: '8px', marginBottom: '7px' } },
           heroTag('◆ Business mentor'),
           heroTag(checked.length ? `✓ ${checked.join(' · ')} verified` : 'Verification in progress'),
-          trust?.nda?.signed ? heroTag('🔒 NDA signed') : null),
+          trust?.nda?.signed ? heroTag('NDA signed') : null),
         el('h1', m.name),
         role ? el('div.role', role) : null,
         place ? el('div.hero-place', place) : null,
@@ -348,7 +361,7 @@ export async function mentorView(root, id) {
         el('div.hero-acts',
           el('button.btn.p.hero-book', { onclick: () => openBookSheet() }, 'Book Session'),
           el('button.btn', { onclick: () => navigate(`/messages/${m.id}`) },
-            `💬 Message ${m.name.split(' ')[0]}`),
+            `Message ${m.name.split(' ')[0]}`),
           m.linkedin
             ? el('a.btn.sm', { href: m.linkedin, target: '_blank', rel: 'noopener noreferrer' }, 'LinkedIn ↗')
             : null)));
@@ -492,15 +505,11 @@ export async function mentorView(root, id) {
           : null,
         el('button.btn.p.railbook', { onclick: () => openBookSheet() }, 'Book Session'),
         el('button.btn.railmsg', { onclick: () => navigate(`/messages/${m.id}`) },
-          `💬 Message ${first}`),
+          `Message ${first}`),
         el('div.railincl',
-          [['📹', `${mins} minutes on video — link created instantly`],
-           ['💬', 'Direct messages with your mentor, before and after'],
-           ['📄', 'They read your brief before you meet'],
-           ['🔒', 'Only after confirming the NDA for your meeting'],
-           ['🔁', 'Cancel any time before it starts']].map(([i, x]) =>
+          INCLUDED(mins).map(([name, x]) =>
             el('div.row', { style: { gap: '8px', alignItems: 'flex-start' } },
-              el('span', i), el('span', x))))));
+              icon(name, 15), el('span', x))))));
   }
 
   /* ── the Availability tab ─────────────────────────────────────────────
@@ -586,7 +595,7 @@ export async function mentorView(root, id) {
             anyOpen
               ? el('button.btn.p', { onclick: () => openBookSheet() }, 'Book Session')
               : el('button.btn.p', { onclick: () => navigate(`/messages/${m.id}`) },
-                  `💬 Message ${first}`)))),
+                  `Message ${first}`)))),
       el('div.profile-side', bookRail()));
   }
 
@@ -631,6 +640,79 @@ export async function mentorView(root, id) {
             'Written reviews are not collected yet. Every number here is counted by the '
             + 'platform from meetings that happened on it, not entered by the mentor.'))),
       el('div.profile-side', bookRail()));
+  }
+
+  /* ── similar mentors ──────────────────────────────────────────────────
+     Under every tab, because the question it answers — "is this the right
+     person?" — is the question the whole page is for, and it is not answered
+     by this page alone. A founder who reads a profile and decides no has
+     nowhere to go but Back; three mentors who do the same work is the answer
+     to the no.
+
+     Scored in the browser, off the directory this app has already loaded.
+     No server call and no ranking run: the pipeline ranks mentors against a
+     founder's BRIEF, which is a different question from "who else does this
+     work" and would give a different, worse answer here — the top of a brief
+     ranking is the same three mentors on every profile.
+
+     The weights say what similar means, in order: the same advisory areas
+     first, because that is what a mentor is FOR; then the industries they
+     have worked in; then the stage of company they work with. A mentor who
+     shares one advisory area outranks one who shares three stages, which is
+     right — "works with pre-MVP founders" is true of most of this list.
+     ───────────────────────────────────────────────────────────────────── */
+  function similarSection() {
+    const overlap = (a, b) => {
+      const B = new Set((b ?? []).map((x) => String(x).toLowerCase()));
+      return (a ?? []).filter((x) => B.has(String(x).toLowerCase()));
+    };
+    const scored = (state.mentors ?? [])
+      .filter((x) => x && x.id !== m.id)
+      .map((x) => {
+        const areas = overlap(m.expertise, x.expertise);
+        const inds  = overlap(m.domains, x.domains);
+        const stgs  = overlap(m.stages, x.stages);
+        return {
+          x,
+          shared: [...areas, ...inds],
+          score: areas.length * 3 + inds.length * 2 + stgs.length,
+        };
+      })
+      /* Nothing in common is not a weak match, it is not a match. Three
+         random mentors under "Similar mentors" is worse than no row. */
+      .filter((s) => s.score > 0)
+      .sort((a, b) => b.score - a.score
+        || (b.x.sessions ?? 0) - (a.x.sessions ?? 0)
+        || String(a.x.name).localeCompare(String(b.x.name)))
+      .slice(0, 3);
+
+    if (!scored.length) return null;
+
+    return el('section.similar',
+      el('div.similar-head',
+        el('h2', 'Similar mentors'),
+        el('p.help', 'Matched on the advisory areas, industries and founder '
+          + `stages they share with ${m.name.split(' ')[0]}.`)),
+      el('div.similar-grid.vwp-stagger', scored.map(({ x, shared }) => {
+        const paid = x.priceMode === 'paid' && Number(x.sessionPriceInr) > 0;
+        const role = [x.occupation, x.company].filter(Boolean).join(' · ');
+        return el('a.simcard', {
+          href: `#/mentor/${encodeURIComponent(x.id)}`,
+          /* navigate() rather than letting the hash change on its own: the
+             router listens for it either way, but this keeps the click on
+             the same path every other link in the app takes. */
+          onclick: (e) => { e.preventDefault(); navigate(`/mentor/${x.id}`); },
+        },
+          portrait(x, { size: 44 }),
+          el('div.sim-main',
+            el('b', x.name),
+            role ? el('span.sim-role', role) : null,
+            el('div.row.wrap', { style: { gap: '5px', marginTop: 'var(--s2)' } },
+              shared.slice(0, 2).map((s) => el('span.tag.g', s)))),
+          el('div.sim-price',
+            el('b', paid ? `₹${Number(x.sessionPriceInr).toLocaleString('en-IN')}` : 'Free'),
+            el('span', `${x.sessionMins ?? 45} min`)));
+      })));
   }
 
   /* ── the booking sheet ────────────────────────────────────────────────
@@ -827,7 +909,7 @@ export async function mentorView(root, id) {
       return el('div.card.pad', { id: 'pick-a-time' },
         el('h2', 'Pick a time'),
         el('div.noslots',
-          el('span.noslots-ico', '🗓'),
+          el('span.noslots-ico', icon('calendar', 18)),
           el('div.noslots-main',
             el('div.noslots-line', published
               ? `Every hour ${first} opened has passed or been taken.`
@@ -837,9 +919,9 @@ export async function mentorView(root, id) {
               + 'and the thread stays open whether they do or not.'),
             el('div.row.wrap', { style: { gap: 'var(--s2)', marginTop: 'var(--s3)' } },
               el('button.btn.p', { onclick: () => navigate(`/messages/${m.id}`) },
-                `💬 Message ${first}`),
+                `Message ${first}`),
               availableNow()
-                ? el('button.btn.sm', { onclick: goInstant }, '⚡ They are at their desk — ring them')
+                ? el('button.btn.sm', { onclick: goInstant }, 'They are at their desk — ring them')
                 : null))));
     }
 
@@ -1249,7 +1331,7 @@ export async function mentorView(root, id) {
         ? navigate(`/messages/${m.id}`)
         : instantKind ? startInstant() : reviewAndBook()),
     }, askForTime
-      ? `💬 Ask ${first} for a time`
+      ? `Ask ${first} for a time`
       : instantKind
         ? (paid ? 'Request & pay now' : 'Request instant meeting')
         : (paid ? 'Request & pay' : 'Request meeting'));
@@ -1484,13 +1566,9 @@ export async function mentorView(root, id) {
         el('div.divider', { style: { margin: '13px 0' } }),
         instantRow,
         el('div', { style: { fontSize: '12.5px', display: 'flex', flexDirection: 'column', gap: '7px' } },
-          [['📹', `${mins} minutes on video — link created instantly`],
-           ['💬', 'Direct messages with your mentor, before and after'],
-           ['📄', 'They read your brief before you meet'],
-           ['🔒', 'Only after confirming the NDA for your meeting'],
-           ['🔁', 'Cancel any time before it starts']].map(([i, t]) =>
+          INCLUDED(mins).map(([name, x]) =>
             el('div.row', { style: { gap: '8px', alignItems: 'flex-start' } },
-              el('span', i), el('span', { style: { color: 'var(--ink2)' } }, t))))),
+              icon(name, 15), el('span', { style: { color: 'var(--ink2)' } }, x))))),
       el('div.buybar', bar, requestBtn));
 
     if (paid) loadQuote(priceBig, priceNote, breakdown, typePrice);
@@ -1804,7 +1882,7 @@ export async function mentorView(root, id) {
         ]).map(t => el('li', t))),
       el('div.row.wrap', { style: { gap: '8px', marginTop: '12px' } },
         el('button.btn.sm', { type: 'button', onclick: openActivity }, 'Privacy & activity'),
-        el('button.btn.sm.dg', { type: 'button', onclick: openReport }, '⚑ Report misuse')));
+        el('button.btn.sm.dg', { type: 'button', onclick: openReport }, 'Report misuse')));
   }
 
   function openReport() {

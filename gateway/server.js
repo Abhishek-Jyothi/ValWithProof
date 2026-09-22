@@ -5070,7 +5070,7 @@ const server = createServer(async (req, res) => {
        This route creates a room, and a room with a paid mentor in it IS the
        thing being sold. It was open, which was correct when every meeting was
        free — and became a hole the moment expert sessions started costing
-       money: the Experts feature's "⚡ Start now" button posts here directly,
+       money: the Experts feature's "Start now" button posts here directly,
        never touching the booking route the paywall was watching, so a founder
        could walk into a ₹1,000 mentor's room for nothing.
 
@@ -7925,7 +7925,7 @@ server.listen(GATEWAY_PORT, HOST, () => {
        thing that scrolls past in a deploy log. See the refusal below. */
     log.banner(`  Admin        ${admin.users.map((u) => `'${u}'`).join(', ')} — BUILT-IN DEFAULT PASSWORDS`);
     log.banner('  ─────────────────────────────────────────────');
-    log.banner('  ⚠  These administrator passwords ship with the product and');
+    log.banner('   These administrator passwords ship with the product and');
     log.banner('     are therefore public. An administrator can verify any');
     log.banner('     mentor, change the platform fee and release any payout.');
     log.banner('     Before this is reachable by anyone you have not met, set');

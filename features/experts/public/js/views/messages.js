@@ -11,6 +11,7 @@
    conversation, full history, no caps. */
 
 import { el, mount } from '../dom.js';
+import { icon } from '../icons.js';
 import { state, refresh, mentorById } from '../store.js';
 import { portrait } from '../portrait.js';
 import { timeAgo, empty, attachmentChip } from '../format.js';
@@ -21,7 +22,7 @@ import { inboxAvailable, markRead, openThread, sendMessage, subscribeLive } from
 
 /* The founder closed the payment sheet. Not an error and not an empty state —
    the conversation is there and has a price on it, and this says which. */
-const paywallNote = (mentorId) => empty('🔒', 'This mentor charges for their time.',
+const paywallNote = (mentorId) => empty('lock', 'This mentor charges for their time.',
   el('div',
     el('div.help', { style: { maxWidth: '430px', margin: '0 auto 12px' } },
       'Messaging is part of a session with them rather than a separate thing to buy: ',
@@ -78,7 +79,7 @@ export function messagesView(root, mentorId) {
   if (inboxAvailable() === false) {
     return mount(root,
       el('h1', 'Messages'),
-      empty('💬', 'Messages need the product shell.',
+      empty('message', 'Messages need the product shell.',
         el('div.help', { style: { maxWidth: '420px', margin: '0 auto' } },
           'A conversation belongs to your founder account, and this app is open on its own ',
           'rather than inside ValWithProof. Open Experts from the product sidebar to read ',
@@ -90,7 +91,7 @@ export function messagesView(root, mentorId) {
       el('h1', 'Messages'),
       el('p.sub', 'Direct conversations with your mentors — before the meeting to share context, ',
         'after it to follow up.'),
-      empty('💬', 'No conversations yet.',
+      empty('message', 'No conversations yet.',
         el('div',
           el('div.help', { style: { maxWidth: '400px', margin: '0 auto 12px' } },
             'Message a mentor from their profile, or request a meeting — either one opens a ',
@@ -152,14 +153,14 @@ export function messagesView(root, mentorId) {
         /* A closed conversation is still in the list and still readable —
            what it is not is somewhere to write. Said on the row so the
            founder knows before they click and start typing. */
-        t.closed ? el('span.thread-closed', { title: 'Closed when the session ended' }, '🔒') : null,
+        t.closed ? el('span.thread-closed', { title: 'Closed when the session ended' }, icon('lock', 13)) : null,
         t.unread ? el('span.unread', t.unread) : null);
     }));
   }
 
   function pane() {
     const thread = threads().find(t => t.id === selected);
-    if (!thread) return el('div.card', el('div.empty', el('span.ico', '💬'), 'Pick a conversation.'));
+    if (!thread) return el('div.card', el('div.empty', icon('message', 28), 'Pick a conversation.'));
 
     const m = mentorById(thread.mentorId);
     /* A conversation lasts as long as the arrangement behind it. The gateway
@@ -201,7 +202,7 @@ export function messagesView(root, mentorId) {
     const clip = A ? el('button.clip', {
       title: 'Attach an image, PDF, deck or document',
       onclick: async () => { const chosen = await A.pick(); if (chosen.length) take(chosen); },
-    }, '📎') : null;
+    }, icon('clip', 17)) : null;
 
     function paintTray() {
       if (!pending.length && !uploading) { tray.style.display = 'none'; mount(tray); return; }
@@ -286,7 +287,7 @@ export function messagesView(root, mentorId) {
         const joinable = confirmed && !ended && Boolean(b.meetUrl);
         return el('div.meetbox', { class: joinable ? '' : 'pending-meet',
           style: { marginTop: 0, marginBottom: '10px' } },
-          el('span.gmk', '📹'),
+          el('span.gmk', icon('video', 15)),
           el('div', { style: { flex: 1, minWidth: '150px' } },
             el('div', { style: { fontSize: '12.5px', fontWeight: 700 } }, b.topic),
             el('div.meetlink', ended
@@ -322,7 +323,7 @@ export function messagesView(root, mentorId) {
            the session is over, not that anything was taken away. The way
            back is a booking, so the way back is the button. */
         ? el('div.sendrow.closedrow',
-            el('span.closedrow-ico', '🔒'),
+            el('span.closedrow-ico', icon('lock', 17)),
             el('div.closedrow-main',
               el('div.closedrow-line', 'This conversation closed when your session ended'),
               el('div.help', thread.closedAt

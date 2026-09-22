@@ -1,6 +1,7 @@
 /* My meetings — Google Meet room per booking, completion, rating. */
 
 import { el, mount } from '../dom.js';
+import { icon } from '../icons.js';
 import { api } from '../api.js';
 import { state, refresh, mentorById } from '../store.js';
 import { portrait } from '../portrait.js';
@@ -221,7 +222,7 @@ export function meetingsView(root) {
     el('div.card', { style: { marginBottom: '16px' } },
       live.length
         ? live.map(card)
-        : el('div.empty', el('span.ico', '📅'), 'Nothing scheduled.',
+        : el('div.empty', icon('calendar', 28), 'Nothing scheduled.',
             el('div', { style: { marginTop: '12px' } },
               el('button.btn.p', { onclick: () => navigate('/match') }, 'Find a mentor')))),
     past.length ? el('div',
@@ -390,7 +391,7 @@ export function meetingsView(root) {
            says "waiting" — which is exactly what happened while
            `rescheduled` was being treated as confirmed. */
         el('div.row.wrap', { style: { gap: '6px', marginTop: '6px' } },
-          el('span.tag.g', `📹 Google Meet · ${f.mins} min`),
+          el('span.tag.g', `Google Meet · ${f.mins} min`),
           /* Five states, and the split inside `confirmed` is the one worth
              explaining. The mentor saying yes and the room being ready are
              two different moments: a mentor who has not put their Google Meet
@@ -429,7 +430,7 @@ export function meetingsView(root) {
         bookingDetails(b, m, f),
 
         el('div.row.wrap', { style: { gap: '8px', marginTop: '10px' } },
-          el('button.btn.sm', { onclick: () => openReceipt(b) }, '🧾 Receipt'),
+          el('button.btn.sm', { onclick: () => openReceipt(b) }, 'Receipt'),
           joinBtn,
           /* A "Simulate confirmation" button lived here — it called
              api.confirm(b.id) from the FOUNDER's side, which let a founder
@@ -733,7 +734,7 @@ export function meetingsView(root) {
       body,
       el('div.row.noprint', { style: { marginTop: 'var(--s4)', justifyContent: 'flex-end', gap: 'var(--s2)' } },
         el('button.btn', { onclick: closeModal }, 'Close'),
-        el('button.btn.p', { onclick: () => window.print() }, '🖨 Print / save as PDF'))));
+        el('button.btn.p', { onclick: () => window.print() }, 'Print / save as PDF'))));
 
     let r;
     try {

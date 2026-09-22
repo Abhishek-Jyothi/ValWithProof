@@ -215,7 +215,7 @@ function run(file) {
          takes the accounts with it. */
       console.log('');
       console.log('  ─────────────────────────────────────────────');
-      console.log(`  ⚠  STATE NOT SAVED — ${file} did not reach Supabase.`);
+      console.log(`   STATE NOT SAVED — ${file} did not reach Supabase.`);
       console.log(`     ${err.message}`);
       console.log('     This deploy has no disk. Anything written since the last');
       console.log('     successful save is lost on the next restart. Fix it before');

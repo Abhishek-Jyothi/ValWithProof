@@ -2013,3 +2013,44 @@ body.embed .profile-side{top:var(--s4)}
 .pr-label{font-weight:var(--w-ui)}
 .pr-value{font-weight:var(--w-head);color:var(--ink);font-variant-numeric:tabular-nums}
 .pr-per{color:var(--muted)}
+
+/* ══ ICONS ═══════════════════════════════════════════════════════════════
+   js/icons.js returns an <svg class="ico">. Same two rules as the shell's:
+   the drawing is a block in its own box, and an icon in a line of text is
+   centred against the line rather than hung below it.
+   ═══════════════════════════════════════════════════════════════════════ */
+svg.ico { display: block; flex: none; }
+.row > svg.ico { margin-top: 1px }
+.empty > svg.ico { margin: 0 auto var(--s2); opacity: .55 }
+.gmk > svg.ico, .fchip-ico > svg.ico { margin: 0 auto }
+.closedrow-ico > svg, .noslots-ico > svg { display: block }
+.thread-closed { display: inline-flex; align-items: center }
+
+/* ══ SIMILAR MENTORS ═════════════════════════════════════════════════════
+   Under every tab of a profile. Three cards, because the row exists to give
+   a founder who has just decided "not this one" somewhere to go — and a
+   fourth card is a directory, which this app already has a page for.
+   ═══════════════════════════════════════════════════════════════════════ */
+.similar{margin-top:var(--s8);padding-top:var(--s6);border-top:1px solid var(--line)}
+.similar-head h2{margin:0}
+.similar-head .help{margin-top:var(--s1);max-width:62ch}
+.similar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:var(--s3);margin-top:var(--s4)}
+@media (max-width:900px){ .similar-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:620px){ .similar-grid{grid-template-columns:minmax(0,1fr)} }
+.simcard{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s4);
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);
+  text-decoration:none;color:inherit;min-width:0;
+  transition:transform var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),
+             border-color var(--t-fast) var(--ease)}
+.simcard:hover{transform:translateY(-2px);border-color:rgba(22,184,176,.38);box-shadow:var(--e2)}
+.sim-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sim-main b{font-size:var(--t-sm);font-weight:var(--w-head);color:var(--ink);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sim-role{font-size:var(--t-xs);color:var(--muted);overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.sim-price{flex:none;text-align:right;display:flex;flex-direction:column;gap:2px}
+.sim-price b{font-size:var(--t-sm);font-weight:var(--w-fig);color:var(--ink);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.sim-price span{font-size:var(--t-eyebrow);color:var(--muted);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){ .simcard:hover{transform:none} }

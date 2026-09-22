@@ -346,7 +346,7 @@ export function matchView(root) {
         ranked.length ? el('span.help', { style: { marginTop: 0 } }, 'Click a card for the full profile') : null),
       ranked.length
         ? el('div.grid.g2', ranked.map((r, i) => matchCard(r, i + 1)))
-        : empty('🔍', 'No mentors are available yet.',
+        : empty('search', 'No mentors are available yet.',
             el('div.help', { style: { maxWidth: '420px', margin: '0 auto' } },
               'Your brief is saved. Add mentors via POST /api/mentors and the ranked shortlist appears here.')));
   }

@@ -2,6 +2,7 @@
    credits, and there are no credits any more. */
 
 import { el, mount } from '../dom.js';
+import { icon } from '../icons.js';
 import { api } from '../api.js';
 import { state, refresh } from '../store.js';
 import { toast } from '../ui.js';
@@ -37,7 +38,7 @@ export function pitchView(root) {
             : null),
         showForm ? pitchForm(() => { showForm = false; paint(); }) : null,
         !showForm && !pitches.length
-          ? el('div.card.empty', el('span.ico', '🚀'), 'No pitch registered yet.',
+          ? el('div.card.empty', icon('trend', 28), 'No pitch registered yet.',
               el('div', { style: { marginTop: '12px' } },
                 el('button.btn.p', { onclick: () => { showForm = true; paint(); } }, 'Register your idea')))
           : null,
@@ -99,7 +100,7 @@ export function pitchView(root) {
           } });
         mount(fileSlot,
           el('label.drop', { style: { display: 'block', cursor: 'pointer' } }, input,
-            el('div', { style: { fontSize: '26px' } }, '📄'),
+            icon('doc', 26),
             el('div', { style: { fontWeight: 700, fontSize: '13px', marginTop: '6px' } },
               'Click to upload your report'),
             el('div.help', 'PDF only · up to 15 MB')),

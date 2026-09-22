@@ -6,6 +6,7 @@
 <!-- Says which role this page is, on every request it makes. Must come
      before anything that fetches — see the head of the file. -->
 <script src="/assets/role.js"></script>
+<script src="/assets/icons.js"></script>
 <title>ValWithProof — Admin Portal</title>
 <!-- The mark, said three ways. A tab shows the SVG; anything that cannot
      read one falls back to the .ico, which is multi-size and is also what a
@@ -485,6 +486,25 @@ tr:last-child td{border-bottom:0}
 <body>
 <div id="root"></div>
 <script type="text/babel">
+/* One icon, from the set in /assets/icons.js.
+
+   `dangerouslySetInnerHTML` for a reason that is the opposite of dangerous:
+   the markup comes from a frozen table of path data in that file, never from
+   anything a person typed, and building twelve <path> elements through JSX to
+   draw a padlock is a lot of code for no gain. An unknown name renders
+   nothing rather than a broken glyph. */
+const Ico = ({ n, size = 16, cls = 'ico' }) => {
+  const markup = (window.vwpIconMarkup || (() => ''))(n, size);
+  /* A name the set does not have falls through to being PRINTED. That is not
+     a fallback for a mistake — several call sites pass a typographic glyph on
+     purpose (the ○ ◔ ◑ ✓ progression on the payout state, for one), and they
+     should keep working through the same component rather than needing a
+     second one beside it. */
+  return markup
+    ? <span className={cls} aria-hidden="true" dangerouslySetInnerHTML={{ __html: markup }} />
+    : <span className={cls} aria-hidden="true">{n}</span>;
+};
+
 const {useState,useMemo,useRef,useEffect,Fragment} = React;
 
 const TODAY = new Date('2026-08-03T00:00:00Z');
@@ -714,7 +734,7 @@ function AdminLogin({onAuth}){
       </div>
 
       <form className="gatebox" onSubmit={submit} autoComplete="off" noValidate>
-        {err && <div className="gateerr" role="alert"><span>⚠</span><span>
+        {err && <div className="gateerr" role="alert"><Ico n="warn" size={17}/><span>
           {locked ? `Too many failed attempts. Try again in ${secsLeft} second${secsLeft===1?'':'s'}.` : err}
         </span></div>}
 
@@ -1151,7 +1171,7 @@ function TicketFiles({files}){
           <img src={A_.urlFor(f,{inline:true})} alt={f.name} loading="lazy"/>
           <span className="fchip-cap">{f.name}</span></a>
       : <a className="fchip doc" key={f.id} href={A_.urlFor(f)} target="_blank" rel="noopener noreferrer">
-          <span className="fchip-ico" style={{background:d.tint}}>{d.icon}</span>
+          <span className="fchip-ico" style={{background:d.tint}}><Ico n={d.icon} size={13}/></span>
           <span className="fchip-meta"><span className="fchip-name">{f.name}</span>
             <span className="fchip-sub">{d.label} · {A_.humanSize(f.size)} · download</span></span></a>;
   })}</div>;
@@ -1256,14 +1276,14 @@ const attendedMin=m=>{
    left to a blank rectangle. */
 function Panel({busy,err,empty,icon,children,retry}){
   if(err) return <div className="card pad">
-    <div className="banner warn" style={{marginBottom:0}}><span>⚠</span>
+    <div className="banner warn" style={{marginBottom:0}}><Ico n="warn" size={17}/>
       <div><b>Could not load this.</b> {err}
         {retry && <> <button className="btn sm" style={{marginLeft:8}} onClick={retry}>Try again</button></>}
       </div></div>
   </div>;
   if(busy) return <div className="card"><div className="empty">Loading…</div></div>;
   if(empty) return <div className="card"><div className="empty">
-    <span className="ico">{icon||'—'}</span>{empty}</div></div>;
+    {icon ? <Ico n={icon} size={28}/> : null}{empty}</div></div>;
   return children;
 }
 
@@ -1461,7 +1481,7 @@ function SystemConsole({onAuthLost}){
             left to be inferred from two environment variables. */}
         <div className="card pad" style={{marginBottom:18}}>
           <h3 style={{marginBottom:10}}>Where the data lives</h3>
-          {!d.storage.durable && <div className="banner warn" style={{marginBottom:12}}><span>⚠</span>
+          {!d.storage.durable && <div className="banner warn" style={{marginBottom:12}}><Ico n="warn" size={17}/>
             <div><b>This store does not survive a restart.</b> The collections are files in
               <code style={{margin:'0 4px'}}>{d.storage.dataDir}</code> and the state mirror is off.
               On a host without a disk that means every account, booking and payment is lost on
@@ -1716,7 +1736,7 @@ function AddAccountSheet({kind, onClose, onAdded, notify, onAuthLost}){
             : 'This creates a PENDING application. You still verify it in the queue afterwards — an account entered here is not a checked one.'}
         </p>
 
-        {err && <div className="banner warn" style={{marginBottom:12}}><span>⚠</span><div>{err}</div></div>}
+        {err && <div className="banner warn" style={{marginBottom:12}}><Ico n="warn" size={17}/><div>{err}</div></div>}
 
         <label className="help" htmlFor="add-name">Name</label>
         <input className="inp" id="add-name" autoFocus value={f.name} onChange={e=>set('name',e.target.value)}/>
@@ -1885,7 +1905,7 @@ function InvestorsConsole({notify,onAuthLost}){
       <button className="btn sm" onClick={load}>Refresh</button>
     </div>
 
-    <Panel busy={rows===null} err={err} retry={load} icon="📈"
+    <Panel busy={rows===null} err={err} retry={load} icon="trend"
       empty={rows&&!shown.length?(q||tab!=='all'
         ? 'No investor matches that.'
         : 'No investors have applied yet.'):null}>
@@ -1952,7 +1972,7 @@ function InvestorDrawer({row,intros,onClose,onDecide,onFlag}){
           {ivTicket(row)&&<span className="tag">{ivTicket(row)}</span>}
         </div>
 
-        {row.locked && <div className="banner warn" style={{marginBottom:14}}><span>🔒</span>
+        {row.locked && <div className="banner warn" style={{marginBottom:14}}><Ico n="lock" size={17}/>
           <div><b>This account is locked.</b> {row.lockReason||'No reason was recorded.'}
             {row.lockedBy?' — locked by '+row.lockedBy:''}</div></div>}
 
@@ -2113,7 +2133,7 @@ function FoundersConsole({notify,onAuthLost}){
       <button className="btn sm" onClick={load}>Refresh</button>
     </div>
 
-    <Panel busy={rows===null} err={err} retry={load} icon="👤"
+    <Panel busy={rows===null} err={err} retry={load} icon="user"
       empty={rows&&!shown.length?(q||tab!=='all'
         ? 'No founder matches that.'
         : 'No founders have signed up yet.'):null}>
@@ -2272,11 +2292,11 @@ function FounderRecord({id,name,onClose,onRemove,onAuthLost}){
       </div>
 
       <div className="dbody">
-        {err && <div className="banner warn"><span>⚠</span><div>{err}</div></div>}
+        {err && <div className="banner warn"><Ico n="warn" size={17}/><div>{err}</div></div>}
         {!d && !err && <p className="help">Loading the record…</p>}
 
         {d && <>
-          {d.account.locked && <div className="banner warn"><span>🔒</span>
+          {d.account.locked && <div className="banner warn"><Ico n="lock" size={17}/>
             <div><b>This account is locked.</b> {d.account.lockReason||'No reason was written down.'}
               {d.account.lockedAt?' · '+stamp(d.account.lockedAt):''}</div></div>}
 
@@ -2429,11 +2449,11 @@ function MentorRecord({id,name,onClose,onAuthLost}){
       </div>
 
       <div className="dbody">
-        {err && <div className="banner warn"><span>⚠</span><div>{err}</div></div>}
+        {err && <div className="banner warn"><Ico n="warn" size={17}/><div>{err}</div></div>}
         {!d && !err && <p className="help">Loading the record…</p>}
 
         {d && <>
-          {m.status!=='active' && <div className="banner warn"><span>⚠</span>
+          {m.status!=='active' && <div className="banner warn"><Ico n="warn" size={17}/>
             <div><b>This mentor is {m.status}.</b>
               {m.suspendedReason?' '+m.suspendedReason:''}</div></div>}
 
@@ -2606,12 +2626,12 @@ function MoneyConsole({notify,onAuthLost}){
       {manual?' Payouts are sent by hand: the platform holds the whole payment and somebody transfers '
         +'the mentor\u2019s share by UPI within '+((queue&&queue.payoutDueHours)||48)+' hours.':''}</p>
 
-    {manual && queue && queue.overdue>0 && <div className="banner warn"><span>⚠</span>
+    {manual && queue && queue.overdue>0 && <div className="banner warn"><Ico n="warn" size={17}/>
       <div><b>{queue.overdue} payout{queue.overdue===1?' is':'s are'} past the deadline.</b> Nothing
         retries itself — these are people waiting on money that is already theirs.</div></div>}
 
     {data&&data.provider&&data.provider.mode!=='live' && <div className="banner warn">
-      <span>⚠</span><div><b>Simulated payments.</b> {data.provider.note}</div></div>}
+      <Ico n="warn" size={17}/><div><b>Simulated payments.</b> {data.provider.note}</div></div>}
 
     {rev && <div className="grid g4" style={{marginBottom:18}}>
       <div className="card stat"><div className="n">{rev.display.gross}</div>
@@ -2638,7 +2658,7 @@ function MoneyConsole({notify,onAuthLost}){
         </button>)}
     </div>
 
-    <Panel busy={data===null} err={err} retry={load} icon="₹"
+    <Panel busy={data===null} err={err} retry={load} icon="receipt"
       empty={data&&!shown.length?(tab==='due'
         ? (manual
           ? 'Nobody is owed anything. A payout appears here once a session has been judged delivered — send the money, then record it with its reference.'
@@ -2663,7 +2683,7 @@ function MoneyConsole({notify,onAuthLost}){
             {b.payoutStatus==='eligible' && owed.get(b.id)?.dueAt
               ? <div className="meta" style={owed.get(b.id).overdue
                   ? {color:'var(--danger)',fontWeight:700} : undefined}>
-                  {owed.get(b.id).overdue?'⚠ overdue — was due ':'due by '}
+                  {owed.get(b.id).overdue?'overdue — was due ':'due by '}
                   {new Date(owed.get(b.id).dueAt).toLocaleString('en-IN',
                     {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}
                 </div>
@@ -2823,7 +2843,7 @@ function LedgerConsole({notify,onAuthLost}){
       proves it. A founder's money becomes a mentor's money in exactly one place — a payout row moving
       to PAID — and this is where you can see it happen.</p>
 
-    {data&&data.provider&&!data.provider.route && <div className="banner warn"><span>⚠</span>
+    {data&&data.provider&&!data.provider.route && <div className="banner warn"><Ico n="warn" size={17}/>
       <div><b>Route is not active.</b> Payments work, but a mentor's share cannot be transferred
         automatically — it stays in the platform balance and is recorded as owed. Activate Route in the
         Razorpay dashboard, or clear RAZORPAY_ROUTE=off.</div></div>}
@@ -2844,7 +2864,7 @@ function LedgerConsole({notify,onAuthLost}){
         {label}{n>0 && <span className={'count'+(k==='exceptions'?' red':'')}>{n}</span>}</button>)}
     </div>
 
-    <Panel busy={data===null} err={err} retry={load} icon="₹"
+    <Panel busy={data===null} err={err} retry={load} icon="receipt"
       empty={data&&tab==='exceptions'&&!ex.length?'Nothing needs a person. Every payment, payout and refund is where it should be.':null}>
 
       {tab==='exceptions' && <div className="card">
@@ -2941,7 +2961,7 @@ function LedgerConsole({notify,onAuthLost}){
                 console could only report the state — NOT_STARTED — which is
                 the symptom a mentor is already looking at. */}
             {a.lastError && <div className="meta" style={{marginTop:4,color:'var(--danger)',fontWeight:600}}>
-              ⚠ {a.lastError.message}
+              {a.lastError.message}
               {a.lastError.field?' · field '+a.lastError.field:''}
               {a.lastError.code?' · '+a.lastError.code:''}
               {a.lastError.at?' · '+ago(a.lastError.at):''}</div>}
@@ -3000,7 +3020,7 @@ function MeetingsConsole({onAuthLost}){
           {label}{k==='live'&&t&&t.live>0&&<span className="count">{t.live}</span>}</button>)}
     </div>
 
-    <Panel busy={data===null} err={err} retry={load} icon="📹"
+    <Panel busy={data===null} err={err} retry={load} icon="video"
       empty={data&&!shown.length?(tab==='live'
         ? 'Nobody is in a meeting right now.'
         : 'Nothing here yet.'):null}>
@@ -3023,7 +3043,7 @@ function MeetingsConsole({onAuthLost}){
                 up to — a scheduled row has nothing to report, and printing
                 "Attended —" on it would be a claim rather than a blank. */}
             {m.startedAt && <div className="meta" style={{marginTop:3,fontWeight:600,color:'var(--ink2)'}}>
-              🕒 Attended {stamp(m.startedAt)}
+              Attended {stamp(m.startedAt)}
               {m.endedAt?' – '+clock(m.endedAt):' — still in the room'}
               {TZ_LABEL?' '+TZ_LABEL:''}
               {attendedMin(m)!==null && <>
@@ -3284,7 +3304,7 @@ function SupportConsole({notify}){
       <button className="btn" onClick={load}>Refresh</button>
     </div>
 
-    {err && <div className="banner warn" style={{marginTop:12}}><span>⚠</span><div>{err}</div></div>}
+    {err && <div className="banner warn" style={{marginTop:12}}><Ico n="warn" size={17}/><div>{err}</div></div>}
 
     {counts && <div className="grid g4" style={{margin:'14px 0 18px'}}>
       <div className="card stat"><div className="n" style={{color:'var(--danger)'}}>{counts.open}</div>
@@ -3307,7 +3327,7 @@ function SupportConsole({notify}){
           {label}{n>0 && <span className={'count '+(k==='open'||k==='waiting'?'red':'')}>{n}</span>}</button>)}
     </div>
 
-    {!shown.length && <div className="card"><div className="empty"><span className="ico">🛟</span>
+    {!shown.length && <div className="card"><div className="empty"><Ico n="life" size={28}/>
       {filter==='all'?'No support tickets yet.':'Nothing in this queue.'}<br/>
       <span style={{fontSize:12}}>{filter==='all'
         ? 'Founders and mentors escalate from the Support button in their own console. Tickets arrive here immediately, without a refresh.'
@@ -3361,11 +3381,11 @@ function SupportConsole({notify}){
 
         {(pending.length>0||uploading) && <div className="tray">
           {pending.map(f=>{
-            const d=A()?A().describe(f.kind):{icon:'📎',tint:'#0B2545'};
+            const d=A()?A().describe(f.kind):{icon:'clip',tint:'#0B2545'};
             return <span className="trayitem" key={f.id}>
               {f.inline
                 ? <img className="trayimg" src={A().urlFor(f,{inline:true})} alt=""/>
-                : <span className="trayico" style={{background:d.tint}}>{d.icon}</span>}
+                : <span className="trayico" style={{background:d.tint}}><Ico n={d.icon} size={13}/></span>}
               <span className="trayname" title={f.name}>{f.name}</span>
               <button className="trayx" onClick={()=>setPending(p=>p.filter(x=>x.id!==f.id))}>✕</button>
             </span>;
@@ -3376,7 +3396,7 @@ function SupportConsole({notify}){
         <div className="sendrow">
           <button className="clip" disabled={!!uploading}
             onClick={async()=>{ if(!A()) return; const c=await A().pick(); if(c.length) take(c) }}
-            title="Attach a screenshot or a document">📎</button>
+            title="Attach a screenshot or a document"><Ico n="clip" size={17}/></button>
           <textarea ref={draftRef} value={draft} placeholder={'Reply to '+(current.from.name||'them')+'…'}
             onChange={e=>setDraft(e.target.value)}
             onKeyDown={e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); reply() } }}/>
@@ -3384,7 +3404,7 @@ function SupportConsole({notify}){
             onClick={reply}>{busy?'Sending…':'Reply'}</button>
         </div>
         <div className="dropveil"><div className="dropveil-in">
-          <span style={{fontSize:26}}>📎</span>
+          <Ico n="clip" size={26}/>
           <div><b>Drop to attach</b><div className="help" style={{marginTop:2}}>
             Screenshots, PDFs, documents</div></div></div></div>
       </div>}
@@ -3452,7 +3472,7 @@ function SuspendSheet({mentor,report,onClose,onDone,notify,onAuthLost}){
           declined and confirmed sessions cancelled; each founder is told. Leave this off only if you
           will handle each booking yourself.</span>
       </label>
-      {err && <div className="banner warn" style={{marginTop:12,marginBottom:0}}><span>⚠</span><div>{err}</div></div>}
+      {err && <div className="banner warn" style={{marginTop:12,marginBottom:0}}><Ico n="warn" size={17}/><div>{err}</div></div>}
       <div className="row" style={{marginTop:16,justifyContent:'flex-end',gap:8}}>
         <button className="btn" onClick={onClose}>Cancel</button>
         <button className="btn dg" disabled={busy||reason.trim().length<4} onClick={go}>
@@ -3535,7 +3555,7 @@ function SafetyConsole({notify,onAuthLost,onChanged}){
           {label}{n>0&&<span className="count red">{n}</span>}</button>)}
     </div>
 
-    <Panel busy={data===null&&!err} err={err} retry={load} icon="🛡"
+    <Panel busy={data===null&&!err} err={err} retry={load} icon="shield"
       empty={data&&tab==='reports'&&!reports.length?'No reports. When a founder or mentor reports someone, it lands here.':null}>
 
       {tab==='reports' && <div className="card">
@@ -3558,7 +3578,7 @@ function SafetyConsole({notify,onAuthLost,onChanged}){
               <div style={{fontSize:13,marginTop:7,whiteSpace:'pre-wrap',background:'var(--g50)',
                 border:'1px solid var(--line2)',borderRadius:10,padding:'9px 11px'}}>{r.details}</div>
               {(r.notes||[]).map((n,i)=><div key={i} className="meta" style={{marginTop:5}}>
-                📝 {n.text} — {n.by}, {ago(n.at)}</div>)}
+                {n.text} — {n.by}, {ago(n.at)}</div>)}
               {r.resolution&&<div className="meta" style={{marginTop:5}}><b>Resolution:</b> {r.resolution}</div>}
               {live && <div className="row wrap" style={{gap:6,marginTop:9}}>
                 <input className="inp" style={{flex:1,minWidth:200}} placeholder="Internal note (optional)"
@@ -3617,7 +3637,7 @@ function SafetyConsole({notify,onAuthLost,onChanged}){
         </div>
         <div className="card">
           {!audit && <div className="empty">Loading…</div>}
-          {audit && !audit.entries.length && <div className="empty"><span className="ico">🧾</span>Nothing recorded yet.</div>}
+          {audit && !audit.entries.length && <div className="empty"><Ico n="receipt" size={28}/>Nothing recorded yet.</div>}
           {audit && audit.entries.map(e=><div className="item" key={e.seq} style={{padding:'10px 16px'}}>
             <span className="help" style={{width:40,margin:0,fontVariantNumeric:'tabular-nums'}}>#{e.seq}</span>
             <div className="grow">
@@ -3749,7 +3769,7 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
       </div>
     </div>
 
-    {load.error && <div className="banner warn" style={{marginTop:12}}><span>⚠</span>
+    {load.error && <div className="banner warn" style={{marginTop:12}}><Ico n="warn" size={17}/>
       <div><b>The applications list is not current.</b> {load.error}. The queue below is the last
         answer the gateway gave; decisions made now may not save.</div></div>}
 
@@ -3822,7 +3842,7 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
                 {/* A document waiting to be looked at, marked on the row so a
                     reviewer does not have to open every drawer to find the one
                     that needs them. */}
-                {m.idDoc&&!m.idVerified&&<span className="tag w" title="A government ID is waiting for review">🪪 ID to review</span>}
+                {m.idDoc&&!m.idVerified&&<span className="tag w" title="A government ID is waiting for review">ID to review</span>}
               </div></td>
               <td>{m.rating>0?<><span className="stars">{'★'.repeat(Math.floor(m.rating))}</span> <span style={{fontSize:11,color:'var(--muted)'}}>{m.reviews}</span></>:'—'}</td>
               <td style={{fontVariantNumeric:'tabular-nums'}}>{m.sessions}</td>
@@ -3849,12 +3869,12 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
             {!load.ready
               ? <div className="empty"><span className="ico">⏳</span>Loading applications…</div>
               : !mentors.length
-                ? <div className="empty"><span className="ico">📭</span>
+                ? <div className="empty"><Ico n="inbox" size={28}/>
                     No mentor applications yet.<br/>
                     <span style={{fontSize:12}}>Anyone who applies at
                       {' '}<b>/mentor</b> lands here for verification, usually within seconds.</span>
                   </div>
-                : <div className="empty"><span className="ico">🔍</span>No mentors in this view.</div>}
+                : <div className="empty"><Ico n="search" size={28}/>No mentors in this view.</div>}
           </td></tr>}
         </tbody>
       </table>

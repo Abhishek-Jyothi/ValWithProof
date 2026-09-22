@@ -6,6 +6,7 @@
 <!-- Says which role this page is, on every request it makes. Must come
      before anything that fetches — see the head of the file. -->
 <script src="/assets/role.js"></script>
+<script src="/assets/icons.js"></script>
 <title>Meeting — ValWithProof</title>
 <!-- The mark, said three ways. A tab shows the SVG; anything that cannot
      read one falls back to the .ico, which is multi-size and is also what a
@@ -406,6 +407,25 @@ textarea.rinp{resize:vertical;min-height:84px}
 <body>
 <div id="root"></div>
 <script type="text/babel">
+/* One icon, from the set in /assets/icons.js.
+
+   `dangerouslySetInnerHTML` for a reason that is the opposite of dangerous:
+   the markup comes from a frozen table of path data in that file, never from
+   anything a person typed, and building twelve <path> elements through JSX to
+   draw a padlock is a lot of code for no gain. An unknown name renders
+   nothing rather than a broken glyph. */
+const Ico = ({ n, size = 16, cls = 'ico' }) => {
+  const markup = (window.vwpIconMarkup || (() => ''))(n, size);
+  /* A name the set does not have falls through to being PRINTED. That is not
+     a fallback for a mistake — several call sites pass a typographic glyph on
+     purpose (the ○ ◔ ◑ ✓ progression on the payout state, for one), and they
+     should keep working through the same component rather than needing a
+     second one beside it. */
+  return markup
+    ? <span className={cls} aria-hidden="true" dangerouslySetInnerHTML={{ __html: markup }} />
+    : <span className={cls} aria-hidden="true">{n}</span>;
+};
+
 const {useState,useEffect,useRef,useCallback} = React;
 
 /* ── who and which meeting ────────────────────────────────────────────────
@@ -429,10 +449,10 @@ const mmss = ms => {
   return (neg?'-':'')+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 };
 const FILE_KINDS = [
-  {k:'deck', label:'Pitch deck', ico:'📊'},
-  {k:'report', label:'Validation report', ico:'📄'},
-  {k:'prototype', label:'Prototype', ico:'🧩'},
-  {k:'document', label:'Document', ico:'📎'},
+  {k:'deck', label:'Pitch deck', ico:'chart'},
+  {k:'report', label:'Validation report', ico:'doc'},
+  {k:'prototype', label:'Prototype', ico:'puzzle'},
+  {k:'document', label:'Document', ico:'clip'},
 ];
 const MAX_FILE_MB = 3;
 
@@ -687,7 +707,7 @@ function BriefStage({meeting, blocked, link, onJoin, onOpenBrief}){
         A deterrent rather than a lock — the lock is the NDA gate this page
         already passed — but a screenshot of this panel says whose it was. */}
     {meeting.nda && meeting.nda.required && <div className="ndamark">
-      🔒 {mentor
+      {mentor
         ? <>Confidential — shared with <b>{meeting.mentorName}</b> under the Mentor Confidentiality
             Agreement{meeting.nda.signedAt ? ', confirmed ' + new Date(meeting.nda.signedAt).toLocaleString('en-IN',
               {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}) : ''}.</>
@@ -757,7 +777,7 @@ function BriefStage({meeting, blocked, link, onJoin, onOpenBrief}){
           ? decks.map(x => {
               const k = FILE_KINDS.find(y => y.k === x.kind) || FILE_KINDS[3];
               return <div className="file" key={x.id}>
-                <span className="ico">{k.ico}</span>
+                <Ico n={k.ico} size={17}/>
                 <span className="meta"><span className="nm">{x.name}</span>
                   <span className="sub"><span className={'kind ' + x.kind}>{k.label}</span>
                     {' · '}{kb(x.bytes)}</span></span>
@@ -809,7 +829,7 @@ function ChatFile({file, meetingId}){
         <img src={A.urlFor(file,{meeting:meetingId,inline:true})} alt={file.name} loading="lazy"/>
         <span className="fchip-cap">{file.name}</span></a>
     : <a className="fchip doc" href={href} target="_blank" rel="noopener noreferrer">
-        <span className="fchip-ico" style={{background:d.tint}}>{d.icon}</span>
+        <span className="fchip-ico" style={{background:d.tint}}><Ico n={d.icon} size={13}/></span>
         <span className="fchip-meta">
           <span className="fchip-name">{file.name}</span>
           <span className="fchip-sub">{d.label} · {A.humanSize(file.size)} · download</span></span></a>;
@@ -882,16 +902,16 @@ function ChatPanel({meeting, onSend, notify}){
         </div>)}
       <div ref={endRef}/>
       <div className="dropveil"><div className="dropveil-in">
-        <span style={{fontSize:24}}>📎</span>
+        <Ico n="clip" size={24}/>
         <div><b>Drop to share</b><div className="hint" style={{marginTop:2}}>
           It appears in the chat for both of you</div></div></div></div>
     </div>
     {(pending.length>0||uploading) && <div className="tray">
       {pending.map(f => {
-        const d = A_ ? A_.describe(f.kind) : {icon:'📎',tint:'#283F5B'};
+        const d = A_ ? A_.describe(f.kind) : {icon:'clip',tint:'#283F5B'};
         return <span className="trayitem" key={f.id}>
           {f.inline ? <img className="trayimg" src={A_.urlFor(f,{inline:true})} alt=""/>
-                    : <span className="trayico" style={{background:d.tint}}>{d.icon}</span>}
+                    : <span className="trayico" style={{background:d.tint}}><Ico n={d.icon} size={13}/></span>}
           <span className="trayname" title={f.name}>{f.name}</span>
           <button className="trayx" onClick={()=>setPending(p=>p.filter(x=>x.id!==f.id))}>✕</button>
         </span>;
@@ -900,7 +920,7 @@ function ChatPanel({meeting, onSend, notify}){
     </div>}
     <div className="composer">
       <button className="clip" disabled={!!uploading} title="Attach an image, PDF, deck or document"
-        onClick={async()=>{ const A2=A(); if(!A2) return; const c=await A2.pick(); if(c.length) take(c) }}>📎</button>
+        onClick={async()=>{ const A2=A(); if(!A2) return; const c=await A2.pick(); if(c.length) take(c) }}><Ico n="clip" size={17}/></button>
       <textarea ref={boxRef} value={draft} maxLength={1200} placeholder="Message, or drop a file…"
         onChange={e=>setDraft(e.target.value)}
         onKeyDown={e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); send(); } }}/>
@@ -943,7 +963,7 @@ function FilesPanel({meeting, onUpload, notify}){
     ? files.map(f => {
         const k = FILE_KINDS.find(x => x.k === f.kind) || FILE_KINDS[3];
         return <div className="file" key={f.id}>
-          <span className="ico">{k.ico}</span>
+          <Ico n={k.ico} size={17}/>
           <span className="meta">
             <span className="nm">{f.name}</span>
             <span className="sub"><span className={'kind '+f.kind}>{k.label}</span> · {kb(f.bytes)}</span>
@@ -961,7 +981,7 @@ function FilesPanel({meeting, onUpload, notify}){
     <label className="f">What is this?</label>
     <div className="row wrap" style={{gap:6,marginBottom:12}}>
       {FILE_KINDS.map(k =>
-        <button key={k.k} className={'btn sm'+(kind===k.k?' p':'')} onClick={()=>setKind(k.k)}>{k.ico} {k.label}</button>)}
+        <button key={k.k} className={'btn sm'+(kind===k.k?' p':'')} onClick={()=>setKind(k.k)}><Ico n={k.ico} size={15}/> {k.label}</button>)}
     </div>
     <div className="drop" onClick={()=>input.current?.click()}>
       {busy ? 'Uploading…' : '＋  Choose a file to share'}
@@ -1041,7 +1061,7 @@ function StartupPanel({meeting, onSave, notify}){
         {decks.length ? decks.map(x => {
           const k = FILE_KINDS.find(y => y.k === x.kind) || FILE_KINDS[3];
           return <div className="file" key={x.id}>
-            <span className="ico">{k.ico}</span>
+            <Ico n={k.ico} size={17}/>
             <span className="meta"><span className="nm">{x.name}</span>
               <span className="sub"><span className={'kind '+x.kind}>{k.label}</span> · {kb(x.bytes)}</span></span>
             <a className="btn sm" href={x.data} download={x.name} target="_blank" rel="noopener">Open</a>
@@ -1201,7 +1221,7 @@ function NdaRoomGate({meeting, onSigned}){
   };
 
   return <div className="gate"><div className="card ndacard">
-    <div className="ndaeyebrow">🔒 Confidential meeting</div>
+    <div className="ndaeyebrow">Confidential meeting</div>
     <h3 style={{margin:'6px 0 6px'}}>Before you open {who}'s room</h3>
     <p style={{color:'var(--ink-2)',fontSize:13,lineHeight:1.6,margin:'0 0 12px'}}>
       {meeting.topic ? <><b>{meeting.topic}</b> · </> : null}
@@ -1614,7 +1634,7 @@ function Room({meeting, setMeeting}){
             {meeting.nda && meeting.nda.required && ROLE==='founder' &&
               <span className={'pill '+(meeting.nda.signed?'live':'away')}
                 title="The Mentor Confidentiality Agreement, confirmed for this meeting">
-                {meeting.nda.signed ? '🔒 NDA confirmed' : '🔒 NDA pending'}</span>}
+                {meeting.nda.signed ? 'NDA confirmed' : 'NDA pending'}</span>}
             <span className="pill">{meeting.priceInr > 0 ? inr(meeting.priceInr) : 'free'}</span>
             {meeting.files.length > 0 && <span className="pill">{meeting.files.length} file{meeting.files.length===1?'':'s'}</span>}
           </div>
@@ -1698,11 +1718,11 @@ function Room({meeting, setMeeting}){
         title="Opens Google Meet in a new tab — this workspace stays open">
         <MeetGlyph/> {joined ? 'Reopen Meet' : 'Join Google Meet'}</a>}
       <button className={'ctl '+(panel&&tab==='chat'?'on':'')} onClick={()=>open('chat')}>
-        💬 Chat{meeting.chat.length>0 && <span className="n">{meeting.chat.length}</span>}</button>
+        Chat{meeting.chat.length>0 && <span className="n">{meeting.chat.length}</span>}</button>
       <button className={'ctl '+(panel&&tab==='files'?'on':'')} onClick={()=>open('files')}>
-        📄 Files{meeting.files.length>0 && <span className="n">{meeting.files.length}</span>}</button>
+        Files{meeting.files.length>0 && <span className="n">{meeting.files.length}</span>}</button>
       <button className={'ctl '+(panel&&tab==='notes'?'on':'')} onClick={()=>open('notes')}>
-        📝 Notes</button>
+        Notes</button>
       <button className={'ctl '+(panel&&(tab==='startup'||tab==='brief'||tab==='follow')?'on':'')}
         title={ROLE==='founder'?'Startup details and follow-up':'Founder details and wrap-up'}
         onClick={()=>open(tab==='startup'||tab==='brief' ? 'follow' : (ROLE==='founder'?'startup':'brief'))}>⋯</button>
@@ -1715,8 +1735,8 @@ function Room({meeting, setMeeting}){
         {panel?'‹':'›'}</button>
       {((ROLE==='founder' && meeting.mentorId) || (ROLE==='mentor' && meeting.founderId)) &&
         <button className="ctl" onClick={()=>setReporting(true)}
-          title={'Report '+themName+' to ValWithProof'}>⚑ Report</button>}
-      <button className="ctl leave" onClick={()=>setLeaving(true)}>🔴 Leave</button>
+          title={'Report '+themName+' to ValWithProof'}>Report</button>}
+      <button className="ctl leave" onClick={()=>setLeaving(true)}>Leave</button>
     </div>
 
     {reporting && <ReportSheet meeting={meeting} themName={themName} notify={notify}

@@ -300,3 +300,20 @@
     transform: none !important;
   }
 }
+
+/* ══ ICONS ═══════════════════════════════════════════════════════════════
+   The set in /assets/icons.js, wrapped in a `.ico` span by the `Ico`
+   component each portal defines. Two rules and no more: the drawing is a
+   block inside its own box so it does not sit on a text baseline it was
+   never measured against, and an icon in a line of text is centred against
+   the line rather than hung below it.
+   ═══════════════════════════════════════════════════════════════════════ */
+.ico { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.ico > svg { display: block; }
+/* The big one at the top of an empty state keeps the block layout those
+   rules already give it, and centres itself. */
+.empty .ico { display: block; }
+.empty .ico > svg { margin: 0 auto; }
+/* An icon in a banner is the banner's colour, and it must not shrink when
+   the sentence beside it is long. */
+.banner .ico, .gateerr .ico { align-self: flex-start; margin-top: 1px; }

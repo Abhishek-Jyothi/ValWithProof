@@ -26,6 +26,7 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 import { el, mount, clear } from './dom.js';
+import { icon } from './icons.js';
 import { toast } from './ui.js';
 
 const KB = [
@@ -116,7 +117,7 @@ export function mountSupport() {
 
   function paintBadge() {
     clear(openBtn);
-    openBtn.append('💬 Support');
+    openBtn.append('Support');
     const n = unread();
     if (n > 0) openBtn.append(el('span.fabdot', String(n)));
   }
@@ -196,7 +197,7 @@ export function mountSupport() {
       const a = A();
       return el('div.tray',
         pending.map(f => {
-          const d = a ? a.describe(f.kind) : { icon: '📎', tint: '#0b2545' };
+          const d = a ? a.describe(f.kind) : { icon: 'clip', tint: '#0b2545' };
           return el('span.trayitem',
             f.inline
               ? el('img.trayimg', { src: a.urlFor(f, { inline: true }), alt: '' })
@@ -217,7 +218,7 @@ export function mountSupport() {
         const chosen = await a.pick();
         if (chosen.length) take(chosen);
       },
-    }, '📎');
+    }, icon('clip', 17));
 
     /* ── the FAQ ───────────────────────────────────────────────────────── */
     function ask(text) {
@@ -344,7 +345,7 @@ export function mountSupport() {
 
       mount(shell,
         el('div.cwh',
-          el('span', { style: { fontSize: '17px' } }, '🛟'),
+          icon('life', 18),
           el('div', { style: { flex: 1 } },
             el('div.t', 'ValWithProof Support'),
             el('div.s', pane === 'chat'
