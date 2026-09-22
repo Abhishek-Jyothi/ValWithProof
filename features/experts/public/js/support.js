@@ -158,7 +158,7 @@ export function mountSupport() {
     let topic = TOPICS[TOPICS.length - 1];
     let liveHere = null;
 
-    const msgs = [{ r: 'bot', t: "Hi — ValwithProof support. Ask me about mentors, meetings, files or payments. If I can't answer it, I'll open a ticket with a real administrator and the reply comes back here." }];
+    const msgs = [{ r: 'bot', t: "Hi — ValWithProof support. Ask me about mentors, meetings, files or payments. If I can't answer it, I'll open a ticket with a real administrator and the reply comes back here." }];
 
     const body = el('div.cwb');
     const shell = el('div.chatwin');
@@ -269,7 +269,7 @@ export function mountSupport() {
         msgs.push({ r: 'bot', t: err.auth
           ? 'Opening a ticket needs an account — sign in and try again. Nothing above is lost.'
           : err.absent
-            ? 'Support tickets are only available inside the product. Open ValwithProof from the main app and try again.'
+            ? 'Support tickets are only available inside the product. Open ValWithProof from the main app and try again.'
             : `That did not reach the admin team — ${err.message}. Nothing above is lost; try again in a moment.` });
       }
       sending = false;
@@ -346,7 +346,7 @@ export function mountSupport() {
         el('div.cwh',
           el('span', { style: { fontSize: '17px' } }, '🛟'),
           el('div', { style: { flex: 1 } },
-            el('div.t', 'ValwithProof Support'),
+            el('div.t', 'ValWithProof Support'),
             el('div.s', pane === 'chat'
               ? 'Answers instantly · opens a real ticket'
               : 'Your tickets with the admin team')),

@@ -15,7 +15,7 @@ const TEAM = [
     bio: 'Sets the product vision and leads how ValWithProof turns raw ideas into evidence founders can act on.',
     photo: '/assets/team/abhishek-jyothi.jpg',
     initials: 'AJ',
-    tint: 'linear-gradient(135deg,#12A594,#0B6A61)',
+    tint: 'linear-gradient(135deg,#12A594,#115E59)',
     linkedin: 'https://www.linkedin.com/in/abhishek-jyothi-624ab4293/',
   },
   {

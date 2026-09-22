@@ -7,6 +7,7 @@ import Icon from './components/Icon'
 import IdeaBanner from './components/IdeaBanner'
 import Interpretation from './components/Interpretation'
 import Loading from './components/Loading'
+import Logo from './components/Logo'
 import NarrativeSection from './components/NarrativeSection'
 import Personas from './components/Personas'
 import PricingPanel from './components/PricingPanel'
@@ -114,7 +115,16 @@ export default function App() {
       {!EMBED && (
       <aside className="sidebar">
         <div className="sb-top">
-          <span className="logo"><span className="logo-mark">VP</span> ValWithProof</span>
+          {/* Top-left, and it goes home. This was the letters "VP" set in a
+              gradient box — a stand-in for the mark, in a corner where every
+              other surface of the product shows the mark itself. `home=` is
+              the shell's own parameter, already read at the top of this file,
+              so a report opened from the product returns to the product and
+              one opened standalone returns to its own root. */}
+          <a className="logo" href={SHELL_HOME} aria-label="ValWithProof home">
+            <Logo className="logo-mark" size={32} />
+            <span className="logo-name">ValWithProof</span>
+          </a>
         </div>
 
         <nav className="sb-nav" aria-label="Report sections">

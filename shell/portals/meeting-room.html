@@ -57,18 +57,18 @@
      The accent rule here is the inverse of everywhere else in the product. On
      paper the dark end of the teal ramp is the legible one and #2DD4BF is
      decoration; on this ground it is the other way round — #2DD4BF is 8.75:1
-     on --panel and #0E7C70 is 3.2:1, so the light teal does the work and the
+     on --panel and #0F766E is 3.2:1, so the light teal does the work and the
      dark ramp is used for fills only, never for text.
 
-     Measured on --panel #122132: ink 14.9, ink-2 6.6, ink-3 4.8, accent 8.75,
+     Measured on --panel #102138: ink 14.9, ink-2 6.6, ink-3 4.8, accent 8.75,
      warn 9.8, danger 4.3. */
-  --bg:#08121C; --stage:#0C1826; --panel:#122132; --panel-2:#18293C;
-  --line:rgba(148,169,173,.13); --line-2:rgba(148,169,173,.22);
+  --bg:#07131F; --stage:#0A1728; --panel:#102138; --panel-2:#162B44;
+  --line:rgba(148, 167, 183,.13); --line-2:rgba(148, 167, 183,.22);
   /* ink-3 is LIGHTER than its counterpart on the light surfaces, not darker.
      The product-wide muted ink (#5F727C) is tuned for white paper and lands
      at 3.2:1 here — legible on a monitor in a dark room and not much else. */
-  --ink:#F0F6F5; --ink-2:#94A9AD; --ink-3:#7C8F96;
-  --g:#0E7C70; --g-2:#2DD4BF; --brand:#2DD4BF; --cyan:#5EE7D5;
+  --ink:#EFF6F7; --ink-2:#93ABB8; --ink-3:#7D93A2;
+  --g:#0F766E; --g-2:#2DD4BF; --brand:#2DD4BF; --cyan:#5EE7D5;
   --danger:#EF4444; --warn:#FBBF24;
   --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -86,7 +86,7 @@ input,textarea,select{font:inherit;color:inherit}
 .rhead{display:flex;align-items:center;gap:16px;padding:0 22px;height:60px;
   border-bottom:1px solid var(--line);background:rgba(11,14,22,.9);backdrop-filter:blur(10px)}
 .rbrand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:15.5px}
-.rbrand .mk{width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,#0F2137,#5EE7D5);
+.rbrand .mk{width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,#0B1F3A,#5EE7D5);
   display:grid;place-items:center;font-size:12px;font-weight:800;color:#060A13}
 .rtopic{color:var(--ink-2);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rspacer{flex:1}
@@ -210,16 +210,16 @@ input,textarea,select{font:inherit;color:inherit}
 .waiting b{display:block;font-size:13px;color:#D6F2EE;margin-bottom:3px}
 .waiting span{font-size:12px;color:#9DC4BE;line-height:1.55}
 .waiting-dots{display:flex;gap:4px;flex:none;padding-top:6px}
-.waiting-dots i{width:5px;height:5px;border-radius:50%;background:#7FE3D6;
+.waiting-dots i{width:5px;height:5px;border-radius:50%;background:#5EE7D5;
   animation:wait-pulse 1.4s ease-in-out infinite}
 .waiting-dots i:nth-child(2){animation-delay:.18s}
 .waiting-dots i:nth-child(3){animation-delay:.36s}
 @keyframes wait-pulse{0%,60%,100%{opacity:.25;transform:translateY(0)}
   30%{opacity:1;transform:translateY(-3px)}}
-.waiting.long{background:rgba(148,169,173,.09);border-color:rgba(148,169,173,.3)}
+.waiting.long{background:rgba(148, 167, 183,.09);border-color:rgba(148, 167, 183,.3)}
 .waiting.long b{color:#E2ECEA}
-.waiting.long span{color:#94A9AD}
-.waiting.long .waiting-dots i{animation:none;opacity:.45;background:#94A9AD}
+.waiting.long span{color:#93ABB8}
+.waiting.long .waiting-dots i{animation:none;opacity:.45;background:#93ABB8}
 @media (prefers-reduced-motion:reduce){.waiting-dots i{animation:none;opacity:.8}}
 /* ── the arrival banner ───────────────────────────────────────────────────
    Louder than anything else in this room, on purpose, and gone in twelve
@@ -232,7 +232,7 @@ input,textarea,select{font:inherit;color:inherit}
    being noticed, which is the opposite of the message. */
 .arrived{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:13px 14px;
   border-radius:13px;color:#04211C;
-  background:linear-gradient(135deg,#7FE3D6,#2DD4BF 60%,#14B8A6);
+  background:linear-gradient(135deg,#5EE7D5,#2DD4BF 60%,#14B8A6);
   /* Neutral elevation, not a coloured halo. A bright teal fill on a near-black
      panel already has all the contrast this needs; a glow in its own colour
      would add loudness without adding legibility. */
@@ -317,8 +317,8 @@ textarea.inp{min-height:78px;resize:vertical}
 
 .kind{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;
   letter-spacing:.4px;text-transform:uppercase;background:var(--panel);border:1px solid var(--line);color:var(--ink-2)}
-.kind.deck{color:#7FE3D6;border-color:rgba(167,139,250,.4)}
-.kind.report{color:#7FE3D6;border-color:rgba(56,189,248,.4)}
+.kind.deck{color:#5EE7D5;border-color:rgba(167,139,250,.4)}
+.kind.report{color:#5EE7D5;border-color:rgba(56,189,248,.4)}
 .kind.prototype{color:#5EE7D5;border-color:rgba(45,212,191,.4)}
 
 .note{padding:11px 13px;border-radius:11px;background:rgba(45,212,191,.09);
@@ -339,7 +339,7 @@ textarea.inp{min-height:78px;resize:vertical}
   transition:background .15s ease,border-color .15s ease,color .15s ease}
 .ctl:hover{background:var(--panel-2);border-color:var(--line-2)}
 .ctl.round{width:46px;padding:0;justify-content:center}
-.ctl.on{background:rgba(45,212,191,.18);border-color:rgba(96,165,250,.45);color:#CCF5EF}
+.ctl.on{background:rgba(45,212,191,.18);border-color:rgba(96,165,250,.45);color:#CCFBF1}
 .ctl.off{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45);color:#FCA5A5}
 .ctl.leave{background:var(--danger);border-color:transparent;color:#fff}
 .ctl.leave:hover{background:#DC2626}
@@ -381,7 +381,7 @@ textarea.inp{min-height:78px;resize:vertical}
 .ndasmall a{color:#5EEAD4}
 .ndatick{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.5;cursor:pointer;
   color:var(--ink)}
-.ndatick input{width:16px;height:16px;margin-top:2px;flex:none;accent-color:#0E7C70}
+.ndatick input{width:16px;height:16px;margin-top:2px;flex:none;accent-color:#0F766E}
 .ndaerr{color:#FCA5A5;font-size:12.5px;margin:10px 0 0}
 .ndamark{margin:0 0 16px;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.5;
   color:var(--ink-2);background:rgba(45,212,191,.07);border:1px dashed rgba(45,212,191,.35)}
@@ -394,6 +394,7 @@ textarea.rinp{resize:vertical;min-height:84px}
      same in all five documents — keyboard focus, disabled and pressed
      states, reduced motion, print. See the head of the file. -->
 <link rel="stylesheet" href="/assets/polish.css">
+<link rel="stylesheet" href="/assets/brand.css">
 </head>
 <body>
 <div id="root"></div>
@@ -880,7 +881,7 @@ function ChatPanel({meeting, onSend, notify}){
     </div>
     {(pending.length>0||uploading) && <div className="tray">
       {pending.map(f => {
-        const d = A_ ? A_.describe(f.kind) : {icon:'📎',tint:'#18293C'};
+        const d = A_ ? A_.describe(f.kind) : {icon:'📎',tint:'#162B44'};
         return <span className="trayitem" key={f.id}>
           {f.inline ? <img className="trayimg" src={A_.urlFor(f,{inline:true})} alt=""/>
                     : <span className="trayico" style={{background:d.tint}}>{d.icon}</span>}
@@ -1552,7 +1553,7 @@ function Room({meeting, setMeeting}){
         <div className="whobox">
           <div className="nm">
             <span className="disc" style={{background: OTHER === 'mentor'
-              ? 'linear-gradient(135deg,#2DD4BF,#059669)' : 'linear-gradient(135deg,#4FD1C5,#0E7C70)'}}>
+              ? 'linear-gradient(135deg,#2DD4BF,#059669)' : 'linear-gradient(135deg,#4FD1C5,#0F766E)'}}>
               {ini(themName)}</span>
             <span style={{minWidth:0}}>
               <div className="who-n">{themName}</div>

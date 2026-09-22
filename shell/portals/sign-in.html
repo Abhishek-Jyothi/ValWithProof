@@ -27,9 +27,11 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#F6F9F9; --panel:#fff; --ink:#0F2137; --ink2:#3D4F5C; --muted:#5F727C;
-  --line:#DDE9E7; --line2:#EBF3F2;
-  --g900:#08312D; --g700:#0B6A61; --g600:#0E7C70; --g500:#119488; --g100:#CCF5EF; --g50:#F0FBF9;
+  --bg:#F5FAFA; --panel:#fff; --ink:#0B1F3A; --ink2:#3D4F5C; --muted:#5F727C;
+  --line:#D8EBE7; --line2:#E8F5F3;
+  --g900:#042F2E; --g700:#115E59; --g600:#0F766E; --g500:#0D9488; --g100:#CCFBF1; --g50:#F0FDFA;
+  /* The two hexes the mark is actually drawn in. */
+  --navy:#0B1F3A; --teal:#14B8A6; --cyan:#2DD4BF;
   --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
@@ -76,8 +78,12 @@ button{font:inherit;cursor:pointer}
 /* The mentor half is the dark one. Two panels that differ only in their
    wording are one panel printed twice; a founder and a mentor should be able
    to tell which side is theirs from across the room. */
-.door.mentor{background:linear-gradient(155deg,var(--g700) 0%,var(--g900) 100%);color:#fff}
-.door.mentor:hover{background:linear-gradient(155deg,var(--g600) 0%,#0A3D38 100%)}
+/* Navy into teal, which is the move the mark makes — and reading it at full
+   height is the first thing a mentor sees of this product. It was teal into
+   darker teal before, which is a handsome panel and is not the logo. White on
+   the lightest stop is 7.58:1. */
+.door.mentor{background:linear-gradient(155deg,var(--navy) 0%,var(--g700) 100%);color:#fff}
+.door.mentor:hover{background:linear-gradient(155deg,#102C4E 0%,var(--g600) 100%)}
 
 .door .ic{width:78px;height:78px;border-radius:23px;display:grid;place-items:center;flex:none;
   transition:transform .18s ease}
@@ -131,6 +137,7 @@ button{font:inherit;cursor:pointer}
      same in all five documents — keyboard focus, disabled and pressed
      states, reduced motion, print. See the head of the file. -->
 <link rel="stylesheet" href="/assets/polish.css">
+<link rel="stylesheet" href="/assets/brand.css">
 </head>
 <body>
 

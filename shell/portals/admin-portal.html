@@ -52,12 +52,12 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#F6F9F9; --panel:#fff; --ink:#0F2137; --ink2:#3D4F5C; --muted:#5F727C;
-  --line:#DDE9E7; --line2:#EBF3F2;
-  --g900:#08312D; --g700:#0B6A61; --g600:#0E7C70; --g500:#119488; --g100:#CCF5EF; --g50:#F0FBF9;
+  --bg:#F5FAFA; --panel:#fff; --ink:#0B1F3A; --ink2:#3D4F5C; --muted:#5F727C;
+  --line:#D8EBE7; --line2:#E8F5F3;
+  --g900:#042F2E; --g700:#115E59; --g600:#0F766E; --g500:#0D9488; --g100:#CCFBF1; --g50:#F0FDFA;
   --gold:#B45309; --gold-soft:#FEF3C7;
   --danger:#DC2626; --danger-soft:#FEE2E2; --warn:#B45309; --warn-soft:#FEF3C7;
-  --info:#0B6A61; --info-soft:#E6F5F3;
+  --info:#115E59; --info-soft:#E1F6F3;
   --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
@@ -81,8 +81,15 @@ input,select,textarea{font:inherit;color:inherit}
 .topbar-in{max-width:1200px;margin:0 auto;padding:9px 20px 7px;display:flex;
   align-items:center;gap:14px;flex-wrap:wrap;row-gap:4px}
 .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:-.3px}
-.logo .mark{width:27px;height:27px;border-radius:8px;background:linear-gradient(140deg,var(--g600),var(--g900));
-  color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}
+/* The mark is a drawing with its own ground now, so the gradient box and the
+   grid that used to centre a letter inside it are both gone. 8px against the
+   14/64 the SVG rounds at 27px — the CSS is a shade rounder than the artwork
+   and so never clips it. */
+.logo .mark{width:27px;height:27px;border-radius:8px;display:block;flex:none;
+  transition:transform .28s cubic-bezier(.34,1.4,.64,1)}
+.logo{border-radius:10px;transition:opacity .16s ease}
+.logo:hover{opacity:.86}
+.logo:hover .mark{transform:rotate(-4deg) scale(1.06)}
 .logo small{display:block;font-size:9.5px;font-weight:700;color:var(--g600);letter-spacing:.7px}
 .spacer{flex:1}
 .whoami{font-size:11.5px;color:var(--muted);text-align:right;line-height:1.3}
@@ -130,7 +137,7 @@ h3{font-size:13px;margin:0 0 8px}
 .btn:hover{border-color:#BFD6D4}
 .btn.p{background:var(--g600);border-color:var(--g600);color:#fff}
 .btn.p:hover{background:var(--g700)}
-.btn:disabled{background:#E8EFEE;border-color:#E8EFEE;color:#A3B5B3;cursor:not-allowed}
+.btn:disabled{background:#E5F1EF;border-color:#E5F1EF;color:#A3B5B3;cursor:not-allowed}
 .btn.sm{padding:5px 11px;font-size:12px;border-radius:8px}
 .btn.dg{color:var(--danger);border-color:#eecdc9}
 .btn.gh{border-color:transparent;background:transparent;color:var(--muted)}
@@ -142,7 +149,7 @@ h3{font-size:13px;margin:0 0 8px}
 .tag.g{background:var(--g100);color:var(--g700);border-color:#C9E7E4}
 .tag.w{background:var(--warn-soft);color:var(--warn);border-color:#f0dfba}
 .tag.d{background:var(--danger-soft);color:var(--danger);border-color:#f0cfcb}
-.tag.i{background:var(--info-soft);color:var(--info);border-color:#CFF0ED}
+.tag.i{background:var(--info-soft);color:var(--info);border-color:#C9F3EE}
 
 .stars{color:var(--gold);letter-spacing:1px;font-size:13px}
 .avatar{border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;
@@ -156,7 +163,7 @@ h3{font-size:13px;margin:0 0 8px}
 .banner b{color:var(--g900)}
 .banner.warn{background:var(--warn-soft);border-color:#f0dfba;color:#6b4708}
 .banner.warn b{color:#4d3305}
-.banner.info{background:var(--info-soft);border-color:#CFF0ED;color:#13635B}
+.banner.info{background:var(--info-soft);border-color:#C9F3EE;color:#13635B}
 .banner.info b{color:#0D4943}
 
 label.f{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);margin:0 0 5px}
@@ -229,8 +236,8 @@ textarea.inp{resize:vertical;min-height:76px}
 .slot small{display:block;font-weight:500;color:var(--muted);font-size:9.5px}
 .slot.green{border-color:#BDE3DF;background:var(--g100);color:var(--g700)}
 .slot.green small{color:#4D8A84}
-.slot.pick{border-color:var(--g600);background:var(--g600);color:#fff;box-shadow:0 2px 7px rgba(14, 124, 112,.32)}
-.slot.pick small{color:#CDECE9}
+.slot.pick{border-color:var(--g600);background:var(--g600);color:#fff;box-shadow:0 2px 7px rgba(15, 118, 110,.32)}
+.slot.pick small{color:#C9F3EE}
 .slot.mine{border-color:var(--g500);background:var(--g100);color:var(--g700)}
 .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin-top:9px;flex-wrap:wrap}
 .dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
@@ -267,58 +274,58 @@ textarea.inp{resize:vertical;min-height:76px}
   border-top:1px solid var(--line);font-size:12.5px}
 .rec-row .grow{flex:1;min-width:0}
 
-.scrim{position:fixed;inset:0;background:rgba(8,32,22,.42);z-index:60;display:flex;justify-content:flex-end}
-.drawer{width:min(580px,100%);background:var(--bg);height:100%;overflow:auto;box-shadow:-8px 0 32px rgba(15, 33, 55,.2)}
+.scrim{position:fixed;inset:0;background:rgba(4, 31, 46,.42);z-index:60;display:flex;justify-content:flex-end}
+.drawer{width:min(580px,100%);background:var(--bg);height:100%;overflow:auto;box-shadow:-8px 0 32px rgba(11, 31, 58,.2)}
 .dhead{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:15px 20px;
   display:flex;gap:12px;align-items:flex-start;z-index:2}
 .dbody{padding:18px 20px 90px;display:flex;flex-direction:column;gap:15px}
 .dfoot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px;
   display:flex;gap:10px;align-items:center}
 .x{border:0;background:var(--g50);width:29px;height:29px;border-radius:9px;color:var(--muted);font-size:15px}
-.mwrap{position:fixed;inset:0;background:rgba(8,32,22,.5);z-index:85;display:grid;place-items:center;padding:20px}
+.mwrap{position:fixed;inset:0;background:rgba(4, 31, 46,.5);z-index:85;display:grid;place-items:center;padding:20px}
 .modal{background:#fff;border-radius:15px;width:min(520px,100%);padding:23px;
-  box-shadow:0 22px 55px rgba(15, 33, 55,.3);max-height:90vh;overflow:auto}
+  box-shadow:0 22px 55px rgba(11, 31, 58,.3);max-height:90vh;overflow:auto}
 .bigstars{display:flex;gap:6px;justify-content:center;margin:11px 0}
-.bigstars button{border:0;background:0;font-size:31px;color:#D9E5E4;line-height:1;padding:0}
+.bigstars button{border:0;background:0;font-size:31px;color:#D5E9E7;line-height:1;padding:0}
 .bigstars button.on{color:var(--gold)}
 
 .roomwrap{position:fixed;inset:0;background:#061514;z-index:70;display:flex;flex-direction:column}
 .roomhd{padding:10px 18px;display:flex;align-items:center;gap:12px;color:#E3EFEE;
-  border-bottom:1px solid #122927;font-size:13px}
+  border-bottom:1px solid #14283F;font-size:13px}
 .roomhd .live{background:var(--danger);color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px}
 .roombody{flex:1;display:flex;min-height:0}
 .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:15px;background:#081C1A;padding:20px;min-width:0;color:#9FB5B3}
+  gap:15px;background:#081C1A;padding:20px;min-width:0;color:#9FB6C4}
 .vgrid{display:grid;grid-template-columns:1fr;gap:12px;width:min(620px,100%)}
 .vtile{aspect-ratio:16/10;border-radius:15px;background:radial-gradient(circle at 42% 32%,#173A37,#0B211F);
-  display:grid;place-items:center;border:1px solid #1C3D3A;position:relative}
-.vtile .who{position:absolute;left:12px;bottom:11px;font-size:12px;color:#DCECEA;
+  display:grid;place-items:center;border:1px solid #1D3550;position:relative}
+.vtile .who{position:absolute;left:12px;bottom:11px;font-size:12px;color:#D6EEEA;
   background:rgba(0,0,0,.42);padding:3px 9px;border-radius:7px;display:flex;align-items:center;gap:5px}
 .pip{position:absolute;right:12px;bottom:11px;width:108px;aspect-ratio:4/3;border-radius:10px;
-  background:#0F2A27;border:1px solid #1F423F;display:grid;place-items:center;font-size:10.5px}
+  background:#0F2338;border:1px solid #21395A;display:grid;place-items:center;font-size:10.5px}
 .ctrls{display:flex;gap:9px}
-.cbtn{width:43px;height:43px;border-radius:50%;border:1px solid #1C3D3A;background:#0F2A27;
-  color:#DCECEA;font-size:16px;display:grid;place-items:center}
+.cbtn{width:43px;height:43px;border-radius:50%;border:1px solid #1D3550;background:#0F2338;
+  color:#D6EEEA;font-size:16px;display:grid;place-items:center}
 .cbtn.off{background:#3a1a17;border-color:#5c2924;color:#ffa9a2}
 .cbtn.end{background:var(--danger);border-color:var(--danger);color:#fff;width:64px;border-radius:22px;
   font-size:13px;font-weight:700}
-.side{width:344px;background:#0A201E;border-left:1px solid #122927;display:flex;flex-direction:column;min-height:0}
+.side{width:344px;background:#0A1B2E;border-left:1px solid #14283F;display:flex;flex-direction:column;min-height:0}
 @media(max-width:840px){.side{display:none}}
-.sidetabs{display:flex;border-bottom:1px solid #122927}
+.sidetabs{display:flex;border-bottom:1px solid #14283F}
 .sidetabs button{flex:1;background:0;border:0;color:#7E9A97;padding:10px 4px;font-size:11.5px;font-weight:700}
 .sidetabs button.on{color:#fff;box-shadow:inset 0 -2px 0 var(--g500)}
-.quota{background:#0D2A27;border-bottom:1px solid #122927;padding:9px 13px;font-size:11px;color:#9FB5B3}
+.quota{background:#0D2238;border-bottom:1px solid #14283F;padding:9px 13px;font-size:11px;color:#9FB6C4}
 .quota b{color:#CFE8E5}
 .qbar{display:flex;gap:4px;margin-top:6px}
 .qbar i{flex:1;height:4px;border-radius:2px;background:#1B3D3A}
 .qbar i.used{background:var(--g500)}
 .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:90%;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.45}
-.msg.them{background:#12302D;color:#DCECEA;align-self:flex-start;border-bottom-left-radius:4px}
+.msg.them{background:#12302D;color:#D6EEEA;align-self:flex-start;border-bottom-left-radius:4px}
 .msg.me{background:var(--g600);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
 .msg.sys{align-self:center;background:transparent;color:#6C8A87;font-size:11px;text-align:center;max-width:100%}
-.composer{border-top:1px solid #122927;padding:11px}
-.composer textarea{width:100%;background:#0F2A27;border:1px solid #1C3D3A;color:#E3EFEE;
+.composer{border-top:1px solid #14283F;padding:11px}
+.composer textarea{width:100%;background:#0F2338;border:1px solid #1D3550;color:#E3EFEE;
   border-radius:9px;padding:9px 11px;font-size:12.5px;outline:0;resize:none;min-height:60px}
 .composer textarea:disabled{opacity:.45}
 .crow{display:flex;align-items:center;gap:9px;margin-top:8px}
@@ -335,7 +342,7 @@ tr:last-child td{border-bottom:0}
 .tright{text-align:right}
 
 .pack{border:1px solid var(--line);border-radius:13px;padding:19px;background:#fff;text-align:center;position:relative}
-.pack.best{border-color:var(--g500);box-shadow:0 5px 18px rgba(14, 124, 112,.13)}
+.pack.best{border-color:var(--g500);box-shadow:0 5px 18px rgba(15, 118, 110,.13)}
 .pack .rib{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--g600);
   color:#fff;font-size:10px;font-weight:800;padding:2px 11px;border-radius:999px;letter-spacing:.4px}
 .pack .cr{font-size:30px;font-weight:800;letter-spacing:-1.2px}
@@ -357,11 +364,11 @@ tr:last-child td{border-bottom:0}
 .gatehead{text-align:center;margin-bottom:22px}
 .gatehead .mk{width:52px;height:52px;border-radius:15px;margin:0 auto 14px;
   background:linear-gradient(140deg,var(--g600),var(--g900));color:#fff;display:grid;place-items:center;
-  font-size:22px;font-weight:800;box-shadow:0 8px 22px rgba(15, 33, 55,.22)}
+  font-size:22px;font-weight:800;box-shadow:0 8px 22px rgba(11, 31, 58,.22)}
 .gatehead h1{font-size:20px;margin:0 0 4px}
 .gatehead p{margin:0;font-size:12.5px;color:var(--muted)}
 .gatebox{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;
-  box-shadow:0 10px 34px rgba(15, 33, 55,.07)}
+  box-shadow:0 10px 34px rgba(11, 31, 58,.07)}
 .gatebox .fld{margin-bottom:14px}
 .gatebox .inp{padding:10px 12px;font-size:13.5px}
 .gatebox .inp[type=text]{font-variant-numeric:tabular-nums;letter-spacing:.6px}
@@ -470,6 +477,7 @@ tr:last-child td{border-bottom:0}
      same in all five documents — keyboard focus, disabled and pressed
      states, reduced motion, print. See the head of the file. -->
 <link rel="stylesheet" href="/assets/polish.css">
+<link rel="stylesheet" href="/assets/brand.css">
 </head>
 <body>
 <div id="root"></div>
@@ -521,9 +529,9 @@ const LANGS=['English','Hindi','Mandarin','Spanish','German','Telugu','Malayalam
 const BANDS=[
  {k:'0–2 yrs',  tier:'Associate',   color:'#1B8071', blurb:'Early specialist practitioners'},
  {k:'3–5 yrs',  tier:'Practitioner',color:'#16776A', blurb:'Hands-on operators'},
- {k:'6–9 yrs',  tier:'Senior',      color:'#0E7C70', blurb:'Director / head-of level'},
- {k:'10–14 yrs',tier:'Expert',      color:'#0B6A61', blurb:'VP / partner level'},
- {k:'15+ yrs',  tier:'Principal',   color:'#08312D', blurb:'C-level and founder-exit operators'}
+ {k:'6–9 yrs',  tier:'Senior',      color:'#0F766E', blurb:'Director / head-of level'},
+ {k:'10–14 yrs',tier:'Expert',      color:'#115E59', blurb:'VP / partner level'},
+ {k:'15+ yrs',  tier:'Principal',   color:'#042F2E', blurb:'C-level and founder-exit operators'}
 ];
 const REVENUES=['Pre-revenue','Under $100k','$100k – $1M','$1M – $10M','$10M – $50M','$50M+'];
 const REV_BUMP = ['$10M – $50M','$50M+'];
@@ -744,7 +752,7 @@ const fmtH=(u,off)=>{let h=u+off,day=0;if(h>=24){h-=24;day=1}if(h<0){h+=24;day=-
   return {t:`${h12}:${String(mm).padStart(2,'0')} ${ap}`,day}};
 const Stars=({v,size})=>{const f=Math.floor(v),h=v-f>=.5;
   return <span className="stars" style={size?{fontSize:size}:null}>
-    {'★'.repeat(f)}{h?'⯨':''}<span style={{color:'#D9E5E4'}}>{'★'.repeat(5-f-(h?1:0))}</span></span>};
+    {'★'.repeat(f)}{h?'⯨':''}<span style={{color:'#D5E9E7'}}>{'★'.repeat(5-f-(h?1:0))}</span></span>};
 /* Same avatar as the mentor portal: the uploaded photograph when there is one,
    initials when there is not. An administrator reviewing an application should
    be looking at the same face a founder will. */
@@ -1011,7 +1019,7 @@ function App(){
 
     {toast && <div style={{position:'fixed',bottom:80,left:'50%',transform:'translateX(-50%)',
       background:'var(--g900)',color:'#fff',padding:'10px 18px',borderRadius:10,fontSize:13,
-      fontWeight:600,zIndex:95,boxShadow:'0 8px 26px rgba(15, 33, 55,.35)'}}>{toast}</div>}
+      fontWeight:600,zIndex:95,boxShadow:'0 8px 26px rgba(11, 31, 58,.35)'}}>{toast}</div>}
   </>;
 }
 /* ═══════════════ ADMIN CONSOLE ═══════════════ */
@@ -1608,7 +1616,7 @@ function LockControl({kind, id, name, state, hasAccount, onDone, notify, onAuthL
   if(!asking) return <button className="btn sm" onClick={()=>setAsking(true)}>Lock</button>;
 
   return <div className="card pad" style={{position:'absolute',right:0,top:'100%',zIndex:30,
-    width:300,marginTop:6,boxShadow:'0 12px 34px rgba(15,33,55,.16)'}}>
+    width:300,marginTop:6,boxShadow:'0 12px 34px rgba(11, 31, 58,.16)'}}>
     <div style={{fontWeight:700,fontSize:13,marginBottom:3}}>Lock {name}?</div>
     <div className="help" style={{marginBottom:9,lineHeight:1.5}}>
       They are signed out immediately and cannot sign back in. Their bookings,
@@ -1880,7 +1888,7 @@ function InvestorsConsole({notify,onAuthLost}){
         : 'No investors have applied yet.'):null}>
       <div className="card">
         {shown.map(r=><div className="item" key={r.id}>
-          <Av n={r.name} c="#0B6A61" s={40}/>
+          <Av n={r.name} c="#115E59" s={40}/>
           <div className="grow">
             <div className="row wrap" style={{gap:7}}>
               <span className="ttl">{r.name}</span>
@@ -1923,7 +1931,7 @@ function InvestorDrawer({row,intros,onClose,onDecide,onFlag}){
   return <div className="scrim" onClick={e=>{ if(e.target===e.currentTarget) onClose() }}>
     <div className="drawer" role="dialog" aria-modal="true">
       <div className="dhead">
-        <Av n={row.name} c="#0B6A61" s={44}/>
+        <Av n={row.name} c="#115E59" s={44}/>
         <div className="grow">
           <div className="ttl" style={{fontSize:16}}>{row.name}</div>
           <div className="meta">{row.title?row.title+' · ':''}{row.firm||row.type}</div>
@@ -2108,7 +2116,7 @@ function FoundersConsole({notify,onAuthLost}){
         : 'No founders have signed up yet.'):null}>
       <div className="card">
         {shown.map(r=><div className="item" key={r.id}>
-          <Av n={r.name} c="#0E7C70" s={40}/>
+          <Av n={r.name} c="#0F766E" s={40}/>
           <div className="grow">
             <div className="row wrap" style={{gap:7}}>
               <span className="ttl">{r.name}</span>
@@ -2251,7 +2259,7 @@ function FounderRecord({id,name,onClose,onRemove,onAuthLost}){
   return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
     <div className="drawer rec">
       <div className="dhead">
-        <Av n={(d&&d.account.name)||name} c="#0E7C70" s={48}/>
+        <Av n={(d&&d.account.name)||name} c="#0F766E" s={48}/>
         <div style={{flex:1,minWidth:0}}>
           <h2 style={{marginBottom:2}}>{(d&&d.account.name)||name}</h2>
           <div className="meta">{d?d.account.email:'…'}
@@ -2408,7 +2416,7 @@ function MentorRecord({id,name,onClose,onAuthLost}){
   return <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
     <div className="drawer rec">
       <div className="dhead">
-        <Av n={(m&&m.name)||name} c="#0B6A61" s={48} src={(m&&m.photo)||undefined}/>
+        <Av n={(m&&m.name)||name} c="#115E59" s={48} src={(m&&m.photo)||undefined}/>
         <div style={{flex:1,minWidth:0}}>
           <h2 style={{marginBottom:2}}>{(m&&m.name)||name}</h2>
           <div className="meta">{m?[m.title,m.company].filter(Boolean).join(' · '):'…'}
@@ -3306,7 +3314,7 @@ function SupportConsole({notify}){
       <div className="card thlist">
         {shown.map(t=><button key={t.id} className={'thread '+(t.id===sel?'on':'')}
           onClick={()=>setSel(t.id)}>
-          <Av n={t.from.name||'?'} c={t.from.role==='mentor'?'#0B6A61':'#0E7C70'} s={38}/>
+          <Av n={t.from.name||'?'} c={t.from.role==='mentor'?'#115E59':'#0F766E'} s={38}/>
           <div style={{flex:1,minWidth:0}}>
             <div className="nm"><span>{t.from.name||'Unnamed'}</span>
               <span className="tref">{t.ref}</span></div>
@@ -3322,7 +3330,7 @@ function SupportConsole({notify}){
 
       {current && <div className="card convo" ref={paneRef}>
         <div className="convohd">
-          <Av n={current.from.name||'?'} c={current.from.role==='mentor'?'#0B6A61':'#0E7C70'} s={40}/>
+          <Av n={current.from.name||'?'} c={current.from.role==='mentor'?'#115E59':'#0F766E'} s={40}/>
           <div style={{flex:1,minWidth:0}}>
             <div className="ttl">{current.subject}</div>
             <div className="meta">{current.ref} · {current.from.name} ({current.from.role})

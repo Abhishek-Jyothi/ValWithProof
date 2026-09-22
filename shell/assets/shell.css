@@ -5,76 +5,112 @@
 
 :root {
   /* ── The ValWithProof palette. ────────────────────────────────────────
-     Two colours, read off the mark itself (assets/favicon.svg): the navy the
-     monogram sits on, and the teal its V is drawn in. Everything below is
+     Two colours, read off the mark itself (assets/logo.svg): the navy the
+     monogram sits on and the teal its V is drawn in. Everything below is
      those two, plus the status hues that have to stay distinguishable from
      them.
 
-     What this replaces: the product was running THREE palettes at once. This
-     shell was Tailwind blue, the mentor and admin portals were a forest green
-     left over from an earlier version, and the founder app had already moved
-     to the mark's teal. Three products' worth of colour under one logo, and a
-     founder walking from the landing page to a mentor's profile passed through
-     all of it.
+     Sept 2026: repointed onto the supplied artwork EXACTLY. The ramp used to
+     be a teal mixed by hand — close to the mark, derived from it, not it. The
+     two hexes in the new lockup are #0B1F3A and #14B8A6/#2DD4BF, which are a
+     real family with real neighbours, so the working ramp is now that family's
+     own steps rather than an approximation of one. Every step moved to a
+     colour with EQUAL OR BETTER contrast than the one it replaces:
 
-     Token names and roles are unchanged, which is why moving the entire chrome
-     across took no component edits — the same reason the light theme could
-     replace the dark one before it. Surfaces still get lighter as they come
-     forward, so depth reads the way it did.
+       role        was       now       on #FFFFFF
+       --brand     #0E7C70   #0F766E   5.08 -> 5.47
+       --brand-600 #0B6A61   #115E59   6.46 -> 7.58
+       --indigo    #0F2137   #0B1F3A   16.24 -> 16.52
 
-     Ink on #FFFFFF: primary 15.4:1, secondary 8.9:1, tertiary 4.6:1.
+     so this is a brand correction and not a legibility regression, and no
+     component needed editing for it — the token names and their roles are
+     unchanged, which is the whole reason the ramp is named by step.
+
+     Ink on #FFFFFF: primary 16.5:1, secondary 8.5:1, tertiary 5.0:1.
 
      One judgement worth stating: --ok below is the brand accent rather than a
-     separate green. A teal-green product cannot also own a distinct
-     teal-green "success" — two near-identical greens meaning different things
-     is worse than one colour meaning both. --warn and --down keep hues of
-     their own, because those two DO have to be told apart at a glance. */
+     separate green. A teal product cannot also own a distinct teal "success" —
+     two near-identical greens meaning different things is worse than one
+     colour meaning both. --warn and --down keep hues of their own, because
+     those two DO have to be told apart at a glance. */
 
   /* surfaces — cool paper, brighter as it comes forward */
-  --bg:            #EDF4F3;
-  --bg-page:       #F6F9F9;
+  --bg:            #ECF5F4;
+  --bg-page:       #F5FAFA;
   --bg-rail:       #FFFFFF;
   --surface:       #FFFFFF;
-  --surface-2:     #F2F7F6;
-  --surface-hover: #E6F1EF;
+  --surface-2:     #F1F8F7;
+  --surface-hover: #E2F4F0;
 
   /* lines — alpha over any surface in the stack, as before */
-  --line:          rgba(15, 33, 55, .10);
-  --line-strong:   rgba(15, 33, 55, .18);
+  --line:          rgba(11, 31, 58, .10);
+  --line-strong:   rgba(11, 31, 58, .18);
 
   /* type */
-  --text:          #0F2137;
+  --text:          #0B1F3A;
   --text-2:        #3D4F5C;
   --text-3:        #5F727C;
 
-  /* brand — a step darker than the dark theme's, because #2DD4BF on white is
-     a decorative colour and not a legible one */
-  --brand:         #0E7C70;
-  --brand-600:     #0B6A61;
-  --indigo:        #0F2137;
+  /* brand — a step darker than the mark's own teal, because #2DD4BF on white
+     is a decorative colour and not a legible one */
+  --brand:         #0F766E;
+  --brand-600:     #115E59;
+  --brand-700:     #134E4A;
+  --indigo:        #0B1F3A;
+  /* The two hexes that ARE the logo. Not for text on paper — 2.49:1 and
+     1.86:1 — but they are what the mark is drawn in, so they own the fills,
+     the hairlines, the focus ring and every dark ground in the product. Using
+     anything else there is what made the old chrome read as "near the logo"
+     rather than as the logo. */
+  --teal:          #14B8A6;
   --cyan:          #2DD4BF;
   /* Two gradients, and BOTH are read as text or carry white text across their
      whole length — so the constraint is the LIGHTEST stop, not the average.
      The mark's #2DD4BF is beautiful and is 1.86:1 on white, so it does not
      appear in either of these; it belongs on the dark surfaces where it is
-     8.7:1. A gradient whose tail is illegible is a gradient that fades the end
+     8.9:1. A gradient whose tail is illegible is a gradient that fades the end
      of every word it is clipped to.
-       --grad     runs navy -> accent under `.grad` text: 15.4:1 down to 5.1:1
-       --grad-btn carries #fff on a button: 9.4:1 down to 5.1:1 */
-  --grad:          linear-gradient(100deg, #0F2137 0%, #0B4F49 46%, #0E7C70 100%);
-  --grad-btn:      linear-gradient(120deg, #0B4F49 0%, #0B6A61 52%, #0E7C70 100%);
+
+     Both now START at the navy rather than at a mid-teal, which is the one
+     visible change in this block: it is the lockup's own move, navy into
+     teal, so a filled button and a gradient heading carry the same idea the
+     mark does instead of being merely "brand-coloured".
+       --grad     runs navy -> accent under `.grad` text: 16.5:1 down to 5.5:1
+       --grad-btn carries #fff on a button: 16.5:1 down to 5.5:1 */
+  --grad:          linear-gradient(100deg, #0B1F3A 0%, #134E4A 48%, #0F766E 100%);
+  --grad-btn:      linear-gradient(120deg, #0B1F3A 0%, #115E59 55%, #0F766E 100%);
+  /* The decorative pair, for grounds and hairlines rather than for type —
+     where the mark's own two stops are free to be themselves. */
+  --grad-teal:     linear-gradient(120deg, #2DD4BF 0%, #14B8A6 100%);
+  --grad-hair:     linear-gradient(90deg, transparent, rgba(20, 184, 166, .55), transparent);
   /* Elevation, not a halo. A coloured glow belongs on a dark surface; on paper
      it reads as a printing error. */
-  --glow:          0 10px 24px -10px rgba(14, 124, 112, .45), 0 1px 2px rgba(15, 33, 55, .07);
+  --glow:          0 10px 24px -10px rgba(15, 118, 110, .45), 0 1px 2px rgba(11, 31, 58, .07);
+  --glow-teal:     0 10px 30px -12px rgba(20, 184, 166, .5);
 
   /* status — the 600s, which is where these colours are legible on white */
-  --ok:            #0E7C70;
+  --ok:            #0F766E;
   --warn:          #B45309;
   --down:          #DC2626;
 
   --rail-w:        264px;
   --top-h:         72px;
   --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-full: 999px;
+
+  /* ── motion ───────────────────────────────────────────────────────────
+     Three durations and two curves, named once. Everything that moves in
+     this product reads one of these, so "how fast does the product feel" is
+     a number in one place rather than forty transition declarations that
+     drifted apart. --ease is the standard decelerate; --ease-out-back is the
+     one with a little overshoot, and it is for things that ARRIVE (a sheet,
+     a toast, the mark on load) — never for a hover, where overshoot reads as
+     a wobble.
+
+     Every rule that uses them is switched off wholesale at the bottom of
+     motion.css under prefers-reduced-motion. */
+  --t-fast: .16s; --t-mid: .28s; --t-slow: .5s;
+  --ease: cubic-bezier(.22, .61, .36, 1);
+  --ease-out-back: cubic-bezier(.34, 1.4, .64, 1);
 
   /* IBM Plex Sans, with Plex Mono beside it for anything that has to
      line up in columns. Named once here; every document loads the same
@@ -104,7 +140,7 @@ body {
 
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-::selection { background: rgba(14, 124, 112, .22); }
+::selection { background: rgba(15, 118, 110, .22); }
 
 :focus-visible {
   outline: 2px solid var(--cyan);
@@ -199,7 +235,17 @@ body.rail-collapsed .rail-collapse { position: static; margin: 0 auto 4px; }
   letter-spacing: -.02em;
 }
 .brand svg { flex: none; }
-.brand-mark { flex: none; border-radius: 8px; display: block; }
+.brand-mark {
+  flex: none;
+  /* 8px against the 14/64 corner the SVG draws at 30px — the two agree, so
+     the CSS is not clipping a sliver off the artwork's own rounding. */
+  border-radius: 8px;
+  display: block;
+  transition: transform var(--t-mid) var(--ease-out-back);
+}
+.brand:hover { opacity: .86; }
+.brand:hover .brand-mark { transform: rotate(-4deg) scale(1.06); }
+.brand { transition: opacity var(--t-fast) var(--ease); border-radius: 10px; }
 
 .nav { display: flex; flex-direction: column; gap: 3px; }
 
@@ -236,15 +282,30 @@ body.rail-collapsed .rail-collapse { position: static; margin: 0 auto 4px; }
 }
 .nav-item[aria-current='page'] .nav-sub { color: var(--text-2); }
 .nav-item:hover .nav-sub { color: var(--text-2); }
-.nav-item:hover { background: rgba(15, 33, 55, .04); color: var(--text); }
+.nav-item:hover { background: rgba(11, 31, 58, .04); color: var(--text); }
 
 .nav-item[aria-current='page'] {
-  background: linear-gradient(90deg, rgba(14, 124, 112, .13), rgba(14, 124, 112, .04));
-  border-color: rgba(14, 124, 112, .28);
+  background: linear-gradient(90deg, rgba(20, 184, 166, .15), rgba(20, 184, 166, .03));
+  border-color: rgba(20, 184, 166, .32);
   color: var(--brand-600);
   font-weight: 600;
 }
 .nav-item[aria-current='page'] svg { opacity: 1; color: var(--brand); }
+/* A 3px marker in the mark's own teal on the leading edge of the current row.
+   The wash behind it says "this one"; at a glance across a five-row rail the
+   wash alone is a slightly different white, and the bar is the thing the eye
+   actually catches. Drawn as a pseudo-element so it costs no layout and the
+   row does not move when it appears. */
+.nav-item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: -1px; top: 50%;
+  width: 3px; height: 62%;
+  transform: translateY(-50%);
+  border-radius: 0 3px 3px 0;
+  background: var(--grad-teal);
+}
+body.rail-collapsed .nav-item[aria-current='page']::before { height: 74%; }
 
 /* the live dot on each feature in the rail */
 .dot {
@@ -255,7 +316,7 @@ body.rail-collapsed .rail-collapse { position: static; margin: 0 auto 4px; }
   flex: none;
   transition: background .2s ease, box-shadow .2s ease;
 }
-.dot[data-state='running'] { background: var(--ok); box-shadow: 0 0 0 3px rgba(14, 124, 112, .18); }
+.dot[data-state='running'] { background: var(--ok); box-shadow: 0 0 0 3px rgba(15, 118, 110, .18); }
 .dot[data-state='starting'] { background: var(--warn); animation: pulse 1.4s ease-in-out infinite; }
 .dot[data-state='failed'], .dot[data-state='blocked'] { background: var(--down); }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .32; } }
@@ -276,8 +337,8 @@ body.rail-collapsed .rail-collapse { position: static; margin: 0 auto 4px; }
 }
 .nav-tag-inr {
   color: var(--brand);
-  border: 1px solid rgba(14, 124, 112, .3);
-  background: rgba(14, 124, 112, .08);
+  border: 1px solid rgba(15, 118, 110, .3);
+  background: rgba(15, 118, 110, .08);
 }
 /* The dot claims `margin-left: auto` to push itself right. With a tag in
    front of it that auto margin would push the TAG away from the dot and
@@ -326,6 +387,9 @@ body.rail-collapsed .nav-tag { display: none; }
   position: relative;
   z-index: 5;
 }
+/* The teal hairline under this bar is declared once, for every bar in the
+   product, in assets/brand.css — which this document loads last. See the
+   note there. */
 
 .topnav { display: flex; align-items: center; gap: 34px; }
 .topnav a {
@@ -387,7 +451,7 @@ body.rail-collapsed .nav-tag { display: none; }
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  box-shadow: 0 16px 38px -14px rgba(15, 33, 55, .3), 0 2px 6px rgba(15, 33, 55, .06);
+  box-shadow: 0 16px 38px -14px rgba(11, 31, 58, .3), 0 2px 6px rgba(11, 31, 58, .06);
   padding: 6px;
 }
 .acct-head { padding: 8px 10px 9px; border-bottom: 1px solid var(--line); margin-bottom: 5px; }
@@ -421,7 +485,7 @@ body.rail-collapsed .nav-tag { display: none; }
   transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
 }
 .btn-primary { background: var(--grad-btn); color: #fff; box-shadow: var(--glow); }
-.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 30px -12px rgba(14, 124, 112, .55), 0 1px 2px rgba(15, 33, 55, .08); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 30px -12px rgba(20, 184, 166, .55), 0 1px 2px rgba(11, 31, 58, .08); }
 .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); }
 .btn-ghost:hover { background: var(--surface-hover); border-color: rgba(148, 163, 184, .3); }
 .btn-lg { padding: 16px 30px; font-size: 16.5px; border-radius: var(--r-full); }
@@ -447,7 +511,7 @@ body.rail-collapsed .nav-tag { display: none; }
   position: absolute;
   inset: -30% 10% auto;
   height: 620px;
-  background: radial-gradient(ellipse 60% 50% at 50% 40%, rgba(14, 124, 112, .11), transparent 70%);
+  background: radial-gradient(ellipse 60% 50% at 50% 40%, rgba(15, 118, 110, .11), transparent 70%);
   pointer-events: none;
 }
 .hero::after {
@@ -455,8 +519,8 @@ body.rail-collapsed .nav-tag { display: none; }
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(15, 33, 55, .045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(15, 33, 55, .045) 1px, transparent 1px);
+    linear-gradient(rgba(11, 31, 58, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 31, 58, .045) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000, transparent 75%);
   pointer-events: none;
@@ -500,7 +564,7 @@ h1 {
   border-radius: var(--r-lg);
   background: var(--surface);
   border: 1px solid var(--line-strong);
-  box-shadow: 0 18px 44px -24px rgba(15, 33, 55, .22), 0 1px 2px rgba(15, 33, 55, .05);
+  box-shadow: 0 18px 44px -24px rgba(11, 31, 58, .22), 0 1px 2px rgba(11, 31, 58, .05);
   text-align: left;
 }
 
@@ -530,8 +594,8 @@ h1 {
 .idea-box textarea::placeholder { color: var(--text-3); }
 .idea-box textarea:focus {
   outline: none;
-  border-color: rgba(14, 124, 112, .55);
-  box-shadow: 0 0 0 3px rgba(14, 124, 112, .13);
+  border-color: rgba(15, 118, 110, .55);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, .13);
 }
 
 .idea-foot {
@@ -636,7 +700,7 @@ h1 {
   padding: 16px 18px;
   margin-bottom: 12px;
 }
-.idea-row.on { border-color: rgba(17, 148, 136, .38); background: linear-gradient(0deg, rgba(17,148,136,.035), rgba(17,148,136,.035)), var(--surface); }
+.idea-row.on { border-color: rgba(13, 148, 136, .38); background: linear-gradient(0deg, rgba(13, 148, 136,.035), rgba(13, 148, 136,.035)), var(--surface); }
 .idea-row-top { display: flex; align-items: flex-start; gap: 14px; }
 .idea-row h3 { margin: 0 0 3px; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; }
 .idea-when { font-size: 12px; color: var(--text-3); }
@@ -670,7 +734,7 @@ h1 {
 }
 .idea-switch .track::after {
   content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
-  border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(15,33,55,.28);
+  border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(11, 31, 58,.28);
   transition: transform .16s ease;
 }
 .idea-switch input:checked + .track { background: var(--brand); }
@@ -683,7 +747,7 @@ h1 {
 .idea-offer {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
   margin-top: 10px; padding: 11px 13px; border-radius: var(--r-md);
-  background: rgba(17, 148, 136, .07); border: 1px solid rgba(17, 148, 136, .2);
+  background: rgba(13, 148, 136, .07); border: 1px solid rgba(13, 148, 136, .2);
 }
 .idea-offer .who { font-size: 13px; flex: 1; min-width: 200px; line-height: 1.5; }
 .idea-offer .who b { font-weight: 650; }
@@ -716,7 +780,7 @@ h1 {
 /* ── content sections ───────────────────────────────────────────────────── */
 
 section.band { padding: 88px 40px; border-top: 1px solid var(--line); }
-section.band.alt { background: rgba(15, 33, 55, .035); }
+section.band.alt { background: rgba(11, 31, 58, .035); }
 
 .wrap { max-width: 1120px; margin: 0 auto; }
 
@@ -725,9 +789,9 @@ section.band.alt { background: rgba(15, 33, 55, .035); }
   margin-bottom: 14px;
   padding: 5px 13px;
   border-radius: var(--r-full);
-  background: rgba(17, 148, 136, .11);
-  border: 1px solid rgba(17, 148, 136, .24);
-  color: #7FE3D6;
+  background: rgba(13, 148, 136, .11);
+  border: 1px solid rgba(13, 148, 136, .24);
+  color: #5EE7D5;
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: .045em;
@@ -755,14 +819,14 @@ h2 {
   flex-direction: column;
   gap: 11px;
 }
-a.card:hover { transform: translateY(-3px); border-color: rgba(17, 148, 136, .34); background: var(--surface-2); }
+a.card:hover { transform: translateY(-3px); border-color: rgba(13, 148, 136, .34); background: var(--surface-2); }
 
 .card-ico {
   width: 42px; height: 42px;
   display: grid; place-items: center;
   border-radius: 11px;
-  background: rgba(17, 148, 136, .13);
-  border: 1px solid rgba(17, 148, 136, .22);
+  background: rgba(13, 148, 136, .13);
+  border: 1px solid rgba(13, 148, 136, .22);
   color: var(--cyan);
   margin-bottom: 5px;
 }
@@ -874,7 +938,7 @@ iframe.feature {
   border-radius: var(--r-sm);
   background: var(--surface-2);
   border: 1px solid var(--line);
-  color: #0B6A61;
+  color: #115E59;
   font-family: var(--mono);
   font-size: 13px;
   text-align: left;
@@ -914,7 +978,7 @@ iframe.feature {
     transform: translateX(-100%);
     transition: transform .22s ease;
   }
-  body.rail-open .rail { transform: none; box-shadow: 0 0 0 100vmax rgba(15, 33, 55, .38); }
+  body.rail-open .rail { transform: none; box-shadow: 0 0 0 100vmax rgba(11, 31, 58, .38); }
 
   /* The drawer is always the full rail.
 

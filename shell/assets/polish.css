@@ -28,13 +28,15 @@
    `:focus-visible` rather than `:focus`, so a mouse click does not draw a ring
    — which is the reason people removed the outline in the first place. */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--g600, var(--brand, #0E7C70));
+  outline: 2px solid var(--g600, var(--brand, #0F766E));
   outline-offset: 2px;
   border-radius: max(4px, var(--radius, 6px));
 }
-/* Inside a dark bar the green ring disappears. */
-:where(.topbar, .cwh, .rbrand, .sidebar) :where(a, button):focus-visible {
-  outline-color: #fff;
+/* Inside a dark bar the ring disappears against the ground, so it takes the
+   mark's own bright teal there — which is 8.9:1 on the brand navy and reads
+   as the product rather than as a browser default. */
+:where(.cwh, .rbrand, .sidebar, .authhead, .ringsheet) :where(a, button):focus-visible {
+  outline-color: #2DD4BF;
 }
 
 /* A skip target for the keyboard, on the pages that have a main region.
@@ -173,7 +175,7 @@
   border: 0; background: transparent; color: #5F727C; cursor: pointer;
   padding: 0; line-height: 0; border-radius: 8px; transition: color .14s, background .14s;
 }
-.pwreveal:hover { color: #0B6A61; background: rgba(14, 124, 112, .09); }
+.pwreveal:hover { color: #115E59; background: rgba(15, 118, 110, .09); }
 /* ── the press, composed rather than replaced ────────────────────────────
    The global affordance a few rules up — `:where(button, .btn):active {
    transform: translateY(1px) }` — REPLACES a transform, and this button's
@@ -190,7 +192,7 @@
    was silently broken by the same rule. */
 .pwreveal:not(:disabled):active,
 .pwtoggle:not(:disabled):active { transform: translateY(-50%) translateY(1px); }
-.pwreveal:focus-visible { outline: 2px solid #119488; outline-offset: 1px; }
+.pwreveal:focus-visible { outline: 2px solid #0D9488; outline-offset: 1px; }
 .pwreveal svg { width: 18px; height: 18px; pointer-events: none; display: block; }
 .pwreveal .i-eyeoff { display: none; }
 .pwreveal[aria-pressed="true"] .i-eye { display: none; }

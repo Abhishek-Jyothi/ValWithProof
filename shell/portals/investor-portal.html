@@ -34,6 +34,7 @@
      ───────────────────────────────────────────────────────────────────────── -->
 
 <link rel="stylesheet" href="/assets/polish.css">
+<link rel="stylesheet" href="/assets/brand.css">
 <script src="/vendor/react.min.js"></script>
 <script src="/vendor/react-dom.min.js"></script>
 <script src="/vendor/babel.min.js" data-vwp-jsx-compiler></script>
@@ -56,12 +57,12 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#F6F9F9; --panel:#fff; --ink:#0F2137; --ink2:#3D4F5C; --muted:#5F727C;
-  --line:#DDE9E7; --line2:#EBF3F2;
-  --g900:#08312D; --g700:#0B6A61; --g600:#0E7C70; --g500:#119488; --g100:#CCF5EF; --g50:#F0FBF9;
+  --bg:#F5FAFA; --panel:#fff; --ink:#0B1F3A; --ink2:#3D4F5C; --muted:#5F727C;
+  --line:#D8EBE7; --line2:#E8F5F3;
+  --g900:#042F2E; --g700:#115E59; --g600:#0F766E; --g500:#0D9488; --g100:#CCFBF1; --g50:#F0FDFA;
   --gold:#B45309; --gold-soft:#FEF3C7;
   --danger:#DC2626; --danger-soft:#FEE2E2; --warn:#B45309; --warn-soft:#FEF3C7;
-  --info:#0B6A61; --info-soft:#E6F5F3;
+  --info:#115E59; --info-soft:#E1F6F3;
   --r-sm:8px; --r-md:12px; --r-lg:16px;
   --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -183,13 +184,13 @@ h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
 .tabs{display:flex;gap:3px;padding:3px;background:var(--g50);border:1px solid var(--line);
   border-radius:var(--r-md);margin-bottom:18px}
 .tabs button{flex:1;padding:8px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}
-.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,33,55,.08)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(11, 31, 58,.08)}
 
 /* ── founder cards, for the investor to read ──────────────────────────── */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
 .fcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;
   display:flex;flex-direction:column;transition:border-color .14s,box-shadow .14s}
-.fcard:hover{border-color:var(--g500);box-shadow:0 6px 20px rgba(15,33,55,.07)}
+.fcard:hover{border-color:var(--g500);box-shadow:0 6px 20px rgba(11, 31, 58,.07)}
 .fhead{display:flex;gap:11px;align-items:flex-start;margin-bottom:11px}
 .disc{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;
   background:linear-gradient(140deg,var(--g600),var(--g900));color:#fff;font-weight:700;font-size:14px}
@@ -239,7 +240,7 @@ h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
   padding:11px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:#fff;
   font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:9px;
   transition:border-color .14s,box-shadow .14s,transform .14s}
-.alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(15,33,55,.08);
+.alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(11, 31, 58,.08);
   transform:translateY(-1px)}
 .alt:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
 .alt svg{width:18px;height:18px;flex:none}
@@ -725,7 +726,7 @@ function AskSheet({row, onClose, onSent}){
     }catch(ex){ setErr(ex.message); setBusy(false) }
   };
 
-  return <div style={{position:'fixed',inset:0,zIndex:70,background:'rgba(15,33,55,.42)',
+  return <div style={{position:'fixed',inset:0,zIndex:70,background:'rgba(11, 31, 58,.42)',
     display:'grid',placeItems:'center',padding:20}}
     onClick={e=>{ if(e.target===e.currentTarget) onClose() }}>
     <div className="card" style={{maxWidth:520,width:'100%',margin:0}} role="dialog" aria-modal="true">

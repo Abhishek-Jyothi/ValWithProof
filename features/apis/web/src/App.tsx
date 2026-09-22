@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Logo } from './components/Logo';
 import { Admin } from './pages/Admin';
 import { Home } from './pages/Home';
 
@@ -57,11 +58,27 @@ export default function App(): JSX.Element {
       ) : (
         <header className="border-b border-slate-200 bg-white">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-            <button type="button" onClick={() => go('home')} className="text-left">
-              <span className="text-sm font-semibold tracking-tight text-slate-900">
-                ValWithProof
+            {/* The lockup, top-left, going home. This corner carried the
+                wordmark alone — the one place in the product that named
+                ValWithProof without showing it. */}
+            <button
+              type="button"
+              onClick={() => go('home')}
+              aria-label="ValWithProof home"
+              className="group flex items-center gap-2.5 text-left transition hover:opacity-85"
+            >
+              <Logo
+                size={30}
+                className="shrink-0 animate-vwp-mark-in rounded-[9px] transition-transform duration-300 group-hover:-rotate-[4deg] group-hover:scale-105 motion-reduce:animate-none motion-reduce:transform-none"
+              />
+              <span>
+                <span className="text-sm font-semibold tracking-tight text-slate-900">
+                  ValWithProof
+                </span>
+                <span className="ml-2 hidden text-xs text-slate-500 sm:inline">
+                  API Recommendation Engine
+                </span>
               </span>
-              <span className="ml-2 text-xs text-slate-500">API Recommendation Engine</span>
             </button>
             {tabs}
           </div>

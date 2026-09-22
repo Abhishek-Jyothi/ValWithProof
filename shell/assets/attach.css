@@ -27,17 +27,17 @@
   max-width: 280px;
   text-decoration: none;
   border-radius: 11px;
-  border: 1px solid var(--line, var(--line-2, #DDE5E4));
+  border: 1px solid var(--line, var(--line-2, #D8E8E6));
   background: var(--card, var(--panel-2, #fff));
   transition: border-color .14s ease, box-shadow .14s ease, transform .14s ease;
 }
 .fchip:hover {
-  border-color: var(--g500, var(--brand, #17A092));
+  border-color: var(--g500, var(--brand, #14B8A6));
   box-shadow: 0 3px 12px rgba(12, 40, 28, .09);
   transform: translateY(-1px);
 }
 .fchip:focus-visible {
-  outline: 2px solid var(--g600, var(--brand, #0E7C70));
+  outline: 2px solid var(--g600, var(--brand, #0F766E));
   outline-offset: 2px;
 }
 
@@ -90,7 +90,7 @@
   width: 100%;
   max-height: 230px;
   object-fit: cover;
-  background: var(--g50, var(--panel-2, #F2F8F7));
+  background: var(--g50, var(--panel-2, #F1F9F8));
 }
 .fchip-cap {
   font-size: 11px;
@@ -99,7 +99,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-top: 1px solid var(--line, var(--line-2, #DDE5E4));
+  border-top: 1px solid var(--line, var(--line-2, #D8E8E6));
 }
 
 /* Inside a sent bubble the surrounding colour is already dark/green, so the
@@ -138,8 +138,8 @@
   max-width: 230px;
   padding: 5px 6px 5px 5px;
   border-radius: 9px;
-  border: 1px solid var(--line, var(--line-2, #DDE5E4));
-  background: var(--g50, var(--panel-2, #F2F8F7));
+  border: 1px solid var(--line, var(--line-2, #D8E8E6));
+  background: var(--g50, var(--panel-2, #F1F9F8));
   font-size: 11.5px;
 }
 .trayitem.busy {
@@ -189,7 +189,7 @@
 /* ── the paperclip ──────────────────────────────────────────────────────── */
 
 .clip {
-  border: 1px solid var(--line, var(--line-2, #DDE5E4));
+  border: 1px solid var(--line, var(--line-2, #D8E8E6));
   background: var(--card, var(--panel-2, #fff));
   border-radius: 10px;
   width: 38px;
@@ -202,7 +202,7 @@
   align-self: flex-end;
   transition: border-color .14s ease, background .14s ease;
 }
-.clip:hover:not(:disabled) { border-color: var(--g500, var(--brand, #17A092)); background: var(--g50, var(--panel-2, #F2F8F7)); }
+.clip:hover:not(:disabled) { border-color: var(--g500, var(--brand, #14B8A6)); background: var(--g50, var(--panel-2, #F1F9F8)); }
 .clip:disabled { opacity: .5; cursor: default; }
 
 /* ── drop target ────────────────────────────────────────────────────────── */
@@ -219,7 +219,7 @@
   place-items: center;
   border-radius: inherit;
   background: rgba(240, 250, 244, .93);
-  border: 2px dashed var(--g500, var(--brand, #17A092));
+  border: 2px dashed var(--g500, var(--brand, #14B8A6));
   pointer-events: none;
 }
 .is-dragging { position: relative; }
@@ -239,7 +239,7 @@
   width: 12px;
   height: 12px;
   border: 2px solid var(--line2, var(--line-2, #CBD9D8));
-  border-top-color: var(--g600, var(--brand, #0E7C70));
+  border-top-color: var(--g600, var(--brand, #0F766E));
   border-radius: 50%;
   animation: vwp-spin .7s linear infinite;
   vertical-align: -2px;
@@ -267,7 +267,7 @@
 }
 .chatlist .fchip:hover {
   background: rgba(255, 255, 255, .09);
-  border-color: var(--brand, #17A092);
+  border-color: var(--brand, #14B8A6);
   box-shadow: none;                     /* a drop shadow on near-black is a smudge */
 }
 .chatlist .fchip-name { color: var(--ink, #F1F9F8); }
@@ -289,21 +289,21 @@
 .composer .clip,
 .chatlist ~ .tray .trayitem,
 .tray .trayitem {
-  background: var(--panel-2, var(--g50, #F2F8F7));
+  background: var(--panel-2, var(--g50, #F1F9F8));
 }
 .composer .clip {
   color: var(--ink-2, #3C4D4B);
-  border-color: var(--line-2, var(--line, #DDE5E4));
+  border-color: var(--line-2, var(--line, #D8E8E6));
 }
 .composer .clip:hover:not(:disabled) {
   background: rgba(255, 255, 255, .07);
-  border-color: var(--brand, #17A092);
+  border-color: var(--brand, #14B8A6);
 }
 
 /* The drop veil is a near-white sheet by default, which on this surface is a
    flashbang the moment somebody drags a file in. */
 .chatlist > .dropveil {
   background: rgba(10, 16, 28, .9);
-  border-color: var(--brand, #17A092);
+  border-color: var(--brand, #14B8A6);
 }
 .chatlist > .dropveil .dropveil-in { color: var(--ink, #F1F9F8); }

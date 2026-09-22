@@ -10,11 +10,78 @@
     /* Stated rather than left to the browser, so the page colour matches the
        product shell exactly instead of defaulting to pure white. */
     @apply bg-slate-50 text-slate-800 antialiased;
-    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
-      Arial, sans-serif;
+    /* IBM Plex Sans, matching tailwind.config.js and the rest of the product.
+       This named Inter and index.html never loaded it, so every screen here
+       set in the system stack while the shell next door set in Plex. */
+    font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+      Helvetica, Arial, sans-serif;
   }
-  /* Tailwind has no slate-150; the cards use it for a softer divider. */
+  /* Tailwind has no slate-150; the cards use it for a softer divider. It is
+     defined in tailwind.config.js too — this rule is the one the components
+     reach for by literal class name, so the two have to agree. */
   .border-slate-150 {
-    border-color: #e9eef6;
+    border-color: #e4ecf3;
+  }
+  /* The keyboard ring, in the brand rather than in the browser default. */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #0f766e;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+@layer components {
+  /* ── motion ───────────────────────────────────────────────────────────
+     The results of a recommendation arrive all at once: a founder describes
+     an idea, waits, and eight cards appear in a single frame with nothing to
+     mark which part is the answer. The cards rise in sequence now.
+
+     Rules, the same the rest of the product keeps: motion explains a change,
+     arrivals stay under 400 ms, nothing travels more than ~10px, and only
+     opacity and transform are touched — both composite, neither reflows.
+
+     `motion-reduce:` handles the call sites that opt in by utility; this
+     block covers the two that are driven by a class name, and the media
+     query at the end covers both. */
+  .vwp-stagger > * {
+    animation: vwp-rise 0.28s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  .vwp-stagger > :nth-child(1) { animation-delay: 0ms; }
+  .vwp-stagger > :nth-child(2) { animation-delay: 45ms; }
+  .vwp-stagger > :nth-child(3) { animation-delay: 90ms; }
+  .vwp-stagger > :nth-child(4) { animation-delay: 135ms; }
+  .vwp-stagger > :nth-child(5) { animation-delay: 180ms; }
+  .vwp-stagger > :nth-child(n + 6) { animation-delay: 225ms; }
+
+  /* Waiting, in the shape of what is coming, rather than a spinner on an
+     empty page. */
+  .vwp-sk {
+    border-radius: 8px;
+    background: linear-gradient(
+      100deg,
+      rgba(11, 31, 58, 0.06) 30%,
+      rgba(20, 184, 166, 0.14) 50%,
+      rgba(11, 31, 58, 0.06) 70%
+    );
+    background-size: 200% 100%;
+    animation: vwp-shimmer 1.5s linear infinite;
+  }
+
+  /* The brand hairline — the mark's own two stops, where they are free to be
+     decorative rather than legible. */
+  .vwp-hair {
+    height: 2px;
+    border: 0;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, rgba(20, 184, 166, 0.55), transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vwp-stagger > *,
+  .vwp-sk {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

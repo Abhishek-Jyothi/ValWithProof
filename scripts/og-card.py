@@ -29,9 +29,13 @@ MARK = ROOT / 'shell' / 'assets' / 'favicon-512.png'
 W, H = 1200, 630
 
 # --grad in shell/assets/shell.css, read at its three stops.
-GRAD = [(0.00, (0x0F, 0x21, 0x37)),
-        (0.46, (0x0B, 0x4F, 0x49)),
-        (1.00, (0x0E, 0x7C, 0x70))]
+# The product's --grad, kept in step with shell/assets/shell.css: the navy the
+# mark sits on, running into the teal its V is drawn in. If that token moves,
+# move these three stops with it — a link preview in last season's colours is
+# the one surface nobody checks.
+GRAD = [(0.00, (0x0B, 0x1F, 0x3A)),
+        (0.48, (0x13, 0x4E, 0x4A)),
+        (1.00, (0x0F, 0x76, 0x6E))]
 CYAN = (0x2D, 0xD4, 0xBF)
 
 HEADLINE = 'Validate your startup idea\nwith proof, not opinions.'

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<meta name="description" content="ValwithProof — book verified business mentors. Free 45-minute meetings on Google Meet."/>
-<title>ValwithProof — Mentor Connect</title>
+<meta name="description" content="ValWithProof — book verified business mentors. Free 45-minute meetings on Google Meet."/>
+<title>ValWithProof — Mentor Connect</title>
 <!-- IBM Plex Sans for the interface, IBM Plex Mono for figures that change in
      place — a countdown, a price, a fit score — where proportional digits make
      the whole line jump on every tick.
@@ -52,8 +52,14 @@
 </head>
 <body>
   <header class="topbar"><div class="topbar-in">
-    <button class="logo" id="logo" aria-label="ValwithProof home">
-      <span class="mark">V</span><span>ValwithProof<small>MENTOR CONNECT</small></span>
+    <button class="logo" id="logo" aria-label="ValWithProof home">
+      <!-- The mark, not a letter. This was `<span class="mark">V</span>` — a V
+           in a gradient box standing in for the logo, on the screen a founder
+           spends the most time on. RELATIVE href for the same reason the
+           favicons above are relative: this app is served at its own root on a
+           laptop and under /f/experts/ behind the gateway. -->
+      <img class="mark" src="favicon.svg" width="28" height="28" alt="" aria-hidden="true"/>
+      <span>ValWithProof<small>MENTOR CONNECT</small></span>
     </button>
     <div class="spacer"></div>
     <!-- The bell. Left of the account menu because it is the thing you look

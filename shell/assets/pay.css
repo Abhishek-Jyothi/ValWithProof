@@ -17,7 +17,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(15, 33, 55, .46);
+  background: rgba(11, 31, 58, .46);
   backdrop-filter: blur(3px);
   animation: pay-fade .16s ease;
 }
@@ -31,7 +31,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  box-shadow: 0 28px 70px -24px rgba(15, 33, 55, .5);
+  box-shadow: 0 28px 70px -24px rgba(11, 31, 58, .5);
   animation: pay-rise .2s cubic-bezier(.16, 1, .3, 1);
 }
 @keyframes pay-rise {
@@ -48,7 +48,7 @@
   position: relative;
   padding: 22px 22px 18px;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(14, 124, 112, .05), transparent);
+  background: linear-gradient(180deg, rgba(15, 118, 110, .05), transparent);
 }
 .pay-eyebrow {
   display: inline-flex;
@@ -188,7 +188,7 @@
 }
 .pay-note.sim  { background: rgba(180, 83, 9, .07);  border-color: rgba(180, 83, 9, .26);  color: #7c3d05; }
 .pay-note.bad  { background: rgba(220, 38, 38, .07); border-color: rgba(220, 38, 38, .26); color: #991b1b; }
-.pay-note.good { background: rgba(14, 124, 112, .07); border-color: rgba(14, 124, 112, .26); color: #046C62; }
+.pay-note.good { background: rgba(15, 118, 110, .07); border-color: rgba(15, 118, 110, .26); color: #046C62; }
 /* A payment that has not landed is neither a success nor a failure, so it
    gets neither colour. Amber says "still happening" without the alarm that
    red would carry — a founder whose UPI is thirty seconds from settling
@@ -209,18 +209,18 @@
 .pay-terms { margin: 16px 22px 0; }
 
 .pay-terms-box {
-  border: 1px solid var(--line, rgba(15, 33, 55, .12));
+  border: 1px solid var(--line, rgba(11, 31, 58, .12));
   border-radius: var(--r-md, 12px);
-  background: var(--surface-2, #F2F7F6);
+  background: var(--surface-2, #F1F8F7);
   padding: 13px 14px;
 }
-.pay-terms-box.open { border-color: rgba(14, 124, 112, .3); }
+.pay-terms-box.open { border-color: rgba(15, 118, 110, .3); }
 
 .pay-terms-box h3 {
   margin: 0 0 3px;
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--text, #0F2137);
+  color: var(--text, #0B1F3A);
   letter-spacing: -.005em;
 }
 .pay-terms-lede {
@@ -238,10 +238,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2px 8px 2px 0;
-  border-top: 1px solid var(--line, rgba(15, 33, 55, .1));
-  border-bottom: 1px solid var(--line, rgba(15, 33, 55, .1));
+  border-top: 1px solid var(--line, rgba(11, 31, 58, .1));
+  border-bottom: 1px solid var(--line, rgba(11, 31, 58, .1));
 }
-.pay-terms-scroll:focus-visible { outline: 2px solid var(--brand, #0E7C70); outline-offset: 2px; }
+.pay-terms-scroll:focus-visible { outline: 2px solid var(--brand, #0F766E); outline-offset: 2px; }
 
 .pay-terms-list {
   margin: 8px 0;
@@ -256,7 +256,7 @@
   line-height: 1.55;
   color: var(--text-2, #3D4F5C);
 }
-.pay-terms-list b { color: var(--text, #0F2137); font-weight: 650; }
+.pay-terms-list b { color: var(--text, #0B1F3A); font-weight: 650; }
 
 .pay-terms-agree {
   display: flex;
@@ -265,7 +265,7 @@
   margin-top: 11px;
   font-size: 11.5px;
   line-height: 1.5;
-  color: var(--text, #0F2137);
+  color: var(--text, #0B1F3A);
   cursor: pointer;
 }
 .pay-terms-agree input {
@@ -273,11 +273,11 @@
   width: 16px;
   height: 16px;
   margin: 1px 0 0;
-  accent-color: var(--brand, #0E7C70);
+  accent-color: var(--brand, #0F766E);
   cursor: pointer;
 }
 .pay-terms-agree b { font-weight: 700; }
-.pay-terms-agree input:focus-visible { outline: 2px solid var(--brand, #0E7C70); outline-offset: 2px; }
+.pay-terms-agree input:focus-visible { outline: 2px solid var(--brand, #0F766E); outline-offset: 2px; }
 
 /* Already agreed: a one-line summary that opens if they want to re-read it.
    `details` rather than a modal — going back to check what you signed should
@@ -298,13 +298,13 @@
   width: 15px; height: 15px;
   display: grid; place-items: center;
   border-radius: 50%;
-  background: var(--brand, #0E7C70);
+  background: var(--brand, #0F766E);
   color: #fff;
   font-size: 9px;
   font-weight: 700;
 }
 .pay-terms-ver { margin-left: auto; font-weight: 500; color: var(--text-3, #5F727C); font-size: 10.5px; }
-.pay-terms-body { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line, rgba(15, 33, 55, .1)); }
+.pay-terms-body { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line, rgba(11, 31, 58, .1)); }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Payment setup — the founder's history.
@@ -324,15 +324,15 @@
 }
 .pay-sum > div {
   padding: 11px 13px;
-  border: 1px solid var(--line, rgba(15, 33, 55, .1));
+  border: 1px solid var(--line, rgba(11, 31, 58, .1));
   border-radius: var(--r-md, 12px);
-  background: var(--surface-2, #F2F7F6);
+  background: var(--surface-2, #F1F8F7);
 }
 .pay-sum b {
   display: block;
   font-size: 18px;
   font-weight: 700;
-  color: var(--text, #0F2137);
+  color: var(--text, #0B1F3A);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.01em;
 }
@@ -344,12 +344,12 @@
   align-items: flex-start;
   gap: 12px;
   padding: 11px 0;
-  border-bottom: 1px solid var(--line, rgba(15, 33, 55, .09));
+  border-bottom: 1px solid var(--line, rgba(11, 31, 58, .09));
 }
 .pay-row:last-child { border-bottom: 0; }
 
 .pay-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pay-row-main b { font-size: 13px; font-weight: 650; color: var(--text, #0F2137); }
+.pay-row-main b { font-size: 13px; font-weight: 650; color: var(--text, #0B1F3A); }
 .pay-row-main span { font-size: 11px; color: var(--text-2, #3D4F5C); line-height: 1.45; }
 /* Which terms this session was sold under. Quiet — it is provenance, not
    news — but present, because it is the thing a disputed refund turns on. */
@@ -361,7 +361,7 @@
    its own bad news. */
 .pay-row-note {
   font-size: 11.5px !important;
-  color: var(--text-1, #0F2137) !important;
+  color: var(--text-1, #0B1F3A) !important;
   font-weight: 600 !important;
   margin-top: 2px;
 }
@@ -376,7 +376,7 @@
 .pay-row-side > b {
   font-size: 13px;
   font-weight: 700;
-  color: var(--text, #0F2137);
+  color: var(--text, #0B1F3A);
   font-variant-numeric: tabular-nums;
 }
 
@@ -385,12 +385,12 @@
   font-weight: 650;
   padding: 2px 8px;
   border-radius: var(--r-full, 999px);
-  border: 1px solid var(--line, rgba(15, 33, 55, .12));
+  border: 1px solid var(--line, rgba(11, 31, 58, .12));
   color: var(--text-2, #3D4F5C);
-  background: var(--surface-2, #F2F7F6);
+  background: var(--surface-2, #F1F8F7);
   white-space: nowrap;
 }
-.pay-chip.ok   { background: rgba(14, 124, 112, .1); border-color: rgba(14, 124, 112, .28); color: #046C62; }
+.pay-chip.ok   { background: rgba(15, 118, 110, .1); border-color: rgba(15, 118, 110, .28); color: #046C62; }
 .pay-chip.warn { background: rgba(180, 83, 9, .1);   border-color: rgba(180, 83, 9, .28);   color: #7c3d05; }
 .pay-chip.bad  { background: rgba(220, 38, 38, .08); border-color: rgba(220, 38, 38, .26);  color: #991b1b; }
 
@@ -425,7 +425,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: var(--brand, #0E7C70);
+  color: var(--brand, #0F766E);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -472,8 +472,8 @@
   padding: 12px 14px 12px 16px;
   border-radius: var(--r-lg, 16px);
   background: var(--surface, #fff);
-  border: 1px solid var(--line-strong, rgba(15, 33, 55, .18));
-  box-shadow: 0 18px 40px -14px rgba(15, 33, 55, .35), 0 2px 6px rgba(15, 33, 55, .08);
+  border: 1px solid var(--line-strong, rgba(11, 31, 58, .18));
+  box-shadow: 0 18px 40px -14px rgba(11, 31, 58, .35), 0 2px 6px rgba(11, 31, 58, .08);
 }
 
 .pay-now-dot {
@@ -481,8 +481,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--brand, #0E7C70);
-  box-shadow: 0 0 0 4px rgba(14, 124, 112, .15);
+  background: var(--brand, #0F766E);
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, .15);
 }
 /* Pulsing only while something is genuinely in flight. A static dot for a
    booking that is merely unpaid — nothing is happening to it, and a pulse
@@ -496,7 +496,7 @@
 .pay-now-text b {
   font-size: 13px;
   font-weight: 650;
-  color: var(--text, #0F2137);
+  color: var(--text, #0B1F3A);
   line-height: 1.35;
 }
 .pay-now-text span {
@@ -515,12 +515,12 @@
   font-size: 13px;
   font-weight: 650;
   color: #fff;
-  background: var(--brand, #0E7C70);
+  background: var(--brand, #0F766E);
   cursor: pointer;
-  box-shadow: 0 6px 14px -6px rgba(14, 124, 112, .6);
+  box-shadow: 0 6px 14px -6px rgba(15, 118, 110, .6);
   transition: transform .18s cubic-bezier(.4, 0, .2, 1), background .18s;
 }
-.pay-now-btn:hover { background: var(--brand-600, #0B6A61); transform: translateY(-1px); }
+.pay-now-btn:hover { background: var(--brand-600, #115E59); transform: translateY(-1px); }
 .pay-now-btn:active { transform: none; }
 
 .pay-now-x {
@@ -535,10 +535,10 @@
   color: var(--text-3, #5F727C);
   cursor: pointer;
 }
-.pay-now-x:hover { background: var(--surface-hover, #E6F1EF); color: var(--text, #0F2137); }
+.pay-now-x:hover { background: var(--surface-hover, #E2F4F0); color: var(--text, #0B1F3A); }
 
 :where(.pay-now-btn, .pay-now-x, .pay-link):focus-visible {
-  outline: 2px solid var(--brand, #0E7C70);
+  outline: 2px solid var(--brand, #0F766E);
   outline-offset: 2px;
 }
 
@@ -612,8 +612,8 @@
   place-items: center;
   font-size: 25px;
   color: #fff;
-  background: linear-gradient(135deg, #0E7C70, #10B9A8);
-  box-shadow: 0 10px 26px -10px rgba(14, 124, 112, .7);
+  background: linear-gradient(135deg, #0F766E, #10B9A8);
+  box-shadow: 0 10px 26px -10px rgba(15, 118, 110, .7);
 }
 .pay-done h2 { margin: 0 0 6px; font-size: 17px; font-weight: 800; letter-spacing: -.35px; }
 .pay-done p { margin: 0 auto; max-width: 300px; font-size: 13px; line-height: 1.6; color: var(--text-2); }
