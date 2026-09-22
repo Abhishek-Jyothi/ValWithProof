@@ -33,10 +33,10 @@ W, H = 1200, 630
 # mark sits on, running into the teal its V is drawn in. If that token moves,
 # move these three stops with it — a link preview in last season's colours is
 # the one surface nobody checks.
-GRAD = [(0.00, (0x0B, 0x1F, 0x3A)),
-        (0.48, (0x13, 0x4E, 0x4A)),
-        (1.00, (0x0F, 0x76, 0x6E))]
-CYAN = (0x2D, 0xD4, 0xBF)
+GRAD = [(0.00, (0x0B, 0x25, 0x45)),
+        (0.48, (0x09, 0x49, 0x46)),
+        (1.00, (0x0E, 0x76, 0x71))]
+CYAN = (0x22, 0xD0, 0xC8)
 
 HEADLINE = 'Validate your startup idea\nwith proof, not opinions.'
 WORDMARK = 'ValWithProof'

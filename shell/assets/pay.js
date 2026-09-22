@@ -554,7 +554,7 @@ async function pay(ctx) {
           escape: false,
           ondismiss: () => reject(Object.assign(new Error('walked away'), { walkedAway: true })),
         },
-        theme: { color: '#0F766E' },
+        theme: { color: '#0E7671' },
       });
 
       rzp.on('payment.failed', (e) => reject(Object.assign(

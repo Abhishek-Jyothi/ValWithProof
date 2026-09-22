@@ -20,22 +20,22 @@
    layout is touched — this block is the whole retheme.
 
    Sept 2026, second pass: the ramp above was mixed BY HAND to sit near the
-   mark. It is the mark's own colour family now — #0B1F3A and #14B8A6/#2DD4BF,
+   mark. It is the mark's own colour family now — #0B2545 and #16B8B0/#22D0C8,
    read off the artwork rather than approximated from it, with the working
    steps taken from that family's own neighbours instead of blended towards a
    navy. Same token names, same ordering, same components; every step landed
    on equal or better contrast than the one it replaces:
 
-     #fff on --g600 …… 5.47:1   (primary buttons — was 5.08)
-     --g700 on #fff …… 7.58:1   (link and active-tab ink — was 6.46)
-     #fff on --g500 …… 3.74:1   (selected chips — unchanged)
+     #fff on --g600 …… 5.46:1   (primary buttons — was 5.08)
+     --g700 on #fff …… 7.93:1   (link and active-tab ink — was 6.46)
+     #fff on --g500 …… 3.81:1   (selected chips — was 3.74)
 
    which is to say the contrast is a wash or better against the teal it
    replaces, as it was against the blue before that. This is a brand
    correction, not a legibility regression. */
 :root{
-  --bg:#F5FAFA; --panel:#FFFFFF; --ink:#0B1F3A; --ink2:#3D4F5C; --muted:#5F727C;
-  --line:rgba(11, 31, 58,.11); --line2:rgba(11, 31, 58,.07);
+  --bg:#F7FBFA; --panel:#FFFFFF; --ink:#0B2545; --ink2:#3D4C5F; --muted:#606F80;
+  --line:rgba(11, 37, 69,.11); --line2:rgba(11, 37, 69,.07);
 
   /* The mark, exactly. Two colours, taken off shell/assets/favicon.svg rather
      than picked to look like it: --navy is the tile the monogram sits on and
@@ -43,35 +43,35 @@
      allowed to appear in a gradient that reads as "the logo" — the hero, the
      directory banner and the topbar mark — because that is what makes those
      surfaces recognisably this product rather than a nice blue-green. */
-  --navy:#0B1F3A; --teal:#2DD4BF; --teal-core:#14B8A6;
+  --navy:#0B2545; --teal:#22D0C8; --teal-core:#16B8B0;
 
   /* The three gradients the lockup itself implies: navy running into teal.
      Named here so the topbar mark, the hero and the directory banner are
      demonstrably the same move rather than three hand-mixed approximations
      of it. --grad-ink is the only one safe under white text — its lightest
-     stop is --g600 at 5.47:1. */
-  --grad-ink:linear-gradient(120deg,#0B1F3A 0%,#115E59 55%,#0F766E 100%);
-  --grad-mark:linear-gradient(140deg,#0B1F3A 0%,#134E4A 100%);
-  --grad-teal:linear-gradient(120deg,#2DD4BF 0%,#14B8A6 100%);
-  --grad-hair:linear-gradient(90deg,transparent,rgba(20,184,166,.55),transparent);
+     stop is --g600 at 5.46:1. */
+  --grad-ink:linear-gradient(120deg,#0B2545 0%,#0B5B57 55%,#0E7671 100%);
+  --grad-mark:linear-gradient(140deg,#0B2545 0%,#094946 100%);
+  --grad-teal:linear-gradient(120deg,#22D0C8 0%,#16B8B0 100%);
+  --grad-hair:linear-gradient(90deg,transparent,rgba(22, 184, 176,.55),transparent);
 
   /* The working ramp, derived from --teal by darkening towards --navy. Runs
      dark-to-light the way it did when it was green and when it was blue: g900
      is the emphasis colour, g50 is the palest wash.
 
      --teal itself is NOT in this ramp on purpose. It is beautiful on a dark
-     surface (8.72:1 on --navy) and unusable as a fill under white text
-     (1.86:1), and a token used for both is a token that will eventually be
+     surface (6.24:1 on --navy) and unusable as a fill under white text
+     (2.47:1), and a token used for both is a token that will eventually be
      used for the wrong one. Fills come from the ramp; the mark's teal is for
      dark grounds only. */
-  --g900:#042F2E; --g800:#134E4A; --g700:#115E59; --g600:#0F766E; --g500:#0D9488;
-  --g100:#CCFBF1; --g50:#F0FDFA;
+  --g900:#052E2C; --g800:#094946; --g700:#0B5B57; --g600:#0E7671; --g500:#11928B;
+  --g100:#CFF4F2; --g50:#F2FCFB;
 
   --gold:#B45309; --gold-soft:#FEF3C7;
   --danger:#DC2626; --danger-soft:#FEE2E2;
   --warn:#B45309;   --warn-soft:#FEF3C7;
 
-  --surface-raised:#F7FCFB; --surface-hover:#E2F4F0; --well:#F0F8F7;
+  --surface-raised:#F8FCFC; --surface-hover:#E5F3F2; --well:#F2F8F8;
 
   /* ══ THE SCALES ═════════════════════════════════════════════════════════
      Everything below this line was, until now, decided one call site at a
@@ -139,13 +139,13 @@
        2  something floating over the page — popover, dropdown, sticky bar
        3  something that has taken the page — modal, the ring overlay
      Nothing else casts a shadow. */
-  --e1:0 1px 2px rgba(11, 31, 58,.06);
-  --e2:0 4px 14px -6px rgba(11, 31, 58,.18),0 1px 3px rgba(11, 31, 58,.05);
-  --e3:0 18px 44px -18px rgba(11, 31, 58,.34),0 2px 8px rgba(11, 31, 58,.06);
+  --e1:0 1px 2px rgba(11, 37, 69,.06);
+  --e2:0 4px 14px -6px rgba(11, 37, 69,.18),0 1px 3px rgba(11, 37, 69,.05);
+  --e3:0 18px 44px -18px rgba(11, 37, 69,.34),0 2px 8px rgba(11, 37, 69,.06);
   /* The one coloured shadow, and it is only for the primary action. A teal
      glow under everything is a lava lamp; under the single thing the screen
      wants you to press it is emphasis. */
-  --e-teal:0 10px 30px -12px rgba(20,184,166,.5);
+  --e-teal:0 10px 30px -12px rgba(22, 184, 176,.5);
 
   /* ── motion ─────────────────────────────────────────────────────────────
      Three durations and two curves, the same numbers the shell names in
@@ -327,7 +327,7 @@ h3{font-size:var(--t-sm);font-weight:var(--w-head);line-height:var(--lh-head);
   border-radius:var(--r-md);padding:var(--s2) var(--s4);
   font-size:var(--t-ui);font-weight:var(--w-ui);line-height:1.2;
   box-shadow:var(--e1);transition:background .14s,border-color .14s,color .14s}
-.btn:hover{border-color:rgba(11, 31, 58,.22);background:var(--surface-raised)}
+.btn:hover{border-color:rgba(11, 37, 69,.22);background:var(--surface-raised)}
 .btn:focus-visible{outline:2px solid var(--g500);outline-offset:2px}
 .btn.p{background:var(--g600);border-color:var(--g600);color:#fff;font-weight:var(--w-head)}
 .btn.p:hover{background:var(--g700);border-color:var(--g700)}
@@ -351,7 +351,7 @@ h3{font-size:var(--t-sm);font-weight:var(--w-head);line-height:var(--lh-head);
 .tag{display:inline-flex;align-items:center;gap:var(--s1);background:var(--g50);color:var(--ink2);
   border-radius:var(--r-sm);padding:var(--s1) var(--s2);
   font-size:var(--t-xs);font-weight:var(--w-ui);line-height:1.35;border:1px solid var(--line2)}
-.tag.g{background:var(--g100);color:var(--g700);border-color:rgba(13, 148, 136,.32)}
+.tag.g{background:var(--g100);color:var(--g700);border-color:rgba(17, 146, 139,.32)}
 .tag.w{background:var(--warn-soft);color:var(--warn);border-color:rgba(251,191,36,.32)}
 .tag.d{background:var(--danger-soft);color:var(--danger);border-color:rgba(248,113,113,.32)}
 
@@ -359,7 +359,7 @@ h3{font-size:var(--t-sm);font-weight:var(--w-head);line-height:var(--lh-head);
 .vbadge{display:inline-flex;align-items:center;gap:var(--s1);
   font-size:var(--t-xs);font-weight:var(--w-ui);
   color:var(--g700);background:var(--g100);border-radius:var(--r-sm);
-  padding:var(--s1) var(--s2);border:1px solid rgba(15, 118, 110,.26)}
+  padding:var(--s1) var(--s2);border:1px solid rgba(14, 118, 113,.26)}
 /* The fill is data — each tier carries its own colour from the registry — so
    only the type and the shape are settled here. A rectangle with a pill radius
    was the thing making three different badges read as three different systems
@@ -393,14 +393,14 @@ label.f{display:block;font-size:var(--t-xs);font-weight:var(--w-ui);color:var(--
   padding:var(--s2) var(--s3);background:var(--well);
   font-size:var(--t-ui);font-weight:var(--w-body);outline:0}
 .inp::placeholder{color:var(--muted)}
-.inp:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(13, 148, 136,.24)}
+.inp:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(17, 146, 139,.24)}
 textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
 /* Help text is prose, so it is the one thing under a field set at 400. */
 .help{font-size:var(--t-sm);font-weight:var(--w-body);color:var(--muted);margin-top:var(--s1)}
 /* ── chips ─────────────────────────────────────────────────────────────────
    THE ONE ACCESSIBILITY DEFECT IN THIS PALETTE, and it is here.
 
-   A selected chip was white text on --g500 (#0D9488), which measures 3.74:1.
+   A selected chip was white text on --g500 (#11928B), which measures 3.81:1.
    The bar for text this size is 4.5:1, so every chip a founder had actually
    chosen was the least readable thing on the screen — the exact inversion of
    what selection is supposed to communicate.
@@ -447,7 +447,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
   font-size:11.5px;font-weight:600;border:1px solid transparent;line-height:1.35}
 .cover-item small{font-weight:500;opacity:.8}
 .cover-ic{font-weight:800;font-size:11px;line-height:1}
-.cover-item.yes{background:var(--g100);color:var(--g700);border-color:rgba(15, 118, 110,.26)}
+.cover-item.yes{background:var(--g100);color:var(--g700);border-color:rgba(14, 118, 113,.26)}
 .cover-item.near{background:var(--gold-soft);color:var(--gold);border-color:rgba(251,191,36,.34)}
 /* The gap. Stated plainly and not in red — a mentor not covering one of four
    areas is information, not an error. */
@@ -474,7 +474,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
    Anything that leaves this product. The arrow is part of the promise: it says
    a new tab is about to open, before it opens. */
 .exlink{color:var(--g700);font-weight:600;text-decoration:none;
-  border-bottom:1px solid rgba(17, 94, 89,.3);transition:border-color .14s,color .14s}
+  border-bottom:1px solid rgba(11, 91, 87,.3);transition:border-color .14s,color .14s}
 .exlink:hover{color:var(--g800);border-bottom-color:var(--g600)}
 .exlink-ic{font-size:.82em;margin-left:3px;opacity:.75;vertical-align:baseline}
 
@@ -499,7 +499,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
 
 /* expert cards */
 .xcard{position:relative;overflow:hidden;cursor:pointer;transition:border-color .12s,transform .12s}
-.xcard:hover{border-color:rgba(13, 148, 136,.4);transform:translateY(-1px)}
+.xcard:hover{border-color:rgba(17, 146, 139,.4);transform:translateY(-1px)}
 .stripe{height:4px}
 .rank{position:absolute;top:0;left:0;background:var(--g500);color:#fff;font-size:10.5px;
   font-weight:800;padding:3px 11px;border-radius:0 0 12px 0;letter-spacing:.4px;z-index:2}
@@ -590,7 +590,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
 .wk-col{min-width:0;border-radius:10px;padding:2px;border:1px solid transparent}
 /* The day the other two views are centred on. Marked here so that switching
    Week → Month → Week lands somewhere recognisable rather than anywhere. */
-.wk-col.on{border-color:rgba(15, 118, 110,.3);background:var(--g50)}
+.wk-col.on{border-color:rgba(14, 118, 113,.3);background:var(--g50)}
 .wk-day{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;
   border:none;background:transparent;border-radius:8px;padding:5px 2px 6px;
   transition:background .12s}
@@ -611,7 +611,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
   border-radius:7px;padding:5px 2px;font-size:11.5px;font-weight:700;color:var(--ink);
   font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;
   transition:background .12s,border-color .12s}
-.wslot:hover{background:var(--g50);border-color:rgba(15, 118, 110,.32)}
+.wslot:hover{background:var(--g50);border-color:rgba(14, 118, 113,.32)}
 .wslot.on{background:var(--g600);border-color:var(--g600);color:#fff}
 .wslot.taken{display:block;background:var(--well);border-color:transparent;color:var(--muted);
   text-decoration:line-through;text-decoration-thickness:1px;cursor:not-allowed;font-weight:600}
@@ -657,7 +657,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
   gap:2px;border:1px solid transparent;border-radius:8px;background:var(--surface-raised);
   font-size:12px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;
   padding:0;line-height:1;transition:background .12s,border-color .12s}
-.cal-day:hover{background:var(--g50);border-color:rgba(15, 118, 110,.3)}
+.cal-day:hover{background:var(--g50);border-color:rgba(14, 118, 113,.3)}
 .cal-day.on{background:var(--g600);border-color:var(--g600);color:#fff}
 /* A day with nothing on it. Rendered as a span rather than a disabled button:
    there is nothing to press, so it should not be in the tab order at all. */
@@ -683,7 +683,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
 .slotr{display:grid;grid-template-columns:74px 1fr auto;align-items:center;gap:10px;width:100%;
   text-align:left;border:1px solid var(--line);background:var(--surface-raised);
   border-radius:9px;padding:8px 11px;margin-bottom:5px;transition:background .12s,border-color .12s}
-.slotr:hover{background:var(--g50);border-color:rgba(15, 118, 110,.32)}
+.slotr:hover{background:var(--g50);border-color:rgba(14, 118, 113,.32)}
 .slotr-t{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 .slotr-th{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .slotr-x{font-size:11px;font-weight:700;color:var(--g700)}
@@ -718,7 +718,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
    Nothing is gated any more. */
 
 /* upload */
-.drop{border:2px dashed rgba(13, 148, 136,.35);border-radius:14px;padding:26px;text-align:center;background:var(--g50)}
+.drop{border:2px dashed rgba(17, 146, 139,.35);border-radius:14px;padding:26px;text-align:center;background:var(--g50)}
 .drop.has{border-style:solid;border-color:var(--g600);background:var(--surface-raised);text-align:left;padding:15px}
 .filerow{display:flex;gap:12px;align-items:center}
 .pdfic{width:40px;height:48px;border-radius:6px;background:var(--surface-raised);border:1px solid var(--line);
@@ -773,7 +773,7 @@ tr:last-child td{border-bottom:0}
 .sendrow{border-top:1px solid var(--line);padding:12px;display:flex;gap:9px;align-items:flex-end}
 .sendrow textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;
   outline:0;resize:none;min-height:44px;max-height:120px;background:var(--well)}
-.sendrow textarea:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(13, 148, 136,.24)}
+.sendrow textarea:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(17, 146, 139,.24)}
 
 /* google meet */
 /* ── waiting on a mentor ────────────────────────────────────────────────
@@ -788,11 +788,11 @@ tr:last-child td{border-bottom:0}
 /* A pulse rather than a spinner: nothing is in flight, a person is deciding,
    and a spinner would promise a resolution that is not coming on its own. */
 .waiting-dot{width:8px;height:8px;border-radius:50%;background:var(--g500);flex:none;
-  box-shadow:0 0 0 0 rgba(13, 148, 136,.5);animation:waitpulse 2.4s ease-out infinite}
+  box-shadow:0 0 0 0 rgba(17, 146, 139,.5);animation:waitpulse 2.4s ease-out infinite}
 @keyframes waitpulse{
-  0%{box-shadow:0 0 0 0 rgba(13, 148, 136,.45)}
-  70%{box-shadow:0 0 0 7px rgba(13, 148, 136,0)}
-  100%{box-shadow:0 0 0 0 rgba(13, 148, 136,0)}
+  0%{box-shadow:0 0 0 0 rgba(17, 146, 139,.45)}
+  70%{box-shadow:0 0 0 7px rgba(17, 146, 139,0)}
+  100%{box-shadow:0 0 0 0 rgba(17, 146, 139,0)}
 }
 .waiting-body{margin-top:9px}
 .waiting-lbl{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
@@ -817,12 +817,12 @@ tr:last-child td{border-bottom:0}
    it borrows the waiting panel's shape and changes only what has changed —
    the dot stops pulsing, because nothing is being waited for any more, and
    the proposed slot is the one thing on the panel drawn as chosen. */
-.waiting.proposed{background:var(--g100);border-color:rgba(13, 148, 136,.34)}
+.waiting.proposed{background:var(--g100);border-color:rgba(17, 146, 139,.34)}
 .waiting-dot.answered{background:var(--g600);animation:none;
-  box-shadow:0 0 0 3px rgba(13, 148, 136,.18)}
+  box-shadow:0 0 0 3px rgba(17, 146, 139,.18)}
 .waiting-slot.pick{background:var(--g600);border-color:var(--g600);color:#fff}
 .waiting-slot.pick b{color:#fff}
-.waiting-slot.pick small{color:#C9F3EE}
+.waiting-slot.pick small{color:#CBF1EF}
 
 /* ── review before sending ──────────────────────────────────────────────
    The confirmation sheet a founder sees before a booking request leaves.
@@ -998,7 +998,7 @@ tr:last-child td{border-bottom:0}
 .infrow:last-child{margin-bottom:0}
 .infrow .k{color:var(--muted);min-width:74px;font-weight:600}
 .conf{font-size:10px;font-weight:800;color:var(--g700);background:var(--g100);border-radius:999px;
-  padding:1px 7px;border:1px solid rgba(15, 118, 110,.26)}
+  padding:1px 7px;border:1px solid rgba(14, 118, 113,.26)}
 .ev{font-size:11px;color:var(--muted);font-style:italic}
 .qmeter{display:flex;align-items:center;gap:10px;margin-top:4px}
 .qmeter .bar{flex:1;height:7px;background:var(--well);border-radius:4px;overflow:hidden}
@@ -1043,7 +1043,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
   background:var(--g100);border-bottom:1px solid var(--line2);
   font-size:11px;font-weight:700;color:var(--g700);letter-spacing:.2px}
 .browse-card .livedot{width:7px;height:7px;border-radius:50%;background:var(--g600);
-  box-shadow:0 0 0 3px rgba(15, 118, 110,.18);animation:livepulse 1.6s ease-in-out infinite}
+  box-shadow:0 0 0 3px rgba(14, 118, 113,.18);animation:livepulse 1.6s ease-in-out infinite}
 @keyframes livepulse{0%,100%{opacity:1}50%{opacity:.45}}
 
 
@@ -1069,7 +1069,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
    the card is a dark surface and this is where the light is coming from. */
 .xhero::after{
   content:'';position:absolute;top:-40%;right:-8%;width:52%;height:180%;
-  background:radial-gradient(closest-side,rgba(45,212,191,.30),transparent 70%);
+  background:radial-gradient(closest-side,rgba(34, 208, 200,.30),transparent 70%);
   pointer-events:none;
 }
 .xhero-in{position:relative;z-index:1;max-width:none}
@@ -1112,7 +1112,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 .nowrail-hd{display:flex;align-items:center;gap:9px;margin-bottom:10px}
 .nowrail-hd h2{margin:0;font-size:15px}
 .nowrail-hd .livedot{width:8px;height:8px;border-radius:50%;background:var(--g600);
-  box-shadow:0 0 0 3px rgba(15, 118, 110,.16);animation:livepulse 1.6s ease-in-out infinite}
+  box-shadow:0 0 0 3px rgba(14, 118, 113,.16);animation:livepulse 1.6s ease-in-out infinite}
 .nowrail-scroll{display:flex;gap:11px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity}
 .nowrail-scroll::-webkit-scrollbar{height:6px}
 .nowrail-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
@@ -1121,7 +1121,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
   background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px;
   display:flex;flex-direction:column;gap:9px;transition:border-color .12s,transform .12s;
 }
-.nowcard:hover{border-color:rgba(15, 118, 110,.4);transform:translateY(-1px)}
+.nowcard:hover{border-color:rgba(14, 118, 113,.4);transform:translateY(-1px)}
 .nowcard .nm{font-weight:700;font-size:13.5px;letter-spacing:-.15px}
 .nowcard .rl{font-size:11.5px;color:var(--muted);line-height:1.4}
 .nowcard .left{font-size:11px;font-weight:700;color:var(--g700)}
@@ -1156,7 +1156,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 .accessbar .lock{flex:none;font-size:14px}
 .accessbar b{color:var(--ink)}
 .accessbar .grow{flex:1;min-width:170px;line-height:1.55}
-.accessbar.open{background:var(--g50);border-color:rgba(15, 118, 110,.22)}
+.accessbar.open{background:var(--g50);border-color:rgba(14, 118, 113,.22)}
 
 .pricetag{
   display:inline-flex;align-items:baseline;gap:5px;
@@ -1474,7 +1474,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 
    So the call is branded where the eye lands first. The top of the card is
    the mark’s own navy-to-teal ground — the one surface --teal is legible on
-   (8.72:1) and, with the hero and the topbar mark, one of the few places in
+   (6.24:1) and, with the hero and the topbar mark, one of the few places in
    this app that gradient is allowed to mean anything. Everything below it is
    ordinary panel on ordinary tokens, because what happens there — read the
    goal, watch the clock, press one of two buttons — is ordinary work and
@@ -1484,7 +1484,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
    backdrop — a call is the only thing in this app that expires while you are
    looking at something else. */
 .ringlayer{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;
-  padding:var(--s4);background:rgba(11, 31, 58,.62);backdrop-filter:blur(4px);
+  padding:var(--s4);background:rgba(11, 37, 69,.62);backdrop-filter:blur(4px);
   animation:ringin .16s ease-out}
 .ringlayer[hidden]{display:none}
 body.ringing{overflow:hidden}
@@ -1506,7 +1506,7 @@ body.ringing{overflow:hidden}
    The mark’s two colours in the mark’s own direction, with --g600 as the
    third stop so the ramp the rest of the app is painted in is visibly the
    same family. See the --navy/--teal note at the top of this file. */
-.ring-top{background:linear-gradient(140deg,var(--navy) 0%,#134E4A 60%,var(--g600) 100%);
+.ring-top{background:linear-gradient(140deg,var(--navy) 0%,#094946 60%,var(--g600) 100%);
   padding:var(--s4) var(--s6) var(--s6);color:#fff}
 
 .ring-brand{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s4)}
@@ -1525,14 +1525,14 @@ body.ringing{overflow:hidden}
    generated face for somebody you are about to meet is a small lie.
 
    Solid --teal on the navy end of the band, which is the one ground it is
-   readable on — as a fill under white text it is 1.86:1 and unusable, which
+   readable on — as a fill under white text it is 2.47:1 and unusable, which
    is why it is navy ink on teal here rather than the reverse. */
 .ring-face{width:52px;height:52px;border-radius:var(--r-pill);flex:none;display:grid;
   place-items:center;font-size:var(--t-h3);font-weight:var(--w-fig);letter-spacing:.02em;
   color:var(--navy);background:var(--teal);
   animation:ringpulse 1.6s ease-in-out infinite}
-@keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(45,212,191,.5)}
-  70%{box-shadow:0 0 0 12px rgba(45,212,191,0)}}
+@keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(34, 208, 200,.5)}
+  70%{box-shadow:0 0 0 12px rgba(34, 208, 200,0)}}
 @media (prefers-reduced-motion:reduce){.ring-face{animation:none}}
 .ring-name{font-size:var(--t-h3);font-weight:var(--w-head);color:#fff;
   letter-spacing:var(--tr-h3);line-height:var(--lh-head);
@@ -1658,7 +1658,7 @@ body.ringing{overflow:hidden}
   background:var(--well);border:1px solid var(--line2);font-size:12.5px;line-height:1.5;color:var(--ink2)}
 .safe-status b{color:var(--ink)}
 .safe-dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--muted)}
-.safe-status.ok{background:var(--g50);border-color:rgba(15, 118, 110,.22)}
+.safe-status.ok{background:var(--g50);border-color:rgba(14, 118, 113,.22)}
 .safe-status.ok .safe-dot{background:var(--g600)}
 .safe-status.wait{background:var(--warn-soft);border-color:rgba(180,83,9,.28)}
 .safe-status.wait .safe-dot{background:var(--warn)}
@@ -1792,12 +1792,12 @@ body.embed .profile-side{top:var(--s4)}
 .mcard,.mrow,a.card{transition:transform var(--t-fast) var(--ease),
   box-shadow var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease)}
 .mcard:hover,.mrow:hover,a.card:hover{transform:translateY(-2px);
-  border-color:rgba(20,184,166,.38);box-shadow:var(--e2)}
+  border-color:rgba(22, 184, 176,.38);box-shadow:var(--e2)}
 
 /* Waiting: the shape of the thing that is coming, rather than a spinner in
    the middle of an empty page. */
 .sk{border-radius:var(--r-sm);
-  background:linear-gradient(100deg,rgba(11,31,58,.06) 30%,rgba(20,184,166,.14) 50%,rgba(11,31,58,.06) 70%);
+  background:linear-gradient(100deg,rgba(11, 37, 69,.06) 30%,rgba(22, 184, 176,.14) 50%,rgba(11, 37, 69,.06) 70%);
   background-size:200% 100%;animation:vwpShimmer 1.5s linear infinite}
 .sk + .sk{margin-top:var(--s2)}
 .sk-line{height:12px}

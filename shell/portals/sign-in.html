@@ -27,11 +27,11 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#F5FAFA; --panel:#fff; --ink:#0B1F3A; --ink2:#3D4F5C; --muted:#5F727C;
-  --line:#D8EBE7; --line2:#E8F5F3;
-  --g900:#042F2E; --g700:#115E59; --g600:#0F766E; --g500:#0D9488; --g100:#CCFBF1; --g50:#F0FDFA;
+  --bg:#F7FBFA; --panel:#fff; --ink:#0B2545; --ink2:#3D4C5F; --muted:#606F80;
+  --line:#D9EAEA; --line2:#EDF6F6;
+  --g900:#052E2C; --g700:#0B5B57; --g600:#0E7671; --g500:#11928B; --g100:#CFF4F2; --g50:#F2FCFB;
   /* The two hexes the mark is actually drawn in. */
-  --navy:#0B1F3A; --teal:#14B8A6; --cyan:#2DD4BF;
+  --navy:#0B2545; --teal:#16B8B0; --cyan:#22D0C8;
   --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
@@ -81,9 +81,9 @@ button{font:inherit;cursor:pointer}
 /* Navy into teal, which is the move the mark makes — and reading it at full
    height is the first thing a mentor sees of this product. It was teal into
    darker teal before, which is a handsome panel and is not the logo. White on
-   the lightest stop is 7.58:1. */
+   the lightest stop is 7.93:1. */
 .door.mentor{background:linear-gradient(155deg,var(--navy) 0%,var(--g700) 100%);color:#fff}
-.door.mentor:hover{background:linear-gradient(155deg,#102C4E 0%,var(--g600) 100%)}
+.door.mentor:hover{background:linear-gradient(155deg,#10294A 0%,var(--g600) 100%)}
 
 .door .ic{width:78px;height:78px;border-radius:23px;display:grid;place-items:center;flex:none;
   transition:transform .18s ease}

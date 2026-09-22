@@ -16,16 +16,16 @@
  *          step lands within ~0.3 of the contrast ratio Tailwind's own step
  *          had (measured on white), so `text-slate-500` is still the muted
  *          ink it was and `text-slate-900` is still near-black — it is the
- *          brand navy #0B1F3A now rather than a generic slate.
+ *          brand navy #0B2545 now rather than a generic slate.
  *
  *   blue   becomes the brand teal outright, cut so the steps that CARRY TEXT
- *          are the legible ones: 600 is 5.47:1 on white and 700 is 7.58:1,
+ *          are the legible ones: 600 is 5.46:1 on white and 700 is 7.93:1,
  *          where Tailwind's blue-600/700 were 5.17 and 6.70. The light end
- *          (300/400/500) is the mark's own #2DD4BF / #14B8A6 family and is
+ *          (300/400/500) is the mark's own #22D0C8 / #16B8B0 family and is
  *          for fills, rings and bars — never for type.
  *
  *   emerald follows blue. A teal product cannot also own a distinct
- *          teal-green "success": #10B981 beside #14B8A6 reads as a mistake
+ *          teal-green "success": #10B981 beside #16B8B0 reads as a mistake
  *          rather than as a second meaning. "Within the free tier" is the
  *          brand colour now, which is the same call shell.css makes for --ok.
  *
@@ -42,9 +42,9 @@
 
 /* The brand teal, as its own name too, for markup written after this. */
 const brand = {
-  50: '#F0FDFA', 100: '#CCFBF1', 200: '#99F6E4', 300: '#5EEAD4',
-  400: '#0D9488', 500: '#14B8A6', 600: '#0F766E', 700: '#115E59',
-  800: '#134E4A', 900: '#0B2C2B', 950: '#042F2E',
+  50: '#F2FCFB', 100: '#CFF4F2', 200: '#A2EBE8', 300: '#5FE3DC',
+  400: '#11928B', 500: '#16B8B0', 600: '#0E7671', 700: '#0B5B57',
+  800: '#094946', 900: '#073734', 950: '#052E2C',
 };
 
 export default {
@@ -56,17 +56,17 @@ export default {
            Tailwind has no equivalent for — this app reaches for a divider
            softer than 200 without vanishing like 100. */
         slate: {
-          50: '#F5F9FA', 100: '#EDF3F6', 150: '#E4ECF3', 200: '#DCE6EE',
-          300: '#C3D2DF', 400: '#8FA3B5', 500: '#5F7183', 600: '#445566',
-          700: '#2F3F50', 800: '#1B2C3F', 900: '#0B1F3A', 950: '#061422',
+          50: '#F6F8FA', 100: '#EDF1F5', 150: '#E6EBF2', 200: '#DEE5EF',
+          300: '#C3D0E0', 400: '#8FA0B5', 500: '#5D6E83', 600: '#435265',
+          700: '#2E3D4F', 800: '#1A2B3F', 900: '#0B2545', 950: '#07111e',
         },
         blue: brand,
         emerald: brand,
         brand,
         /* The two hexes that ARE the logo, under their own names, for the
            mark and for anything that has to be exactly it. */
-        navy: '#0B1F3A',
-        teal: { ...brand, DEFAULT: '#14B8A6', bright: '#2DD4BF' },
+        navy: '#0B2545',
+        teal: { ...brand, DEFAULT: '#16B8B0', bright: '#22D0C8' },
       },
 
       /* Shadows that read on paper: tight and near-neutral, invisible until
@@ -74,13 +74,13 @@ export default {
          Tailwind's slate, so a raised card warms towards the brand instead of
          towards grey. */
       boxShadow: {
-        sm: '0 1px 2px rgba(11,31,58,.06)',
-        DEFAULT: '0 1px 3px rgba(11,31,58,.08), 0 1px 2px rgba(11,31,58,.04)',
-        md: '0 4px 10px -2px rgba(11,31,58,.09), 0 2px 4px -2px rgba(11,31,58,.05)',
-        lg: '0 10px 22px -6px rgba(11,31,58,.11), 0 4px 8px -4px rgba(11,31,58,.06)',
-        xl: '0 20px 40px -12px rgba(11,31,58,.15), 0 8px 16px -8px rgba(11,31,58,.08)',
+        sm: '0 1px 2px rgba(11, 37, 69,.06)',
+        DEFAULT: '0 1px 3px rgba(11, 37, 69,.08), 0 1px 2px rgba(11, 37, 69,.04)',
+        md: '0 4px 10px -2px rgba(11, 37, 69,.09), 0 2px 4px -2px rgba(11, 37, 69,.05)',
+        lg: '0 10px 22px -6px rgba(11, 37, 69,.11), 0 4px 8px -4px rgba(11, 37, 69,.06)',
+        xl: '0 20px 40px -12px rgba(11, 37, 69,.15), 0 8px 16px -8px rgba(11, 37, 69,.08)',
         /* The one coloured shadow, for the one primary action per screen. */
-        brand: '0 10px 24px -8px rgba(20,184,166,.5)',
+        brand: '0 10px 24px -8px rgba(22, 184, 176,.5)',
       },
 
       /* IBM Plex Sans, which is what the rest of the product loads and names.

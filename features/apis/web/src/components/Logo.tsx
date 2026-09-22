@@ -32,11 +32,11 @@ export function Logo({
     >
       <defs>
         <linearGradient id={id} x1="17" y1="21" x2="30.5" y2="47.5" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#2DD4BF" />
-          <stop offset="1" stopColor="#14B8A6" />
+          <stop offset="0" stopColor="#22D0C8" />
+          <stop offset="1" stopColor="#16B8B0" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="14" fill="#0B1F3A" />
+      <rect width="64" height="64" rx="14" fill="#0B2545" />
       <path d="M17 21 L30.5 47.5" fill="none" stroke={`url(#${id})`} strokeWidth="8.6"
         strokeLinecap="round" strokeLinejoin="round" />
       <path d="M30.5 47.5 L44 13" fill="none" stroke="#FFFFFF" strokeWidth="8.6"

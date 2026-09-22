@@ -15,7 +15,7 @@ const TEAM = [
     bio: 'Sets the product vision and leads how ValWithProof turns raw ideas into evidence founders can act on.',
     photo: '/assets/team/abhishek-jyothi.jpg',
     initials: 'AJ',
-    tint: 'linear-gradient(135deg,#12A594,#115E59)',
+    tint: 'linear-gradient(135deg,#12A594,#0B5B57)',
     linkedin: 'https://www.linkedin.com/in/abhishek-jyothi-624ab4293/',
   },
   {
@@ -69,7 +69,7 @@ const TEAM = [
     bio: 'Turns raw market and demand signals into the numbers behind every validation score.',
     photo: '/assets/team/pradeep-kankanala.jpg',
     initials: 'PK',
-    tint: 'linear-gradient(135deg,#5EEAD4,#0D9488)',
+    tint: 'linear-gradient(135deg,#5FE3DC,#11928B)',
     linkedin: 'https://www.linkedin.com/in/pradeepreddy-kankanala-a0b467337/',
   },
 ]

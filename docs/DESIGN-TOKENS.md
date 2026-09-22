@@ -29,15 +29,21 @@ Read off the supplied artwork, not approximated from it.
 
 | | Value | What it is |
 |---|---|---|
-| Navy | `#0B1F3A` | the ground the monogram sits on |
-| Teal | `#14B8A6` | the V's left arm, at the vertex |
-| Teal, bright | `#2DD4BF` | the same arm at the top — the mark's arm is a gradient |
+| Navy | `#0B2545` | primary brand colour — the ground the monogram sits on |
+| Teal | `#16B8B0` | accent — the V's arm and the checkmark |
+| White | `#FFFFFF` | the mark on a dark ground; every light surface |
+| Teal, bright | `#22D0C8` | derived: the arm's light stop, for dark grounds and the gradient |
+
+The first three are given. `#22D0C8` is the only colour in this file that is
+not — it is `#16B8B0` lifted along its own hue, because the mark's arm is a
+gradient rather than a flat fill and because a dark surface needs a step the
+accent cannot reach (`#16B8B0` is 6.2:1 on the navy; `#22D0C8` is 8.0:1).
 
 Everything below is those three plus the status hues that have to stay
 distinguishable from them.
 
-**Neither teal is legible as type on paper** — `#14B8A6` is 2.49:1 on white and
-`#2DD4BF` is 1.86:1. They own the mark, fills, hairlines, focus rings and every
+**Neither teal is legible as type on paper** — `#16B8B0` is 2.47:1 on white and
+`#22D0C8` is 1.92:1. They own the mark, fills, hairlines, focus rings and every
 dark ground in the product. Anything a person has to *read* comes from the ramp
 below. A token used for both is a token that will eventually be used for the
 wrong one.
@@ -48,35 +54,35 @@ The teal's own family, one role per step. Contrast is measured on `#FFFFFF`.
 
 | Token | Value | On white | Role |
 |---|---|---|---|
-| `--g50` | `#F0FDFA` | — | palest wash |
-| `--g100` | `#CCFBF1` | — | tag and pill grounds |
-| `--g500` | `#0D9488` | 3.74:1 | fills, chart bars, selected chips — **not type** |
-| `--g600` / `--brand` | `#0F766E` | 5.47:1 | primary buttons under white, accent text |
-| `--g700` / `--brand-600` | `#115E59` | 7.58:1 | links, coloured text, hover of the above |
-| `--g800` | `#134E4A` | 9.48:1 | emphasis |
-| `--g900` | `#042F2E` | 13.9:1 | strongest |
+| `--g50` | `#F2FCFB` | — | palest wash |
+| `--g100` | `#CFF4F2` | — | tag and pill grounds |
+| `--g500` | `#11928B` | 3.81:1 | fills, chart bars, selected chips — **not type** |
+| `--g600` / `--brand` | `#0E7671` | 5.46:1 | primary buttons under white, accent text |
+| `--g700` / `--brand-600` | `#0B5B57` | 7.93:1 | links, coloured text, hover of the above |
+| `--g800` | `#094946` | 10.23:1 | emphasis |
+| `--g900` | `#052E2C` | 14.65:1 | strongest |
 
 Every step replaced a hand-mixed predecessor with **equal or better** contrast
-(`--brand` 5.08 → 5.47, `--brand-600` 6.46 → 7.58), which is what makes the
+(`--brand` 5.08 → 5.46, `--brand-600` 6.46 → 7.93), which is what makes the
 change a brand correction rather than a legibility regression.
 
 ## Surfaces — cool paper, brighter as it comes forward
 
 | Role | Value | Where |
 |---|---|---|
-| Deepest | `#ECF5F4` | the body under the app |
-| Page | `#F5FAFA` | the canvas behind everything |
+| Deepest | `#EEF4F4` | the body under the app |
+| Page | `#F7FBFA` | the canvas behind everything |
 | App chrome | `#FFFFFF` | sidebar, top bar |
 | Surface | `#FFFFFF` | cards, panels |
-| Surface raised | `#F1F8F7` | inputs, wells |
-| Surface hover | `#E2F4F0` | the top of the stack |
+| Surface raised | `#F3F8F8` | inputs, wells |
+| Surface hover | `#E5F3F2` | the top of the stack |
 
 ## Lines
 
 | Role | Value |
 |---|---|
-| Hairline | `rgba(11, 31, 58, .10)` |
-| Emphasis | `rgba(11, 31, 58, .18)` |
+| Hairline | `rgba(11, 37, 69, .10)` |
+| Emphasis | `rgba(11, 37, 69, .18)` |
 
 Alpha rather than solid, so they hold up over any surface in the stack without
 needing a variant per layer. Tinted with the navy, not with a neutral grey —
@@ -87,9 +93,9 @@ hardest one to notice and the one that makes a page feel off.
 
 | Role | Value | On `#FFFFFF` |
 |---|---|---|
-| Primary | `#0B1F3A` | 16.5:1 |
-| Secondary | `#3D4F5C` | 8.5:1 |
-| Tertiary | `#5F727C` | 5.0:1 |
+| Primary | `#0B2545` | 15.4:1 |
+| Secondary | `#3D4C5F` | 8.8:1 |
+| Tertiary | `#606F80` | 5.1:1 |
 
 ## Gradients
 
@@ -98,8 +104,8 @@ the **lightest stop, not the average** — a gradient whose tail is illegible is
 one that fades the end of every word it is clipped to.
 
 ```
-  --grad      linear-gradient(100deg, #0B1F3A, #134E4A 48%, #0F766E)   16.5 → 5.5
-  --grad-btn  linear-gradient(120deg, #0B1F3A, #115E59 55%, #0F766E)   16.5 → 5.5
+  --grad      linear-gradient(100deg, #0B2545, #094946 48%, #0E7671)   15.4 → 5.5
+  --grad-btn  linear-gradient(120deg, #0B2545, #0B5B57 55%, #0E7671)   15.4 → 5.5
 ```
 
 Both start at the navy. That is the one visible change of the Sept 2026 pass:
@@ -113,8 +119,8 @@ Two more are decorative and free to be the mark's real colours, because nothing
 is read on top of them:
 
 ```
-  --grad-teal  linear-gradient(120deg, #2DD4BF, #14B8A6)
-  --grad-hair  linear-gradient(90deg, transparent, rgba(20,184,166,.55), transparent)
+  --grad-teal  linear-gradient(120deg, #22D0C8, #16B8B0)
+  --grad-hair  linear-gradient(90deg, transparent, rgba(22, 184, 176,.55), transparent)
 ```
 
 `--grad-hair` draws the 2px teal line under every top bar in the product, laid
@@ -130,39 +136,39 @@ A coloured halo belongs on a dark surface; on paper it reads as a printing
 error. So elevation is a shadow, and only the primary action gets a tinted one:
 
 ```
-  --glow       0 10px 24px -10px rgba(15,118,110,.45), 0 1px 2px rgba(11,31,58,.07)
-  --glow-teal  0 10px 30px -12px rgba(20,184,166,.5)
+  --glow       0 10px 24px -10px rgba(14, 118, 113,.45), 0 1px 2px rgba(11, 37, 69,.07)
+  --glow-teal  0 10px 30px -12px rgba(22, 184, 176,.5)
 ```
 
 ## Status
 
 | Role | Value | On white |
 |---|---|---|
-| Success | `--brand` `#0F766E` | 5.47:1 |
+| Success | `--brand` `#0E7671` | 5.46:1 |
 | Warning | `#B45309` | 6.4:1 |
 | Danger | `#DC2626` | 4.8:1 |
 
 Success **is** the brand accent rather than a separate green. A teal product
-cannot also own a distinct teal-green "success" — `#10B981` beside `#14B8A6`
+cannot also own a distinct teal-green "success" — `#10B981` beside `#16B8B0`
 reads as a mistake rather than as a second meaning. Warning and danger keep
 hues of their own, because those two do have to be told apart at a glance.
 
 ## The dark surfaces
 
 The accent rule inverts here. On paper the dark end of the ramp is the legible
-one and `#2DD4BF` is decoration; on these grounds it is the other way round.
+one and `#22D0C8` is decoration; on these grounds it is the other way round.
 
 | Role | Meeting room | Console call panel |
 |---|---|---|
-| Ground | `#07131F` | `#0A1B2E` |
-| Panel | `#102138` | `#0F2338` |
-| Panel, raised | `#162B44` | `#14283F` |
-| Ink | `#EFF6F7` (14.8:1) | `#E6F0F3` (13.8:1) |
-| Ink, muted | `#93ABB8` (6.8:1) | `#9FB6C4` (7.6:1) |
-| Accent | `#2DD4BF` (8.7:1) | `#5EE7D5` (11.5:1) |
+| Ground | `#070D15` | `#0D1929` |
+| Panel | `#132132` | `#122133` |
+| Panel, raised | `#1B2D43` | `#1F3249` |
+| Ink | `#F0F3F7` (14.6:1) | `#E6F0F3` (14.0:1) |
+| Ink, muted | `#9AA7B6` (6.6:1) | `#9AA7B6` (6.6:1) |
+| Accent | `#22D0C8` (8.5:1) | `#5FE3DC` (11.4:1) |
 
 The muted ink here is *lighter* than its counterpart on paper, not darker: the
-product-wide `#5F727C` is tuned for white and lands at about 3:1 on these.
+product-wide `#606F80` is tuned for white and lands at about 3:1 on these.
 
 ## Type
 

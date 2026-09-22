@@ -20,11 +20,11 @@
      defined in tailwind.config.js too — this rule is the one the components
      reach for by literal class name, so the two have to agree. */
   .border-slate-150 {
-    border-color: #e4ecf3;
+    border-color: #e6ebf2;
   }
   /* The keyboard ring, in the brand rather than in the browser default. */
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid #0f766e;
+    outline: 2px solid #0e7671;
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -59,9 +59,9 @@
     border-radius: 8px;
     background: linear-gradient(
       100deg,
-      rgba(11, 31, 58, 0.06) 30%,
-      rgba(20, 184, 166, 0.14) 50%,
-      rgba(11, 31, 58, 0.06) 70%
+      rgba(11, 37, 69, 0.06) 30%,
+      rgba(22, 184, 176, 0.14) 50%,
+      rgba(11, 37, 69, 0.06) 70%
     );
     background-size: 200% 100%;
     animation: vwp-shimmer 1.5s linear infinite;
@@ -73,7 +73,7 @@
     height: 2px;
     border: 0;
     border-radius: 2px;
-    background: linear-gradient(90deg, transparent, rgba(20, 184, 166, 0.55), transparent);
+    background: linear-gradient(90deg, transparent, rgba(22, 184, 176, 0.55), transparent);
   }
 }
 

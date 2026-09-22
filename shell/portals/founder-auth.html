@@ -54,10 +54,10 @@
      the same file the <img class="mk"> below renders. The ramp is the same one
      the founder app uses (features/experts/public/css/app.css) so the door and
      the room behind it are the same colour. */
-  --navy:#0B1F3A; --teal:#2DD4BF;
-  --bg:#F2FBFA; --panel:#fff; --ink:#0B1F3A; --ink2:#33473c; --muted:#6b7f74;
+  --navy:#0B2545; --teal:#22D0C8;
+  --bg:#F4FAFA; --panel:#fff; --ink:#0B2545; --ink2:#33473c; --muted:#6b7f74;
   --line:#DCEAE7; --line2:#EAF3F1;
-  --g900:#042F2E; --g700:#115E59; --g600:#0F766E; --g500:#0D9488; --g100:#CCFBF1; --g50:#F0FDFA;
+  --g900:#052E2C; --g700:#0B5B57; --g600:#0E7671; --g500:#11928B; --g100:#CFF4F2; --g50:#F2FCFB;
   /* Kept as names so every rule below still reads, pointed at the ramp. There
      is no blue in this document any more. */
   --blue:var(--g600); --blue2:var(--g700);
@@ -79,19 +79,19 @@ a{color:var(--blue)}
 .head p{margin:0;font-size:13px;color:var(--muted)}
 
 .box{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;
-  box-shadow:0 10px 34px rgba(11, 31, 58,.08)}
+  box-shadow:0 10px 34px rgba(11, 37, 69,.08)}
 
 .tabs{display:flex;gap:6px;background:var(--g50);border:1px solid var(--line2);
   border-radius:11px;padding:4px;margin:0 0 18px}
 .tabs button{flex:1;border:0;background:transparent;border-radius:8px;padding:8px 10px;
   font-size:13px;font-weight:600;color:var(--muted);transition:.15s}
 .tabs button[aria-selected="true"]{background:#fff;color:var(--ink);
-  box-shadow:0 1px 4px rgba(11, 31, 58,.10)}
+  box-shadow:0 1px 4px rgba(11, 37, 69,.10)}
 
 label{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin:0 0 6px}
 input{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
   font:inherit;color:var(--ink);background:#fff;outline:none;transition:.15s}
-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(13, 148, 136,.18)}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(17, 146, 139,.18)}
 .field{margin-bottom:14px}
 .hint{font-size:11.5px;color:var(--muted);margin:5px 0 0}
 
@@ -100,12 +100,12 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(13, 148, 136,.18)
      screen is the logo rather than merely brand-coloured.
 
      It also fixes a contrast bug. The tail used to be --g500, and white on
-     --g500 is 3.74:1: the last third of "Create account" was below AA on the
+     --g500 is 3.81:1: the last third of "Create account" was below AA on the
      button the whole page exists to get you to press. The tail is --g600 now,
-     5.47:1, and the lightest stop is what a gradient under white text has to
+     5.46:1, and the lightest stop is what a gradient under white text has to
      be measured at — not its average. */
   color:#fff;background:linear-gradient(120deg,var(--navy) 0%,var(--g700) 55%,var(--g600) 100%);
-  box-shadow:0 10px 24px -10px rgba(20,184,166,.5);transition:.15s}
+  box-shadow:0 10px 24px -10px rgba(22, 184, 176,.5);transition:.15s}
 .go:hover:not(:disabled){transform:translateY(-1px)}
 .go:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;transform:none}
 
@@ -116,8 +116,8 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(13, 148, 136,.18)
 /* What the account is for, stated before anybody signs up rather than
    discovered after. */
 .grant{margin:16px 0 0;padding:13px 14px;border-radius:11px;
-  background:linear-gradient(135deg,rgba(15, 118, 110,.07),rgba(45,212,191,.09));
-  border:1px solid rgba(15, 118, 110,.18)}
+  background:linear-gradient(135deg,rgba(14, 118, 113,.07),rgba(34, 208, 200,.09));
+  border:1px solid rgba(14, 118, 113,.18)}
 .grant b{display:block;font-size:13px;color:var(--ink);margin-bottom:3px}
 .grant span{font-size:11.5px;color:var(--muted);line-height:1.55;display:block}
 .grant .amt{font-size:24px;font-weight:800;letter-spacing:-.6px;color:var(--blue);
@@ -140,7 +140,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(13, 148, 136,.18)
   padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:#fff;
   font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;
   transition:border-color .14s,box-shadow .14s,transform .14s}
-.alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(11, 31, 58,.08);
+.alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(11, 37, 69,.08);
   transform:translateY(-1px)}
 .alt:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
 .alt svg{width:18px;height:18px;flex:none}
@@ -149,7 +149,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(13, 148, 136,.18)
    fields and a code — moving that to its own page loses the number somebody
    just typed if they press back. */
 .phonebox{display:none;margin-top:11px;padding:13px;border:1px solid var(--line);
-  border-radius:11px;background:var(--g50,rgba(15, 118, 110,.04))}
+  border-radius:11px;background:var(--g50,rgba(14, 118, 113,.04))}
 .phonebox.on{display:block}
 .phonebox .row{display:flex;gap:8px}
 .phonebox .row input{flex:1}
@@ -174,10 +174,10 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(13, 148, 136,.18)
   padding:11px 13px;font-size:12.5px;line-height:1.55;margin:0 0 14px;display:none}
 .ok.on{display:block}
 .devlink{display:block;margin-top:8px;padding:8px 9px;border-radius:8px;
-  background:rgba(15, 118, 110,.07);border:1px solid rgba(15, 118, 110,.2);
+  background:rgba(14, 118, 113,.07);border:1px solid rgba(14, 118, 113,.2);
   font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);
   word-break:break-all;text-decoration:none}
-.devlink:hover{background:rgba(15, 118, 110,.13)}
+.devlink:hover{background:rgba(14, 118, 113,.13)}
 .devnote{display:block;font-size:10.5px;color:var(--muted);margin-top:6px;
   text-transform:uppercase;letter-spacing:.5px;font-weight:700}
 </style>

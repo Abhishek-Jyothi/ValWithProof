@@ -67,7 +67,7 @@
   letter-spacing: -.02em;
   line-height: 1;
   white-space: nowrap;
-  color: var(--ink, var(--text, #0B1F3A));
+  color: var(--ink, var(--text, #0B2545));
 }
 /* On a dark bar the wordmark takes the bar's ink rather than the page's. */
 :where(.topbar-dark, .cwh, .rbrand, .sidebar, .authhead, [data-on-dark]) .vwp-brand-name,
@@ -83,11 +83,11 @@
   letter-spacing: .09em;
   text-transform: uppercase;
   line-height: 1;
-  color: var(--g600, var(--brand, #0F766E));
+  color: var(--g600, var(--brand, #0E7671));
   white-space: nowrap;
 }
 :where(.cwh, .rbrand, .sidebar, .authhead, [data-on-dark]) .vwp-brand-sub,
-.vwp-brand[data-on-dark] .vwp-brand-sub { color: #5EE7D5; }
+.vwp-brand[data-on-dark] .vwp-brand-sub { color: #5FE3DC; }
 
 .vwp-brand-sm .vwp-brand-mark { width: 26px; height: 26px; border-radius: 8px; }
 .vwp-brand-sm .vwp-brand-name { font-size: 15.5px; }
@@ -127,7 +127,7 @@
 @keyframes vwp-pop    { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes vwp-markin { from { opacity: 0; transform: translateY(-4px) rotate(-14deg) scale(.7); } to { opacity: 1; transform: none; } }
 @keyframes vwp-shimmer{ from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@keyframes vwp-ring   { 0% { box-shadow: 0 0 0 0 rgba(20, 184, 166, .38); } 70%, 100% { box-shadow: 0 0 0 10px rgba(20, 184, 166, 0); } }
+@keyframes vwp-ring   { 0% { box-shadow: 0 0 0 0 rgba(22, 184, 176, .38); } 70%, 100% { box-shadow: 0 0 0 10px rgba(22, 184, 176, 0); } }
 
 /* ── the page arriving ──────────────────────────────────────────────────── */
 .vwp-rise { animation: vwp-rise var(--t-mid, .28s) var(--ease, ease) both; }
@@ -192,8 +192,8 @@
 }
 :where(a.card, a.tile, .card[role='button'], .card.clickable, .mrow, .mcard, .apicard):hover {
   transform: translateY(-2px);
-  border-color: rgba(20, 184, 166, .38);
-  box-shadow: 0 14px 30px -18px rgba(11, 31, 58, .34), 0 1px 2px rgba(11, 31, 58, .05);
+  border-color: rgba(22, 184, 176, .38);
+  box-shadow: 0 14px 30px -18px rgba(11, 37, 69, .34), 0 1px 2px rgba(11, 37, 69, .05);
 }
 
 /* Tabs and rail rows: colour and ground, never size. A nav item that grows on
@@ -210,9 +210,9 @@
 .vwp-sk {
   border-radius: 8px;
   background: linear-gradient(100deg,
-    rgba(11, 31, 58, .06) 30%,
-    rgba(20, 184, 166, .14) 50%,
-    rgba(11, 31, 58, .06) 70%);
+    rgba(11, 37, 69, .06) 30%,
+    rgba(22, 184, 176, .14) 50%,
+    rgba(11, 37, 69, .06) 70%);
   background-size: 200% 100%;
   animation: vwp-shimmer 1.5s linear infinite;
 }
@@ -247,7 +247,7 @@
   left: 0; right: 0; bottom: -1px;
   height: 2px;
   background: var(--grad-hair,
-    linear-gradient(90deg, transparent, rgba(20, 184, 166, .55), transparent));
+    linear-gradient(90deg, transparent, rgba(22, 184, 176, .55), transparent));
   pointer-events: none;
 }
 
@@ -259,7 +259,7 @@
   border: 0;
   border-radius: 2px;
   background: var(--grad-hair,
-    linear-gradient(90deg, transparent, rgba(20, 184, 166, .55), transparent));
+    linear-gradient(90deg, transparent, rgba(22, 184, 176, .55), transparent));
 }
 /* The same line as a panel's top edge, drawn rather than added to the box. */
 .vwp-edge { position: relative; }
@@ -269,7 +269,7 @@
   left: 0; right: 0; top: 0;
   height: 2px;
   border-radius: 2px 2px 0 0;
-  background: linear-gradient(90deg, #0B1F3A, #14B8A6 55%, #2DD4BF);
+  background: linear-gradient(90deg, #0B2545, #16B8B0 55%, #22D0C8);
   opacity: .9;
 }
 

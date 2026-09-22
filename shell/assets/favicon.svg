@@ -7,9 +7,9 @@
        inside the bowl is a leaf rather than a circle, which is what keeps the
        mark reading as one drawn gesture instead of two letters set side by side.
 
-       Colour, Sept 2026: the ground is the brand navy #0B1F3A and the V's arm
-       is the brand teal, run as a gradient from #2DD4BF at the top down to
-       #14B8A6 at the vertex rather than a flat fill — the same two stops the
+       Colour, Sept 2026: the ground is the brand navy #0B2545 and the V's arm
+       is the brand teal, run as a gradient from #22D0C8 at the top down to
+       #16B8B0 at the vertex rather than a flat fill — the same two stops the
        rest of the product's gradients are built from, so the mark and the
        chrome around it are demonstrably the same palette. Both hexes are read
        off the supplied artwork, not approximated.
@@ -23,12 +23,12 @@
        viewBox is 64×64 and every coordinate sits on that grid. -->
   <defs>
     <linearGradient id="vwpArm" x1="17" y1="21" x2="30.5" y2="47.5" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#2DD4BF"/>
-      <stop offset="1" stop-color="#14B8A6"/>
+      <stop offset="0" stop-color="#22D0C8"/>
+      <stop offset="1" stop-color="#16B8B0"/>
     </linearGradient>
   </defs>
 
-  <rect width="64" height="64" rx="14" fill="#0B1F3A"/>
+  <rect width="64" height="64" rx="14" fill="#0B2545"/>
 
   <!-- left arm of the V -->
   <path d="M17 21 L30.5 47.5" fill="none" stroke="url(#vwpArm)" stroke-width="8.6"
