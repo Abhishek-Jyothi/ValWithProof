@@ -183,7 +183,13 @@ body{margin:0;background:var(--bg);color:var(--ink);
   -webkit-font-smoothing:antialiased}
 button{font:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
-.app{max-width:1180px;margin:0 auto;padding:0 20px 100px}
+/* The 100px at the bottom clears the floating Support button. `.app` is on
+   TWO elements though — the tab strip's <nav> and the <main> under it — so
+   the nav was carrying 100px of empty space between the tabs and the first
+   thing on every page in this app. Only the region that actually ends above
+   the button needs the room. */
+.app{max-width:1180px;margin:0 auto;padding:0 20px}
+main.app{padding-bottom:100px}
 
 .topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.92);
   backdrop-filter:blur(9px);border-bottom:1px solid var(--line);margin-bottom:20px}
@@ -526,8 +532,10 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
 /* expert page */
 .crumb{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:14px}
 .crumb button{border:0;background:0;color:var(--g700);font-weight:700;font-size:12px;padding:0}
-.hero{background:linear-gradient(135deg,var(--navy),var(--g500));border-radius:16px;padding:24px;
-  color:#fff;display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+/* Flat navy. It was navy -> teal, which under three colours is a surface
+   whose contrast changes across the name printed on it. */
+.hero{background:var(--navy);border-radius:var(--r-lg);padding:var(--s6);
+  color:#fff;display:flex;gap:var(--s6);align-items:flex-start;flex-wrap:wrap}
 .hero h1{color:#fff;font-size:var(--t-display);letter-spacing:var(--tr-display);
   line-height:var(--lh-tight);margin:0}
 .hero .role{font-size:13.5px;opacity:.9;margin-top:3px}
@@ -950,8 +958,9 @@ tr:last-child td{border-bottom:0}
 .modal{background:var(--panel);border-radius:var(--r-lg);width:min(520px,100%);padding:var(--s6);
   box-shadow:var(--e3);max-height:90vh;overflow:auto}
 .bigstars{display:flex;gap:6px;justify-content:center;margin:11px 0}
-.bigstars button{border:0;background:0;font-size:31px;color:#0B2545;line-height:1;padding:0}
-.bigstars button.on{color:var(--gold)}
+.bigstars button{border:0;background:0;font-size:31px;line-height:1;padding:0;
+  color:#D3D8DE}                      /* navy 18% — an empty star */
+.bigstars button.on{color:var(--ink)}  /* navy — a filled one */
 .x{border:0;background:var(--g50);width:29px;height:29px;border-radius:9px;color:var(--muted);font-size:15px}
 
 /* support bot */
@@ -1709,7 +1718,6 @@ body.embed .profile-side{top:var(--s4)}
   .profile-main,.profile-side{display:contents}
   .profile-side{position:static}
   .profile-main>*{order:1}
-  .profile-main>#pick-a-time{order:2}
   .profile-side>*{order:3}
   .profile-main>.safecard{order:4}
   .profile-main>.trustcard{order:5}
@@ -1819,3 +1827,189 @@ body.embed .profile-side{top:var(--s4)}
   .btn:not(:disabled):hover,.mcard:hover,.mrow:hover,a.card:hover,.logo:hover .mark{
     transform:none !important}
 }
+
+
+/* ══ THE MENTOR PROFILE ══════════════════════════════════════════════════
+   Three tabs and a button, replacing one column of eight cards with a
+   calendar permanently open beside it.
+
+   The shape is the one every marketplace profile has settled on for the same
+   reason: a founder arriving here is answering three questions in order — is
+   this the right person, are they around when I am, and what do other
+   founders say — and only then the fourth one, which is the booking. A page
+   that puts all four on screen at once is answering none of them first.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.hero-main{flex:1;min-width:260px}
+/* Where they are and what clock they are on. One line, under the role, and
+   it is the same fact twice on purpose: "Hyderabad" is who they are and
+   "IST (UTC+5:30)" is when they are awake. */
+.hero-place{font-size:var(--t-xs);opacity:.78;margin-top:var(--s1);font-weight:var(--w-ui)}
+.hero-acts{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4)}
+/* On the navy, the accent is the bright thing and what sits on it is the
+   navy — 6.24:1. White on the accent is 2.47:1 in either direction. */
+.hero-acts .btn.p{background:var(--teal);color:var(--navy);border-color:transparent}
+/* The hover is white ON the accent rather than a lighter teal, because a
+   lighter teal is a fourth colour. An inset shadow the size of the button
+   lays one of the three over another, which is what every other tint in this
+   product is. */
+.hero-acts .btn.p:hover:not(:disabled){box-shadow:inset 0 0 0 999px rgba(255,255,255,.14)}
+.hero-acts .btn:not(.p){background:rgba(255,255,255,.12);color:#fff;
+  border-color:rgba(255,255,255,.28)}
+.hero-acts .btn:not(.p):hover{background:rgba(255,255,255,.2)}
+.hero-acts a.btn{text-decoration:none}
+
+/* ── the tabs ──────────────────────────────────────────────────────────
+   An underline, not a pill row. The current tab is marked by the accent
+   below it and by weight in the label; the accent is never the LABEL,
+   because 2.47:1 type is not a label anybody can read. */
+.ptabs{display:flex;gap:var(--s6);margin:var(--s6) 0 0;padding:0 var(--s1);
+  border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.ptabs::-webkit-scrollbar{display:none}
+.ptab{background:0;border:0;padding:var(--s3) 0 var(--s3);font-size:var(--t-ui);
+  font-weight:var(--w-ui);color:var(--muted);white-space:nowrap;
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+  transition:color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease)}
+.ptab:hover{color:var(--ink)}
+.ptab.on{color:var(--ink);font-weight:var(--w-head);border-bottom-color:var(--teal)}
+
+.bio{font-size:var(--t-sm);line-height:var(--lh-body);margin-top:var(--s2);color:var(--ink2)}
+.helpgroup h3{margin:0 0 var(--s2)}
+
+/* ── the rail ──────────────────────────────────────────────────────────
+   What the booking CARD used to be, minus the booking. Price, the one fact
+   that decides whether the button is worth pressing, and the button. */
+.railcard .pad{display:flex;flex-direction:column}
+.railprice{display:flex;align-items:baseline;gap:var(--s2);flex-wrap:wrap}
+.rp-big{font-size:31px;font-weight:var(--w-fig);letter-spacing:-1.2px;color:var(--ink)}
+.rp-per{font-size:var(--t-xs);color:var(--muted);font-weight:var(--w-head)}
+.railnext{display:flex;gap:var(--s2);align-items:flex-start;font-size:var(--t-xs);
+  color:var(--ink2);line-height:var(--lh-body);margin-bottom:var(--s3)}
+.railnext b{color:var(--ink);font-weight:var(--w-head)}
+.rn-dot{width:8px;height:8px;border-radius:var(--r-pill);flex:none;margin-top:5px;
+  background:var(--line-strong,#D3D8DE)}
+.rn-dot.open{background:var(--teal)}
+.rn-dot.shut{background:#C3D0E0}
+.railbook{width:100%;justify-content:center;margin-top:var(--s2)}
+.railmsg{width:100%;justify-content:center;margin-top:var(--s2)}
+.railincl{display:flex;flex-direction:column;gap:7px;font-size:var(--t-xs);
+  color:var(--ink2);margin-top:var(--s4);padding-top:var(--s4);
+  border-top:1px solid var(--line2)}
+
+/* ── the Availability tab ──────────────────────────────────────────────
+   A week of rows rather than a grid of cells. Seven rows is a list, and a
+   list is read; seven columns is a table, and a table with one number in
+   each cell is read as a calendar the founder can click — which this is
+   not. The clicking happens in the sheet. */
+.availweek{margin-top:var(--s4);border:1px solid var(--line);border-radius:var(--r-md);
+  overflow:hidden}
+.availrow{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);
+  font-size:var(--t-sm);border-bottom:1px solid var(--line2);color:var(--muted)}
+.availrow:last-child{border-bottom:0}
+.availrow.on{color:var(--ink);background:var(--g50)}
+.aw-day{width:44px;flex:none;font-weight:var(--w-head);letter-spacing:.02em}
+.aw-hours{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+.availrow.on .aw-hours{font-weight:var(--w-ui)}
+.aw-count{font-size:var(--t-eyebrow);font-weight:var(--w-head);letter-spacing:.06em;
+  text-transform:uppercase;color:var(--muted);flex:none}
+.availfoot{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3);
+  font-size:var(--t-xs);color:var(--muted)}
+.availcta h3{margin:0}
+.availcta .help{margin-top:var(--s1)}
+
+/* ── the Reviews tab ───────────────────────────────────────────────────
+   Numbers the platform counted, and a sentence saying that is what they
+   are. A mentor with no ratings gets the same grid, with dashes — an
+   absent section reads as a hidden one. */
+.revhead{display:flex;align-items:center;gap:var(--s4);margin-top:var(--s3)}
+.revbig{font-size:46px;font-weight:var(--w-fig);letter-spacing:-2px;line-height:1;color:var(--ink)}
+.revstars{font-size:var(--t-h3);color:var(--ink);letter-spacing:2px}
+.revgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3);
+  margin-top:var(--s6)}
+.revstat{border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s4);
+  background:var(--panel)}
+.revstat b{display:block;font-size:var(--t-h2);font-weight:var(--w-fig);
+  letter-spacing:-.6px;color:var(--ink);font-variant-numeric:tabular-nums}
+.revstat span{display:block;font-size:var(--t-xs);font-weight:var(--w-head);
+  color:var(--ink2);margin-top:2px}
+.revstat i{display:block;font-style:normal;font-size:var(--t-eyebrow);
+  color:var(--muted);margin-top:var(--s1);line-height:1.4}
+@media (max-width:760px){ .revgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:420px){ .revgrid{grid-template-columns:minmax(0,1fr)} }
+
+/* ══ THE BOOKING SHEET ═══════════════════════════════════════════════════
+   Opened by Book Session. It is `.modal`'s sibling rather than a variant of
+   it: a modal is 520px of confirmation and this is a working surface with a
+   month calendar in it, so it takes the screen.
+
+   It mounts into #modal-root, which is also where the confirm step goes —
+   see reviewAndBook() for why Back has to put this back rather than just
+   closing what is on top.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* openModal() wraps whatever it is given in `.modal`, which is 520px of
+   confirmation dialog with its own padding and shadow. The sheet is not that,
+   so the wrapper is unstyled back down to a frame and `.bs` becomes the
+   surface. Reaching through the wrapper rather than adding a variant to
+   openModal(): the sheet is the only caller that wants this, and every other
+   modal in the app should keep behaving exactly as it does. */
+.bs-wrap{padding:0;place-items:stretch}
+.bs-wrap>.modal{width:100%;max-width:none;margin:0;padding:0;border-radius:0;
+  background:transparent;box-shadow:none;max-height:100vh;overflow:visible;
+  display:flex;min-height:0}
+.bs{background:var(--panel);flex:1;min-width:0;min-height:0;
+  display:flex;flex-direction:column;overflow:hidden;border-radius:0}
+@media (min-width:860px){
+  .bs-wrap{padding:var(--s6);place-items:center}
+  .bs-wrap>.modal{max-width:1120px;margin:auto;max-height:calc(100vh - var(--s12))}
+  .bs{border-radius:var(--r-lg);box-shadow:var(--e3)}
+}
+/* Navy, and it stays put while the body under it scrolls — the one line a
+   founder needs to keep in view is whose time they are buying and what it
+   costs. */
+.bs-head{display:flex;align-items:center;gap:var(--s3);padding:var(--s4) var(--s6);
+  background:var(--navy);color:#fff;flex:none}
+.bs-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bs-who b{font-size:var(--t-h3);font-weight:var(--w-head);letter-spacing:-.01em}
+.bs-who span{font-size:var(--t-xs);opacity:.8}
+.bs-x{width:34px;height:34px;flex:none;border:0;border-radius:var(--r-pill);
+  background:rgba(255,255,255,.12);color:#fff;font-size:15px;line-height:1;
+  display:grid;place-items:center;cursor:pointer;
+  transition:background var(--t-fast) var(--ease)}
+.bs-x:hover{background:rgba(255,255,255,.24)}
+.bs-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:var(--s6);background:var(--bg)}
+.bs-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);
+  gap:var(--s4);align-items:start}
+@media (max-width:1100px){ .bs-grid{grid-template-columns:minmax(0,1fr) minmax(0,340px)} }
+/* One column on a phone, and the ORDER flips: on a narrow screen a founder
+   scrolls, so the choice of how to meet comes before the calendar rather
+   than beside it. */
+@media (max-width:900px){
+  .bs-grid{grid-template-columns:minmax(0,1fr)}
+  .bs-how{order:1}
+  .bs-when{order:2}
+  .bs-body{padding:var(--s4)}
+}
+.bs-when,.bs-how{display:flex;flex-direction:column;gap:var(--s3);min-width:0}
+/* A numbered step, because the sheet is a sequence and the two cards in it
+   do not otherwise say which comes first. */
+.bs-step{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-xs);
+  font-weight:var(--w-head);letter-spacing:.06em;text-transform:uppercase;
+  color:var(--muted)}
+.bs-n{width:20px;height:20px;flex:none;display:grid;place-items:center;
+  border-radius:var(--r-pill);background:var(--g100);color:var(--ink);
+  font-size:var(--t-eyebrow);font-weight:var(--w-fig);letter-spacing:0}
+/* Inside the sheet the booking card is already in a scrolling panel, so its
+   sticky footer sticks to the sheet's body rather than to the page. */
+.bs .buybar{border-radius:0 0 var(--r-lg) var(--r-lg)}
+
+/* The mentor's listed band, under the price. Three spans with no rule of
+   their own, so they set as "Usually charges₹2,000–₹6,000per 45 min" — the
+   one line on the booking sheet whose whole job is to make a number easy to
+   read, printed without the spaces between its words. */
+.pricerange{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s2);
+  font-size:var(--t-xs);color:var(--muted)}
+.pr-label{font-weight:var(--w-ui)}
+.pr-value{font-weight:var(--w-head);color:var(--ink);font-variant-numeric:tabular-nums}
+.pr-per{color:var(--muted)}

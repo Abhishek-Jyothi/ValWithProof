@@ -193,6 +193,20 @@ export async function mentorView(root, id) {
      thing about verification and nothing about the NDA. */
   let trust = null;
 
+  /* ── which tab, and is the booking sheet up ───────────────────────────
+     The profile used to be one column of eight cards with a booking rail
+     beside it: everything a founder might want to know, all of it on screen
+     at once, and the calendar taking a third of the page whether or not
+     anybody had decided to book. Three tabs and a button is the shape of
+     the decision instead — read about them, check when they are around,
+     read what other founders said, and THEN open the booking.
+
+     `tab` is state of this visit and is not persisted. A founder who read
+     the reviews last time is not asking for reviews first this time. */
+  let tab = 'overview';
+  let sheetOpen = false;
+  let sheetBody = null;
+
   render();
 
   fetch(`/api/security/trust/${encodeURIComponent(m.id)}`,
@@ -253,32 +267,42 @@ export async function mentorView(root, id) {
         el('button.btn.sm', { onclick: () => navigate('/match') }, '← Back')),
       hero(),
       accessBar(),
-      /* Two columns on a laptop, one on a phone. The columns used to be an
-         inline style, which no media query can override, so on a 390px
-         screen the sticky booking column slid over the page beside it.
-
-         WHICH CARDS GO IN WHICH COLUMN was the other half of that. Four cards
-         sat in the right rail against five in the left, and the rail is the
-         taller side by a long way — the booking card alone runs most of a
-         screen. A mentor with no bio, no wins, no career rows, nobody quoting
-         them and no open hours has two short cards on the left facing four
-         tall ones on the right, and the page renders as a strip of content
-         beside half a screen of nothing. That is what this profile showed.
-
-         So the rail keeps the one thing it is for — the booking — and
-         everything a founder READS moved into the reading column, which is
-         where those cards wanted to be anyway: a verification table and a
-         contact table are wider than a 400px rail lets them be. The rail is
-         now the shorter column on every profile, so there is no hole left to
-         fill, and the sticky column is short enough to actually stick.
-
-         Order is the order of the decision: who they are, what they have
-         done, when you could meet, and then what protects you if you do. */
-      el('div.grid.profile-grid',
+      tabsBar(),
+      tab === 'overview' ? el('div.grid.profile-grid',
         el('div.profile-main',
-          aboutCard(), proofCard(), careerCard(), quotesCard(), schedulerCard(),
+          aboutCard(), helpCard(), proofCard(), careerCard(), quotesCard(),
           safetyCard(), verificationCard(), contactCard()),
-        el('div.profile-side', bookingCard())));
+        el('div.profile-side', bookRail())) : null,
+      tab === 'availability' ? availabilityPanel() : null,
+      tab === 'reviews' ? reviewsPanel() : null);
+
+    /* The sheet lives in #modal-root, outside the tree mount() just replaced,
+       so it survives a render — but its contents are built from the same
+       state the page is, and the option rows inside it call render() when the
+       founder switches between scheduled and instant. Repaint it here or it
+       shows the choice they just changed away from. */
+    paintSheet();
+  }
+
+  /* Three tabs, and the third one exists even when it is empty.
+
+     Reviews is the tab a founder about to spend money looks for first, and
+     a profile that simply does not offer it reads as a profile hiding one.
+     It is there on every mentor, and on a new one it says so in a sentence
+     rather than by being absent. */
+  function tabsBar() {
+    const TABS = [
+      ['overview', 'Overview'],
+      ['availability', 'Availability'],
+      ['reviews', Number(m.reviews) > 0 ? `Reviews (${m.reviews})` : 'Reviews'],
+    ];
+    return el('div.ptabs', { role: 'tablist', 'aria-label': `About ${m.name}` },
+      TABS.map(([key, label]) => el('button.ptab', {
+        role: 'tab',
+        'aria-selected': String(tab === key),
+        class: tab === key ? 'ptab on' : 'ptab',
+        onclick: () => { if (tab !== key) { tab = key; render(); } },
+      }, label)));
   }
 
   function hero() {
@@ -292,15 +316,22 @@ export async function mentorView(root, id) {
     const hasReviews = Number(m.reviews) > 0;
     const years = Number(m.years) > 0 ? `${m.years} yrs` : (m.band || '—');
     const role = [m.occupation, m.company].filter(Boolean).join(' · ');
+    /* Where they are, which the record has had all along and the profile has
+       never shown. It matters more here than on most marketplaces: this one
+       sells a live conversation, so "Hyderabad" is really a statement about
+       what hours this person is awake, and the timezone beside it says so. */
+    const place = [m.geos?.[0], m.tz].filter(Boolean).join(' · ');
+
     return el('div.hero',
       portrait(m, { size: 124, ring: true }),
-      el('div', { style: { flex: 1, minWidth: '260px' } },
+      el('div.hero-main',
         el('div.row.wrap', { style: { gap: '8px', marginBottom: '7px' } },
           heroTag('◆ Business mentor'),
           heroTag(checked.length ? `✓ ${checked.join(' · ')} verified` : 'Verification in progress'),
           trust?.nda?.signed ? heroTag('🔒 NDA signed') : null),
         el('h1', m.name),
         role ? el('div.role', role) : null,
+        place ? el('div.hero-place', place) : null,
         el('div.kv',
           /* A new mentor has no rating, not a rating of zero, and has no
              completion record rather than a perfect one. Printing 0.0★ and
@@ -309,8 +340,18 @@ export async function mentorView(root, id) {
           kv(hasReviews ? `${m.rating.toFixed(1)}★` : 'New', hasReviews ? `${m.reviews} REVIEWS` : 'NO REVIEWS YET'),
           kv(years, 'EXPERIENCE'),
           kv(m.sessions, 'MEETINGS'),
-          kv(hasHistory ? `${m.completion}%` : '—', 'COMPLETION'),
-          kv(m.tier.tier, 'TIER'))));
+          kv(hasHistory ? `${m.completion}%` : '—', 'COMPLETION')),
+        /* Tier used to be the fifth stat. It is an internal pricing band, it
+           means nothing to a founder, and printed beside a rating it reads as
+           a ranking of the person. It still appears — once, on the booking
+           sheet, next to the price it actually explains. */
+        el('div.hero-acts',
+          el('button.btn.p.hero-book', { onclick: () => openBookSheet() }, 'Book Session'),
+          el('button.btn', { onclick: () => navigate(`/messages/${m.id}`) },
+            `💬 Message ${m.name.split(' ')[0]}`),
+          m.linkedin
+            ? el('a.btn.sm', { href: m.linkedin, target: '_blank', rel: 'noopener noreferrer' }, 'LinkedIn ↗')
+            : null)));
   }
 
   /* The one line that answers "what is this going to cost me and what do I
@@ -378,27 +419,265 @@ export async function mentorView(root, id) {
         el('small', `per ${access.quote?.sessionMins ?? m.sessionMins ?? 45} min`)));
   }
 
+  /* Two cards where there was one, and the split is the sample's: who this
+     person is, then what they can do for you. They were one card called
+     "About" holding a paragraph and three rows of tags, which is two
+     different questions answered in one box — a founder reading the bio is
+     deciding whether to trust them, and a founder reading the tags is
+     deciding whether they are the right one. */
   function aboutCard() {
-    /* Three headings with nothing under them looked like a page that failed
-       to load. A section with nothing in it is left out; a profile with
-       nothing at all says so once. */
     const first = m.name.split(' ')[0];
+    return el('div.card.pad',
+      el('h2', `Meet ${first}`),
+      m.bio
+        ? el('p.bio', m.bio)
+        : el('p.help', { style: { marginTop: '8px' } },
+          `${first} has not written a bio yet. Message them to ask what they help founders with.`));
+  }
+
+  /* Four groups, and every one of them is a field the registry has carried
+     since it was written and this page has never shown: languages and the
+     stages they work with were only ever used for matching. A founder who
+     speaks Telugu and is pre-MVP is choosing on exactly those two things. */
+  function helpCard() {
     const groups = [
       ['Advisory areas', m.expertise ?? [], 'span.tag.g'],
-      ['Domains', m.domains ?? [], 'span.tag'],
-      ['Works with', m.stages ?? [], 'span.tag'],
+      ['Industries', m.domains ?? [], 'span.tag'],
+      ['Founder stages', m.stages ?? [], 'span.tag'],
+      ['Speaks', m.langs ?? [], 'span.tag'],
     ].filter(([, items]) => items.length);
+    /* Nothing to say rather than four empty headings. */
+    if (!groups.length) return null;
     return el('div.card.pad',
-      el('h2', 'About'),
-      m.bio
-        ? el('p', { style: { fontSize: '13.5px', marginTop: '8px' } }, m.bio)
-        : el('p.help', { style: { marginTop: '8px' } },
-          `${first} has not written a bio yet. Message them to ask what they help founders with.`),
-      groups.length ? el('div.divider', { style: { margin: '14px 0' } }) : null,
-      groups.map(([title, items, tag], i) => [
-        el('h3', { style: i ? { marginTop: '14px' } : null }, title),
-        el('div.row.wrap', { style: { gap: '6px' } }, items.map(x => el(tag, x))),
-      ]));
+      el('h2', 'Where they can help'),
+      groups.map(([title, items, tag], i) => el('div.helpgroup',
+        { style: i ? { marginTop: '15px' } : null },
+        el('h3', title),
+        el('div.row.wrap', { style: { gap: '6px' } }, items.map(x => el(tag, x))))));
+  }
+
+  /* The rail, on the Overview tab. It is the booking CARD's summary and not
+     the booking card: the price, what you get for it, and the button that
+     opens the sheet. The calendar and the options live behind that button,
+     because a profile is where you decide WHETHER to book and the sheet is
+     where you decide what and when. */
+  function bookRail() {
+    const mins = m.sessionMins ?? 45;
+    const paid = m.priceMode === 'paid' && Number(m.sessionPriceInr) > 0;
+    const first = m.name.split(' ')[0];
+    const slots = buildSlots();
+    const next = slots[0];
+
+    return el('div.card.railcard',
+      el('div.pad',
+        el('div.railprice',
+          el('span.rp-big', paid ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}` : 'Free'),
+          el('span.rp-per', `${mins} min video call`)),
+        priceRange(m)
+          ? el('div.help', { style: { marginTop: '6px' } }, `Usually charges ${priceRange(m)} per ${mins} min`)
+          : null,
+        el('div.divider', { style: { margin: '14px 0' } }),
+        /* The one fact that decides whether the button is worth pressing,
+           said before it is pressed. A booking sheet that opens onto an empty
+           calendar is a door into a room with nothing in it. */
+        el('div.railnext',
+          el('span.rn-dot', { class: next ? 'rn-dot open' : 'rn-dot shut' }),
+          next
+            ? el('span', el('b', 'Next open slot '), `${longDate(next.localDate)}, ${next.mine}`)
+            : el('span', el('b', 'No open hours right now. '),
+                `Ask ${first} for a time and they usually open more.`)),
+        availableNow()
+          ? el('div.railnext', el('span.rn-dot.open'),
+              el('span', el('b', 'At their desk now. '), 'An instant meeting can start in minutes.'))
+          : null,
+        el('button.btn.p.railbook', { onclick: () => openBookSheet() }, 'Book Session'),
+        el('button.btn.railmsg', { onclick: () => navigate(`/messages/${m.id}`) },
+          `💬 Message ${first}`),
+        el('div.railincl',
+          [['📹', `${mins} minutes on video — link created instantly`],
+           ['💬', 'Direct messages with your mentor, before and after'],
+           ['📄', 'They read your brief before you meet'],
+           ['🔒', 'Only after confirming the NDA for your meeting'],
+           ['🔁', 'Cancel any time before it starts']].map(([i, x]) =>
+            el('div.row', { style: { gap: '8px', alignItems: 'flex-start' } },
+              el('span', i), el('span', x))))));
+  }
+
+  /* ── the Availability tab ─────────────────────────────────────────────
+     The sample shows a weekly pattern — "Mon–Sun, 9:00 AM – 5:00 PM, IST,
+     30 days ahead". This product does not store a pattern; it stores the
+     actual hours a mentor opened, per date. That is the better fact and it
+     is the one shown, with the weekly shape DERIVED from it and labelled as
+     what it is: the hours they have actually opened, not a promise.
+
+     Read in the MENTOR's zone, deliberately. The slot picker in the sheet
+     shows a founder their own clock, because that is what they have to be in
+     the room at. This panel answers a different question — when is this
+     person around — and that is a fact about their day, not yours. */
+  function availabilityPanel() {
+    const first = m.name.split(' ')[0];
+    const off = Number.isFinite(m.tzOff) ? m.tzOff : 0;
+    const byDow = new Map();          // 0=Mon … 6=Sun -> [hours]
+    let lastAt = 0;
+    for (const [dateKeyUtc, hoursUtc] of Object.entries(m.avail ?? {})) {
+      const base = Date.parse(`${dateKeyUtc}T00:00:00Z`);
+      if (Number.isNaN(base)) continue;
+      for (const h of hoursUtc ?? []) {
+        const at = base + h * 3600_000;
+        if (at < Date.now()) continue;
+        lastAt = Math.max(lastAt, at);
+        const local = new Date(at + off * 3600_000);
+        const dow = local.getUTCDay();      // 0 = Sunday, as DAY_NAMES is
+        if (!byDow.has(dow)) byDow.set(dow, []);
+        byDow.get(dow).push(local.getUTCHours() + local.getUTCMinutes() / 60);
+      }
+    }
+    const hhmm = (v) => {
+      const hh = Math.floor(v), mm = Math.round((v - hh) * 60);
+      const ampm = hh < 12 ? 'AM' : 'PM';
+      const h12 = hh % 12 === 0 ? 12 : hh % 12;
+      return `${h12}:${String(mm).padStart(2, '0')} ${ampm}`;
+    };
+    const daysAhead = lastAt ? Math.max(1, Math.round((lastAt - Date.now()) / 86_400_000)) : 0;
+    const anyOpen = byDow.size > 0;
+
+    return el('div.grid.profile-grid',
+      el('div.profile-main',
+        el('div.card.pad',
+          el('h2', 'When they are around'),
+          anyOpen
+            ? el('p.help', { style: { marginTop: '6px' } },
+                `The hours ${first} has actually opened, in their own time — `
+                + `${m.tz}. Times in the booking sheet are shown in yours.`)
+            : el('p.help', { style: { marginTop: '6px' } },
+                `${first} has not opened any hours yet. Message them and they usually do.`),
+          anyOpen
+            /* Monday first. DAY_NAMES is Sunday-first because that is what
+               getUTCDay() returns, and a week that starts on Sunday is not
+               how anybody in this product plans their working days. */
+            ? el('div.availweek', [1, 2, 3, 4, 5, 6, 0].map((i) => {
+                const name = DAY_NAMES[i];
+                const hrs = byDow.get(i);
+                return el('div.availrow', { class: hrs ? 'availrow on' : 'availrow' },
+                  el('span.aw-day', name),
+                  el('span.aw-hours', hrs
+                    ? `${hhmm(Math.min(...hrs))} – ${hhmm(Math.max(...hrs) + 1)}`
+                    : 'Not open'),
+                  el('span.aw-count', hrs ? `${hrs.length} slot${hrs.length > 1 ? 's' : ''}` : ''));
+              }))
+            : null,
+          anyOpen
+            ? el('div.availfoot',
+                el('span', `${m.tz}`),
+                el('span', '·'),
+                el('span', `Open ${daysAhead} day${daysAhead > 1 ? 's' : ''} ahead`),
+                el('span', '·'),
+                el('span', `${m.sessionMins ?? 45} min per session`))
+            : null),
+        /* The picker itself is not here. Browsing hours and booking one are
+           the same act, and the sheet is where it happens — a calendar on a
+           tab that cannot complete a booking is furniture. */
+        el('div.card.pad.availcta',
+          el('h3', anyOpen ? 'Found an hour that works?' : `Ask ${first} for a time`),
+          el('p.help', anyOpen
+            ? 'Open the booking sheet to pick it, say what you want to cover, and send the request.'
+            : 'Mentors usually open more hours when a founder asks, and the thread stays open either way.'),
+          el('div.row.wrap', { style: { gap: 'var(--s2)', marginTop: 'var(--s3)' } },
+            anyOpen
+              ? el('button.btn.p', { onclick: () => openBookSheet() }, 'Book Session')
+              : el('button.btn.p', { onclick: () => navigate(`/messages/${m.id}`) },
+                  `💬 Message ${first}`)))),
+      el('div.profile-side', bookRail()));
+  }
+
+  /* ── the Reviews tab ──────────────────────────────────────────────────
+     There is no review TEXT in this product yet — the registry carries a
+     rating, a count and a handful of reliability numbers, and nothing a
+     founder wrote. So this panel shows exactly those and says plainly that
+     written reviews are not there, rather than rendering an empty list under
+     a heading and letting a founder conclude everyone hated the mentor. */
+  function reviewsPanel() {
+    const hasReviews = Number(m.reviews) > 0;
+    const hasHistory = Number(m.sessions) > 0;
+    const first = m.name.split(' ')[0];
+    const stat = (big, small, note) => el('div.revstat',
+      el('b', big), el('span', small), note ? el('i', note) : null);
+
+    return el('div.grid.profile-grid',
+      el('div.profile-main',
+        el('div.card.pad',
+          el('h2', 'What founders report'),
+          hasReviews
+            ? el('div.revhead',
+                el('div.revbig', m.rating.toFixed(1)),
+                el('div',
+                  el('div.revstars', stars(m.rating)),
+                  el('div.help', `${m.reviews} founder${m.reviews > 1 ? 's' : ''} rated `
+                    + `${first} after meeting them`)))
+            : el('p.help', { style: { marginTop: '6px' } },
+                hasHistory
+                  ? `${first} has taken ${m.sessions} meeting${m.sessions > 1 ? 's' : ''} here and has not been rated yet.`
+                  : `${first} is new here. The numbers below are what the platform can vouch for; `
+                    + 'the ratings start once founders have met them.'),
+          el('div.revgrid',
+            stat(hasHistory ? `${m.completion}%` : '—', 'Sessions completed',
+              'Booked, confirmed and actually held'),
+            stat(hasHistory ? `${m.onTime}%` : '—', 'On time', 'In the room at the booked hour'),
+            stat(m.replyHrs ? `${m.replyHrs}h` : '—', 'Typical reply', 'To a founder’s first message'),
+            stat(m.cancels12mo ?? 0, 'Cancellations', 'In the last 12 months'),
+            stat(m.references ?? 0, 'References', 'Checked by the platform'),
+            stat(m.sessions ?? 0, 'Meetings', 'On ValWithProof')),
+          el('p.help', { style: { marginTop: 'var(--s4)' } },
+            'Written reviews are not collected yet. Every number here is counted by the '
+            + 'platform from meetings that happened on it, not entered by the mentor.'))),
+      el('div.profile-side', bookRail()));
+  }
+
+  /* ── the booking sheet ────────────────────────────────────────────────
+     Everything that used to sit permanently on the profile — the calendar,
+     the three ways to meet, the price and the request button — behind one
+     button. The two cards are unchanged; what changed is that a founder now
+     opens them deliberately instead of scrolling past them.
+
+     The sheet re-paints on render(), because the option rows inside
+     bookingCard() call render() when the founder switches between scheduled
+     and instant. Without that the sheet would show the old choice. */
+  function openBookSheet(kind) {
+    if (kind) meetKind = kind;
+    sheetOpen = true;
+    sheetBody = el('div.bs-body');
+    const mins = m.sessionMins ?? 45;
+    const paid = m.priceMode === 'paid' && Number(m.sessionPriceInr) > 0;
+    const wrap = openModal(el('div.bs',
+      el('div.bs-head',
+        portrait(m, { size: 42 }),
+        el('div.bs-who',
+          el('b', `Book a session with ${m.name.split(' ')[0]}`),
+          el('span', `${mins} min · ${paid ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}` : 'Free'}`
+            + ` · ${m.tier.tier} · ${m.band}`)),
+        el('button.bs-x', { onclick: closeBookSheet, 'aria-label': 'Close booking' }, '✕')),
+      sheetBody));
+    wrap.classList.add('bs-wrap');
+    paintSheet();
+    return wrap;
+  }
+
+  function closeBookSheet() {
+    sheetOpen = false;
+    sheetBody = null;
+    closeModal();
+  }
+
+  function paintSheet() {
+    if (!sheetOpen || !sheetBody) return;
+    mount(sheetBody,
+      el('div.bs-grid',
+        el('div.bs-when',
+          el('div.bs-step', el('span.bs-n', '1'), 'Pick a time'),
+          schedulerCard()),
+        el('div.bs-how',
+          el('div.bs-step', el('span.bs-n', '2'), 'How you’ll meet'),
+          bookingCard())));
   }
 
   /* Declarations, not const arrows — render() runs before this point. */
@@ -521,10 +800,11 @@ export async function mentorView(root, id) {
      The rail is sticky on a laptop so it is already on screen there; on a
      phone it is a scroll away, which is what the scroll is for. */
   function goInstant() {
-    meetKind = 'instant';
-    render();
-    document.getElementById('booking-card')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    /* This used to switch the rail to Instant and scroll to it. There is no
+       rail to scroll to now: the booking is a sheet, and "start now" is a
+       request to open it with that option already chosen. */
+    if (sheetOpen) { meetKind = 'instant'; paintSheet(); return; }
+    openBookSheet('instant');
   }
 
   function schedulerCard() {
@@ -1297,7 +1577,7 @@ export async function mentorView(root, id) {
   /* The ask, the payment, the clock and the card all live in call.js, because
      the "at their desk now" row on Browse starts the same conversation and
      used to start it a completely different way — see the head of that file. */
-  const startInstant = () => ringMentor(m, { goal });
+  const startInstant = () => { closeBookSheet(); return ringMentor(m, { goal }); };
 
   function updateBar() {
     if (!bar) return;
@@ -1355,6 +1635,9 @@ export async function mentorView(root, id) {
    * server, so the payment retry and the 409 handling are untouched.
    */
   function reviewAndBook() {
+    /* Read before the confirm modal replaces the sheet, and used by Back. */
+    const wasSheet = sheetOpen;
+    sheetOpen = false;
     const options = chosenOptions();
     if (!options.length || !goal.trim()) return;
 
@@ -1417,8 +1700,14 @@ export async function mentorView(root, id) {
           ? 'You pay now and are refunded in full if they decline, cancel or do not answer.'
           : 'Nothing to pay. You can cancel any time before it starts.'),
 
+      /* Back, not Cancel: nothing has been sent, and what it returns to is
+         the sheet with the same times still picked. openModal() mounts into
+         #modal-root, which is where the sheet already was — so this confirm
+         step REPLACED it, and a plain closeModal() here used to drop the
+         founder back on the profile having silently thrown away the booking
+         they were three clicks into. */
       el('div.row', { style: { marginTop: '16px', justifyContent: 'flex-end' } },
-        el('button.btn', { onclick: closeModal }, 'Back'),
+        el('button.btn', { onclick: () => { closeModal(); if (wasSheet) openBookSheet(); } }, 'Back'),
         confirm)));
   }
 
@@ -1447,6 +1736,8 @@ export async function mentorView(root, id) {
       toast(m.priceMode === 'paid'
         ? `Request sent to ${m.name} — paid, and waiting on them to accept`
         : `Request sent to ${m.name}`);
+      sheetOpen = false;
+      sheetBody = null;
       navigate('/meetings');
     } catch (err) {
       /* `detail` first. An error body carries a machine token in `error` and

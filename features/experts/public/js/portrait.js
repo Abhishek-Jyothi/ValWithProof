@@ -31,16 +31,27 @@
 import { el } from './dom.js';
 
 /* ── the tints ────────────────────────────────────────────────────────────
-   Six grounds off the brand's own navy-to-teal axis, every one dark enough
-   that white initials clear 4.5:1 on it. Measured, not eyeballed:
+   Two, and there are only two colours to make them from.
 
-     #0B2545  15.4:1     #0B2545   9.0:1     #0B2545   6.4:1
-     #0B2545   8.7:1     #0B2545   6.9:1     #0B2545   5.1:1
+   This was six grounds picked off a navy-to-teal axis, every one dark enough
+   that white initials cleared 4.5:1. The product has three colours now, so
+   the axis has no middle: there is the navy and there is the accent, and the
+   four shades in between were the ones that went. Collapsing all six to the
+   navy — which is what the palette pass did — left every mentor in an
+   identical disc, and five identical discs in a list is a list nobody can
+   scan, which is the whole reason this file has tints at all.
 
-   Six rather than one, because five mentors in five identical discs is a list
-   nobody can scan. Six rather than sixty, because they have to sit next to
-   each other on a card without looking like a colour swatch page. */
-const TINTS = ['#0B2545', '#0B2545', '#0B2545', '#0B2545', '#0B2545', '#0B2545'];
+   So two, and the SECOND one inverts. White on #16B8B0 is 2.47:1 and is not
+   an option; navy on it is 6.24:1 and is the same rule the rest of the
+   product follows — the accent is the field, the navy is the mark drawn on
+   it. Each tint therefore carries its own ink rather than assuming white.
+
+     navy ground, white initials   15.4:1
+     accent ground, navy initials   6.2:1 */
+const TINTS = [
+  { bg: '#0B2545', fg: '#FFFFFF' },
+  { bg: '#16B8B0', fg: '#0B2545' },
+];
 
 /**
  * A stable index into TINTS.
@@ -122,7 +133,8 @@ export function portrait(person, { size = 72, round = false, ring = false } = {}
     style: {
       width: `${size}px`,
       height: `${size}px`,
-      background: tintFor(String(person?.id || name || '?')),
+      background: tintFor(String(person?.id || name || '?')).bg,
+      color: tintFor(String(person?.id || name || '?')).fg,
       fontSize: `${Math.round(size * 0.38)}px`,
       lineHeight: `${size}px`,
     },
