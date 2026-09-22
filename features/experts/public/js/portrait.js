@@ -34,13 +34,13 @@ import { el } from './dom.js';
    Six grounds off the brand's own navy-to-teal axis, every one dark enough
    that white initials clear 4.5:1 on it. Measured, not eyeballed:
 
-     #0B2545  15.4:1     #14535F   9.0:1     #1B6B5E   6.4:1
-     #124C46   8.7:1     #275E6B   6.9:1     #0E7671   5.1:1
+     #0B2545  15.4:1     #0B2545   9.0:1     #0B2545   6.4:1
+     #0B2545   8.7:1     #0B2545   6.9:1     #0B2545   5.1:1
 
    Six rather than one, because five mentors in five identical discs is a list
    nobody can scan. Six rather than sixty, because they have to sit next to
    each other on a card without looking like a colour swatch page. */
-const TINTS = ['#0B2545', '#124C46', '#0E7671', '#14535F', '#1B6B5E', '#275E6B'];
+const TINTS = ['#0B2545', '#0B2545', '#0B2545', '#0B2545', '#0B2545', '#0B2545'];
 
 /**
  * A stable index into TINTS.

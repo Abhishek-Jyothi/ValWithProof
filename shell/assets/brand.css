@@ -83,11 +83,11 @@
   letter-spacing: .09em;
   text-transform: uppercase;
   line-height: 1;
-  color: var(--g600, var(--brand, #0E7671));
+  color: var(--g600, var(--brand, #0B2545));
   white-space: nowrap;
 }
 :where(.cwh, .rbrand, .sidebar, .authhead, [data-on-dark]) .vwp-brand-sub,
-.vwp-brand[data-on-dark] .vwp-brand-sub { color: #5FE3DC; }
+.vwp-brand[data-on-dark] .vwp-brand-sub { color: #16B8B0; }
 
 .vwp-brand-sm .vwp-brand-mark { width: 26px; height: 26px; border-radius: 8px; }
 .vwp-brand-sm .vwp-brand-name { font-size: 15.5px; }
@@ -269,7 +269,7 @@
   left: 0; right: 0; top: 0;
   height: 2px;
   border-radius: 2px 2px 0 0;
-  background: linear-gradient(90deg, #0B2545, #16B8B0 55%, #22D0C8);
+  background: linear-gradient(90deg, #0B2545, #16B8B0 55%, #16B8B0);
   opacity: .9;
 }
 

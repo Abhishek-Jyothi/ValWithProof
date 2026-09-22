@@ -1465,7 +1465,7 @@ export async function mentorView(root, id) {
       el('h2', 'Verification'),
       rows.map(([label, ok]) => el('div.row', {
         style: { padding: '7px 0', borderBottom: '1px solid var(--line2)' } },
-        el('span', { style: { color: ok ? 'var(--g600)' : '#bcccc3', fontWeight: 800 } }, ok ? '✓' : '○'),
+        el('span', { style: { color: ok ? 'var(--g600)' : '#c9cfd6', fontWeight: 800 } }, ok ? '✓' : '○'),
         el('span', { style: { flex: 1, fontSize: '12.5px' } }, label),
         el('span', { class: `tag ${ok ? 'g' : 'w'}` }, ok ? 'Verified' : 'Pending'))),
       /* Reliability is a record, and a mentor with no sessions has none —

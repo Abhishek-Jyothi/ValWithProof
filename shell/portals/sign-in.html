@@ -27,11 +27,14 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#F7FBFA; --panel:#fff; --ink:#0B2545; --ink2:#3D4C5F; --muted:#606F80;
-  --line:#D9EAEA; --line2:#EDF6F6;
-  --g900:#052E2C; --g700:#0B5B57; --g600:#0E7671; --g500:#11928B; --g100:#CFF4F2; --g50:#F2FCFB;
+  --bg:#FFFFFF; --panel:#fff; --ink:#0B2545; --ink2:#41556E; --muted:#54667D;
+  --line:#E7E9EC; --line2:#F5F6F8;
+  --g900:#0B2545; --g700:#0B2545; --g600:#0B2545; --g500:#0B2545; --g100:#DEF5F4; --g50:#F1FBFA;
   /* The two hexes the mark is actually drawn in. */
-  --navy:#0B2545; --teal:#16B8B0; --cyan:#22D0C8;
+  --navy:#0B2545; --teal:#16B8B0; --cyan:#16B8B0;
+  /* The accent. It is 2.47:1 on white, so it is never type and never
+     carries white text — it marks. See shell/assets/shell.css. */
+  --accent:#16B8B0;
   --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
@@ -83,7 +86,7 @@ button{font:inherit;cursor:pointer}
    darker teal before, which is a handsome panel and is not the logo. White on
    the lightest stop is 7.93:1. */
 .door.mentor{background:linear-gradient(155deg,var(--navy) 0%,var(--g700) 100%);color:#fff}
-.door.mentor:hover{background:linear-gradient(155deg,#10294A 0%,var(--g600) 100%)}
+.door.mentor:hover{background:linear-gradient(155deg,#0B2545 0%,var(--g600) 100%)}
 
 .door .ic{width:78px;height:78px;border-radius:23px;display:grid;place-items:center;flex:none;
   transition:transform .18s ease}
@@ -95,7 +98,7 @@ button{font:inherit;cursor:pointer}
 .door .tx b{display:block;font-size:27px;font-weight:750;letter-spacing:-.7px;line-height:1.15}
 .door .tx span{display:block;font-size:14px;margin-top:9px}
 .door.founder .tx span{color:var(--muted)}
-.door.mentor .tx span{color:#A9D5D0}
+.door.mentor .tx span{color:#96DFDB}
 
 .door .go{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
   border-radius:999px;padding:11px 20px;border:1px solid;
@@ -115,7 +118,7 @@ button{font:inherit;cursor:pointer}
    the corner of the window rather than in the footnote, so it is out of the
    reading line of the two choices that are actually on offer. */
 .admin{position:fixed;right:14px;bottom:12px;z-index:2;
-  border:1px solid transparent;background:transparent;color:#B7C9C7;border-radius:9px;
+  border:1px solid transparent;background:transparent;color:#B6BEC7;border-radius:9px;
   padding:7px 9px;line-height:0;transition:color .14s,background .14s,border-color .14s}
 .admin:hover{color:var(--g700);background:var(--g50);border-color:var(--line)}
 .admin:focus-visible{outline:2px solid var(--g500);outline-offset:2px;color:var(--g700)}

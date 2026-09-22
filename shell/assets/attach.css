@@ -27,17 +27,17 @@
   max-width: 280px;
   text-decoration: none;
   border-radius: 11px;
-  border: 1px solid var(--line, var(--line-2, #DAE8E8));
+  border: 1px solid var(--line, var(--line-2, #E7E9EC));
   background: var(--card, var(--panel-2, #fff));
   transition: border-color .14s ease, box-shadow .14s ease, transform .14s ease;
 }
 .fchip:hover {
   border-color: var(--g500, var(--brand, #16B8B0));
-  box-shadow: 0 3px 12px rgba(12, 40, 28, .09);
+  box-shadow: 0 3px 12px rgba(11, 37, 69, .09);
   transform: translateY(-1px);
 }
 .fchip:focus-visible {
-  outline: 2px solid var(--g600, var(--brand, #0E7671));
+  outline: 2px solid var(--g600, var(--brand, #0B2545));
   outline-offset: 2px;
 }
 
@@ -60,7 +60,7 @@
   display: block;
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--ink, #162423);
+  color: var(--ink, #0b2545);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -69,7 +69,7 @@
 .fchip-sub {
   display: block;
   font-size: 11px;
-  color: var(--muted, var(--ink-2, #748583));
+  color: var(--muted, var(--ink-2, #0b2545));
   margin-top: 1px;
 }
 
@@ -90,16 +90,16 @@
   width: 100%;
   max-height: 230px;
   object-fit: cover;
-  background: var(--g50, var(--panel-2, #F3F9F9));
+  background: var(--g50, var(--panel-2, #F5F6F8));
 }
 .fchip-cap {
   font-size: 11px;
-  color: var(--muted, var(--ink-2, #748583));
+  color: var(--muted, var(--ink-2, #0b2545));
   padding: 6px 9px 7px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-top: 1px solid var(--line, var(--line-2, #DAE8E8));
+  border-top: 1px solid var(--line, var(--line-2, #E7E9EC));
 }
 
 /* Inside a sent bubble the surrounding colour is already dark/green, so the
@@ -138,12 +138,12 @@
   max-width: 230px;
   padding: 5px 6px 5px 5px;
   border-radius: 9px;
-  border: 1px solid var(--line, var(--line-2, #DAE8E8));
-  background: var(--g50, var(--panel-2, #F3F9F9));
+  border: 1px solid var(--line, var(--line-2, #E7E9EC));
+  background: var(--g50, var(--panel-2, #F5F6F8));
   font-size: 11.5px;
 }
 .trayitem.busy {
-  color: var(--muted, var(--ink-2, #748583));
+  color: var(--muted, var(--ink-2, #0b2545));
   font-weight: 600;
   padding: 7px 11px;
 }
@@ -166,18 +166,18 @@
 }
 .trayname {
   font-weight: 700;
-  color: var(--ink, #162423);
+  color: var(--ink, #0b2545);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
 }
-.traysz { color: var(--muted, var(--ink-2, #748583)); flex: none; }
+.traysz { color: var(--muted, var(--ink-2, #0b2545)); flex: none; }
 .trayx {
   border: none;
   background: transparent;
   cursor: pointer;
-  color: var(--muted, var(--ink-2, #748583));
+  color: var(--muted, var(--ink-2, #0b2545));
   font-size: 12px;
   line-height: 1;
   padding: 3px 4px;
@@ -189,7 +189,7 @@
 /* ── the paperclip ──────────────────────────────────────────────────────── */
 
 .clip {
-  border: 1px solid var(--line, var(--line-2, #DAE8E8));
+  border: 1px solid var(--line, var(--line-2, #E7E9EC));
   background: var(--card, var(--panel-2, #fff));
   border-radius: 10px;
   width: 38px;
@@ -198,11 +198,11 @@
   cursor: pointer;
   font-size: 16px;
   line-height: 1;
-  color: var(--ink2, var(--ink-2, #3C4D4B));
+  color: var(--ink2, var(--ink-2, #0B2545));
   align-self: flex-end;
   transition: border-color .14s ease, background .14s ease;
 }
-.clip:hover:not(:disabled) { border-color: var(--g500, var(--brand, #16B8B0)); background: var(--g50, var(--panel-2, #F3F9F9)); }
+.clip:hover:not(:disabled) { border-color: var(--g500, var(--brand, #16B8B0)); background: var(--g50, var(--panel-2, #F5F6F8)); }
 .clip:disabled { opacity: .5; cursor: default; }
 
 /* ── drop target ────────────────────────────────────────────────────────── */
@@ -218,7 +218,7 @@
   display: none;
   place-items: center;
   border-radius: inherit;
-  background: rgba(240, 250, 244, .93);
+  background: rgba(22, 184, 176, .93);
   border: 2px dashed var(--g500, var(--brand, #16B8B0));
   pointer-events: none;
 }
@@ -229,7 +229,7 @@
   align-items: center;
   gap: 13px;
   font-size: 14px;
-  color: var(--g900, var(--ink, #0B3C37));
+  color: var(--g900, var(--ink, #0B2545));
 }
 
 /* ── the small spinner the tray uses ────────────────────────────────────── */
@@ -238,8 +238,8 @@
   display: inline-block;
   width: 12px;
   height: 12px;
-  border: 2px solid var(--line2, var(--line-2, #CBD9D8));
-  border-top-color: var(--g600, var(--brand, #0E7671));
+  border: 2px solid var(--line2, var(--line-2, #D3D8DE));
+  border-top-color: var(--g600, var(--brand, #0B2545));
   border-radius: 50%;
   animation: vwp-spin .7s linear infinite;
   vertical-align: -2px;
@@ -263,17 +263,17 @@
    reach a light page. */
 .chatlist .fchip {
   background: rgba(255, 255, 255, .05);
-  border-color: rgba(148, 163, 184, .22);
+  border-color: rgba(11, 37, 69, .22);
 }
 .chatlist .fchip:hover {
   background: rgba(255, 255, 255, .09);
   border-color: var(--brand, #16B8B0);
   box-shadow: none;                     /* a drop shadow on near-black is a smudge */
 }
-.chatlist .fchip-name { color: var(--ink, #F3F9F9); }
+.chatlist .fchip-name { color: var(--ink, #F5F6F8); }
 .chatlist .fchip-sub,
-.chatlist .fchip-cap { color: var(--ink-2, #94B8B4); }
-.chatlist .fchip-cap { border-top-color: rgba(148, 163, 184, .18); }
+.chatlist .fchip-cap { color: var(--ink-2, #A2ACB8); }
+.chatlist .fchip-cap { border-top-color: rgba(11, 37, 69, .18); }
 .chatlist .fchip.img img { background: rgba(255, 255, 255, .04); }
 
 /* Inside the sender's own bubble the surrounding colour is already the brand,
@@ -289,11 +289,11 @@
 .composer .clip,
 .chatlist ~ .tray .trayitem,
 .tray .trayitem {
-  background: var(--panel-2, var(--g50, #F3F9F9));
+  background: var(--panel-2, var(--g50, #F5F6F8));
 }
 .composer .clip {
-  color: var(--ink-2, #3C4D4B);
-  border-color: var(--line-2, var(--line, #DAE8E8));
+  color: var(--ink-2, #0B2545);
+  border-color: var(--line-2, var(--line, #E7E9EC));
 }
 .composer .clip:hover:not(:disabled) {
   background: rgba(255, 255, 255, .07);
@@ -303,7 +303,7 @@
 /* The drop veil is a near-white sheet by default, which on this surface is a
    flashbang the moment somebody drags a file in. */
 .chatlist > .dropveil {
-  background: rgba(10, 16, 28, .9);
+  background: rgba(11, 37, 69, .9);
   border-color: var(--brand, #16B8B0);
 }
-.chatlist > .dropveil .dropveil-in { color: var(--ink, #F3F9F9); }
+.chatlist > .dropveil .dropveil-in { color: var(--ink, #F5F6F8); }

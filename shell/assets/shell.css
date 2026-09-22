@@ -4,94 +4,128 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* ── The ValWithProof palette. ────────────────────────────────────────
-     Two colours, read off the mark itself (assets/logo.svg): the navy the
-     monogram sits on and the teal its V is drawn in. Everything below is
-     those two, plus the status hues that have to stay distinguishable from
-     them.
+  /* ── The ValWithProof palette. Three colours. ─────────────────────────
 
-     Sept 2026: repointed onto the supplied artwork EXACTLY. The ramp used to
-     be a teal mixed by hand — close to the mark, derived from it, not it. The
-     two hexes in the new lockup are #0B2545 and #16B8B0/#22D0C8, which are a
-     real family with real neighbours, so the working ramp is now that family's
-     own steps rather than an approximation of one. Every step moved to a
-     colour with EQUAL OR BETTER contrast than the one it replaces:
+       Navy   #0B2545   primary brand
+       Teal   #16B8B0   accent
+       White  #FFFFFF   the background of the product
 
-       role        was       now       on #FFFFFF
-       --brand     #0E7C70   #0E7671   5.08 -> 5.46
-       --brand-600 #0B6A61   #0B5B57   6.46 -> 7.93
-       --indigo    #0F2137   #0B2545   16.24 -> 15.39
+     Nothing else. Not "mostly these" — every colour in every stylesheet of
+     this product is one of those three, or one of them at an alpha over
+     another, plus ONE red that exists for a reason given below. The ladder
+     of alphas is enumerated in docs/DESIGN-TOKENS.md; a value that is not a
+     rung of it is a bug.
 
-     so this is a brand correction and not a legibility regression, and no
-     component needed editing for it — the token names and their roles are
-     unchanged, which is the whole reason the ramp is named by step.
+     ── The one rule that shapes everything else ───────────────────────────
+     #16B8B0 is 2.47:1 on white. That is not a small inconvenience; it
+     decides the whole system. The teal CANNOT be body text, it cannot be a
+     thin icon on paper, and it cannot carry white text — white on the teal
+     is 2.47:1, which is worse than most people expect a "brand colour" to
+     be. Every design system that ignores this ends up with an accent used
+     for buttons that nobody can read.
 
-     Ink on #FFFFFF: primary 15.4:1, secondary 8.8:1, tertiary 5.1:1.
+     So the navy does the work and the teal is the accent, precisely:
 
-     One judgement worth stating: --ok below is the brand accent rather than a
-     separate green. A teal product cannot also own a distinct teal "success" —
-     two near-identical greens meaning different things is worse than one
-     colour meaning both. --warn and --down keep hues of their own, because
-     those two DO have to be told apart at a glance. */
+       navy    all type, every filled button, every dark ground, icons
+       teal    the mark's arm; the 3px bar on the current nav row; the
+               hairline under the top bar; the ring inside a focus state;
+               fills that carry NAVY text (6.24:1); anything on a navy
+               ground (6.24:1); pale washes at 6–20%
+       white   the page, every card, every panel, type on the navy
 
-  /* surfaces — cool paper, brighter as it comes forward */
-  --bg:            #EEF4F4;
-  --bg-page:       #F7FBFA;
+     That is why --brand and --ok below are both the navy. They used to be a
+     teal ramp; a ramp is what you build when the accent has to do the
+     navy's job, and it is exactly what a three-colour system does not need.
+
+     ── Why there is a red ─────────────────────────────────────────────────
+     --down is the one colour here that is not in the brand. This product
+     takes payments, holds money and issues refunds, and a failed capture
+     and a confirmed booking must not be told apart only by reading. One
+     red, muted, 6.54:1 on white, with a lifted variant for the dark rooms.
+     Warnings are navy with an icon; success and info are the teal.
+
+     Ink on #FFFFFF: primary 15.4:1, secondary 7.6:1, tertiary 5.9:1. The
+     tertiary is for hints and timestamps, and it is a rung DARKER than the
+     one the old palette used there: navy at 60% measured 4.26:1, which is
+     under AA, and "it's only the help text" is how help text ends up being
+     the part nobody can read. */
+
+  /* ── the three ──────────────────────────────────────────────────────── */
+  --navy:          #0B2545;
+  --teal:          #16B8B0;
+  --white:         #FFFFFF;
+
+  /* ── surfaces. The product's background is white. ─────────────────────
+     The old chrome separated the rail, the bar and the page with three
+     different off-whites. They are all white now and the hairlines do that
+     work, which is both the more professional look and the more honest
+     one — a surface that is 2% grey is not a surface, it is an apology for
+     not having drawn a line. --bg is the only tinted ground, and it is the
+     body BEHIND the app, so a card floating over it still has an edge. */
+  --bg:            #F8F8F9;   /* navy  3% */
+  --bg-page:       #FFFFFF;
   --bg-rail:       #FFFFFF;
   --surface:       #FFFFFF;
-  --surface-2:     #F3F8F8;
-  --surface-hover: #E5F3F2;
+  --surface-2:     #F5F6F8;   /* navy  4% — inputs, wells */
+  --surface-hover: #F0F2F4;   /* navy  6% */
+  --wash:          #F1FBFA;   /* teal  6% — an accented ground, not a grey */
+  --wash-2:        #DEF5F4;   /* teal 14% — a tag, a selected chip */
 
-  /* lines — alpha over any surface in the stack, as before */
+  /* ── lines. Alpha, so one value holds over every surface. ───────────── */
   --line:          rgba(11, 37, 69, .10);
   --line-strong:   rgba(11, 37, 69, .18);
+  --line-teal:     rgba(22, 184, 176, .45);
 
-  /* type */
-  --text:          #0B2545;
-  --text-2:        #3D4C5F;
-  --text-3:        #606F80;
+  /* ── type. All of it the navy. ──────────────────────────────────────── */
+  --text:          #0B2545;   /* navy 100%  15.4:1 */
+  --text-2:        #41556E;   /* navy  78%   7.6:1 */
+  --text-3:        #54667D;   /* navy  70%   5.9:1 */
 
-  /* brand — a step darker than the mark's own teal, because #22D0C8 on white
-     is a decorative colour and not a legible one */
-  --brand:         #0E7671;
-  --brand-600:     #0B5B57;
-  --brand-700:     #094946;
+  /* ── the brand tokens, kept by name so no component changed ──────────
+     They were a five-step teal ramp. They are the navy, because what they
+     are actually used for is "the strong colour": a filled button, an
+     active tab's ink, a link. --accent is the new name for the teal, and
+     it is used only where the list at the top of this block allows. */
+  --brand:         #0B2545;
+  --brand-600:     #0B2545;
+  --brand-700:     #0B2545;
   --indigo:        #0B2545;
-  /* The two hexes that ARE the logo. Not for text on paper — 2.47:1 and
-     1.92:1 — but they are what the mark is drawn in, so they own the fills,
-     the hairlines, the focus ring and every dark ground in the product. Using
-     anything else there is what made the old chrome read as "near the logo"
-     rather than as the logo. */
-  --teal:          #16B8B0;
-  --cyan:          #22D0C8;
-  /* Two gradients, and BOTH are read as text or carry white text across their
-     whole length — so the constraint is the LIGHTEST stop, not the average.
-     The mark's #22D0C8 is beautiful and is 1.92:1 on white, so it does not
-     appear in either of these; it belongs on the dark surfaces where it is
-     8.0:1. A gradient whose tail is illegible is a gradient that fades the end
-     of every word it is clipped to.
+  --accent:        #16B8B0;
+  --cyan:          #16B8B0;   /* legacy name, same colour */
 
-     Both now START at the navy rather than at a mid-teal, which is the one
-     visible change in this block: it is the lockup's own move, navy into
-     teal, so a filled button and a gradient heading carry the same idea the
-     mark does instead of being merely "brand-coloured".
-       --grad     runs navy -> accent under `.grad` text: 15.4:1 down to 5.5:1
-       --grad-btn carries #fff on a button: 15.4:1 down to 5.5:1 */
-  --grad:          linear-gradient(100deg, #0B2545 0%, #094946 48%, #0E7671 100%);
-  --grad-btn:      linear-gradient(120deg, #0B2545 0%, #0B5B57 55%, #0E7671 100%);
-  /* The decorative pair, for grounds and hairlines rather than for type —
-     where the mark's own two stops are free to be themselves. */
-  --grad-teal:     linear-gradient(120deg, #22D0C8 0%, #16B8B0 100%);
+  /* ── fills ────────────────────────────────────────────────────────────
+     Flat. The gradients these replace were navy-into-teal, which is the
+     mark's own move and was the right idea one pass ago — but a gradient
+     under a label is a surface whose contrast changes across the word, and
+     this palette has no room for that. They keep the `linear-gradient()`
+     wrapper and their token names because `background-clip: text` needs an
+     image rather than a colour, and because forty call sites read them. */
+  --grad:          linear-gradient(0deg, #0B2545, #0B2545);
+  --grad-btn:      linear-gradient(0deg, #0B2545, #0B2545);
+  --grad-teal:     linear-gradient(0deg, #16B8B0, #16B8B0);
+  /* The one gradient left, and it is decorative by definition: a 2px teal
+     rule that fades out at both ends, under the top bar of every screen. */
   --grad-hair:     linear-gradient(90deg, transparent, rgba(22, 184, 176, .55), transparent);
-  /* Elevation, not a halo. A coloured glow belongs on a dark surface; on paper
-     it reads as a printing error. */
-  --glow:          0 10px 24px -10px rgba(14, 118, 113, .45), 0 1px 2px rgba(11, 37, 69, .07);
+
+  /* ── elevation ───────────────────────────────────────────────────────
+     Navy, not black. A shadow on paper is the page showing through, and on
+     this page what shows through is the navy. */
+  --glow:          0 10px 24px -10px rgba(11, 37, 69, .38), 0 1px 2px rgba(11, 37, 69, .07);
   --glow-teal:     0 10px 30px -12px rgba(22, 184, 176, .5);
 
-  /* status — the 600s, which is where these colours are legible on white */
-  --ok:            #0E7671;
-  --warn:          #B45309;
-  --down:          #DC2626;
+  /* ── status ──────────────────────────────────────────────────────────
+     Success and info are the accent. Warning is the navy, carried by an
+     icon and by wording — an amber would be a fourth colour doing a job
+     that a word already does. Only --down is its own colour. */
+  /* Two tokens, because "success" is drawn two ways. --ok is READ, so it is
+     the navy; --ok-mark is a dot or a tick, so it is the accent. One token
+     doing both is how an accent ends up as 2.47:1 body text. */
+  --ok:            #0B2545;
+  --ok-mark:       #16B8B0;
+  --warn:          #0B2545;
+  --down:          #B3261E;   /* 6.54:1 on white */
+  --down-lift:     #E9776C;   /* 5.36:1 on the navy, for the dark rooms */
+  --down-wash:     #F9EEED;   /* red 8% */
 
   --rail-w:        264px;
   --top-h:         72px;
@@ -140,7 +174,7 @@ body {
 
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-::selection { background: rgba(14, 118, 113, .22); }
+::selection { background: rgba(11, 37, 69, .22); }
 
 :focus-visible {
   outline: 2px solid var(--cyan);
@@ -316,7 +350,7 @@ body.rail-collapsed .nav-item[aria-current='page']::before { height: 74%; }
   flex: none;
   transition: background .2s ease, box-shadow .2s ease;
 }
-.dot[data-state='running'] { background: var(--ok); box-shadow: 0 0 0 3px rgba(14, 118, 113, .18); }
+.dot[data-state='running'] { background: var(--ok-mark); box-shadow: 0 0 0 3px rgba(11, 37, 69, .18); }
 .dot[data-state='starting'] { background: var(--warn); animation: pulse 1.4s ease-in-out infinite; }
 .dot[data-state='failed'], .dot[data-state='blocked'] { background: var(--down); }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .32; } }
@@ -337,8 +371,8 @@ body.rail-collapsed .nav-item[aria-current='page']::before { height: 74%; }
 }
 .nav-tag-inr {
   color: var(--brand);
-  border: 1px solid rgba(14, 118, 113, .3);
-  background: rgba(14, 118, 113, .08);
+  border: 1px solid rgba(11, 37, 69, .3);
+  background: rgba(11, 37, 69, .08);
 }
 /* The dot claims `margin-left: auto` to push itself right. With a tag in
    front of it that auto margin would push the TAG away from the dot and
@@ -470,7 +504,7 @@ body.rail-collapsed .nav-tag { display: none; }
 .acct-sep { height: 1px; background: var(--line); margin: 5px 0; }
 /* The only destructive item, and the last one. */
 .acct-item.danger .acct-item-l { color: var(--down); }
-.acct-item.danger:hover { background: rgba(220, 38, 38, .07); }
+.acct-item.danger:hover { background: rgba(179, 38, 30, .07); }
 
 
 .btn {
@@ -487,7 +521,7 @@ body.rail-collapsed .nav-tag { display: none; }
 .btn-primary { background: var(--grad-btn); color: #fff; box-shadow: var(--glow); }
 .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 30px -12px rgba(22, 184, 176, .55), 0 1px 2px rgba(11, 37, 69, .08); }
 .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); }
-.btn-ghost:hover { background: var(--surface-hover); border-color: rgba(148, 163, 184, .3); }
+.btn-ghost:hover { background: var(--surface-hover); border-color: rgba(11, 37, 69, .3); }
 .btn-lg { padding: 16px 30px; font-size: 16.5px; border-radius: var(--r-full); }
 
 .view { flex: 1; overflow-y: auto; min-height: 0; scroll-behavior: smooth; }
@@ -511,7 +545,7 @@ body.rail-collapsed .nav-tag { display: none; }
   position: absolute;
   inset: -30% 10% auto;
   height: 620px;
-  background: radial-gradient(ellipse 60% 50% at 50% 40%, rgba(14, 118, 113, .11), transparent 70%);
+  background: radial-gradient(ellipse 60% 50% at 50% 40%, rgba(11, 37, 69, .11), transparent 70%);
   pointer-events: none;
 }
 .hero::after {
@@ -538,11 +572,18 @@ h1 {
   line-height: 1.06;
   letter-spacing: -.033em;
 }
+/* "with proof", in the hero.
+   It was the navy-into-teal gradient clipped to the text. The teal end of
+   that is 2.47:1 on white — below the 3:1 that even 82px type needs — so the
+   last word of the headline was the least legible thing on the page.
+   The word is the navy now and the ACCENT is a 4px rule under it: the same
+   emphasis, at 15.4:1, and it reads as deliberate rather than as a gradient
+   that ran out. */
 .grad {
-  background: var(--grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--text);
+  background: var(--grad-teal) 0 100% / 100% .055em no-repeat;
+  padding-bottom: .1em;
+  border-radius: 1px;
 }
 
 .lede {
@@ -594,8 +635,8 @@ h1 {
 .idea-box textarea::placeholder { color: var(--text-3); }
 .idea-box textarea:focus {
   outline: none;
-  border-color: rgba(14, 118, 113, .55);
-  box-shadow: 0 0 0 3px rgba(14, 118, 113, .13);
+  border-color: rgba(11, 37, 69, .55);
+  box-shadow: 0 0 0 3px rgba(11, 37, 69, .13);
 }
 
 .idea-foot {
@@ -700,7 +741,7 @@ h1 {
   padding: 16px 18px;
   margin-bottom: 12px;
 }
-.idea-row.on { border-color: rgba(17, 146, 139, .38); background: linear-gradient(0deg, rgba(17, 146, 139,.035), rgba(17, 146, 139,.035)), var(--surface); }
+.idea-row.on { border-color: rgba(11, 37, 69, .38); background: linear-gradient(0deg, rgba(11, 37, 69,.035), rgba(11, 37, 69,.035)), var(--surface); }
 .idea-row-top { display: flex; align-items: flex-start; gap: 14px; }
 .idea-row h3 { margin: 0 0 3px; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; }
 .idea-when { font-size: 12px; color: var(--text-3); }
@@ -722,14 +763,14 @@ h1 {
   transition: background .15s ease, color .15s ease, border-color .15s ease;
 }
 .idea-mini:hover { background: var(--surface-hover); color: var(--text); }
-.idea-mini.danger:hover { color: var(--down); border-color: rgba(220, 38, 38, .3); }
+.idea-mini.danger:hover { color: var(--down); border-color: rgba(179, 38, 30, .3); }
 
 /* The consent switch. Deliberately a real switch and not a checkbox in a row
    of buttons: it is the one control here that changes who can see something. */
 .idea-switch { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; }
 .idea-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
 .idea-switch .track {
-  width: 38px; height: 22px; border-radius: 999px; background: #CBD5D3;
+  width: 38px; height: 22px; border-radius: 999px; background: #C9CFD6;
   position: relative; flex: none; transition: background .16s ease;
 }
 .idea-switch .track::after {
@@ -747,7 +788,7 @@ h1 {
 .idea-offer {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
   margin-top: 10px; padding: 11px 13px; border-radius: var(--r-md);
-  background: rgba(17, 146, 139, .07); border: 1px solid rgba(17, 146, 139, .2);
+  background: rgba(11, 37, 69, .07); border: 1px solid rgba(11, 37, 69, .2);
 }
 .idea-offer .who { font-size: 13px; flex: 1; min-width: 200px; line-height: 1.5; }
 .idea-offer .who b { font-weight: 650; }
@@ -789,9 +830,9 @@ section.band.alt { background: rgba(11, 37, 69, .035); }
   margin-bottom: 14px;
   padding: 5px 13px;
   border-radius: var(--r-full);
-  background: rgba(17, 146, 139, .11);
-  border: 1px solid rgba(17, 146, 139, .24);
-  color: #5FE3DC;
+  background: rgba(11, 37, 69, .11);
+  border: 1px solid rgba(11, 37, 69, .24);
+  color: #16B8B0;
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: .045em;
@@ -819,15 +860,19 @@ h2 {
   flex-direction: column;
   gap: 11px;
 }
-a.card:hover { transform: translateY(-3px); border-color: rgba(17, 146, 139, .34); background: var(--surface-2); }
+a.card:hover { transform: translateY(-3px); border-color: rgba(11, 37, 69, .34); background: var(--surface-2); }
 
+/* An accent ground with a navy glyph on it — 13:1 — rather than an accent
+   glyph, which on any pale ground is under 3:1 and reads as a disabled icon.
+   This is the shape the accent takes everywhere it appears at small size:
+   it is the FIELD, and the navy is the mark drawn on it. */
 .card-ico {
   width: 42px; height: 42px;
   display: grid; place-items: center;
   border-radius: 11px;
-  background: rgba(17, 146, 139, .13);
-  border: 1px solid rgba(17, 146, 139, .22);
-  color: var(--cyan);
+  background: var(--wash-2, rgba(22, 184, 176, .14));
+  border: 1px solid rgba(22, 184, 176, .40);
+  color: var(--text);
   margin-bottom: 5px;
 }
 .card h3 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
@@ -938,7 +983,7 @@ iframe.feature {
   border-radius: var(--r-sm);
   background: var(--surface-2);
   border: 1px solid var(--line);
-  color: #0B5B57;
+  color: #0B2545;
   font-family: var(--mono);
   font-size: 13px;
   text-align: left;
@@ -949,7 +994,7 @@ iframe.feature {
   width: 30px; height: 30px;
   margin: 0 auto 22px;
   border-radius: 50%;
-  border: 2.5px solid rgba(148, 163, 184, .18);
+  border: 2.5px solid rgba(11, 37, 69, .18);
   border-top-color: var(--cyan);
   animation: spin .8s linear infinite;
 }

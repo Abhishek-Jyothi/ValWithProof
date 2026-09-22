@@ -20,11 +20,11 @@
      defined in tailwind.config.js too — this rule is the one the components
      reach for by literal class name, so the two have to agree. */
   .border-slate-150 {
-    border-color: #e6ebf2;
+    border-color: #f0f2f4;
   }
   /* The keyboard ring, in the brand rather than in the browser default. */
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid #0e7671;
+    outline: 2px solid #0b2545;
     outline-offset: 2px;
     border-radius: 6px;
   }

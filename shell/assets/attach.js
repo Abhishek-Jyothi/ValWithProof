@@ -52,14 +52,14 @@
   var IMAGE_SKIP_UNDER = 260 * 1024;
 
   var KINDS = {
-    image:   { icon: '🖼', label: 'Image',        tint: '#0e6b46' },
+    image:   { icon: '🖼', label: 'Image',        tint: '#0b2545' },
     pdf:     { icon: '📕', label: 'PDF',          tint: '#b3261e' },
-    slides:  { icon: '📊', label: 'Presentation', tint: '#c2681a' },
-    doc:     { icon: '📄', label: 'Document',     tint: '#1a5fb4' },
-    sheet:   { icon: '📗', label: 'Spreadsheet',  tint: '#137a52' },
-    text:    { icon: '📝', label: 'Text',         tint: '#5b6b63' },
-    archive: { icon: '🗜',  label: 'Archive',      tint: '#6b5b8a' },
-    file:    { icon: '📎', label: 'File',         tint: '#5b6b63' }
+    slides:  { icon: '📊', label: 'Presentation', tint: '#0b2545' },
+    doc:     { icon: '📄', label: 'Document',     tint: '#0b2545' },
+    sheet:   { icon: '📗', label: 'Spreadsheet',  tint: '#0b2545' },
+    text:    { icon: '📝', label: 'Text',         tint: '#0b2545' },
+    archive: { icon: '🗜',  label: 'Archive',      tint: '#0b2545' },
+    file:    { icon: '📎', label: 'File',         tint: '#0b2545' }
   };
 
   function describe(kind) { return KINDS[kind] || KINDS.file; }

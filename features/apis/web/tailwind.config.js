@@ -21,11 +21,11 @@
  *   blue   becomes the brand teal outright, cut so the steps that CARRY TEXT
  *          are the legible ones: 600 is 5.46:1 on white and 700 is 7.93:1,
  *          where Tailwind's blue-600/700 were 5.17 and 6.70. The light end
- *          (300/400/500) is the mark's own #22D0C8 / #16B8B0 family and is
+ *          (300/400/500) is the mark's own #16B8B0 / #16B8B0 family and is
  *          for fills, rings and bars — never for type.
  *
  *   emerald follows blue. A teal product cannot also own a distinct
- *          teal-green "success": #10B981 beside #16B8B0 reads as a mistake
+ *          teal-green "success": #0B2545 beside #16B8B0 reads as a mistake
  *          rather than as a second meaning. "Within the free tier" is the
  *          brand colour now, which is the same call shell.css makes for --ok.
  *
@@ -42,9 +42,9 @@
 
 /* The brand teal, as its own name too, for markup written after this. */
 const brand = {
-  50: '#F2FCFB', 100: '#CFF4F2', 200: '#A2EBE8', 300: '#5FE3DC',
-  400: '#11928B', 500: '#16B8B0', 600: '#0E7671', 700: '#0B5B57',
-  800: '#094946', 900: '#073734', 950: '#052E2C',
+  50: '#F1FBFA', 100: '#DEF5F4', 200: '#B9EAE7', 300: '#16B8B0',
+  400: '#0B2545', 500: '#16B8B0', 600: '#0B2545', 700: '#0B2545',
+  800: '#0b2545', 900: '#0b2545', 950: '#0B2545',
 };
 
 export default {
@@ -56,9 +56,9 @@ export default {
            Tailwind has no equivalent for — this app reaches for a divider
            softer than 200 without vanishing like 100. */
         slate: {
-          50: '#F6F8FA', 100: '#EDF1F5', 150: '#E6EBF2', 200: '#DEE5EF',
-          300: '#C3D0E0', 400: '#8FA0B5', 500: '#5D6E83', 600: '#435265',
-          700: '#2E3D4F', 800: '#1A2B3F', 900: '#0B2545', 950: '#07111e',
+          50: '#FFFFFF', 100: '#F5F6F8', 150: '#F0F2F4', 200: '#E7E9EC',
+          300: '#D3D8DE', 400: '#919DAB', 500: '#54667D', 600: '#41556e',
+          700: '#283F5B', 800: '#0B2545', 900: '#0B2545', 950: '#0b2545',
         },
         blue: brand,
         emerald: brand,
@@ -66,7 +66,7 @@ export default {
         /* The two hexes that ARE the logo, under their own names, for the
            mark and for anything that has to be exactly it. */
         navy: '#0B2545',
-        teal: { ...brand, DEFAULT: '#16B8B0', bright: '#22D0C8' },
+        teal: { ...brand, DEFAULT: '#16B8B0', bright: '#16B8B0' },
       },
 
       /* Shadows that read on paper: tight and near-neutral, invisible until

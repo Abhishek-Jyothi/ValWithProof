@@ -101,12 +101,15 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#F7FBFA; --panel:#fff; --ink:#0B2545; --ink2:#3D4C5F; --muted:#606F80;
-  --line:#D9EAEA; --line2:#EDF6F6;
-  --g900:#052E2C; --g700:#0B5B57; --g600:#0E7671; --g500:#11928B; --g100:#CFF4F2; --g50:#F2FCFB;
-  --gold:#B45309; --gold-soft:#FEF3C7;
-  --danger:#DC2626; --danger-soft:#FEE2E2; --warn:#B45309; --warn-soft:#FEF3C7;
-  --info:#0B5B57; --info-soft:#E3F5F4;
+  --bg:#FFFFFF; --panel:#fff; --ink:#0B2545; --ink2:#41556E; --muted:#54667D;
+  --line:#E7E9EC; --line2:#F5F6F8;
+  --g900:#0B2545; --g700:#0B2545; --g600:#0B2545; --g500:#0B2545; --g100:#DEF5F4; --g50:#F1FBFA;
+  --gold:#0B2545; --gold-soft:#F5F6F8;
+  --danger:#B3261E; --danger-soft:#F9EEED; --warn:#0B2545; --warn-soft:#F5F6F8;
+  --info:#0B2545; --info-soft:#E8F8F7;
+  /* The accent. It is 2.47:1 on white, so it is never type and never
+     carries white text — it marks. See shell/assets/shell.css. */
+  --accent:#16B8B0;
   --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
@@ -272,7 +275,7 @@ input,select,textarea{font:inherit;color:inherit}
    Anything that leaves this product. The arrow is part of the promise: it says
    a new tab is about to open, before it opens. */
 .exlink{color:var(--g700);font-weight:600;text-decoration:none;
-  border-bottom:1px solid rgba(11, 91, 87,.3);transition:border-color .14s,color .14s}
+  border-bottom:1px solid rgba(11, 37, 69,.3);transition:border-color .14s,color .14s}
 .exlink:hover{color:var(--g900);border-bottom-color:var(--g600)}
 .exlink-ic{font-size:.82em;margin-left:3px;opacity:.75}
 
@@ -347,7 +350,7 @@ input,select,textarea{font:inherit;color:inherit}
 .tabwrap.has-r .tabnav.r{display:flex}
 .tabs button{border:0;background:0;padding:10px 0 12px;font-size:13.5px;font-weight:600;
   color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
-.tabs button.on{color:var(--g700);border-bottom-color:var(--g600)}
+.tabs button.on{color:var(--g700);border-bottom-color:var(--accent)}
 .tabs .count{margin-left:6px;background:var(--g100);color:var(--g700);border-radius:999px;
   padding:1px 7px;font-size:11px;font-weight:700}
 .tabs .count.red{background:var(--danger-soft);color:var(--danger)}
@@ -426,22 +429,22 @@ h3{font-size:13px;margin:0 0 8px}
 
 .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;
   padding:8px 14px;font-size:13px;font-weight:600}
-.btn:hover{border-color:#BFD6D4}
+.btn:hover{border-color:#C9CFD6}
 .btn.p{background:var(--g600);border-color:var(--g600);color:#fff}
 .btn.p:hover{background:var(--g700)}
-.btn:disabled{background:#E7F1F1;border-color:#E7F1F1;color:#A3B5B3;cursor:not-allowed}
+.btn:disabled{background:#F0F2F4;border-color:#F0F2F4;color:#A2ACB8;cursor:not-allowed}
 .btn.sm{padding:5px 11px;font-size:12px;border-radius:8px}
-.btn.dg{color:var(--danger);border-color:#eecdc9}
+.btn.dg{color:var(--danger);border-color:#f0d4d2}
 .btn.gh{border-color:transparent;background:transparent;color:var(--muted)}
 .btn.blk{width:100%}
 .btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
 
 .tag{display:inline-block;background:var(--g50);color:var(--ink2);border-radius:7px;
   padding:2.5px 8px;font-size:11.5px;font-weight:600;border:1px solid var(--line2)}
-.tag.g{background:var(--g100);color:var(--g700);border-color:#C9E7E4}
-.tag.w{background:var(--warn-soft);color:var(--warn);border-color:#f0dfba}
-.tag.d{background:var(--danger-soft);color:var(--danger);border-color:#f0cfcb}
-.tag.i{background:var(--info-soft);color:var(--info);border-color:#CBF1EF}
+.tag.g{background:var(--g100);color:var(--g700);border-color:#B9EAE7}
+.tag.w{background:var(--warn-soft);color:var(--warn);border-color:#ffffff}
+.tag.d{background:var(--danger-soft);color:var(--danger);border-color:#f0d4d2}
+.tag.i{background:var(--info-soft);color:var(--info);border-color:#DEF5F4}
 
 .stars{color:var(--gold);letter-spacing:1px;font-size:13px}
 .avatar{border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;
@@ -458,7 +461,7 @@ h3{font-size:13px;margin:0 0 8px}
 .photodrop.drag{border-color:var(--g700);background:var(--g100);border-style:solid}
 .photoprev{width:100%;height:100%;object-fit:cover;display:block}
 .photobusy{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;
-  color:#fff;background:rgba(10,40,28,.62);letter-spacing:.2px}
+  color:#fff;background:rgba(11, 37, 69,.62);letter-spacing:.2px}
 
 /* ── an input with a fixed prefix (a currency symbol) ─────────────────── */
 .inpwrap{position:relative;display:block}
@@ -466,14 +469,14 @@ h3{font-size:13px;margin:0 0 8px}
   font-weight:700;color:var(--muted);pointer-events:none;z-index:1;max-width:38px;overflow:hidden}
 .inp.haspfx{padding-left:42px}
 .vbadge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;
-  color:var(--g700);background:var(--g100);border-radius:999px;padding:2px 7px;border:1px solid #C4E5E2}
+  color:var(--g700);background:var(--g100);border-radius:999px;padding:2px 7px;border:1px solid #B9EAE7}
 
 .banner{display:flex;gap:11px;border-radius:11px;padding:12px 14px;font-size:12.5px;margin-bottom:18px;
   background:var(--g50);border:1px solid var(--line);color:var(--ink2)}
 .banner b{color:var(--g900)}
-.banner.warn{background:var(--warn-soft);border-color:#f0dfba;color:#6b4708}
-.banner.warn b{color:#4d3305}
-.banner.info{background:var(--info-soft);border-color:#CBF1EF;color:#13635B}
+.banner.warn{background:var(--warn-soft);border-color:#ffffff;color:#0b2545}
+.banner.warn b{color:#0b2545}
+.banner.info{background:var(--info-soft);border-color:#DEF5F4;color:#0B2545}
 
 /* ── someone is in your room ──────────────────────────────────────────────
    Deliberately NOT a .banner. Three quiet info strips already stack at the
@@ -497,28 +500,28 @@ h3{font-size:13px;margin:0 0 8px}
 /* The mark's two colours, in the mark's direction — the same band the founder
    sees on their half of this call. A white sheet with a teal button on it is a
    browser dialog; this is the product ringing somebody. */
-.ringsheet-top{background:linear-gradient(140deg,var(--navy,#0B2545) 0%,#094946 60%,var(--g600) 100%);
+.ringsheet-top{background:linear-gradient(140deg,var(--navy,#0B2545) 0%,#0b2545 60%,var(--g600) 100%);
   padding:16px 24px 24px;color:#fff}
 .ringsheet-brand{display:flex;align-items:center;gap:8px;margin-bottom:16px}
 .ringsheet-brand .mark{width:20px;height:20px;border-radius:6px;flex:none;display:grid;
-  place-items:center;background:rgba(255,255,255,.14);color:var(--teal,#22D0C8);
+  place-items:center;background:rgba(255,255,255,.14);color:var(--teal,#16B8B0);
   font-size:11px;font-weight:700;line-height:1}
 .ringsheet-brand b{font-size:11px;font-weight:500;color:#fff;letter-spacing:.1em;text-transform:uppercase}
-.ringsheet-brand span{font-size:11px;font-weight:500;color:var(--teal,#22D0C8);
+.ringsheet-brand span{font-size:11px;font-weight:500;color:var(--teal,#16B8B0);
   letter-spacing:.1em;text-transform:uppercase}
 .ringsheet-brand i{width:1px;height:11px;background:rgba(255,255,255,.3);flex:none}
 .ringsheet-who{display:flex;gap:12px;align-items:center}
 .ringsheet-whotext{min-width:0}
 /* Navy ink on teal, not the reverse: --teal under white text is 1.86:1. */
 .ringsheet-face{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;
-  font-weight:700;font-size:18px;color:var(--navy,#0B2545);background:var(--teal,#22D0C8);
+  font-weight:700;font-size:18px;color:var(--navy,#0B2545);background:var(--teal,#16B8B0);
   animation:ringpulse 1.6s ease-in-out infinite}
-@keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(34, 208, 200,.5)}70%{box-shadow:0 0 0 12px rgba(34, 208, 200,0)}}
+@keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(22, 184, 176,.5)}70%{box-shadow:0 0 0 12px rgba(22, 184, 176,0)}}
 .ringsheet-name{font-size:18px;font-weight:600;color:#fff;letter-spacing:-.015em;line-height:1.3;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ringsheet-what{font-size:14px;font-weight:400;color:rgba(255,255,255,.74);margin-top:4px;line-height:1.3}
 .ringsheet-body{padding:24px}
-.ringsheet-goal{margin:0 0 16px;padding:12px;border-radius:10px;background:var(--well,#F2F8F8);
+.ringsheet-goal{margin:0 0 16px;padding:12px;border-radius:10px;background:var(--well,#F5F6F8);
   border:1px solid var(--line2);font-size:14px;line-height:1.55;color:var(--ink2)}
 .ringsheet-meta{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .ringsheet-note{font-size:13px;color:var(--muted);line-height:1.55;flex:1;min-width:0}
@@ -560,52 +563,52 @@ h3{font-size:13px;margin:0 0 8px}
 /* The same control on the dark strip below. Same shape, inverted ground — one
    request answered on two surfaces should not look like two features. */
 .arrive .startwin{margin-top:9px}
-.arrive .startwin-label{color:#A8CFCB}
+.arrive .startwin-label{color:#C9CFD6}
 .arrive .startwin-opts{gap:6px}
 .arrive .startwin-opt{flex:none;min-width:0;font-size:12.5px;padding:6px 13px;
-  border-radius:999px;background:transparent;border-color:rgba(234,246,239,.26);color:#CFE6E4}
-.arrive .startwin-opt:hover{border-color:rgba(234,246,239,.55);color:#fff;
-  background:rgba(234,246,239,.06)}
+  border-radius:999px;background:transparent;border-color:rgba(255, 255, 255,.26);color:#C9CFD6}
+.arrive .startwin-opt:hover{border-color:rgba(255, 255, 255,.55);color:#fff;
+  background:rgba(255, 255, 255,.06)}
 .arrive .startwin-opt.on{background:#fff;border-color:#fff;color:var(--g900)}
-.arrive .startwin-opt:focus-visible{outline:2px solid #5FE3DC;outline-offset:3px}
+.arrive .startwin-opt:focus-visible{outline:2px solid #16B8B0;outline-offset:3px}
 
 .arrive{position:relative;display:flex;gap:16px;align-items:center;
   margin:0 0 16px;padding:18px 20px;border-radius:15px;
-  background:linear-gradient(135deg,var(--g900) 0%,#0A4F4B 100%);
-  color:#EAF6F5;border:1px solid var(--g700);
+  background:linear-gradient(135deg,var(--g900) 0%,#0B2545 100%);
+  color:#E8F8F7;border:1px solid var(--g700);
   box-shadow:0 14px 34px -14px rgba(11, 37, 69,.55),0 2px 5px rgba(11, 37, 69,.18);
   animation:arrive-in .42s cubic-bezier(.16,1,.3,1) both}
 @keyframes arrive-in{from{opacity:0;transform:translateY(-10px) scale(.985);
   filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
 
 .arrive-ring{position:relative;flex:none;width:46px;height:46px;display:grid;place-items:center;
-  border-radius:50%;background:rgba(234,246,239,.1);color:#5FE3DC}
+  border-radius:50%;background:rgba(255, 255, 255,.1);color:#16B8B0}
 /* The one moving thing on the page. A ring expanding outward reads as
    "calling" without a sound having to carry it. */
 .arrive-ring::after{content:'';position:absolute;inset:0;border-radius:50%;
-  border:2px solid #5FE3DC;animation:arrive-ping 1.9s cubic-bezier(0,0,.2,1) infinite}
+  border:2px solid #16B8B0;animation:arrive-ping 1.9s cubic-bezier(0,0,.2,1) infinite}
 @keyframes arrive-ping{0%{transform:scale(1);opacity:.65}
   70%{transform:scale(1.75);opacity:0}100%{transform:scale(1.75);opacity:0}}
 
 .arrive-who{flex:1;min-width:0}
 .arrive-who b{display:block;font-size:17px;letter-spacing:-.35px;color:#fff;
   margin-bottom:2px;line-height:1.25}
-.arrive-who .sub{font-size:12.5px;color:#A8CFCB;line-height:1.5}
-.arrive-who .goal{margin-top:7px;font-size:12.5px;color:#D3EAE8;line-height:1.55;
+.arrive-who .sub{font-size:12.5px;color:#C9CFD6;line-height:1.5}
+.arrive-who .goal{margin-top:7px;font-size:12.5px;color:#D0F1EF;line-height:1.55;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.arrive-wait{font-size:11.5px;color:#5FE3DC;font-weight:700;margin-top:6px;
+.arrive-wait{font-size:11.5px;color:#16B8B0;font-weight:700;margin-top:6px;
   font-variant-numeric:tabular-nums}
 
 .arrive-go{flex:none;font:inherit;font-size:14px;font-weight:700;cursor:pointer;
   padding:12px 22px;border-radius:11px;border:0;background:#fff;color:var(--g900);
   box-shadow:0 6px 16px -6px rgba(0,0,0,.4);transition:transform .16s,box-shadow .16s}
 .arrive-go:hover{transform:translateY(-1px);box-shadow:0 10px 22px -8px rgba(0,0,0,.45)}
-.arrive-go:focus-visible{outline:2px solid #5FE3DC;outline-offset:3px}
-.arrive-no{flex:none;background:transparent;border:1px solid rgba(234,246,239,.26);
-  color:#CFE6E4;border-radius:11px;padding:11px 16px;font:inherit;font-size:13px;
+.arrive-go:focus-visible{outline:2px solid #16B8B0;outline-offset:3px}
+.arrive-no{flex:none;background:transparent;border:1px solid rgba(255, 255, 255,.26);
+  color:#C9CFD6;border-radius:11px;padding:11px 16px;font:inherit;font-size:13px;
   font-weight:600;cursor:pointer;transition:border-color .16s,color .16s,background .16s}
-.arrive-no:hover{border-color:rgba(234,246,239,.5);color:#fff;background:rgba(234,246,239,.06)}
-.arrive-no:focus-visible{outline:2px solid #5FE3DC;outline-offset:3px}
+.arrive-no:hover{border-color:rgba(255, 255, 255,.5);color:#fff;background:rgba(255, 255, 255,.06)}
+.arrive-no:focus-visible{outline:2px solid #16B8B0;outline-offset:3px}
 .arrive-go:disabled,.arrive-no:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
 /* Confirmed: the ping stops — the next move is this mentor's, not a ring. */
 .arrive.ok .arrive-ring::after{animation:none;opacity:0}
@@ -615,12 +618,12 @@ h3{font-size:13px;margin:0 0 8px}
   .arrive-ring::after{animation:none;opacity:.5}
 }
 
-.banner.info b{color:#0D4943}
+.banner.info b{color:#0B2545}
 
 label.f{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);margin:0 0 5px}
 .inp{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;
   font-size:13px;outline:0}
-.inp:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(22,163,74,.13)}
+.inp:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(11, 37, 69,.13)}
 textarea.inp{resize:vertical;min-height:76px}
 .help{font-size:11.5px;color:var(--muted);margin-top:4px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;
@@ -674,7 +677,7 @@ textarea.inp{resize:vertical;min-height:76px}
 .empty .ico{font-size:26px;display:block;margin-bottom:8px;opacity:.55}
 
 .mcard{position:relative;overflow:hidden}
-.promo{background:var(--gold-soft);border-bottom:1px solid #f0dfba;padding:6px 14px;
+.promo{background:var(--gold-soft);border-bottom:1px solid #ffffff;padding:6px 14px;
   font-size:10.5px;font-weight:800;color:var(--warn);letter-spacing:.4px;display:flex;align-items:center;gap:6px}
 .rank{position:absolute;top:0;left:0;background:var(--g600);color:#fff;font-size:10.5px;
   font-weight:800;padding:3px 11px;border-radius:0 0 11px 0;letter-spacing:.4px}
@@ -684,7 +687,7 @@ textarea.inp{resize:vertical;min-height:76px}
 .brkrow{display:grid;grid-template-columns:120px 1fr 36px;gap:9px;align-items:center;font-size:11px;margin-bottom:5px}
 .brkrow .lb{color:var(--muted);font-weight:600}
 .brkrow .vl{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.track{height:5px;background:#E7EFEE;border-radius:3px;overflow:hidden}
+.track{height:5px;background:#EBEEF0;border-radius:3px;overflow:hidden}
 .track i{display:block;height:100%;border-radius:3px;background:var(--g500)}
 .why{background:var(--g50);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin-top:11px}
 .why li{font-size:12px;color:var(--ink2);margin-bottom:4px}
@@ -718,17 +721,17 @@ textarea.inp{resize:vertical;min-height:76px}
 .slot{width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 3px;
   font-size:11px;font-weight:600;margin-bottom:5px;line-height:1.25}
 .slot small{display:block;font-weight:500;color:var(--muted);font-size:9.5px}
-.slot.green{border-color:#BDE3DF;background:var(--g100);color:var(--g700)}
-.slot.green small{color:#4D8A84}
-.slot.pick{border-color:var(--g600);background:var(--g600);color:#fff;box-shadow:0 2px 7px rgba(14, 118, 113,.32)}
-.slot.pick small{color:#CBF1EF}
+.slot.green{border-color:#B9EAE7;background:var(--g100);color:var(--g700)}
+.slot.green small{color:#0B2545}
+.slot.pick{border-color:var(--g600);background:var(--g600);color:#fff;box-shadow:0 2px 7px rgba(11, 37, 69,.32)}
+.slot.pick small{color:#DEF5F4}
 .slot.mine{border-color:var(--g500);background:var(--g100);color:var(--g700)}
 /* An hour has to look like something you can press. It had no hover state and
    no cursor of its own, so a grid where a click appeared to do nothing gave a
    mentor no evidence they had even hit the target. */
 .slot{cursor:pointer;transition:border-color .12s,background .12s,transform .06s}
 .slot:hover{border-color:var(--g500);background:var(--g50)}
-.slot.mine:hover{background:#BFEDE6}
+.slot.mine:hover{background:#B9EAE7}
 .slot:active{transform:scale(.97)}
 .slot:focus-visible{outline:2px solid var(--g600);outline-offset:1px}
 /* While a drag is painting, the whole grid is one gesture: no text selection
@@ -737,7 +740,7 @@ textarea.inp{resize:vertical;min-height:76px}
 .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin-top:9px;flex-wrap:wrap}
 .dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
 
-.scrim{position:fixed;inset:0;background:rgba(4, 26, 45,.42);z-index:60;display:flex;justify-content:flex-end}
+.scrim{position:fixed;inset:0;background:rgba(11, 37, 69,.42);z-index:60;display:flex;justify-content:flex-end}
 .drawer{width:min(580px,100%);background:var(--bg);height:100%;overflow:auto;box-shadow:-8px 0 32px rgba(11, 37, 69,.2)}
 .dhead{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:15px 20px;
   display:flex;gap:12px;align-items:flex-start;z-index:2}
@@ -745,56 +748,56 @@ textarea.inp{resize:vertical;min-height:76px}
 .dfoot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px;
   display:flex;gap:10px;align-items:center}
 .x{border:0;background:var(--g50);width:29px;height:29px;border-radius:9px;color:var(--muted);font-size:15px}
-.mwrap{position:fixed;inset:0;background:rgba(4, 26, 45,.5);z-index:85;display:grid;place-items:center;padding:20px}
+.mwrap{position:fixed;inset:0;background:rgba(11, 37, 69,.5);z-index:85;display:grid;place-items:center;padding:20px}
 .modal{background:#fff;border-radius:15px;width:min(520px,100%);padding:23px;
   box-shadow:0 22px 55px rgba(11, 37, 69,.3);max-height:90vh;overflow:auto}
 .bigstars{display:flex;gap:6px;justify-content:center;margin:11px 0}
-.bigstars button{border:0;background:0;font-size:31px;color:#D6E8E9;line-height:1;padding:0}
+.bigstars button{border:0;background:0;font-size:31px;color:#E7E9EC;line-height:1;padding:0}
 .bigstars button.on{color:var(--gold)}
 
-.roomwrap{position:fixed;inset:0;background:#061514;z-index:70;display:flex;flex-direction:column}
-.roomhd{padding:10px 18px;display:flex;align-items:center;gap:12px;color:#E3EFEE;
-  border-bottom:1px solid #1F3249;font-size:13px}
+.roomwrap{position:fixed;inset:0;background:#0b2545;z-index:70;display:flex;flex-direction:column}
+.roomhd{padding:10px 18px;display:flex;align-items:center;gap:12px;color:#EBEEF0;
+  border-bottom:1px solid #283F5B;font-size:13px}
 .roomhd .live{background:var(--danger);color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px}
 .roombody{flex:1;display:flex;min-height:0}
 .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:15px;background:#081C1A;padding:20px;min-width:0;color:#9AA7B6}
+  gap:15px;background:#0B2545;padding:20px;min-width:0;color:#A2ACB8}
 .vgrid{display:grid;grid-template-columns:1fr;gap:12px;width:min(620px,100%)}
-.vtile{aspect-ratio:16/10;border-radius:15px;background:radial-gradient(circle at 42% 32%,#173A37,#0B211F);
-  display:grid;place-items:center;border:1px solid #283C55;position:relative}
-.vtile .who{position:absolute;left:12px;bottom:11px;font-size:12px;color:#D7ECEB;
+.vtile{aspect-ratio:16/10;border-radius:15px;background:radial-gradient(circle at 42% 32%,#0B2545,#0B2545);
+  display:grid;place-items:center;border:1px solid #2D445F;position:relative}
+.vtile .who{position:absolute;left:12px;bottom:11px;font-size:12px;color:#DEF5F4;
   background:rgba(0,0,0,.42);padding:3px 9px;border-radius:7px;display:flex;align-items:center;gap:5px}
 .pip{position:absolute;right:12px;bottom:11px;width:108px;aspect-ratio:4/3;border-radius:10px;
-  background:#122133;border:1px solid #2E435F;display:grid;place-items:center;font-size:10.5px}
+  background:#1c3452;border:1px solid #3C516A;display:grid;place-items:center;font-size:10.5px}
 .ctrls{display:flex;gap:9px}
-.cbtn{width:43px;height:43px;border-radius:50%;border:1px solid #283C55;background:#122133;
-  color:#D7ECEB;font-size:16px;display:grid;place-items:center}
-.cbtn.off{background:#3a1a17;border-color:#5c2924;color:#ffa9a2}
+.cbtn{width:43px;height:43px;border-radius:50%;border:1px solid #2D445F;background:#1c3452;
+  color:#DEF5F4;font-size:16px;display:grid;place-items:center}
+.cbtn.off{background:#b3261e;border-color:#b3261e;color:#e1a8a5}
 .cbtn.end{background:var(--danger);border-color:var(--danger);color:#fff;width:64px;border-radius:22px;
   font-size:13px;font-weight:700}
-.side{width:344px;background:#0D1929;border-left:1px solid #1F3249;display:flex;flex-direction:column;min-height:0}
+.side{width:344px;background:#0B2545;border-left:1px solid #283F5B;display:flex;flex-direction:column;min-height:0}
 @media(max-width:840px){.side{display:none}}
-.sidetabs{display:flex;border-bottom:1px solid #1F3249}
-.sidetabs button{flex:1;background:0;border:0;color:#7E9A97;padding:10px 4px;font-size:11.5px;font-weight:700}
-.sidetabs button.on{color:#fff;box-shadow:inset 0 -2px 0 var(--g500)}
-.quota{background:#101E2E;border-bottom:1px solid #1F3249;padding:9px 13px;font-size:11px;color:#9AA7B6}
-.quota b{color:#CFE8E5}
+.sidetabs{display:flex;border-bottom:1px solid #283F5B}
+.sidetabs button{flex:1;background:0;border:0;color:#919DAB;padding:10px 4px;font-size:11.5px;font-weight:700}
+.sidetabs button.on{color:#fff;box-shadow:inset 0 -2px 0 var(--accent)}
+.quota{background:#0B2545;border-bottom:1px solid #283F5B;padding:9px 13px;font-size:11px;color:#A2ACB8}
+.quota b{color:#B9EAE7}
 .qbar{display:flex;gap:4px;margin-top:6px}
-.qbar i{flex:1;height:4px;border-radius:2px;background:#1B3D3A}
+.qbar i{flex:1;height:4px;border-radius:2px;background:#0B2545}
 .qbar i.used{background:var(--g500)}
 .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:90%;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.45}
-.msg.them{background:#12302D;color:#D7ECEB;align-self:flex-start;border-bottom-left-radius:4px}
+.msg.them{background:#0B2545;color:#DEF5F4;align-self:flex-start;border-bottom-left-radius:4px}
 .msg.me{background:var(--g600);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
-.msg.sys{align-self:center;background:transparent;color:#6C8A87;font-size:11px;text-align:center;max-width:100%}
-.composer{border-top:1px solid #1F3249;padding:11px}
-.composer textarea{width:100%;background:#122133;border:1px solid #283C55;color:#E3EFEE;
+.msg.sys{align-self:center;background:transparent;color:#0B2545;font-size:11px;text-align:center;max-width:100%}
+.composer{border-top:1px solid #283F5B;padding:11px}
+.composer textarea{width:100%;background:#1c3452;border:1px solid #2D445F;color:#EBEEF0;
   border-radius:9px;padding:9px 11px;font-size:12.5px;outline:0;resize:none;min-height:60px}
 .composer textarea:disabled{opacity:.45}
 .crow{display:flex;align-items:center;gap:9px;margin-top:8px}
-.cc{font-size:11px;font-variant-numeric:tabular-nums;color:#7E9A97}
-.cc.warn{color:var(--gold)} .cc.over{color:#ff9a92}
-.notes{padding:14px;overflow:auto;color:#B8CCCA;font-size:12.5px}
+.cc{font-size:11px;font-variant-numeric:tabular-nums;color:#919DAB}
+.cc.warn{color:var(--gold)} .cc.over{color:#e9776c}
+.notes{padding:14px;overflow:auto;color:#C9CFD6;font-size:12.5px}
 .notes li{margin-bottom:7px}
 
 table{width:100%;border-collapse:collapse;font-size:12.5px}
@@ -820,7 +823,7 @@ tr:last-child td{border-bottom:0}
 .thread .pv{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis;margin-top:1px}
 .thread .unread{flex:none;min-width:19px;height:19px;padding:0 5px;border-radius:999px;
-  background:var(--danger,#DC2626);color:#fff;font-size:10.5px;font-weight:800;
+  background:var(--danger,#B3261E);color:#fff;font-size:10.5px;font-weight:800;
   display:grid;place-items:center}
 
 .convo{display:flex;flex-direction:column;height:min(560px,68vh);position:relative}
@@ -838,7 +841,7 @@ tr:last-child td{border-bottom:0}
 .sendrow{display:flex;gap:8px;padding:11px;border-top:1px solid var(--line2);align-items:flex-end}
 /* A conversation closed with its session — the composer's footprint, without
    a composer in it. */
-.closedrow{align-items:flex-start;gap:12px;background:var(--well,#F2F8F8)}
+.closedrow{align-items:flex-start;gap:12px;background:var(--well,#F5F6F8)}
 .closedrow-ico{flex:none;font-size:17px;line-height:1.2;opacity:.65}
 .closedrow-main{flex:1;min-width:0}
 .closedrow-line{font-size:13px;font-weight:600;line-height:1.35}
@@ -858,7 +861,7 @@ tr:last-child td{border-bottom:0}
 
 .fab{position:fixed;right:22px;bottom:22px;z-index:75;border:0;border-radius:999px;
   background:var(--g600);color:#fff;padding:12px 18px;font-size:13px;font-weight:700;
-  box-shadow:0 8px 26px rgba(14, 118, 113,.36);display:flex;align-items:center;gap:8px}
+  box-shadow:0 8px 26px rgba(11, 37, 69,.36);display:flex;align-items:center;gap:8px}
 .chatwin{position:fixed;right:22px;bottom:22px;z-index:76;width:min(370px,calc(100vw - 44px));
   height:min(520px,calc(100vh - 60px));background:#fff;border:1px solid var(--line);border-radius:15px;
   box-shadow:0 18px 50px rgba(11, 37, 69,.24);display:flex;flex-direction:column;overflow:hidden}
@@ -883,7 +886,7 @@ tr:last-child td{border-bottom:0}
 .cwtabs button{flex:1;border:0;background:none;font:inherit;font-size:12px;font-weight:700;
   color:var(--muted);padding:9px 6px;cursor:pointer;display:inline-flex;align-items:center;
   justify-content:center;gap:6px;border-bottom:2px solid transparent}
-.cwtabs button.on{color:var(--g700);border-bottom-color:var(--g600)}
+.cwtabs button.on{color:var(--g700);border-bottom-color:var(--accent)}
 .cwcount{min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--g100);
   color:var(--g700);font-size:9.5px;font-weight:800;display:grid;place-items:center}
 .cwcount.red{background:var(--danger-soft);color:var(--danger)}
@@ -893,10 +896,10 @@ tr:last-child td{border-bottom:0}
 .escrow .btn.sm{flex:none;white-space:nowrap}
 .clip.sm{width:32px;height:32px;font-size:14px;align-self:center}
 
-.cwnote{padding:8px 14px;background:var(--warn-soft);color:#6b4708;font-size:11.5px;
-  border-top:1px solid #f0dfba;flex:none}
+.cwnote{padding:8px 14px;background:var(--warn-soft);color:#0b2545;font-size:11.5px;
+  border-top:1px solid #ffffff;flex:none}
 
-.bmsg.admin{border-color:var(--g500);box-shadow:0 1px 0 rgba(14, 118, 113,.08)}
+.bmsg.admin{border-color:var(--g500);box-shadow:0 1px 0 rgba(11, 37, 69,.08)}
 /* The FAQ turns carried into a ticket. Quieter than either real side. */
 .bmsg.faq{background:transparent;border:1px dashed var(--line2);color:var(--muted);
   align-self:flex-start;font-size:11.5px}
@@ -961,7 +964,7 @@ tr:last-child td{border-bottom:0}
 .payhd .grow{flex:1;min-width:0}
 .paystate{display:flex;gap:11px;align-items:flex-start;border-radius:12px;padding:12px 14px;
   margin-bottom:14px;border:1px solid var(--line2);background:var(--g50)}
-.paystate.warn{background:var(--warn-soft);border-color:#f0dfba}
+.paystate.warn{background:var(--warn-soft);border-color:#ffffff}
 .paystate.ok{background:var(--g50);border-color:var(--g100)}
 .paystate .ico{flex:none;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;
   font-size:14px;background:#fff;border:1px solid var(--line2)}
@@ -978,7 +981,7 @@ tr:last-child td{border-bottom:0}
 .paysteps li.done{background:var(--g50);border-color:var(--g100)}
 .paysteps li.done b{color:var(--g700)}
 .paysteps li.done b::before{content:'✓ '}
-.paysteps li.now{border-color:var(--g500);box-shadow:0 0 0 2px rgba(17, 146, 139,.13)}
+.paysteps li.now{border-color:var(--g500);box-shadow:0 0 0 2px rgba(11, 37, 69,.13)}
 .paysteps li.now b{color:var(--g700)}
 
 /* Where the money goes, as a shape rather than a sentence. The bar is drawn
@@ -991,7 +994,7 @@ tr:last-child td{border-bottom:0}
 .split-bar{display:flex;height:11px;border-radius:999px;overflow:hidden;background:var(--line2)}
 .split-bar i{display:block}
 .split-bar .yours{background:var(--g600)}
-.split-bar .fee{background:#CBDDDA}
+.split-bar .fee{background:#D3D8DE}
 .split-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:9px;font-size:12px}
 .split-key span{display:flex;align-items:center;gap:6px;color:var(--ink2)}
 .split-key i{width:9px;height:9px;border-radius:3px;flex:none}
@@ -1006,7 +1009,7 @@ tr:last-child td{border-bottom:0}
 .fieldrow .f small{margin-left:auto;font-size:11px;font-weight:600;color:var(--muted)}
 .fieldrow .f small.bad{color:var(--danger)}
 .fieldrow .f small.good{color:var(--g700)}
-.fieldrow input.bad{border-color:#e9b9b9}
+.fieldrow input.bad{border-color:#e1a8a5}
 .fieldrow input.good{border-color:var(--g500)}
 .whymissing{flex:1;min-width:190px;font-size:11.5px;color:var(--muted);margin:0;text-align:right;
   line-height:1.45}
@@ -1039,7 +1042,7 @@ tr:last-child td{border-bottom:0}
 .setup-step i{width:21px;height:21px;border-radius:999px;display:grid;place-items:center;
   background:var(--g100);color:var(--g700);font-size:11px;font-weight:800;font-style:normal;flex:none}
 .setup-step.done i{background:var(--g600);color:#fff}
-.setup-step em{font-style:normal;font-weight:700;color:#C0CFCD;letter-spacing:.3px}
+.setup-step em{font-style:normal;font-weight:700;color:#C9CFD6;letter-spacing:.3px}
 
 .setup-acts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:24px}
 .setup-later{background:none;border:0;padding:6px 2px;font-size:12.5px;font-weight:600;
@@ -1106,7 +1109,7 @@ tr:last-child td{border-bottom:0}
 .ndagate .eyebrow{display:block;font-size:11px;font-weight:800;letter-spacing:.7px;
   text-transform:uppercase;color:var(--g700)}
 .ndalock{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:9px;padding:10px 12px;
-  border-radius:10px;background:var(--well,#F2F8F8);border:1px dashed rgba(14, 118, 113,.35);
+  border-radius:10px;background:var(--well,#F5F6F8);border:1px dashed rgba(11, 37, 69,.35);
   font-size:12.5px;line-height:1.5;color:var(--ink2)}
 .ndalock .grow{flex:1;min-width:200px}
 .ndalock b{color:var(--ink)}
@@ -1121,7 +1124,7 @@ tr:last-child td{border-bottom:0}
    on. Redacted server-side by proofForMentor() in gateway/server.js — the
    number, the band and the risks; never the PDF, never a stale answer. */
 .proof{margin-top:10px;padding:11px 13px;border-radius:10px;
-  background:var(--well,#F2F8F8);border:1px solid rgba(14, 118, 113,.22)}
+  background:var(--well,#F5F6F8);border:1px solid rgba(11, 37, 69,.22)}
 .proof-hd{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
 .proof-score{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--g700);line-height:1}
 .proof-score small{font-size:12px;font-weight:600;color:var(--muted)}
@@ -1132,7 +1135,7 @@ tr:last-child td{border-bottom:0}
 .proof-risks li{margin:2px 0}
 .proof-rest{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}
 .proof-bit{font-size:11.5px;padding:2px 8px;border-radius:999px;
-  background:#fff;border:1px solid rgba(14, 118, 113,.22);color:var(--ink2)}
+  background:#fff;border:1px solid rgba(11, 37, 69,.22);color:var(--ink2)}
 .ranbadge{font-size:11px;font-weight:700;color:var(--g700)}
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
@@ -1693,11 +1696,11 @@ let LANGS=['English','Hindi','Mandarin','Spanish','German','Telugu','Malayalam',
    about a mentor, and it should not be two slightly different colours
    depending on which side of the marketplace happens to be drawing it. */
 const BANDS=[
- {k:'0–2 yrs',  tier:'Associate',   color:'#1B8071', blurb:'Early specialist practitioners'},
- {k:'3–5 yrs',  tier:'Practitioner',color:'#16776A', blurb:'Hands-on operators'},
- {k:'6–9 yrs',  tier:'Senior',      color:'#11685D', blurb:'Director / head-of level'},
- {k:'10–14 yrs',tier:'Expert',      color:'#0C564D', blurb:'VP / partner level'},
- {k:'15+ yrs',  tier:'Principal',   color:'#08403A', blurb:'C-level and founder-exit operators'}
+ {k:'0–2 yrs',  tier:'Associate',   color:'#0B2545', blurb:'Early specialist practitioners'},
+ {k:'3–5 yrs',  tier:'Practitioner',color:'#0B2545', blurb:'Hands-on operators'},
+ {k:'6–9 yrs',  tier:'Senior',      color:'#0B2545', blurb:'Director / head-of level'},
+ {k:'10–14 yrs',tier:'Expert',      color:'#0B2545', blurb:'VP / partner level'},
+ {k:'15+ yrs',  tier:'Principal',   color:'#0B2545', blurb:'C-level and founder-exit operators'}
 ];
 const REVENUES=['Pre-revenue','Under $100k','$100k – $1M','$1M – $10M','$10M – $50M','$50M+'];
 const REV_BUMP = ['$10M – $50M','$50M+'];
@@ -1873,7 +1876,7 @@ const fmtH=(u,off)=>{let h=u+off,day=0;if(h>=24){h-=24;day=1}if(h<0){h+=24;day=-
   return {t:`${h12}:${String(mm).padStart(2,'0')} ${ap}`,day}};
 const Stars=({v,size})=>{const f=Math.floor(v),h=v-f>=.5;
   return <span className="stars" style={size?{fontSize:size}:null}>
-    {'★'.repeat(f)}{h?'⯨':''}<span style={{color:'#D6E8E9'}}>{'★'.repeat(5-f-(h?1:0))}</span></span>};
+    {'★'.repeat(f)}{h?'⯨':''}<span style={{color:'#E7E9EC'}}>{'★'.repeat(5-f-(h?1:0))}</span></span>};
 /* Initials are the fallback, not the design. A photograph is the first thing a
    founder uses to decide whether a stranger is a person, so when one exists it
    replaces the monogram entirely rather than sitting next to it. */
@@ -2328,18 +2331,18 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
   return <div className="roomwrap">
     <div className="roomhd">
       <span className="live">LIVE</span>
-      <Av n={FOUNDER.name} c="#0E7671" s={28}/>
-      <div><b>{FOUNDER.name}</b> <span style={{color:'#7E9A97'}}>· {booking.topic}</span></div>
+      <Av n={FOUNDER.name} c="#0B2545" s={28}/>
+      <div><b>{FOUNDER.name}</b> <span style={{color:'#919DAB'}}>· {booking.topic}</span></div>
       <div style={{flex:1}}/>
-      <span className="tag g" style={{background:'#1F3249',color:'#9CE8E4',borderColor:'#283C55'}}>
+      <span className="tag g" style={{background:'#283F5B',color:'#96DFDB',borderColor:'#2D445F'}}>
         🎥 Video meeting</span>
-      <span style={{color:'#7E9A97',fontVariantNumeric:'tabular-nums'}}>{mm}:{ss}</span>
+      <span style={{color:'#919DAB',fontVariantNumeric:'tabular-nums'}}>{mm}:{ss}</span>
     </div>
 
     <div className="roombody">
       <div className="stage">
         <div className="vgrid"><div className="vtile">
-          {cam?<Av n={FOUNDER.name} c="#0E7671" s={80}/>:<span style={{fontSize:13}}>Camera off</span>}
+          {cam?<Av n={FOUNDER.name} c="#0B2545" s={80}/>:<span style={{fontSize:13}}>Camera off</span>}
           <span className="who">✓ {FOUNDER.name}</span>
           <div className="pip">You</div>
         </div></div>
@@ -2349,7 +2352,7 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
           <button className="cbtn">🖥</button>
           <button className="cbtn end" onClick={finish}>End</button>
         </div>
-        <div style={{fontSize:11.5,color:'#5F7D7A'}}>Business & market advisory only — technical guidance out of scope</div>
+        <div style={{fontSize:11.5,color:'#0B2545'}}>Business & market advisory only — technical guidance out of scope</div>
       </div>
 
       <div className="side">
@@ -2384,7 +2387,7 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
               <button className="btn p sm" disabled={!draft.trim()||over||locked} onClick={send}>
                 Send ({left} left)</button>
             </div>
-            {over && <div style={{fontSize:11,color:'#ff9a92',marginTop:5}}>
+            {over && <div style={{fontSize:11,color:'#e9776c',marginTop:5}}>
               Over the {CHAT_MAX_CHARS}-character limit by {chars-CHAT_MAX_CHARS}.</div>}
           </div>
         </>}
@@ -2396,7 +2399,7 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
             <li>Rebuild TAM bottom-up; drop the top-down slide.</li>
             <li>Commit to one channel for eight weeks.</li>
             <li>Test two positioning lines on existing buyers.</li></ul>
-          <div style={{marginTop:14,fontSize:11.5,color:'#6C8A87'}}>Saved to your idea file when the meeting ends.</div>
+          <div style={{marginTop:14,fontSize:11.5,color:'#0B2545'}}>Saved to your idea file when the meeting ends.</div>
         </div>}
       </div>
     </div>
@@ -2953,7 +2956,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
     setBusy(true); setErr('');
     try{
       const mentor=await api.register({
-        name:f.name,color:'#0B5B57',
+        name:f.name,color:'#0B2545',
         email:f.email,password:f.pw,phone:f.phone,linkedin:f.linkedin,website:f.website,
         occupation:f.occupation,company:f.company,band:f.band,
         years:[1,4,7,12,17][BANDS.indexOf(band)],
@@ -3242,7 +3245,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
             <div style={{fontSize:10.5,fontWeight:800,letterSpacing:.5,textTransform:'uppercase',
               color:'var(--muted)',marginTop:8}}>Local development — no mail server configured</div>
             <a href={sent.dev.link} style={{display:'block',marginTop:5,padding:'8px 9px',
-              borderRadius:8,background:'rgba(14, 118, 113,.08)',border:'1px solid var(--line)',
+              borderRadius:8,background:'rgba(11, 37, 69,.08)',border:'1px solid var(--line)',
               font:'12px/1.5 ui-monospace,Menlo,monospace',color:'var(--ink2)',
               wordBreak:'break-all'}}>{sent.dev.link}</a></>}
         </div></div>}
@@ -3429,7 +3432,7 @@ function PendingTray({items,onRemove,busy}){
   const A_=A();
   return <div className="tray">
     {items.map(f=>{
-      const d=A_?A_.describe(f.kind):{icon:'📎',tint:'#5B6B69'};
+      const d=A_?A_.describe(f.kind):{icon:'📎',tint:'#0B2545'};
       return <span className="trayitem" key={f.id}>
         {f.inline
           ? <img className="trayimg" src={A_?A_.urlFor(f,{inline:true}):''} alt=""/>
@@ -3591,7 +3594,7 @@ function Inbox({me,notify}){
         const last=t.lastMessage;
         return <button key={t.id} className={'thread '+(t.id===sel?'on':'')}
           onClick={()=>setSel(t.id)}>
-          <Av n={t.withName||'Founder'} c="#0E7671" s={38}/>
+          <Av n={t.withName||'Founder'} c="#0B2545" s={38}/>
           <div style={{flex:1,minWidth:0}}>
             <div className="nm">{t.withName||'Founder'}</div>
             <div className="pv">{last
@@ -3613,7 +3616,7 @@ function Inbox({me,notify}){
 
     {current && <div className="card convo" ref={convoRef}>
       <div className="convohd">
-        <Av n={current.withName||'Founder'} c="#0E7671" s={40}/>
+        <Av n={current.withName||'Founder'} c="#0B2545" s={40}/>
         <div style={{flex:1,minWidth:0}}>
           <div className="ttl">{current.withName||'Founder'}</div>
           <div className="meta">Founder · last activity {when(current.updatedAt)}</div>
@@ -3767,7 +3770,7 @@ function PhotoField({value,name,color,onChange}){
       title={value?'Replace your photograph':'Add a photograph'}>
       {value
         ? <img src={value} alt="Your profile photograph" className="photoprev"/>
-        : <div className="avatar" style={{background:color||'#0B5B57',width:86,height:86,
+        : <div className="avatar" style={{background:color||'#0B2545',width:86,height:86,
             fontSize:28,borderRadius:14}}>{ini(name)}</div>}
       {busy && <div className="photobusy">Resizing…</div>}
     </div>
@@ -4182,7 +4185,7 @@ function BrowseIdeas({me,notify}){
         const answered=r.myOffer&&r.myOffer.status!=='open'?r.myOffer:null;
         return <div className="card pad ideacard" key={r.id}>
           <div className="row" style={{alignItems:'flex-start',gap:12}}>
-            <Av n={f.name} c="#0E7671" src={f.photo||undefined}/>
+            <Av n={f.name} c="#0B2545" src={f.photo||undefined}/>
             <div style={{flex:1,minWidth:0}}>
               <div className="ttl">{f.name||'A founder'}</div>
               <div className="meta">{[f.company,f.role,f.stage].filter(Boolean).join(' · ')||'Founder'}</div>
@@ -4337,7 +4340,7 @@ function ManualPayout({me,data,notify,reload}){
           </div>
           <div className="split-key">
             <span><i style={{background:'var(--g600)'}}/>You get <b>{inr(yours)}</b></span>
-            <span><i style={{background:'#CBDDDA'}}/>Platform fee <b>{inr(platformCut)}</b>
+            <span><i style={{background:'#D3D8DE'}}/>Platform fee <b>{inr(platformCut)}</b>
               {' '}({data.platformFeePct}%)</span>
           </div>
           <p className="split-note">Founders pay ValWithProof, never you directly. Your {inr(yours)} is
@@ -4605,7 +4608,7 @@ function PayoutSetup({me,notify}){
               </div>
               <div className="split-key">
                 <span><i style={{background:'var(--g600)'}}/>You keep <b>{inr(yours)}</b></span>
-                <span><i style={{background:'#CBDDDA'}}/>Platform fee <b>{inr(platformCut)}</b>
+                <span><i style={{background:'#D3D8DE'}}/>Platform fee <b>{inr(platformCut)}</b>
                   {' '}({data.platformFeePct}%)</span>
               </div>
               <p className="split-note">Founders pay ValWithProof, never you directly. Your share becomes
@@ -6075,7 +6078,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         const who=b.sample?FOUNDER.name:(b.founderName||'A founder');
         const paid=priceOf(b)>0;
         return <div className="item" key={b.id} style={{alignItems:'flex-start'}}>
-        <Av n={who} c="#0E7671"/>
+        <Av n={who} c="#0B2545"/>
         <div className="grow">
           <div className="ttl">{who}{b.sample?<> · {FOUNDER.company}</>:null}</div>
           <div className="meta">{b.topic} · video · {paid
@@ -6193,7 +6196,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         const when=new Date(m.startedAt||m.createdAt);
         const mins=m.endedAt&&m.startedAt ? Math.max(1,Math.round((m.endedAt-m.startedAt)/60000)) : null;
         return <div className="item" key={m.id} style={{alignItems:'flex-start'}}>
-          <Av n={m.founderName} c="#0E7671"/>
+          <Av n={m.founderName} c="#0B2545"/>
           <div className="grow">
             <div className="ttl">{m.founderName}{m.founderCompany?' · '+m.founderCompany:''}</div>
             <div className="meta">{m.topic||'Mentor session'} · {when.toLocaleDateString()} ·
@@ -6337,7 +6340,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           const th=fmtH(b.utcHour,me.tzOff),fo=fmtH(b.utcHour,FOUNDER.tzOff);
           const fee=Math.round(priceOf(b)*CANCEL_COMMISSION);
           return <div className="item" key={b.id}>
-            <Av n={FOUNDER.name} c="#0E7671"/>
+            <Av n={FOUNDER.name} c="#0B2545"/>
             <div className="grow"><div className="ttl">{FOUNDER.name} · {b.topic}</div>
               <div className="meta">{DNAME[d.getUTCDay()]} {d.getUTCDate()} Aug · <b>{th.t}</b> yours · {fo.t} theirs</div>
               <div className="row wrap" style={{gap:6,marginTop:6}}>
@@ -6391,7 +6394,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
                 : me.meetLink
                   ? <a className="btn sm" href={me.meetLink} target="_blank" rel="noopener noreferrer">
                       📹 Google Meet ↗</a>
-                  : <button className="btn sm" style={{borderColor:'#f0dfba',background:'var(--warn-soft)',color:'#6b4708'}}
+                  : <button className="btn sm" style={{borderColor:'#ffffff',background:'var(--warn-soft)',color:'#0b2545'}}
                       title="Founders have no Join button until you add one"
                       onClick={()=>setTab('setup')}>⚠ Add your Meet link</button>}
               {/* The founder's way in. One room, two links — the same record,
@@ -6480,7 +6483,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         <div style={{marginTop:10}}>{[['Government ID',me.idVerified],['LinkedIn profile',me.linkedinVerified],
           ['Company & role',me.companyVerified],['Company revenue',me.revenueVerified]].map(([k,v])=>
           <div className="row" style={{padding:'8px 0',borderBottom:'1px solid var(--line2)'}} key={k}>
-            <span style={{color:v?'var(--g600)':'#BCCCCA',fontWeight:800}}>{v?'✓':'○'}</span>
+            <span style={{color:v?'var(--g600)':'#C9CFD6',fontWeight:800}}>{v?'✓':'○'}</span>
             <span style={{flex:1,fontSize:12.5}}>{k}</span>
             <span className={'tag '+(v?'g':'w')}>{v?'Verified':'Pending'}</span></div>)}
         </div>
@@ -6862,7 +6865,7 @@ function SupportBot({who,onClose,notify}){
   const A_=window.VWPAttach;
   const tray=(pending.length>0||uploading) ? <div className="tray">
     {pending.map(f=>{
-      const d=A_?A_.describe(f.kind):{icon:'📎',tint:'#5B6B69'};
+      const d=A_?A_.describe(f.kind):{icon:'📎',tint:'#0B2545'};
       return <span className="trayitem" key={f.id}>
         {f.inline ? <img className="trayimg" src={A_.urlFor(f,{inline:true})} alt=""/>
                   : <span className="trayico" style={{background:d.tint}}>{d.icon}</span>}

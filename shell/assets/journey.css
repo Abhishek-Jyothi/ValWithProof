@@ -41,7 +41,7 @@
   display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
   padding: 18px 22px; margin: 0 0 16px;
   border: 1px solid var(--line); border-radius: var(--r-lg);
-  background: linear-gradient(0deg, rgba(14, 118, 113,.04), rgba(14, 118, 113,.04)), var(--surface);
+  background: linear-gradient(0deg, rgba(11, 37, 69,.04), rgba(11, 37, 69,.04)), var(--surface);
 }
 .jy-score { display: flex; align-items: baseline; gap: 4px; }
 .jy-score b { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--brand); }
@@ -71,10 +71,10 @@
   border: 1px solid var(--line); border-radius: var(--r-lg);
   background: var(--surface); padding: 16px 18px;
 }
-.jy-card[data-state="done"]    { border-color: rgba(14, 118, 113, .34); }
-.jy-card[data-state="running"] { border-color: rgba(14, 118, 113, .34); }
-.jy-card[data-state="stale"]   { border-color: rgba(180, 83, 9, .32); }
-.jy-card[data-state="failed"], .jy-card[data-state="unavailable"] { border-color: rgba(220, 38, 38, .28); }
+.jy-card[data-state="done"]    { border-color: rgba(11, 37, 69, .34); }
+.jy-card[data-state="running"] { border-color: rgba(11, 37, 69, .34); }
+.jy-card[data-state="stale"]   { border-color: rgba(11, 37, 69, .32); }
+.jy-card[data-state="failed"], .jy-card[data-state="unavailable"] { border-color: rgba(179, 38, 30, .28); }
 .jy-card[data-state="off"]     { background: var(--surface-2); }
 
 .jy-top { display: flex; align-items: flex-start; gap: 14px; }
@@ -96,11 +96,11 @@
   background: var(--surface-2); color: var(--text-3); border: 1px solid var(--line);
   text-transform: lowercase;
 }
-.jy-card[data-state="done"] .jy-state    { background: rgba(14, 118, 113,.10); color: var(--brand); border-color: rgba(14, 118, 113,.28); }
-.jy-card[data-state="running"] .jy-state { background: rgba(14, 118, 113,.10); color: var(--brand); border-color: rgba(14, 118, 113,.28); }
-.jy-card[data-state="stale"] .jy-state   { background: rgba(180,83,9,.10);  color: var(--warn);  border-color: rgba(180,83,9,.28); }
+.jy-card[data-state="done"] .jy-state    { background: rgba(11, 37, 69,.10); color: var(--brand); border-color: rgba(11, 37, 69,.28); }
+.jy-card[data-state="running"] .jy-state { background: rgba(11, 37, 69,.10); color: var(--brand); border-color: rgba(11, 37, 69,.28); }
+.jy-card[data-state="stale"] .jy-state   { background: rgba(11, 37, 69,.10);  color: var(--warn);  border-color: rgba(11, 37, 69,.28); }
 .jy-card[data-state="failed"] .jy-state,
-.jy-card[data-state="unavailable"] .jy-state { background: rgba(220,38,38,.08); color: var(--down); border-color: rgba(220,38,38,.24); }
+.jy-card[data-state="unavailable"] .jy-state { background: rgba(179, 38, 30,.08); color: var(--down); border-color: rgba(179, 38, 30,.24); }
 
 /* The one moving thing on the page, and it is moving because a process
    somewhere really is working. */

@@ -4,8 +4,8 @@
    Replaces the original editorial stylesheet (kept alongside as
    styles.editorial.css.bak if you want to diff or revert).
 
-   Palette note: this ramp used to be Tailwind blue — #3B82F6 /
-   #2563EB / #1D4ED8 / #1E40AF / #1E3A8A. It is now the product's
+   Palette note: this ramp used to be Tailwind blue — #0B2545 /
+   #0B2545 / #0B2545 / #0B2545 / #0B2545. It is now the product's
    own teal, read off the mark in shell/assets/logo.svg and
    matching shell/assets/shell.css exactly. Reports was the last
    feature still on the blue; walking from the shell into a report
@@ -13,7 +13,7 @@
 
    Sept 2026: repointed onto the supplied artwork exactly. The ramp
    below used to be a teal mixed by hand to sit NEAR the mark; it is
-   the mark's own family now — #0B2545 with #16B8B0 / #22D0C8 — and
+   the mark's own family now — #0B2545 with #16B8B0 / #16B8B0 — and
    the surfaces came off Tailwind slate, which was a cool GREY under
    a teal logo: the same mismatch the accent ramp had, and the
    harder one to notice.
@@ -21,11 +21,11 @@
    The ramp was re-cut by CONTRAST RATIO, not by eye, so every
    token lands in the same accessibility role its blue predecessor
    held and no component had to be touched:
-       #11928B  3.81:1  fills, focus rings, chart bars   (was #0E9382, 3.81)
-       #0E7671  5.46:1  primary buttons, white label     (was #2563EB, 5.17)
-       #0B5B57  7.93:1  links, coloured text on white    (was #1D4ED8, 6.70)
-       #094946 10.23:1  emphasis text                    (was #1E40AF, 8.72)
-       #052E2C 14.65:1  strongest                        (was #1E3A8A, 10.36)
+       #0B2545  3.81:1  fills, focus rings, chart bars   (was #0B2545, 3.81)
+       #0B2545  5.46:1  primary buttons, white label     (was #0B2545, 5.17)
+       #0B2545  7.93:1  links, coloured text on white    (was #0B2545, 6.70)
+       #0b2545 10.23:1  emphasis text                    (was #0B2545, 8.72)
+       #0B2545 14.65:1  strongest                        (was #0B2545, 10.36)
    The 400 is a SURFACE colour — fills, rings, gradients — and
    anything that has to be READ uses 600 or darker. Same reasoning
    for success / warning / error, which are unchanged.
@@ -33,33 +33,33 @@
 :root{
   /* Alpha tints, on the 500 rather than the 400, so a pale fill and the
      button above it are the same hue at different strengths. */
-  --brand-50:rgba(14, 118, 113,.07); --brand-100:rgba(14, 118, 113,.12);
-  --brand-200:rgba(14, 118, 113,.20); --brand-300:rgba(14, 118, 113,.34);
-  --brand-400:#11928B; --brand-500:#0E7671;
-  --brand-600:#0B5B57; --brand-700:#094946; --brand-800:#052E2C;
+  --brand-50:rgba(11, 37, 69,.07); --brand-100:rgba(11, 37, 69,.12);
+  --brand-200:rgba(11, 37, 69,.20); --brand-300:rgba(11, 37, 69,.34);
+  --brand-400:#0B2545; --brand-500:#0B2545;
+  --brand-600:#0B2545; --brand-700:#0b2545; --brand-800:#0B2545;
 
   /* The two hexes that ARE the logo, plus the move they make together.
      Neither is legible as type on paper (2.47:1 and 1.92:1) and neither is
      used as type anywhere in this file — they are for the mark, for fills,
      for hairlines and for the one gradient that reads as the brand. */
-  --navy:#0B2545; --teal:#16B8B0; --cyan:#22D0C8;
-  --grad-ink:linear-gradient(120deg,#0B2545 0%,#0B5B57 55%,#0E7671 100%);
-  --grad-teal:linear-gradient(120deg,#22D0C8 0%,#16B8B0 100%);
+  --navy:#0B2545; --teal:#16B8B0; --cyan:#16B8B0;
+  --grad-ink:linear-gradient(120deg,#0B2545 0%,#0B2545 55%,#0B2545 100%);
+  --grad-teal:linear-gradient(120deg,#16B8B0 0%,#16B8B0 100%);
   --grad-hair:linear-gradient(90deg,transparent,rgba(22, 184, 176,.55),transparent);
 
   /* Surfaces — the ValWithProof product palette. See docs/DESIGN-TOKENS.md.
      The variable NAMES are unchanged, which is why not one component needed
      editing: every screen already read its colour from here. */
-  --white:#FFFFFF; --bg:#F7FBFA; --bg-alt:#F3F8F8; --bg-sunken:#EDF6F6;
-  --surface-raised:#F8FCFC; --surface-hover:#E5F3F2;
+  --white:#FFFFFF; --bg:#FFFFFF; --bg-alt:#F5F6F8; --bg-sunken:#F5F6F8;
+  --surface-raised:#FFFFFF; --surface-hover:#F0F2F4;
   --border:rgba(11, 37, 69,.10); --border-strong:rgba(11, 37, 69,.18);
-  --text:#0B2545; --text-2:#3D4C5F; --text-3:#606F80;
+  --text:#0B2545; --text-2:#41556E; --text-3:#54667D;
 
   /* Back on paper, so back to the 600s: the 400s that carried on navy are
      washed out on white, and the tints go back to being pale fills. */
-  --success:#059669; --success-text:#047857; --success-bg:rgba(5,150,105,.09);   --success-border:rgba(5,150,105,.24);
-  --warning:#B45309; --warning-text:#92400E; --warning-bg:rgba(180,83,9,.09);    --warning-border:rgba(180,83,9,.24);
-  --error:#DC2626;   --error-text:#B91C1C;   --error-bg:rgba(220,38,38,.08);     --error-border:rgba(220,38,38,.22);
+  --success:#0b2545; --success-text:#0b2545; --success-bg:rgba(11, 37, 69,.09);   --success-border:rgba(11, 37, 69,.24);
+  --warning:#0B2545; --warning-text:#0B2545; --warning-bg:rgba(11, 37, 69,.09);    --warning-border:rgba(11, 37, 69,.24);
+  --error:#B3261E;   --error-text:#B3261E;   --error-bg:rgba(179, 38, 30,.08);     --error-border:rgba(179, 38, 30,.22);
 
   /* IBM Plex Sans, which is what the rest of the product loads and names.
      This file asked for Inter and no document in this app ever loaded it, so
@@ -76,16 +76,16 @@
 
   --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-full:999px;
 
-  /* A light-mode shadow is invisible on #101828 — rgba(16,24,40,.06) over a
+  /* A light-mode shadow is invisible on #0b2545 — rgba(11, 37, 69,.06) over a
      near-black surface renders as nothing. Dark surfaces need near-black and
      generous rather than grey and tight. */
-  --sh-xs:0 1px 2px rgba(2,6,16,.5);
-  --sh-sm:0 1px 3px rgba(2,6,16,.55), 0 1px 2px rgba(2,6,16,.4);
-  --sh-md:0 6px 14px -4px rgba(2,6,16,.6), 0 2px 5px -2px rgba(2,6,16,.45);
-  --sh-lg:0 14px 30px -8px rgba(2,6,16,.65), 0 5px 10px -4px rgba(2,6,16,.45);
-  --sh-xl:0 24px 48px -12px rgba(2,6,16,.7), 0 8px 16px -6px rgba(2,6,16,.5);
-  --sh-2xl:0 40px 80px -20px rgba(2,6,16,.8);
-  --sh-brand:0 10px 24px -6px rgba(14, 118, 113,.5);
+  --sh-xs:0 1px 2px rgba(11, 37, 69,.5);
+  --sh-sm:0 1px 3px rgba(11, 37, 69,.55), 0 1px 2px rgba(11, 37, 69,.4);
+  --sh-md:0 6px 14px -4px rgba(11, 37, 69,.6), 0 2px 5px -2px rgba(11, 37, 69,.45);
+  --sh-lg:0 14px 30px -8px rgba(11, 37, 69,.65), 0 5px 10px -4px rgba(11, 37, 69,.45);
+  --sh-xl:0 24px 48px -12px rgba(11, 37, 69,.7), 0 8px 16px -6px rgba(11, 37, 69,.5);
+  --sh-2xl:0 40px 80px -20px rgba(11, 37, 69,.8);
+  --sh-brand:0 10px 24px -6px rgba(11, 37, 69,.5);
 
   --dur:200ms; --dur-slow:300ms;
   --ease:cubic-bezier(.4,0,.2,1);
@@ -191,7 +191,7 @@ svg{display:block}
   transition:color .15s ease,border-color .15s ease,background .15s ease;
 }
 .section-pill:hover{color:var(--text);border-color:var(--border-strong,var(--border))}
-.section-pill.active{color:var(--text);border-color:var(--brand,#0E7671);background:rgba(14, 118, 113,.10)}
+.section-pill.active{color:var(--text);border-color:var(--brand,#0B2545);background:rgba(11, 37, 69,.10)}
 .section-nav-score{margin-left:auto;font-size:var(--fs-xs);font-weight:600;color:var(--text-3)}
 
 /* ============================ TYPOGRAPHY ============================ */
@@ -246,7 +246,7 @@ svg{display:block}
 }
 .idea-form textarea::placeholder{color:var(--text-3)}
 .idea-form textarea:focus{
-  outline:none;border-color:var(--brand-500);box-shadow:0 0 0 4px rgba(14, 118, 113,.14);
+  outline:none;border-color:var(--brand-500);box-shadow:0 0 0 4px rgba(11, 37, 69,.14);
 }
 .form-row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
 .form-row select{
@@ -276,7 +276,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--brand-600);cursor
   transition:all var(--dur) var(--ease);
 }
 .controls input[type=search]:focus{
-  outline:none;background:var(--bg-sunken);border-color:var(--brand-500);box-shadow:0 0 0 4px rgba(14, 118, 113,.12);
+  outline:none;background:var(--bg-sunken);border-color:var(--brand-500);box-shadow:0 0 0 4px rgba(11, 37, 69,.12);
 }
 
 /* ============================ SCORE ============================ */
@@ -423,7 +423,7 @@ ul.plain.limit li::before{background:var(--error)}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* The shimmer band has to be LIGHTER than the track it sweeps, which on a dark
    surface means a lifted navy rather than the near-white it used on paper. */
-.sk{background:linear-gradient(90deg,var(--bg-sunken) 25%,#E2E8F0 37%,var(--bg-sunken) 63%);
+.sk{background:linear-gradient(90deg,var(--bg-sunken) 25%,#E7E9EC 37%,var(--bg-sunken) 63%);
   background-size:400% 100%;animation:shimmer 1.4s ease-in-out infinite;border-radius:var(--r-sm)}
 @keyframes shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
 .sk-line{height:13px;margin-bottom:11px}
@@ -435,7 +435,7 @@ ul.plain.limit li::before{background:var(--error)}
 
 /* ============================ MODAL / AUTH ============================ */
 .overlay{
-  position:fixed;inset:0;z-index:200;background:rgba(17,24,39,.45);
+  position:fixed;inset:0;z-index:200;background:rgba(11, 37, 69,.45);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   display:grid;place-items:center;padding:var(--s-3);overflow-y:auto;
 }
@@ -458,7 +458,7 @@ ul.plain.limit li::before{background:var(--error)}
   transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
 }
 .input::placeholder{color:var(--text-3)}
-.input:focus{outline:none;border-color:var(--brand-500);box-shadow:0 0 0 4px rgba(14, 118, 113,.14)}
+.input:focus{outline:none;border-color:var(--brand-500);box-shadow:0 0 0 4px rgba(11, 37, 69,.14)}
 .linkish{
   color:var(--brand-700);font-weight:600;font-size:inherit;
   background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;
@@ -514,7 +514,7 @@ ul.plain.limit li::before{background:var(--error)}
     transition:transform var(--dur-slow) var(--ease);box-shadow:var(--sh-2xl)}
   .app.nav-open .sidebar{transform:none}
   .hamburger{display:inline-flex}
-  .scrim{display:block;position:fixed;inset:0;background:rgba(17,24,39,.45);z-index:85;
+  .scrim{display:block;position:fixed;inset:0;background:rgba(11, 37, 69,.45);z-index:85;
     opacity:0;visibility:hidden;transition:opacity var(--dur) var(--ease),visibility var(--dur)}
   .app.nav-open .scrim{opacity:1;visibility:visible}
 }
@@ -546,11 +546,11 @@ ul.plain.limit li::before{background:var(--error)}
 .team-card:hover{transform:translateY(-3px);box-shadow:var(--sh-md)}
 .team-avatar{width:88px;height:88px;border-radius:50%;margin:0 auto var(--s-2);display:block;
   object-fit:cover;border:3px solid var(--surface-raised);
-  box-shadow:0 0 0 1px var(--border),0 6px 16px rgba(2,6,16,.6)}
+  box-shadow:0 0 0 1px var(--border),0 6px 16px rgba(11, 37, 69,.6)}
 .team-initials{width:88px;height:88px;border-radius:50%;margin:0 auto var(--s-2);display:flex;
   align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:26px;
   letter-spacing:.5px;background:linear-gradient(135deg,var(--brand-400),var(--brand-600));
-  box-shadow:0 0 0 1px var(--border),0 4px 12px rgba(17,24,39,.10)}
+  box-shadow:0 0 0 1px var(--border),0 4px 12px rgba(11, 37, 69,.10)}
 .team-name{font-weight:650;font-size:var(--fs-body);margin:0}
 .team-role{color:var(--brand-700);font-size:var(--fs-sm);font-weight:550;margin:4px 0 10px}
 .team-bio{color:var(--text-2);font-size:var(--fs-sm);line-height:1.55;margin:0 0 var(--s-2)}

@@ -80,7 +80,7 @@ export function stars(value, size) {
   const half = value - full >= 0.5;
   return el('span.stars', size ? { style: { fontSize: size } } : {},
     '★'.repeat(full), half ? '⯨' : '',
-    el('span', { style: { color: '#d7e5dc' } }, '★'.repeat(5 - full - (half ? 1 : 0))));
+    el('span', { style: { color: '#dde0e5' } }, '★'.repeat(5 - full - (half ? 1 : 0))));
 }
 
 /* Seniority, not price. The tier used to carry a credit cost; meetings are

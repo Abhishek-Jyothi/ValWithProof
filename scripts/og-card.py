@@ -28,15 +28,20 @@ MARK = ROOT / 'shell' / 'assets' / 'favicon-512.png'
 
 W, H = 1200, 630
 
-# --grad in shell/assets/shell.css, read at its three stops.
-# The product's --grad, kept in step with shell/assets/shell.css: the navy the
-# mark sits on, running into the teal its V is drawn in. If that token moves,
-# move these three stops with it — a link preview in last season's colours is
-# the one surface nobody checks.
+# The card is flat navy, and the accent is the rule under the headline.
+#
+# It used to run navy into teal across the whole 1200x630. The product has
+# three colours now — #0B2545, #16B8B0, #FFFFFF — and a gradient between two
+# of them is a surface whose contrast changes across the words sitting on it.
+# Stated as a three-stop ramp anyway, because the renderer below wants one and
+# because a flat card is a ramp with three equal stops.
+#
+# If --grad moves in shell/assets/shell.css, move these with it: a link
+# preview in last season's colours is the one surface nobody checks.
 GRAD = [(0.00, (0x0B, 0x25, 0x45)),
-        (0.48, (0x09, 0x49, 0x46)),
-        (1.00, (0x0E, 0x76, 0x71))]
-CYAN = (0x22, 0xD0, 0xC8)
+        (0.48, (0x0B, 0x25, 0x45)),
+        (1.00, (0x0B, 0x25, 0x45))]
+CYAN = (0x16, 0xB8, 0xB0)
 
 HEADLINE = 'Validate your startup idea\nwith proof, not opinions.'
 WORDMARK = 'ValWithProof'

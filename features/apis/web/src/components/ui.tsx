@@ -112,7 +112,7 @@ export function Monogram({
         /* The one place that stays genuinely white. Vendor logos are drawn for
            light backgrounds and most are dark-on-transparent — on navy, half of
            them would vanish. A white chip keeps every logo legible. */
-        className={`${dimensions} shrink-0 rounded-lg object-contain bg-[#F8FAFC] p-0.5 ring-1 ring-slate-200`}
+        className={`${dimensions} shrink-0 rounded-lg object-contain bg-[#F8F8F9] p-0.5 ring-1 ring-slate-200`}
         loading="lazy"
       />
     );
@@ -271,12 +271,12 @@ function Star({ fill }: { fill: number }): JSX.Element {
     <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" aria-hidden="true">
       <defs>
         <linearGradient id={id}>
-          <stop offset={`${fill * 100}%`} stopColor="#f59e0b" />
-          <stop offset={`${fill * 100}%`} stopColor="#e2e8f0" />
+          <stop offset={`${fill * 100}%`} stopColor="#a2acb8" />
+          <stop offset={`${fill * 100}%`} stopColor="#e7e9ec" />
         </linearGradient>
       </defs>
       <path
-        fill={fill >= 1 ? '#f59e0b' : fill <= 0 ? '#e2e8f0' : `url(#${id})`}
+        fill={fill >= 1 ? '#a2acb8' : fill <= 0 ? '#e7e9ec' : `url(#${id})`}
         d="M10 1.6l2.4 5 5.5.8-4 3.9.95 5.5L10 14.2l-4.85 2.6.95-5.5-4-3.9 5.5-.8z"
       />
     </svg>

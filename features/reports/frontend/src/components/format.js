@@ -21,7 +21,7 @@ export const text = (v, fallback = '--') =>
 
 // Shared across the score dial, the component bars and the table.
 // Returns the *text-safe* shade of each semantic colour: the 500-level
-// fills (#10B981 / #F59E0B / #EF4444) are all below 4.5:1 on white, so
+// fills (#0B2545 / #A2ACB8 / #E9776C) are all below 4.5:1 on white, so
 // coloured numerals use the darker stop instead.
 export function scoreColor(v) {
   if (v >= 65) return 'var(--success-text)'

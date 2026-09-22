@@ -46,7 +46,7 @@
   position: relative;
   padding: 24px 26px 20px;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(14, 118, 113, .055), transparent);
+  background: linear-gradient(180deg, rgba(11, 37, 69, .055), transparent);
   border-radius: var(--r-lg) var(--r-lg) 0 0;
 }
 .fp-eyebrow {
@@ -118,7 +118,7 @@
   transition: border-color .15s, box-shadow .15s;
 }
 textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
-.fp-in:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(14, 118, 113, .13); }
+.fp-in:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(11, 37, 69, .13); }
 .fp-in::placeholder { color: var(--text-3); }
 
 .fp-count { margin: 5px 0 0; font-size: 11px; color: var(--text-3); }
@@ -142,7 +142,7 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
   color: #fff;
   background: var(--brand);
   border-color: transparent;
-  box-shadow: 0 4px 12px -5px rgba(14, 118, 113, .7);
+  box-shadow: 0 4px 12px -5px rgba(11, 37, 69, .7);
 }
 .fp-chip:disabled { opacity: .45; cursor: not-allowed; }
 
@@ -157,7 +157,7 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
   border: 1px solid var(--line);
 }
 .fp-note b { color: var(--text); }
-.fp-note.bad { background: rgba(220, 38, 38, .06); border-color: rgba(220, 38, 38, .24); color: #991b1b; }
+.fp-note.bad { background: rgba(179, 38, 30, .06); border-color: rgba(179, 38, 30, .24); color: #b3261e; }
 
 /* ── foot ─────────────────────────────────────────────────────────────── */
 
@@ -229,8 +229,10 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
   border-radius: var(--r-full);
   font-size: 24px;
   color: #fff;
-  background: linear-gradient(135deg, #0E7671, #10B9A8);
-  box-shadow: 0 10px 26px -10px rgba(14, 118, 113, .7);
+  /* Flat navy. This was navy -> teal under a white glyph, and white on
+     the teal end is 2.47:1. */
+  background: var(--navy, #0B2545);
+  box-shadow: 0 10px 26px -10px rgba(11, 37, 69, .7);
 }
 .fp-done h2 { margin: 0 0 7px; font-size: 19px; font-weight: 800; letter-spacing: -.4px; }
 .fp-done p { margin: 0 auto 20px; max-width: 40ch; font-size: 13.5px; line-height: 1.65; color: var(--text-2); }
@@ -278,12 +280,12 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
    either. See linkRow() in profile.js. */
 .fp-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .fp-link{display:inline-flex;align-items:baseline;gap:6px;font-size:12px;font-weight:600;
-  color:var(--g700,#0B5B57);text-decoration:none;padding:5px 10px;border-radius:999px;
-  border:1px solid rgba(11, 91, 87,.24);background:rgba(14, 118, 113,.05);
+  color:var(--g700,#0B2545);text-decoration:none;padding:5px 10px;border-radius:999px;
+  border:1px solid rgba(11, 37, 69,.24);background:rgba(11, 37, 69,.05);
   transition:background .14s,border-color .14s}
-.fp-link:hover{background:rgba(14, 118, 113,.10);border-color:rgba(11, 91, 87,.42)}
+.fp-link:hover{background:rgba(11, 37, 69,.10);border-color:rgba(11, 37, 69,.42)}
 .fp-link-k{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--muted,#606F80)}
+  color:var(--muted,#54667D)}
 
 /* ── the photograph ───────────────────────────────────────────────────────
    First field on the first step. A founder is asking a mentor to give an hour
@@ -310,10 +312,10 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
 
 .fp-photo-side { flex: 1; min-width: 0; }
 .fp-photo-help { margin: 0 0 10px; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
-.fp-photo-help.bad { color: #B4241A; font-weight: 600; }
+.fp-photo-help.bad { color: #B3261E; font-weight: 600; }
 .fp-photo-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .fp-btn.quiet { background: transparent; border-color: transparent; color: var(--text-3); }
-.fp-btn.quiet:hover:not(:disabled) { color: #B4241A; background: rgba(180, 36, 26, .07); }
+.fp-btn.quiet:hover:not(:disabled) { color: #B3261E; background: rgba(179, 38, 30, .07); }
 .fp-photo-note { margin: 9px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--text-3); }
 
 /* The face on the summary card, when there is one. */

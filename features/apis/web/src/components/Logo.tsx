@@ -32,7 +32,7 @@ export function Logo({
     >
       <defs>
         <linearGradient id={id} x1="17" y1="21" x2="30.5" y2="47.5" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#22D0C8" />
+          <stop offset="0" stopColor="#16B8B0" />
           <stop offset="1" stopColor="#16B8B0" />
         </linearGradient>
       </defs>
