@@ -450,7 +450,7 @@ export const PROXY = [
 export const MODULES = [
   {
     id: 'reports',
-    name: 'Reports',
+    name: 'Generate reports',
     tagline: 'Validate your startup idea',
     blurb: 'Evidence-backed scoring against 278,288 real records. Comparables, personas, pricing and a downloadable PDF.',
     origin: '/f/reports',

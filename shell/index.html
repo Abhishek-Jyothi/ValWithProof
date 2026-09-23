@@ -106,21 +106,28 @@
     </a>
 
     <nav class="nav" id="nav" aria-label="Product">
+      <!-- Its own entry, first, although it is a view of Experts: the mentor
+           catalog is where most founders start. shell.js maps /app/mentors
+           onto the Experts frame at #/catalog. -->
+      <a class="nav-item" href="/app/mentors" data-route="mentors">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3.5" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13" width="7.5" height="7.5" rx="1.8"/></svg>
+        <span class="nav-name">Browse mentors</span><span class="dot" data-feature="experts" title="starting"></span>
+      </a>
       <a class="nav-item" href="/app" data-route="home">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/><path d="M9.5 21v-6h5v6"/></svg>
         <span class="nav-name">Idea dashboard</span>
       </a>
       <a class="nav-item" href="/app/reports" data-route="reports">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2.5v5h5"/><path d="M8.5 13h7M8.5 17h4.5"/></svg>
-        <span class="nav-name">Reports</span><span class="dot" data-feature="reports" title="starting"></span>
-      </a>
-      <a class="nav-item" href="/app/apis" data-route="apis">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 14.2a4.4 4.4 0 0 0 6.6.5l2.7-2.7a4.4 4.4 0 0 0-6.2-6.2l-1.6 1.5"/><path d="M14.2 9.8a4.4 4.4 0 0 0-6.6-.5l-2.7 2.7a4.4 4.4 0 0 0 6.2 6.2l1.5-1.5"/></svg>
-        <span class="nav-name">APIs</span><span class="dot" data-feature="apis" title="starting"></span>
+        <span class="nav-name">Generate reports</span><span class="dot" data-feature="reports" title="starting"></span>
       </a>
       <a class="nav-item" href="/app/experts" data-route="experts">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg>
         <span class="nav-name">Experts</span><span class="nav-tag nav-tag-inr" title="Mentors set their own price">₹</span><span class="dot" data-feature="experts" title="starting"></span>
+      </a>
+      <a class="nav-item" href="/app/apis" data-route="apis">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 14.2a4.4 4.4 0 0 0 6.6.5l2.7-2.7a4.4 4.4 0 0 0-6.2-6.2l-1.6 1.5"/><path d="M14.2 9.8a4.4 4.4 0 0 0-6.6-.5l-2.7 2.7a4.4 4.4 0 0 0 6.2 6.2l1.5-1.5"/></svg>
+        <span class="nav-name">APIs</span><span class="dot" data-feature="apis" title="starting"></span>
       </a>
       <a class="nav-item" href="/app/pitch" data-route="pitch">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5V13M3.5 13V4.2c3.4-1.9 6.8 1.9 10.2 0s6.8 1.9 6.8 1.9v8.4s-3.4-1.9-6.8 0-6.8-1.9-10.2 0Z"/></svg>

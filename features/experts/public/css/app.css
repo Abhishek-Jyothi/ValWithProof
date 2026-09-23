@@ -2270,3 +2270,6 @@ svg.ico { display: block; flex: none; }
   .brief-step-t{flex-basis:calc(100% - 36px)}
   .brief-count{margin-left:36px}
 }
+
+/* The sidebar's Browse mentors page — the catalog only. */
+body.catalog-only nav.app{display:none}

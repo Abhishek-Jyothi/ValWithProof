@@ -67,46 +67,15 @@ export function browseView(root) {
       return (b.rating ?? 0) * 20 + (b.sessions ?? 0) - ((a.rating ?? 0) * 20 + (a.sessions ?? 0));
     });
 
-    const nowCount = all.filter(isAvailableNow).length;
 
     /* The catalog card — the same one the shortlist and the profile use. */
     const card = (m) => catalogCard(m, { onInstant: startInstant });
 
-    const paidCount = all.filter((m) => m.priceMode === 'paid').length;
 
+    /* No hero band. This page is the catalog: a search-and-filter bar and
+       the cards. The explanation that used to sit above it ("Every mentor,
+       unranked…") pushed the first mentor below the fold on a laptop. */
     mount(root,
-      /* The same hero band Find a mentor opens with, saying the other thing:
-         that one ranks against your brief, this one is the whole list. Two
-         different questions, and a directory that opens with a search box
-         has already assumed you know which of them you are asking. */
-      el('div.xhero', el('div.xhero-in',
-        el('span.eyebrow', '◆ The whole directory'),
-        el('h1', 'Every mentor, unranked.'),
-        el('p',
-          '“Matched for my idea” scores this list against your brief and shows you the top of it. ',
-          'This is all of it — because a ranking hides everybody below the fold and never ',
-          'tells you where the fold was.'),
-        el('div.xstats',
-          el('div.xstat', el('b', all.length), el('span', 'Verified')),
-          nowCount
-            ? el('div.xstat.live', el('b', nowCount), el('span', 'At their desk'))
-            : null,
-          /* "Meet for free" stood here, counting the mentors who charge
-             nothing. A mentor may still be free — that is their call and it
-             still works — but a counter inviting founders to go and find one
-             is the founder requesting a free meeting, which is the thing this
-             app no longer does. What is left says the same fact from the side
-             that is actually true of the marketplace: the price is the
-             mentor's to set. */
-          paidCount ? el('div.xstat', el('b', paidCount), el('span', 'Set their own price')) : null),
-        el('div.xhero-act',
-          nowCount
-            ? el('button.btn.p', {
-                onclick: () => { view.onlyNow = true; paint(); },
-              }, `Show the ${nowCount} at their desk now`)
-            : null,
-          el('button.btn', { onclick: () => navigate('/match') }, 'Rank them against my brief')))),
-
       el('div.card.pad', { style: { marginBottom: '16px' } },
         el('div.row.wrap', { style: { gap: '9px' } },
           el('input.inp', {

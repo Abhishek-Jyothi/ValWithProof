@@ -369,6 +369,7 @@ el.form.addEventListener('submit', async (e) => {
 
 const RAIL_LINES = {
   home: 'Write it once, run all three',
+  mentors: 'The whole verified catalog',
 };
 
 function describeRail() {
@@ -473,7 +474,7 @@ function paintFrame() {
   const mod = MODULES.find((m) => m.id === current);
   if (!mod) return;
   const { state, services, url } = moduleState(current);
-  const target = url || mod.origin;
+  const target = (url || mod.origin) + (currentView?.hash ?? '');
 
   /* The header used to carry a state pill and a New tab link off `state`
      and `openUrl`. Both are gone; the state still decides what this function
@@ -540,9 +541,21 @@ function paintFrame() {
 
 /* ── routing ─────────────────────────────────────────────────────────────── */
 
+/* Sidebar entries that are a view INSIDE a module rather than a module of
+   their own. /app/mentors frames Experts at its #/catalog route (the catalog alone), under its own
+   name, and lights its own row in the rail. */
+const VIEWS = {
+  mentors: { module: 'experts', hash: '#/catalog', name: 'Browse mentors' },
+};
+let currentView = null;
+
 function route(path, { push = true } = {}) {
   const match = /^\/app\/([\w-]+)/.exec(path);
-  const id = match && MODULES.some((m) => m.id === match[1]) ? match[1] : null;
+  const view = match ? VIEWS[match[1]] ?? null : null;
+  const id = view && MODULES.some((m) => m.id === view.module) ? view.module
+    : match && MODULES.some((m) => m.id === match[1]) ? match[1] : null;
+  currentView = view && id ? view : null;
+  const railId = currentView ? match[1] : id;
 
   if (push && location.pathname + location.hash !== path) history.pushState({}, '', path);
 
@@ -550,7 +563,7 @@ function route(path, { push = true } = {}) {
   document.body.classList.remove('rail-open');
 
   el.nav.querySelectorAll('.nav-item').forEach((a) => {
-    const active = a.dataset.route === (id || 'home');
+    const active = a.dataset.route === (railId || 'home');
     if (active) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
@@ -576,9 +589,10 @@ function route(path, { push = true } = {}) {
   const mod = MODULES.find((m) => m.id === id);
   el.home.hidden = true;
   el.wrap.hidden = false;
-  el.title.textContent = mod.name;
-  el.frame.title = mod.name;
-  document.title = `${mod.name} — ValWithProof`;
+  const name = currentView ? currentView.name : mod.name;
+  el.title.textContent = name;
+  el.frame.title = name;
+  document.title = `${name} — ValWithProof`;
   paintFrame();
 }
 

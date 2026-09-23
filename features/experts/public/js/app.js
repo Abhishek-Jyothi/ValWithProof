@@ -98,6 +98,9 @@ async function boot() {
     '/mentor/:id': 'mentor',
     '/meetings': 'meetings',
     '/browse': 'browse',
+    /* The product sidebar's "Browse mentors": the catalog and nothing else —
+       no mode switch, no tab row. See catalog-only in app.css. */
+    '/catalog': 'catalog',
     '/messages/:mentorId?': 'messages',
     '/session': 'session',
     '/pitch': 'pitch'
@@ -108,11 +111,13 @@ async function boot() {
 
 function render(name, params) {
   window.scrollTo(0, 0);
+  document.body.classList.toggle('catalog-only', name === 'catalog');
   paintChrome();
   try {
     switch (name) {
       case 'mentor':   return void mentorView(view, params.id);
       case 'browse':   return void browseView(findShell('browse'));
+      case 'catalog':  return void browseView(view);
       case 'meetings': return void meetingsView(view);
       case 'messages': return void messagesView(view, params.mentorId);
       case 'session':  return void sessionView(view);
@@ -241,7 +246,7 @@ function paintChrome() {
 
   const path = currentPath();
   const seg = `/${path.split('/')[1]}`;
-  const active = (path.startsWith('/mentor') || seg === '/browse') ? '/match' : seg;
+  const active = (path.startsWith('/mentor') || seg === '/browse' || seg === '/catalog') ? '/match' : seg;
   const live = liveBookings().length;
   const unread = unreadCount();
 

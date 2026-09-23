@@ -956,6 +956,10 @@ footer.foot {
    scroller is switched off while one is up, so there is exactly one scrollbar
    on screen rather than one inside another. */
 body.framed .view { overflow: hidden; }
+/* polish.css pads every <main> by 104px to clear the Support button. A framed
+   feature draws its own Support button inside the frame, so that padding here
+   only cut the frame short and left a blank band at the bottom of the window. */
+body.framed .view { padding-bottom: 0; }
 
 iframe.feature {
   flex: 1;
