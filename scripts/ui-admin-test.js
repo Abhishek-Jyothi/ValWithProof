@@ -155,7 +155,7 @@ async function main() {
 
   console.log('\n  Admin console in a browser\n  ─────────────────────────────────────────────');
 
-  await page.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}/admin`, { waitUntil: 'load' });
   await page.waitForSelector('input', { timeout: 15000 });
 
   /* Sign in through the form, not by injecting a cookie — the login screen is
@@ -233,7 +233,7 @@ async function main() {
   ok('  with the reason the administrator typed',
     /payment dispute/.test(tryLogin.json?.detail ?? ''), tryLogin.json?.detail);
 
-  await page.reload({ waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'load' });
   await page.locator('nav.topnav button', { hasText: 'Founders' }).click();
   await page.waitForSelector('text=Arjun Mehta', { timeout: 10000 });
   ok('the row is badged as locked',

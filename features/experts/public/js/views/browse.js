@@ -83,7 +83,7 @@ export function browseView(root) {
         el('span.eyebrow', '◆ The whole directory'),
         el('h1', 'Every mentor, unranked.'),
         el('p',
-          'Find a mentor scores this list against your brief and shows you the top of it. ',
+          '“Matched for my idea” scores this list against your brief and shows you the top of it. ',
           'This is all of it — because a ranking hides everybody below the fold and never ',
           'tells you where the fold was.'),
         el('div.xstats',

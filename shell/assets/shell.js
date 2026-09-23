@@ -565,7 +565,7 @@ function route(path, { push = true } = {}) {
     el.wrap.hidden = true;
     el.frame.removeAttribute('src');
     framedUrl = null;
-    document.title = 'ValWithProof — validate your startup idea with proof, not opinions';
+    document.title = 'Idea dashboard — ValWithProof';
     const hash = path.includes('#') ? path.slice(path.indexOf('#')) : '';
     if (hash && hash.length > 1) document.querySelector(hash)?.scrollIntoView();
     else el.view.scrollTop = 0;

@@ -27,11 +27,13 @@ let bell = null;
    this layout pass exists to remove. The route below still resolves, so the
    sidebar link, a bookmark and a deep link all land on it. */
 const TABS = [
+  /* ONE tab for finding a mentor. "Find a mentor" (ranked against your brief)
+     and "Browse mentors" (the whole directory) used to be two tabs side by
+     side answering what a founder experiences as one question — who should I
+     talk to. They are two modes of one page now, switched by the segmented
+     control at its head (see `findShell` below). Both routes still resolve,
+     so bookmarks and in-app links to /browse keep working. */
   ['match', 'Find a mentor', '/match'],
-  /* Two different questions. "Find a mentor" ranks the directory against your
-     brief; "Browse" is the directory itself, for when you would rather look
-     than be told. */
-  ['browse', 'Browse mentors', '/browse'],
   ['meetings', 'My meetings', '/meetings'],
   ['messages', 'Messages', '/messages'],
   /* Last, and a section rather than a settings page, because it is the one
@@ -110,17 +112,39 @@ function render(name, params) {
   try {
     switch (name) {
       case 'mentor':   return void mentorView(view, params.id);
-      case 'browse':   return void browseView(view);
+      case 'browse':   return void browseView(findShell('browse'));
       case 'meetings': return void meetingsView(view);
       case 'messages': return void messagesView(view, params.mentorId);
       case 'session':  return void sessionView(view);
       case 'pitch':    return void pitchView(view);
-      default:         return void matchView(view);
+      default:         return void matchView(findShell('match'));
     }
   } catch (err) {
     console.error(err);
     mount(view, errorBar({ message: err.message, status: 500 }, () => resolve()));
   }
+}
+
+/* ── Find a mentor: one page, two modes ────────────────────────────────────
+   Paints the mode switch into #view and hands the view below it a child node
+   to mount into. Switching modes is a route change (/match ⇄ /browse), not a
+   local toggle, on purpose: each mode starts a poll of its own, and the router
+   is what stops the one being left (router.js, onLeave). A toggle that swapped
+   views in place would leave the other mode's timer running underneath. */
+function findShell(mode) {
+  const body = el('div.find-body');
+  const opt = (key, label, sub, href) => el('button', {
+    type: 'button', role: 'tab',
+    class: `find-opt${mode === key ? ' on' : ''}`,
+    'aria-selected': mode === key ? 'true' : 'false',
+    onclick: () => { if (mode !== key) navigate(href); },
+  }, el('b', label), el('span', sub));
+  mount(view,
+    el('div.find-switch', { role: 'tablist', 'aria-label': 'How to find a mentor' },
+      opt('match', 'Matched for my idea', 'Ranked against your brief', '/match'),
+      opt('browse', 'Browse all mentors', 'The whole verified directory', '/browse')),
+    body);
+  return body;
 }
 
 /* ── the account menu ──────────────────────────────────────────────────────
@@ -216,7 +240,8 @@ function paintChrome() {
   mount($('#acct'), accountMenu());
 
   const path = currentPath();
-  const active = path.startsWith('/mentor') ? '/match' : `/${path.split('/')[1]}`;
+  const seg = `/${path.split('/')[1]}`;
+  const active = (path.startsWith('/mentor') || seg === '/browse') ? '/match' : seg;
   const live = liveBookings().length;
   const unread = unreadCount();
 

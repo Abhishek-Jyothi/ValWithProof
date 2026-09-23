@@ -488,11 +488,17 @@ async function main() {
     await sleep(1500);
     await noWizard();
     await framed.evaluate((id) => { location.hash = `#/mentor/${id}`; }, mentorId);
-    const instantRow = framed.locator('button.mtype', { hasText: 'Instant meeting' });
+    /* The meeting options live in the Book Session sheet since the profile
+       became three tabs and a button — open it first. */
+    const bookBtn = framed.locator('button.hero-book');
+    await bookBtn.waitFor({ state: 'visible', timeout: 25000 });
+    await noWizard();
+    await bookBtn.click();
+    const instantRow = framed.locator('.bs-body button.mtype', { hasText: 'Instant meeting' });
     await instantRow.waitFor({ state: 'visible', timeout: 25000 });
     await noWizard();
     await instantRow.click();
-    const ask = framed.locator('.cwin');
+    const ask = framed.locator('.bs-body .cwin');
     const hasAsk = await ask.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false);
     ok('choosing Instant says what the waiting will look like', hasAsk);
     const askText = (await ask.innerText().catch(() => '')).replace(/\s+/g, ' ');
@@ -501,8 +507,8 @@ async function main() {
       /2, 5 or 10 minutes/.test(askText), askText.slice(0, 220));
     ok('  THE FOUNDER IS ASKED TO CHOOSE NOTHING',
       await framed.locator('.cwin-opt').count() === 0);
-    await framed.locator('textarea.cwin-goal').fill('Fifteen minutes on your pricing page.');
-    const askBtn = framed.locator('.buybar button.btn.p');
+    await framed.locator('.bs-body textarea.cwin-goal').fill('Fifteen minutes on your pricing page.');
+    const askBtn = framed.locator('.bs-body .buybar button.btn.p').last();
     ok('  the button says what it does', /instant/i.test(await askBtn.textContent()), await askBtn.textContent());
     await askBtn.click();
 

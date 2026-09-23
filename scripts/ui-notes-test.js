@@ -388,13 +388,15 @@ try {
 
   if (await startNow.count()) {
     await startNow.click();
-    const two = fp.locator('.cwin-opt[data-mins="2"]');
-    await two.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
-    ok('Start now opens the profile with Instant chosen', await two.count() === 1);
-    if (await two.count()) {
-      await two.click();
-      await fp.locator('textarea.cwin-goal').fill('Fifteen minutes on pricing.');
-      await fp.locator('.buybar button.btn.p').click();
+    /* Start now opens the Book Session sheet with the Instant row chosen.
+       The founder no longer picks a 2/5/10 window — the MENTOR answers with
+       when (instant handshake, Sept 2026) — so the goal is the only input. */
+    const instantOn = fp.locator('.bs-body button.mtype.on', { hasText: /Instant meeting/i });
+    await instantOn.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+    ok('Start now opens the profile with Instant chosen', await instantOn.count() === 1);
+    if (await instantOn.count()) {
+      await fp.locator('.bs-body textarea.cwin-goal').fill('Fifteen minutes on pricing.');
+      await fp.locator('.bs-body button', { hasText: /Request instant meeting/i }).last().click();
     }
     await sleep(3000);
   }
@@ -405,7 +407,7 @@ try {
   const ringText = await ring.count() ? await ring.innerText() : '';
   ok('the card names who is being rung', /Asha/.test(ringText), ringText.slice(0, 120).replace(/\n/g, ' · '));
   ok('and says it is waiting for a confirm rather than that it is over',
-    /Waiting for confirmation/i.test(ringText), ringText.slice(0, 160).replace(/\n/g, ' · '));
+    /Waiting for confirmation|being asked to confirm/i.test(ringText), ringText.slice(0, 160).replace(/\n/g, ' · '));
   ok('with a way out that is not an answer',
     await fp.locator('.ringlayer .ring-no:has-text("Cancel")').count() === 1);
   ok('no new tab was opened behind it', fctx.pages().length === 1, `${fctx.pages().length} pages`);

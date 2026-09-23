@@ -164,8 +164,13 @@ export async function mentorView(root, id) {
      picks the price. */
   /* Browse's "Start now" lands here with Instant already chosen, so the
      founder writes the goal and asks on one screen. */
-  let meetKind = state.wantInstant === m.id ? 'instant' : 'scheduled';
-  if (state.wantInstant === m.id) state.wantInstant = null;
+  /* Since the profile became three tabs and a Book Session button, the
+     instant option lives inside the booking sheet — so arriving with Instant
+     chosen has to OPEN that sheet, or "Start now" lands on a profile with
+     nothing asked and the founder has to find the button themselves. */
+  const arrivedInstant = state.wantInstant === m.id;
+  let meetKind = arrivedInstant ? 'instant' : 'scheduled';
+  if (arrivedInstant) state.wantInstant = null;
   let topic = m.expertise?.[0] ?? 'Advisory';
   let goal = state.brief?.idea ?? '';
 
@@ -221,6 +226,7 @@ export async function mentorView(root, id) {
   let sheetBody = null;
 
   render();
+  if (arrivedInstant) openBookSheet('instant');
 
   fetch(`/api/security/trust/${encodeURIComponent(m.id)}`,
     { cache: 'no-store', credentials: 'same-origin' })

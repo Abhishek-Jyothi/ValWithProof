@@ -60,7 +60,7 @@ const P = {
   check:    '<path d="m5 12.6 4.6 4.6L19 6.6"/>',
 };
 
-const OPEN = (s) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">`;
+const OPEN = (size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">`;
 
 /** Markup for one icon, at `size` px. Unknown names draw nothing rather than
  *  a broken glyph — a missing icon should be invisible, not a question mark. */

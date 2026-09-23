@@ -141,7 +141,7 @@ async function main() {
     await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => sessionStorage.setItem('vwp.session',
       JSON.stringify({ role: 'mentor', label: 'Mentor', since: Date.now() })));
-    await page.goto(`${BASE}/mentor`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/mentor`, { waitUntil: 'load' });
 
     const gate = page.locator('button', { hasText: /Agree and open my console/i }).first();
     await gate.waitFor({ state: 'visible', timeout: 25000 });
@@ -248,7 +248,7 @@ async function main() {
     const errs = [];
     watchPage(page, errs);
 
-    await page.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/admin`, { waitUntil: 'load' });
     await page.waitForSelector('input', { timeout: 15000 });
     await page.locator('input').nth(0).fill(ADMIN_USER);
     await page.locator('input').nth(1).fill(ADMIN_PASSWORD);

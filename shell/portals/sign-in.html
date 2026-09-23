@@ -32,110 +32,151 @@
   --bg:#FFFFFF; --panel:#fff; --ink:#000000; --ink2:#41556E; --muted:#54667D;
   --line:#E7E9EC; --line2:#F5F6F8;
   --g900:#000000; --g700:#000000; --g600:#000000; --g500:#000000; --g100:#DEF5F4; --g50:#F1FBFA;
-  /* The two hexes the mark is actually drawn in. */
   --navy:#000000; --teal:#16B8B0; --cyan:#16B8B0;
-  /* The accent. It is 2.47:1 on white, so it is never type and never
-     carries white text — it marks. See shell/assets/shell.css. */
+  /* The accent is 2.47:1 on white: it marks, it is never body type. */
   --accent:#16B8B0;
   --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
-  font-family:var(--font);
-  -webkit-font-smoothing:antialiased}
+  font-family:var(--font);-webkit-font-smoothing:antialiased}
 button{font:inherit;cursor:pointer}
 
 /* ── the two doors ────────────────────────────────────────────────────────
-   This was a 430px card holding two list rows, floating in the middle of a
-   1900px screen: the first decision anybody makes about this product, taken
-   in about a tenth of the space it had.
+   Full window, two halves — the choice is binary, and a split screen says so.
+   Three bands: a top bar (lockup top-left, like every other surface in the
+   product), the doors, the footnote. The doors are the only row that grows.
+   Below 760px the split turns over-and-under.
 
-   It is the whole window now. Not for grandeur — because the choice is
-   binary and mutually exclusive, and a split screen SAYS that in a way a
-   stacked list does not. Two halves, one light and one dark, each a target
-   the size of half a monitor.
+   Each door now says what it is FOR in three lines, instead of one line of
+   description under a big word — a founder deciding which side is theirs
+   should not have to guess what "Mentor" does here. */
+/* padding-bottom:0 - polish.css pads every <main> by 104px to clear the
+   floating Support button, which this page does not have; left in, it is a
+   white band under the footnote. */
+.doors{min-height:100vh;min-height:100dvh;padding-bottom:0;
+  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto}
 
-   The grid is three bands: the mark, the doors, the footnote. The doors are
-   the only row that grows, so the page fills whatever height it is given
-   without either strip stretching. Below 760px the columns collapse into
-   rows and the split becomes over-and-under, which is the same statement
-   turned ninety degrees.
-   ────────────────────────────────────────────────────────────────────────── */
-.doors{min-height:100vh;min-height:100dvh;
-  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto}
+/* top bar */
+.bar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:18px 28px;border-bottom:1px solid var(--line)}
+.bar .vwp-brand-mark{width:32px;height:32px}
+.bar-r{display:flex;align-items:center;gap:14px}
+.bar-r .back{font-size:13px;font-weight:500;color:var(--muted);text-decoration:none;
+  border-radius:8px;padding:6px 8px;transition:color .16s}
+.bar-r .back:hover{color:var(--ink)}
 
-.brand{grid-column:1/-1;text-align:center;padding:38px 24px 28px}
-.brand .mk{width:54px;height:54px;border-radius:16px;margin:0 auto 14px;display:block;
-  object-fit:contain}
-.brand h1{font-size:23px;margin:0 0 5px;letter-spacing:-.5px}
-.brand p{margin:0;font-size:13px;color:var(--muted)}
-.brand .eyebrow{display:block;font-size:11px;font-weight:800;letter-spacing:.7px;
-  color:var(--muted);margin-top:14px}
+/* heading */
+.brand{grid-column:1/-1;text-align:center;padding:44px 24px 36px}
+.brand .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);
+  font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.brand .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.brand h1{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin:12px 0 8px}
+.brand p{margin:0 auto;font-size:15px;color:var(--muted);max-width:46ch}
 
-.door{display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:18px;text-align:center;text-decoration:none;padding:56px 32px;position:relative;
-  transition:background .18s ease}
-.door:focus-visible{outline:2px solid var(--g500);outline-offset:-4px}
+/* a door */
+.door{position:relative;display:flex;flex-direction:column;align-items:flex-start;
+  justify-content:center;gap:22px;text-decoration:none;padding:56px clamp(28px,6vw,96px);
+  overflow:hidden;transition:background .22s var(--ease)}
+.door:focus-visible{outline:2px solid var(--teal);outline-offset:-6px}
+.door-in{width:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
 
-.door.founder{background:var(--panel);color:var(--ink);border-right:1px solid var(--line)}
+/* the teal rule that draws itself across the top of the door you are on */
+.door::before{content:"";position:absolute;left:0;top:0;height:3px;width:100%;
+  background:var(--teal);transform:scaleX(0);transform-origin:left;
+  transition:transform .42s var(--ease)}
+.door:hover::before,.door:focus-visible::before{transform:scaleX(1)}
+
+.door.founder{background:var(--panel);color:var(--ink);border-top:1px solid var(--line);
+  border-right:1px solid var(--line)}
 .door.founder:hover{background:var(--g50)}
-/* The mentor half is the dark one. Two panels that differ only in their
-   wording are one panel printed twice; a founder and a mentor should be able
-   to tell which side is theirs from across the room. */
-/* Navy into teal, which is the move the mark makes — and reading it at full
-   height is the first thing a mentor sees of this product. It was teal into
-   darker teal before, which is a handsome panel and is not the logo. White on
-   the lightest stop is 7.93:1. */
-.door.mentor{background:linear-gradient(155deg,var(--navy) 0%,var(--g700) 100%);color:#fff}
-.door.mentor:hover{background:linear-gradient(155deg,#000000 0%,var(--g600) 100%)}
+.door.mentor{background:#000;color:#fff;border-top:1px solid #000}
+.door.mentor:hover{background:#0B0B0B}
 
-.door .ic{width:78px;height:78px;border-radius:23px;display:grid;place-items:center;flex:none;
-  transition:transform .18s ease}
-.door.founder .ic{background:var(--g100);color:var(--g700)}
-.door.mentor .ic{background:rgba(255,255,255,.13);color:#fff}
-.door:hover .ic{transform:translateY(-3px)}
+.door .top{display:flex;align-items:center;gap:14px}
+.door .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex:none;
+  transition:transform .28s var(--ease),background .22s}
+.door.founder .ic{background:var(--g100);color:#000}
+.door.mentor .ic{background:rgba(255,255,255,.1);color:#fff}
+.door:hover .ic{transform:translateY(-3px) rotate(-3deg)}
+.door .tag{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.12em;
+  text-transform:uppercase}
+.door.founder .tag{color:var(--muted)}
+.door.mentor .tag{color:var(--teal)}
 
-.door .tx{display:block;max-width:32ch}
-.door .tx b{display:block;font-size:27px;font-weight:750;letter-spacing:-.7px;line-height:1.15}
-.door .tx span{display:block;font-size:14px;margin-top:9px}
-.door.founder .tx span{color:var(--muted)}
-.door.mentor .tx span{color:#96DFDB}
+.door .tx b{display:block;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.door .tx > span{display:block;font-size:15px;margin-top:8px}
+.door.founder .tx > span{color:var(--ink2)}
+.door.mentor .tx > span{color:rgba(255,255,255,.72)}
 
-.door .go{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
-  border-radius:999px;padding:11px 20px;border:1px solid;
-  transition:background .18s ease,color .18s ease,border-color .18s ease}
-.door.founder .go{border-color:var(--line);color:var(--g700);background:var(--th-surface,#fff)}
-.door.founder:hover .go{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
-.door.mentor .go{border-color:rgba(255,255,255,.3);color:#fff;background:rgba(255,255,255,.09)}
-.door.mentor:hover .go{background:var(--th-surface,#fff);border-color:#fff;color:var(--g900)}
-.door .go svg{transition:transform .18s ease}
-.door:hover .go svg{transform:translateX(3px)}
+.door ul{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.door li{display:flex;gap:11px;align-items:flex-start;font-size:14px;line-height:1.45}
+.door.founder li{color:var(--ink)}
+.door.mentor li{color:rgba(255,255,255,.9)}
+.door li svg{flex:none;margin-top:2px;color:var(--teal)}
+
+.door .go{align-self:flex-start;display:inline-flex;align-items:center;gap:10px;
+  font-size:14px;font-weight:600;border-radius:12px;padding:13px 20px;border:1px solid;
+  transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease),
+    box-shadow .2s var(--ease),transform .2s var(--ease)}
+.door.founder .go{background:#000;border-color:#000;color:#fff}
+.door.founder:hover .go{box-shadow:0 8px 20px -10px rgba(0,0,0,.55);transform:translateY(-1px)}
+.door.mentor .go{background:#fff;border-color:#fff;color:#000}
+.door.mentor:hover .go{box-shadow:0 0 0 4px rgba(22,184,176,.28);transform:translateY(-1px)}
+.door .go svg{transition:transform .22s var(--ease)}
+.door:hover .go svg{transform:translateX(4px)}
+.door:active .go{transform:translateY(0) scale(.98)}
 
 .foot{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;
-  padding:20px 24px 26px}
-.foot .note{font-size:11.5px;color:var(--muted);line-height:1.5;text-align:center}
+  padding:18px 24px 22px;border-top:1px solid var(--line)}
+.foot .note{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);
+  line-height:1.5;text-align:center}
+.foot .note svg{flex:none;color:var(--teal)}
 
-/* Discreet on purpose — see the note on the click handler below. Parked in
-   the corner of the window rather than in the footnote, so it is out of the
-   reading line of the two choices that are actually on offer. */
+/* Entrance: the heading, then each door, rising a few pixels. Once, short,
+   and off entirely for anyone who asked for less motion. */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.brand,.door-in{animation:rise .55s var(--ease) both}
+.door.founder .door-in{animation-delay:.08s}
+.door.mentor .door-in{animation-delay:.16s}
+@media (prefers-reduced-motion:reduce){
+  .brand,.door-in{animation:none}
+  .door::before,.door .ic,.door .go,.door .go svg{transition:none}
+}
+
+/* Discreet on purpose — parked in the corner, out of the reading line. */
 .admin{position:fixed;right:14px;bottom:12px;z-index:2;
   border:1px solid transparent;background:transparent;color:#B6BEC7;border-radius:9px;
   padding:7px 9px;line-height:0;transition:color .14s,background .14s,border-color .14s}
-.admin:hover{color:var(--g700);background:var(--g50);border-color:var(--line)}
-.admin:focus-visible{outline:2px solid var(--g500);outline-offset:2px;color:var(--g700)}
+.admin:hover{color:var(--ink);background:var(--g50);border-color:var(--line)}
+.admin:focus-visible{outline:2px solid var(--teal);outline-offset:2px;color:var(--ink)}
+
+/* Dark: the founder half is the raised surface, the mentor half stays pure
+   black, and a hairline between them keeps the split legible. */
+:root[data-theme="dark"] .bar,:root[data-theme="dark"] .foot{border-color:#26282B}
+:root[data-theme="dark"] .door.founder{background:#0E0F10;border-color:#26282B}
+:root[data-theme="dark"] .door.founder:hover{background:#131517}
+:root[data-theme="dark"] .door.founder .ic{background:rgba(22,184,176,.16);color:#fff}
+:root[data-theme="dark"] .door.founder .go{background:#fff;border-color:#fff;color:#000}
+:root[data-theme="dark"] .doors .door.mentor{background:#000;border-top-color:#26282B;box-shadow:none}
+:root[data-theme="dark"] .doors .door.mentor:hover{background:#050505}
 
 @media(max-width:760px){
-  .doors{grid-template-columns:1fr;grid-template-rows:auto 1fr 1fr auto}
-  .brand{padding:26px 20px 20px}
-  .brand .mk{width:44px;height:44px;margin-bottom:11px}
-  .brand h1{font-size:19px}
-  .door{padding:30px 22px;gap:13px}
-  .door.founder{border-right:0;border-bottom:1px solid var(--line)}
-  .door .ic{width:56px;height:56px;border-radius:17px}
-  .door .ic svg{width:24px;height:24px}
-  .door .tx b{font-size:21px}
-  .door .tx span{font-size:13px;margin-top:6px}
+  .doors{grid-template-columns:1fr;grid-template-rows:auto auto auto auto auto}
+  .bar{padding:14px 16px}
+  .bar-r .back{display:none}
+  .brand{padding:28px 16px 24px}
+  .brand h1{font-size:25px}
+  .brand p{font-size:14px}
+  .door{padding:32px 20px}
+  .door-in{gap:18px}
+  .door.founder{border-right:0}
+  .door .ic{width:46px;height:46px;border-radius:14px}
+  .door .ic svg{width:22px;height:22px}
+  .door .tx b{font-size:24px}
+  .door .go{align-self:stretch;justify-content:center}
 }
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
@@ -149,49 +190,68 @@ button{font:inherit;cursor:pointer}
 
 <main class="doors">
 
-  <header class="brand">
-    <img class="mk" src="/assets/logo.svg" alt="" aria-hidden="true">
-    <h1>Sign in to ValWithProof</h1>
-    <p>Choose how you are joining.</p>
-    <span class="eyebrow">CONTINUE AS</span>
+  <header class="bar">
+    <a class="vwp-brand" href="/" aria-label="ValWithProof home">
+      <img class="vwp-brand-mark" src="/assets/logo.svg" alt="" aria-hidden="true">
+      <span class="vwp-brand-name">ValWithProof</span>
+    </a>
+    <div class="bar-r" data-theme-slot><a class="back" href="/">← Back to site</a></div>
   </header>
 
+  <section class="brand">
+    <span class="eyebrow"><i></i>Continue as</span>
+    <h1>Sign in to ValWithProof</h1>
+    <p>Choose how you are joining. You can hold both accounts with the same email.</p>
+  </section>
+
   <a class="role door founder" href="/founder" data-role="founder">
-    <span class="ic">
-      <svg width="33" height="33" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5v5h5"/><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M8.5 13h7M8.5 17h4.5"/></svg>
-    </span>
-    <span class="tx"><b>Founder</b><span>Validate an idea and book mentors</span></span>
-    <span class="go">Continue as Founder
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
-    </span>
+    <div class="door-in">
+      <div class="top">
+        <span class="ic">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5v5h5"/><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M8.5 13h7M8.5 17h4.5"/></svg>
+        </span>
+        <span class="tag">For founders</span>
+      </div>
+      <span class="tx"><b>Founder</b><span>Validate an idea with proof, then book the right mentor.</span></span>
+      <ul>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Score your idea against real market signals</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Get a validation report you can share</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Meet verified mentors matched to your brief</li>
+      </ul>
+      <span class="go">Continue as Founder
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </span>
+    </div>
   </a>
 
-  <a class="role door mentor" href="/mentor" data-role="mentor">
-    <span class="ic">
-      <svg width="33" height="33" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg>
-    </span>
-    <span class="tx"><b>Mentor</b><span>Manage your profile, slots and sessions</span></span>
-    <span class="go">Continue as Mentor
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>
-    </span>
+  <a class="role door mentor" href="/mentor" data-role="mentor" data-on-dark>
+    <div class="door-in">
+      <div class="top">
+        <span class="ic">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg>
+        </span>
+        <span class="tag">For mentors</span>
+      </div>
+      <span class="tx"><b>Mentor</b><span>Guide founders on your own schedule and at your own price.</span></span>
+      <ul>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Review founder ideas under NDA</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Set your own slots, session length and price</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Get paid over UPI after every session</li>
+      </ul>
+      <span class="go">Continue as Mentor
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </span>
+    </div>
   </a>
 
-  <!-- The investor door used to stand here, beside the other two. It is
-       gone on purpose, and the portal behind it is not.
-
-       An investor is not self-serve: an administrator creates the account
-       and hands over the credentials. So a third choice here was offering a
-       door that answers "apply and wait" to everybody who tries it — a dead
-       end dressed as an option, and the most common way to reach it was
-       curiosity rather than intent.
-
-       /investor still serves the portal, and an investor who was given an
-       account signs in there directly (bookmark, or the link in the mail
-       the administrator sends). Removing the picker entry removes the
-       invitation, not the door. -->
+  <!-- No investor door: an administrator creates those accounts, and
+       /investor still serves the portal for people who have one. -->
 
   <footer class="foot">
-    <span class="note">Every role signs in with an account. Mentors are verified before they appear.</span>
+    <span class="note">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6Z"/><path d="m8.8 12 2.3 2.3 4.3-4.6"/></svg>
+      Every role signs in with an account. Mentors are verified before they appear.
+    </span>
   </footer>
 
 </main>
