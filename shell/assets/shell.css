@@ -6,7 +6,7 @@
 :root {
   /* ── The ValWithProof palette. Three colours. ─────────────────────────
 
-       Navy   #0B2545   primary brand
+       Navy   #000000   primary brand
        Teal   #16B8B0   accent
        White  #FFFFFF   the background of the product
 
@@ -51,7 +51,7 @@
      the part nobody can read. */
 
   /* ── the three ──────────────────────────────────────────────────────── */
-  --navy:          #0B2545;
+  --navy:          #000000;
   --teal:          #16B8B0;
   --white:         #FFFFFF;
 
@@ -72,12 +72,12 @@
   --wash-2:        #DEF5F4;   /* teal 14% — a tag, a selected chip */
 
   /* ── lines. Alpha, so one value holds over every surface. ───────────── */
-  --line:          rgba(11, 37, 69, .10);
-  --line-strong:   rgba(11, 37, 69, .18);
+  --line:          rgba(0, 0, 0, .10);
+  --line-strong:   rgba(0, 0, 0, .18);
   --line-teal:     rgba(22, 184, 176, .45);
 
   /* ── type. All of it the navy. ──────────────────────────────────────── */
-  --text:          #0B2545;   /* navy 100%  15.4:1 */
+  --text:          #000000;   /* navy 100%  15.4:1 */
   --text-2:        #41556E;   /* navy  78%   7.6:1 */
   --text-3:        #54667D;   /* navy  70%   5.9:1 */
 
@@ -86,10 +86,10 @@
      are actually used for is "the strong colour": a filled button, an
      active tab's ink, a link. --accent is the new name for the teal, and
      it is used only where the list at the top of this block allows. */
-  --brand:         #0B2545;
-  --brand-600:     #0B2545;
-  --brand-700:     #0B2545;
-  --indigo:        #0B2545;
+  --brand:         #000000;
+  --brand-600:     #000000;
+  --brand-700:     #000000;
+  --indigo:        #000000;
   --accent:        #16B8B0;
   --cyan:          #16B8B0;   /* legacy name, same colour */
 
@@ -100,8 +100,8 @@
      this palette has no room for that. They keep the `linear-gradient()`
      wrapper and their token names because `background-clip: text` needs an
      image rather than a colour, and because forty call sites read them. */
-  --grad:          linear-gradient(0deg, #0B2545, #0B2545);
-  --grad-btn:      linear-gradient(0deg, #0B2545, #0B2545);
+  --grad:          linear-gradient(0deg, #000000, #000000);
+  --grad-btn:      linear-gradient(0deg, #000000, #000000);
   --grad-teal:     linear-gradient(0deg, #16B8B0, #16B8B0);
   /* The one gradient left, and it is decorative by definition: a 2px teal
      rule that fades out at both ends, under the top bar of every screen. */
@@ -110,7 +110,7 @@
   /* ── elevation ───────────────────────────────────────────────────────
      Navy, not black. A shadow on paper is the page showing through, and on
      this page what shows through is the navy. */
-  --glow:          0 10px 24px -10px rgba(11, 37, 69, .38), 0 1px 2px rgba(11, 37, 69, .07);
+  --glow:          0 10px 24px -10px rgba(0, 0, 0, .38), 0 1px 2px rgba(0, 0, 0, .07);
   --glow-teal:     0 10px 30px -12px rgba(22, 184, 176, .5);
 
   /* ── status ──────────────────────────────────────────────────────────
@@ -120,9 +120,9 @@
   /* Two tokens, because "success" is drawn two ways. --ok is READ, so it is
      the navy; --ok-mark is a dot or a tick, so it is the accent. One token
      doing both is how an accent ends up as 2.47:1 body text. */
-  --ok:            #0B2545;
+  --ok:            #000000;
   --ok-mark:       #16B8B0;
-  --warn:          #0B2545;
+  --warn:          #000000;
   --down:          #B3261E;   /* 6.54:1 on white */
   --down-lift:     #E9776C;   /* 5.36:1 on the navy, for the dark rooms */
   --down-wash:     #F9EEED;   /* red 8% */
@@ -174,7 +174,7 @@ body {
 
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-::selection { background: rgba(11, 37, 69, .22); }
+::selection { background: rgba(0, 0, 0, .22); }
 
 :focus-visible {
   outline: 2px solid var(--cyan);
@@ -316,7 +316,7 @@ body.rail-collapsed .rail-collapse { position: static; margin: 0 auto 4px; }
 }
 .nav-item[aria-current='page'] .nav-sub { color: var(--text-2); }
 .nav-item:hover .nav-sub { color: var(--text-2); }
-.nav-item:hover { background: rgba(11, 37, 69, .04); color: var(--text); }
+.nav-item:hover { background: rgba(0, 0, 0, .04); color: var(--text); }
 
 .nav-item[aria-current='page'] {
   background: linear-gradient(90deg, rgba(22, 184, 176, .15), rgba(22, 184, 176, .03));
@@ -350,7 +350,7 @@ body.rail-collapsed .nav-item[aria-current='page']::before { height: 74%; }
   flex: none;
   transition: background .2s ease, box-shadow .2s ease;
 }
-.dot[data-state='running'] { background: var(--ok-mark); box-shadow: 0 0 0 3px rgba(11, 37, 69, .18); }
+.dot[data-state='running'] { background: var(--ok-mark); box-shadow: 0 0 0 3px rgba(0, 0, 0, .18); }
 .dot[data-state='starting'] { background: var(--warn); animation: pulse 1.4s ease-in-out infinite; }
 .dot[data-state='failed'], .dot[data-state='blocked'] { background: var(--down); }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .32; } }
@@ -371,8 +371,8 @@ body.rail-collapsed .nav-item[aria-current='page']::before { height: 74%; }
 }
 .nav-tag-inr {
   color: var(--brand);
-  border: 1px solid rgba(11, 37, 69, .3);
-  background: rgba(11, 37, 69, .08);
+  border: 1px solid rgba(0, 0, 0, .3);
+  background: rgba(0, 0, 0, .08);
 }
 /* The dot claims `margin-left: auto` to push itself right. With a tag in
    front of it that auto margin would push the TAG away from the dot and
@@ -485,7 +485,7 @@ body.rail-collapsed .nav-tag { display: none; }
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  box-shadow: 0 16px 38px -14px rgba(11, 37, 69, .3), 0 2px 6px rgba(11, 37, 69, .06);
+  box-shadow: 0 16px 38px -14px rgba(0, 0, 0, .3), 0 2px 6px rgba(0, 0, 0, .06);
   padding: 6px;
 }
 .acct-head { padding: 8px 10px 9px; border-bottom: 1px solid var(--line); margin-bottom: 5px; }
@@ -519,9 +519,9 @@ body.rail-collapsed .nav-tag { display: none; }
   transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
 }
 .btn-primary { background: var(--grad-btn); color: #fff; box-shadow: var(--glow); }
-.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 30px -12px rgba(22, 184, 176, .55), 0 1px 2px rgba(11, 37, 69, .08); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 30px -12px rgba(22, 184, 176, .55), 0 1px 2px rgba(0, 0, 0, .08); }
 .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); }
-.btn-ghost:hover { background: var(--surface-hover); border-color: rgba(11, 37, 69, .3); }
+.btn-ghost:hover { background: var(--surface-hover); border-color: rgba(0, 0, 0, .3); }
 .btn-lg { padding: 16px 30px; font-size: 16.5px; border-radius: var(--r-full); }
 
 .view { flex: 1; overflow-y: auto; min-height: 0; scroll-behavior: smooth; }
@@ -545,7 +545,7 @@ body.rail-collapsed .nav-tag { display: none; }
   position: absolute;
   inset: -30% 10% auto;
   height: 620px;
-  background: radial-gradient(ellipse 60% 50% at 50% 40%, rgba(11, 37, 69, .11), transparent 70%);
+  background: radial-gradient(ellipse 60% 50% at 50% 40%, rgba(0, 0, 0, .11), transparent 70%);
   pointer-events: none;
 }
 .hero::after {
@@ -553,8 +553,8 @@ body.rail-collapsed .nav-tag { display: none; }
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(11, 37, 69, .045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(11, 37, 69, .045) 1px, transparent 1px);
+    linear-gradient(rgba(0, 0, 0, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, .045) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000, transparent 75%);
   pointer-events: none;
@@ -605,7 +605,7 @@ h1 {
   border-radius: var(--r-lg);
   background: var(--surface);
   border: 1px solid var(--line-strong);
-  box-shadow: 0 18px 44px -24px rgba(11, 37, 69, .22), 0 1px 2px rgba(11, 37, 69, .05);
+  box-shadow: 0 18px 44px -24px rgba(0, 0, 0, .22), 0 1px 2px rgba(0, 0, 0, .05);
   text-align: left;
 }
 
@@ -635,8 +635,8 @@ h1 {
 .idea-box textarea::placeholder { color: var(--text-3); }
 .idea-box textarea:focus {
   outline: none;
-  border-color: rgba(11, 37, 69, .55);
-  box-shadow: 0 0 0 3px rgba(11, 37, 69, .13);
+  border-color: rgba(0, 0, 0, .55);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, .13);
 }
 
 .idea-foot {
@@ -741,7 +741,7 @@ h1 {
   padding: 16px 18px;
   margin-bottom: 12px;
 }
-.idea-row.on { border-color: rgba(11, 37, 69, .38); background: linear-gradient(0deg, rgba(11, 37, 69,.035), rgba(11, 37, 69,.035)), var(--surface); }
+.idea-row.on { border-color: rgba(0, 0, 0, .38); background: linear-gradient(0deg, rgba(0, 0, 0,.035), rgba(0, 0, 0,.035)), var(--surface); }
 .idea-row-top { display: flex; align-items: flex-start; gap: 14px; }
 .idea-row h3 { margin: 0 0 3px; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; }
 .idea-when { font-size: 12px; color: var(--text-3); }
@@ -775,7 +775,7 @@ h1 {
 }
 .idea-switch .track::after {
   content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
-  border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(11, 37, 69,.28);
+  border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0,.28);
   transition: transform .16s ease;
 }
 .idea-switch input:checked + .track { background: var(--brand); }
@@ -788,7 +788,7 @@ h1 {
 .idea-offer {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
   margin-top: 10px; padding: 11px 13px; border-radius: var(--r-md);
-  background: rgba(11, 37, 69, .07); border: 1px solid rgba(11, 37, 69, .2);
+  background: rgba(0, 0, 0, .07); border: 1px solid rgba(0, 0, 0, .2);
 }
 .idea-offer .who { font-size: 13px; flex: 1; min-width: 200px; line-height: 1.5; }
 .idea-offer .who b { font-weight: 650; }
@@ -821,7 +821,7 @@ h1 {
 /* ── content sections ───────────────────────────────────────────────────── */
 
 section.band { padding: 88px 40px; border-top: 1px solid var(--line); }
-section.band.alt { background: rgba(11, 37, 69, .035); }
+section.band.alt { background: rgba(0, 0, 0, .035); }
 
 .wrap { max-width: 1120px; margin: 0 auto; }
 
@@ -830,8 +830,8 @@ section.band.alt { background: rgba(11, 37, 69, .035); }
   margin-bottom: 14px;
   padding: 5px 13px;
   border-radius: var(--r-full);
-  background: rgba(11, 37, 69, .11);
-  border: 1px solid rgba(11, 37, 69, .24);
+  background: rgba(0, 0, 0, .11);
+  border: 1px solid rgba(0, 0, 0, .24);
   color: #16B8B0;
   font-size: 12.5px;
   font-weight: 600;
@@ -860,7 +860,7 @@ h2 {
   flex-direction: column;
   gap: 11px;
 }
-a.card:hover { transform: translateY(-3px); border-color: rgba(11, 37, 69, .34); background: var(--surface-2); }
+a.card:hover { transform: translateY(-3px); border-color: rgba(0, 0, 0, .34); background: var(--surface-2); }
 
 /* An accent ground with a navy glyph on it — 13:1 — rather than an accent
    glyph, which on any pale ground is under 3:1 and reads as a disabled icon.
@@ -983,7 +983,7 @@ iframe.feature {
   border-radius: var(--r-sm);
   background: var(--surface-2);
   border: 1px solid var(--line);
-  color: #0B2545;
+  color: #000000;
   font-family: var(--mono);
   font-size: 13px;
   text-align: left;
@@ -994,7 +994,7 @@ iframe.feature {
   width: 30px; height: 30px;
   margin: 0 auto 22px;
   border-radius: 50%;
-  border: 2.5px solid rgba(11, 37, 69, .18);
+  border: 2.5px solid rgba(0, 0, 0, .18);
   border-top-color: var(--cyan);
   animation: spin .8s linear infinite;
 }
@@ -1023,7 +1023,7 @@ iframe.feature {
     transform: translateX(-100%);
     transition: transform .22s ease;
   }
-  body.rail-open .rail { transform: none; box-shadow: 0 0 0 100vmax rgba(11, 37, 69, .38); }
+  body.rail-open .rail { transform: none; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .38); }
 
   /* The drawer is always the full rail.
 

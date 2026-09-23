@@ -7,7 +7,7 @@
        inside the bowl is a leaf rather than a circle, which is what keeps the
        mark reading as one drawn gesture instead of two letters set side by side.
 
-       Colour, Sept 2026: the ground is the brand navy #0B2545 and the V's arm
+       Colour, Sept 2026: the ground is the brand navy #000000 and the V's arm
        is the brand teal, run as a gradient from #16B8B0 at the top down to
        #16B8B0 at the vertex rather than a flat fill — the same two stops the
        rest of the product's gradients are built from, so the mark and the
@@ -33,12 +33,12 @@
         stroke-linecap="round" stroke-linejoin="round"/>
 
   <!-- right arm of the V, running straight up into the P's stem -->
-  <path d="M30.5 47.5 L44 13" fill="none" stroke="#0B2545" stroke-width="8.6"
+  <path d="M30.5 47.5 L44 13" fill="none" stroke="#000000" stroke-width="8.6"
         stroke-linecap="round" stroke-linejoin="round"/>
 
   <!-- the bowl. A closed shape rather than a stroke, so the counter is drawn
        rather than left to the stroke width to imply. -->
-  <path fill="#0B2545" d="
+  <path fill="#000000" d="
     M 43.4 12.6
     C 52.6 12.2 57.2 20.6 53.6 27.6
     C 50.4 33.8 43.4 36.6 35.2 37.4

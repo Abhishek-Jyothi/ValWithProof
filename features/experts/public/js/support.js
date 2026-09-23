@@ -197,7 +197,7 @@ export function mountSupport() {
       const a = A();
       return el('div.tray',
         pending.map(f => {
-          const d = a ? a.describe(f.kind) : { icon: 'clip', tint: '#0b2545' };
+          const d = a ? a.describe(f.kind) : { icon: 'clip', tint: '#000000' };
           return el('span.trayitem',
             f.inline
               ? el('img.trayimg', { src: a.urlFor(f, { inline: true }), alt: '' })
@@ -329,7 +329,7 @@ export function mountSupport() {
         mount(body, tickets.length
           ? tickets.map(t => el('button.tkrow', { onclick: () => openTicket(t.id) },
               el('span.tkdot', { style: { background: t.status === 'open' ? 'var(--danger,#b3261e)'
-                : t.status === 'pending' ? 'var(--warn,#0b2545)' : 'var(--g600,#0b2545)' } }),
+                : t.status === 'pending' ? 'var(--warn,#000000)' : 'var(--g600,#000000)' } }),
               el('span.tkmain',
                 el('span.tkref', t.ref),
                 el('span.tksub', t.subject),

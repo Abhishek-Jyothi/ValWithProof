@@ -49,8 +49,8 @@ import { el } from './dom.js';
      navy ground, white initials   15.4:1
      accent ground, navy initials   6.2:1 */
 const TINTS = [
-  { bg: '#0B2545', fg: '#FFFFFF' },
-  { bg: '#16B8B0', fg: '#0B2545' },
+  { bg: '#000000', fg: '#FFFFFF' },
+  { bg: '#16B8B0', fg: '#000000' },
 ];
 
 /**

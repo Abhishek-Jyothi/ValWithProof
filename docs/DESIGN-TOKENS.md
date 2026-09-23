@@ -1,7 +1,7 @@
 # Three colours
 
 ```
-  Navy   #0B2545   primary brand
+  Navy   #000000   primary brand
   Teal   #16B8B0   accent
   White  #FFFFFF   the background of the product
 ```
@@ -68,9 +68,9 @@ Every value in the product is one of these.
 | 45% | `#919DAB` | 2.8 | decorative only |
 | 70% | `#54667D` | 5.9 | tertiary ink — hints, timestamps |
 | 78% | `#41556E` | 7.6 | secondary ink |
-| 100% | `#0B2545` | 15.4 | primary ink, every filled control |
+| 100% | `#000000` | 15.4 | primary ink, every filled control |
 
-Lines are declared as `rgba(11, 37, 69, α)` rather than as the flattened hex
+Lines are declared as `rgba(0, 0, 0, α)` rather than as the flattened hex
 wherever they sit over more than one surface, so one value holds everywhere.
 
 ### Teal over white

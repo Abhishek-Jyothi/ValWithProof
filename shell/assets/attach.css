@@ -33,11 +33,11 @@
 }
 .fchip:hover {
   border-color: var(--g500, var(--brand, #16B8B0));
-  box-shadow: 0 3px 12px rgba(11, 37, 69, .09);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .09);
   transform: translateY(-1px);
 }
 .fchip:focus-visible {
-  outline: 2px solid var(--g600, var(--brand, #0B2545));
+  outline: 2px solid var(--g600, var(--brand, #000000));
   outline-offset: 2px;
 }
 
@@ -60,7 +60,7 @@
   display: block;
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--ink, #0b2545);
+  color: var(--ink, #000000);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -69,7 +69,7 @@
 .fchip-sub {
   display: block;
   font-size: 11px;
-  color: var(--muted, var(--ink-2, #0b2545));
+  color: var(--muted, var(--ink-2, #000000));
   margin-top: 1px;
 }
 
@@ -94,7 +94,7 @@
 }
 .fchip-cap {
   font-size: 11px;
-  color: var(--muted, var(--ink-2, #0b2545));
+  color: var(--muted, var(--ink-2, #000000));
   padding: 6px 9px 7px;
   white-space: nowrap;
   overflow: hidden;
@@ -143,7 +143,7 @@
   font-size: 11.5px;
 }
 .trayitem.busy {
-  color: var(--muted, var(--ink-2, #0b2545));
+  color: var(--muted, var(--ink-2, #000000));
   font-weight: 600;
   padding: 7px 11px;
 }
@@ -166,18 +166,18 @@
 }
 .trayname {
   font-weight: 700;
-  color: var(--ink, #0b2545);
+  color: var(--ink, #000000);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
 }
-.traysz { color: var(--muted, var(--ink-2, #0b2545)); flex: none; }
+.traysz { color: var(--muted, var(--ink-2, #000000)); flex: none; }
 .trayx {
   border: none;
   background: transparent;
   cursor: pointer;
-  color: var(--muted, var(--ink-2, #0b2545));
+  color: var(--muted, var(--ink-2, #000000));
   font-size: 12px;
   line-height: 1;
   padding: 3px 4px;
@@ -198,7 +198,7 @@
   cursor: pointer;
   font-size: 16px;
   line-height: 1;
-  color: var(--ink2, var(--ink-2, #0B2545));
+  color: var(--ink2, var(--ink-2, #000000));
   align-self: flex-end;
   transition: border-color .14s ease, background .14s ease;
 }
@@ -229,7 +229,7 @@
   align-items: center;
   gap: 13px;
   font-size: 14px;
-  color: var(--g900, var(--ink, #0B2545));
+  color: var(--g900, var(--ink, #000000));
 }
 
 /* ── the small spinner the tray uses ────────────────────────────────────── */
@@ -239,7 +239,7 @@
   width: 12px;
   height: 12px;
   border: 2px solid var(--line2, var(--line-2, #D3D8DE));
-  border-top-color: var(--g600, var(--brand, #0B2545));
+  border-top-color: var(--g600, var(--brand, #000000));
   border-radius: 50%;
   animation: vwp-spin .7s linear infinite;
   vertical-align: -2px;
@@ -263,7 +263,7 @@
    reach a light page. */
 .chatlist .fchip {
   background: rgba(255, 255, 255, .05);
-  border-color: rgba(11, 37, 69, .22);
+  border-color: rgba(0, 0, 0, .22);
 }
 .chatlist .fchip:hover {
   background: rgba(255, 255, 255, .09);
@@ -273,7 +273,7 @@
 .chatlist .fchip-name { color: var(--ink, #F5F6F8); }
 .chatlist .fchip-sub,
 .chatlist .fchip-cap { color: var(--ink-2, #A2ACB8); }
-.chatlist .fchip-cap { border-top-color: rgba(11, 37, 69, .18); }
+.chatlist .fchip-cap { border-top-color: rgba(0, 0, 0, .18); }
 .chatlist .fchip.img img { background: rgba(255, 255, 255, .04); }
 
 /* Inside the sender's own bubble the surrounding colour is already the brand,
@@ -292,7 +292,7 @@
   background: var(--panel-2, var(--g50, #F5F6F8));
 }
 .composer .clip {
-  color: var(--ink-2, #0B2545);
+  color: var(--ink-2, #000000);
   border-color: var(--line-2, var(--line, #E7E9EC));
 }
 .composer .clip:hover:not(:disabled) {
@@ -303,7 +303,7 @@
 /* The drop veil is a near-white sheet by default, which on this surface is a
    flashbang the moment somebody drags a file in. */
 .chatlist > .dropveil {
-  background: rgba(11, 37, 69, .9);
+  background: rgba(0, 0, 0, .9);
   border-color: var(--brand, #16B8B0);
 }
 .chatlist > .dropveil .dropveil-in { color: var(--ink, #F5F6F8); }

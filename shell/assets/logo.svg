@@ -7,7 +7,7 @@
        inside the bowl is a leaf rather than a circle, which is what keeps the
        mark reading as one drawn gesture instead of two letters set side by side.
 
-       Colour, Sept 2026: the ground is the brand navy #0B2545 and the V's arm
+       Colour, Sept 2026: the ground is the brand navy #000000 and the V's arm
        is the brand teal, run as a gradient from #16B8B0 at the top down to
        #16B8B0 at the vertex rather than a flat fill — the same two stops the
        rest of the product's gradients are built from, so the mark and the
@@ -28,7 +28,7 @@
     </linearGradient>
   </defs>
 
-  <rect width="64" height="64" rx="14" fill="#0B2545"/>
+  <rect width="64" height="64" rx="14" fill="#000000"/>
 
   <!-- left arm of the V -->
   <path d="M17 21 L30.5 47.5" fill="none" stroke="url(#vwpArm)" stroke-width="8.6"

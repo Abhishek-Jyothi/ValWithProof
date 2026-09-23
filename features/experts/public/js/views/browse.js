@@ -14,6 +14,7 @@ import { portrait } from '../portrait.js';
 import { stars, tierPill, verifiedBadge, empty } from '../format.js';
 import { navigate, onLeave } from '../router.js';
 import { api } from '../api.js';
+import { catalogCard, catalogGrid } from '../catalog.js';
 
 /* Kept between visits within the session, so going into a profile and coming
    back does not throw away the filter you just set. */
@@ -68,41 +69,8 @@ export function browseView(root) {
 
     const nowCount = all.filter(isAvailableNow).length;
 
-    const card = (m) => {
-      const now = isAvailableNow(m);
-      return el('div.card.mcard.browse-card',
-        now ? el('div.livebar', el('span.livedot'), 'At their desk now — ring them instead of booking') : null,
-        el('div.pad',
-          el('div.row', { style: { alignItems: 'flex-start', gap: '13px' } },
-            portrait(m, { size: 54, round: true }),
-            el('div.grow',
-              el('div.ttl', m.name),
-              el('div.meta', [m.occupation, m.company].filter(Boolean).join(' · ')),
-              el('div.row.wrap', { style: { gap: '6px', marginTop: '7px' } },
-                tierPill(m), verifiedBadge(m),
-                m.rating ? el('span.tag', stars(m.rating), ` ${m.rating.toFixed(1)}`) : null,
-                el('span.tag', `${m.sessions ?? 0} meetings`))),
-            el('div', { style: { textAlign: 'right' } },
-              el('div', { style: { fontWeight: '800', fontSize: '15px' } },
-                m.priceMode === 'paid' && m.sessionPriceInr
-                  ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}`
-                  : 'Free'),
-              el('div.help', { style: { marginTop: '2px' } }, `${m.sessionMins ?? 45} min`))),
-
-          m.bio ? el('p.help', { style: { marginTop: '10px', lineHeight: '1.55' } }, m.bio) : null,
-
-          el('div.row.wrap', { style: { gap: '5px', marginTop: '9px' } },
-            (m.expertise ?? []).slice(0, 3).map((t) => el('span.tag.g', t)),
-            (m.domains ?? []).slice(0, 2).map((d) => el('span.tag', d))),
-
-          el('div.row', { style: { marginTop: '13px', gap: '8px' } },
-            el('button.btn', { onclick: () => navigate(`/mentor/${m.id}`) }, 'View profile & book'),
-            now
-              ? el('button.btn.p', { onclick: () => startInstant(m) }, 'Start now')
-              : null,
-            el('div', { style: { flex: '1' } }),
-            el('button.btn.sm', { onclick: () => navigate(`/messages/${m.id}`) }, 'Message'))));
-    };
+    /* The catalog card — the same one the shortlist and the profile use. */
+    const card = (m) => catalogCard(m, { onInstant: startInstant });
 
     const paidCount = all.filter((m) => m.priceMode === 'paid').length;
 
@@ -175,7 +143,7 @@ export function browseView(root) {
           : null),
 
       list.length
-        ? el('div.grid', { style: { gap: '13px' } }, list.map(card))
+        ? catalogGrid(list.map(card), { cols: 3 })
         : all.length
           ? empty('search', 'No mentor matches those filters.', 'Clear one and try again.')
           : empty('user', 'No verified mentors yet.',

@@ -8,6 +8,7 @@ import { stars, tierPill, verifiedBadge, empty, errorBar, spinner } from '../for
 import { toast } from '../ui.js';
 import { navigate, onLeave } from '../router.js';
 import { founderProfile, matchTaxonomy } from '../founder.js';
+import { catalogCard, catalogGrid } from '../catalog.js';
 
 /* The idea is collected once, on the ValWithProof home page, and arrives as
    ?idea=. This view no longer asks for it — the dropdowns and topic chips stay,
@@ -345,7 +346,7 @@ export function matchView(root) {
         el('div', { style: { flex: 1 } }),
         ranked.length ? el('span.help', { style: { marginTop: 0 } }, 'Click a card for the full profile') : null),
       ranked.length
-        ? el('div.grid.g2', ranked.map((r, i) => matchCard(r, i + 1)))
+        ? catalogGrid(ranked.map((r, i) => matchCard(r, i + 1)), { cols: 2 })
         : empty('search', 'No mentors are available yet.',
             el('div.help', { style: { maxWidth: '420px', margin: '0 auto' } },
               'Your brief is saved. Add mentors via POST /api/mentors and the ranked shortlist appears here.')));
@@ -383,38 +384,23 @@ function insightPanel(analysis, brief) {
       : null);
 }
 
+/* A shortlist entry is a catalog card with the ranking's evidence attached:
+   the rank, the fit dial, the founder's business areas against this mentor's
+   scope, and the score breakdown folded under "Why this match". See
+   js/catalog.js for why the card is shared with Browse and the profile. */
 function matchCard(r, rank) {
   const m = r.mentor;
-  const card = el('div.card.xcard', { onclick: () => navigate(`/mentor/${m.id}`) },
-    el('div.stripe', { style: { background: 'var(--g600)' } }),
-    el('div.pad', { style: { position: 'relative' } },
-      el('div.rank', `#${rank} MATCH`),
-      el('div.row', { style: { alignItems: 'flex-start', marginTop: '10px' } },
-        portrait(m, { size: 64 }),
-        el('div', { style: { flex: 1, minWidth: 0 } },
-          el('div.row.wrap', { style: { gap: '7px' } }, el('span.ttl', m.name), verifiedBadge(m)),
-          el('div.meta', m.occupation),
-          el('div.row.wrap', { style: { gap: '6px', marginTop: '6px' } },
-            stars(m.rating), el('b', { style: { fontSize: '12.5px' } }, m.rating.toFixed(1)),
-            el('span', { style: { fontSize: '11.5px', color: 'var(--muted)' } }, `(${m.reviews})`),
-            tierPill(m)))),
-      coverageRow(r, m),
-      el('div', { style: { marginTop: '12px' } },
-        r.parts.map(([label, v, max]) => el('div.brkrow',
-          el('span.lb', label),
-          el('span.track', el('i', { style: { width: `${(v / max) * 100}%` } })),
-          el('span.vl', `${v}/${max}`)))),
-      el('div.trust',
-        tbox(`${m.completion}%`, 'COMPLETION'),
-        tbox(m.cancels12mo, 'CANCELS/12MO'),
-        tbox(`~${m.replyHrs}h`, 'REPLY TIME')),
-      el('div.why', el('ul', { style: { margin: 0, paddingLeft: '16px' } },
-        r.why.slice(0, 4).map(w => el('li', w)))),
-      el('div.row', { style: { marginTop: '13px' } },
-        el('span.cost', el('span.u', 'Free · 45 min video')),
-        el('div', { style: { flex: 1 } }),
-        el('span.btn.p', 'View full profile →'))));
-  return card;
+  const parts = r.parts ?? [];
+  const got = parts.reduce((n, p) => n + (Number(p[1]) || 0), 0);
+  const max = parts.reduce((n, p) => n + (Number(p[2]) || 0), 0);
+  return catalogCard(m, {
+    rank,
+    fit: max ? (got / max) * 100 : undefined,
+    parts,
+    why: r.why,
+    extra: coverageRow(r, m),
+    onInstant: (x) => { state.wantInstant = x.id; navigate(`/mentor/${x.id}`); },
+  });
 }
 
 const tbox = (n, l) => el('div.tbox', el('div.n', n), el('div.l', l));

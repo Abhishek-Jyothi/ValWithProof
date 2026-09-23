@@ -102,12 +102,12 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#FFFFFF; --panel:#fff; --ink:#0B2545; --ink2:#41556E; --muted:#54667D;
+  --bg:#FFFFFF; --panel:#fff; --ink:#000000; --ink2:#41556E; --muted:#54667D;
   --line:#E7E9EC; --line2:#F5F6F8;
-  --g900:#0B2545; --g700:#0B2545; --g600:#0B2545; --g500:#0B2545; --g100:#DEF5F4; --g50:#F1FBFA;
-  --gold:#0B2545; --gold-soft:#F5F6F8;
-  --danger:#B3261E; --danger-soft:#F9EEED; --warn:#0B2545; --warn-soft:#F5F6F8;
-  --info:#0B2545; --info-soft:#E8F8F7;
+  --g900:#000000; --g700:#000000; --g600:#000000; --g500:#000000; --g100:#DEF5F4; --g50:#F1FBFA;
+  --gold:#000000; --gold-soft:#F5F6F8;
+  --danger:#B3261E; --danger-soft:#F9EEED; --warn:#000000; --warn-soft:#F5F6F8;
+  --info:#000000; --info-soft:#E8F8F7;
   /* The accent. It is 2.47:1 on white, so it is never type and never
      carries white text — it marks. See shell/assets/shell.css. */
   --accent:#16B8B0;
@@ -213,7 +213,7 @@ input,select,textarea{font:inherit;color:inherit}
 
 .bell-pop{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);
   border-radius:14px;overflow:hidden;
-  box-shadow:0 24px 56px -20px rgba(11, 37, 69,.34),0 4px 12px rgba(11, 37, 69,.07);
+  box-shadow:0 24px 56px -20px rgba(0, 0, 0,.34),0 4px 12px rgba(0, 0, 0,.07);
   animation:bell-in .16s cubic-bezier(.2,.8,.3,1) both}
 @keyframes bell-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .bell-pop-hd{display:flex;align-items:center;gap:10px;padding:11px 14px;
@@ -276,7 +276,7 @@ input,select,textarea{font:inherit;color:inherit}
    Anything that leaves this product. The arrow is part of the promise: it says
    a new tab is about to open, before it opens. */
 .exlink{color:var(--g700);font-weight:600;text-decoration:none;
-  border-bottom:1px solid rgba(11, 37, 69,.3);transition:border-color .14s,color .14s}
+  border-bottom:1px solid rgba(0, 0, 0,.3);transition:border-color .14s,color .14s}
 .exlink:hover{color:var(--g900);border-bottom-color:var(--g600)}
 .exlink-ic{font-size:.82em;margin-left:3px;opacity:.75}
 
@@ -295,7 +295,7 @@ input,select,textarea{font:inherit;color:inherit}
 @media(max-width:620px){.acct-who,.acct-caret{display:none}}
 .acct-pop{position:absolute;top:calc(100% + 7px);right:0;z-index:70;min-width:262px;
   background:var(--panel);border:1px solid var(--line);border-radius:12px;
-  box-shadow:0 14px 34px -12px rgba(11, 37, 69,.28),0 2px 6px rgba(11, 37, 69,.06);padding:6px}
+  box-shadow:0 14px 34px -12px rgba(0, 0, 0,.28),0 2px 6px rgba(0, 0, 0,.06);padding:6px}
 .acct-head{padding:8px 10px 9px;border-bottom:1px solid var(--line2);margin-bottom:5px}
 .acct-head b{display:block;font-size:13px;color:var(--ink)}
 .acct-head span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
@@ -343,7 +343,7 @@ input,select,textarea{font:inherit;color:inherit}
   border:1px solid var(--line);background:var(--panel);color:var(--ink2);
   display:none;align-items:center;justify-content:center;cursor:pointer;
   font-size:14px;line-height:1;padding:0;z-index:2;
-  box-shadow:0 1px 4px rgba(11, 37, 69,.10)}
+  box-shadow:0 1px 4px rgba(0, 0, 0,.10)}
 .tabnav:hover{color:var(--g700);border-color:var(--g600)}
 .tabnav.l{left:-4px}
 .tabnav.r{right:-4px}
@@ -462,7 +462,7 @@ h3{font-size:13px;margin:0 0 8px}
 .photodrop.drag{border-color:var(--g700);background:var(--g100);border-style:solid}
 .photoprev{width:100%;height:100%;object-fit:cover;display:block}
 .photobusy{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;
-  color:#fff;background:rgba(11, 37, 69,.62);letter-spacing:.2px}
+  color:#fff;background:rgba(0, 0, 0,.62);letter-spacing:.2px}
 
 /* ── an input with a fixed prefix (a currency symbol) ─────────────────── */
 .inpwrap{position:relative;display:block}
@@ -475,9 +475,9 @@ h3{font-size:13px;margin:0 0 8px}
 .banner{display:flex;gap:11px;border-radius:11px;padding:12px 14px;font-size:12.5px;margin-bottom:18px;
   background:var(--g50);border:1px solid var(--line);color:var(--ink2)}
 .banner b{color:var(--g900)}
-.banner.warn{background:var(--warn-soft);border-color:#ffffff;color:#0b2545}
-.banner.warn b{color:#0b2545}
-.banner.info{background:var(--info-soft);border-color:#DEF5F4;color:#0B2545}
+.banner.warn{background:var(--warn-soft);border-color:#ffffff;color:#000000}
+.banner.warn b{color:#000000}
+.banner.info{background:var(--info-soft);border-color:#DEF5F4;color:#000000}
 
 /* ── someone is in your room ──────────────────────────────────────────────
    Deliberately NOT a .banner. Three quiet info strips already stack at the
@@ -493,15 +493,15 @@ h3{font-size:13px;margin:0 0 8px}
    request: Confirm or Decline, then Start meeting. A sheet rather than
    another banner, because a founder is waiting on it right now. */
 .ringwrap{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;
-  background:rgba(11, 37, 69,.55);backdrop-filter:blur(3px)}
+  background:rgba(0, 0, 0,.55);backdrop-filter:blur(3px)}
 .ringsheet{width:100%;max-width:370px;background:var(--panel);border-radius:14px;
-  border:1px solid var(--line);overflow:hidden;box-shadow:0 24px 60px rgba(11, 37, 69,.28);
+  border:1px solid var(--line);overflow:hidden;box-shadow:0 24px 60px rgba(0, 0, 0,.28);
   animation:ringpop .2s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes ringpop{from{transform:translateY(10px) scale(.97);opacity:0}to{transform:none;opacity:1}}
 /* The mark's two colours, in the mark's direction — the same band the founder
    sees on their half of this call. A white sheet with a teal button on it is a
    browser dialog; this is the product ringing somebody. */
-.ringsheet-top{background:linear-gradient(140deg,var(--navy,#0B2545) 0%,#0b2545 60%,var(--g600) 100%);
+.ringsheet-top{background:linear-gradient(140deg,var(--navy,#000000) 0%,#000000 60%,var(--g600) 100%);
   padding:16px 24px 24px;color:#fff}
 .ringsheet-brand{display:flex;align-items:center;gap:8px;margin-bottom:16px}
 .ringsheet-brand .mark{width:20px;height:20px;border-radius:6px;flex:none;display:grid;
@@ -515,7 +515,7 @@ h3{font-size:13px;margin:0 0 8px}
 .ringsheet-whotext{min-width:0}
 /* Navy ink on teal, not the reverse: --teal under white text is 1.86:1. */
 .ringsheet-face{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;
-  font-weight:700;font-size:18px;color:var(--navy,#0B2545);background:var(--teal,#16B8B0);
+  font-weight:700;font-size:18px;color:var(--navy,#000000);background:var(--teal,#16B8B0);
   animation:ringpulse 1.6s ease-in-out infinite}
 @keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(22, 184, 176,.5)}70%{box-shadow:0 0 0 12px rgba(22, 184, 176,0)}}
 .ringsheet-name{font-size:18px;font-weight:600;color:#fff;letter-spacing:-.015em;line-height:1.3;
@@ -575,9 +575,9 @@ h3{font-size:13px;margin:0 0 8px}
 
 .arrive{position:relative;display:flex;gap:16px;align-items:center;
   margin:0 0 16px;padding:18px 20px;border-radius:15px;
-  background:linear-gradient(135deg,var(--g900) 0%,#0B2545 100%);
+  background:linear-gradient(135deg,var(--g900) 0%,#000000 100%);
   color:#E8F8F7;border:1px solid var(--g700);
-  box-shadow:0 14px 34px -14px rgba(11, 37, 69,.55),0 2px 5px rgba(11, 37, 69,.18);
+  box-shadow:0 14px 34px -14px rgba(0, 0, 0,.55),0 2px 5px rgba(0, 0, 0,.18);
   animation:arrive-in .42s cubic-bezier(.16,1,.3,1) both}
 @keyframes arrive-in{from{opacity:0;transform:translateY(-10px) scale(.985);
   filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
@@ -619,12 +619,12 @@ h3{font-size:13px;margin:0 0 8px}
   .arrive-ring::after{animation:none;opacity:.5}
 }
 
-.banner.info b{color:#0B2545}
+.banner.info b{color:#000000}
 
 label.f{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);margin:0 0 5px}
 .inp{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;
   font-size:13px;outline:0}
-.inp:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(11, 37, 69,.13)}
+.inp:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(0, 0, 0,.13)}
 textarea.inp{resize:vertical;min-height:76px}
 .help{font-size:11.5px;color:var(--muted);margin-top:4px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;
@@ -723,8 +723,8 @@ textarea.inp{resize:vertical;min-height:76px}
   font-size:11px;font-weight:600;margin-bottom:5px;line-height:1.25}
 .slot small{display:block;font-weight:500;color:var(--muted);font-size:9.5px}
 .slot.green{border-color:#B9EAE7;background:var(--g100);color:var(--g700)}
-.slot.green small{color:#0B2545}
-.slot.pick{border-color:var(--g600);background:var(--g600);color:#fff;box-shadow:0 2px 7px rgba(11, 37, 69,.32)}
+.slot.green small{color:#000000}
+.slot.pick{border-color:var(--g600);background:var(--g600);color:#fff;box-shadow:0 2px 7px rgba(0, 0, 0,.32)}
 .slot.pick small{color:#DEF5F4}
 .slot.mine{border-color:var(--g500);background:var(--g100);color:var(--g700)}
 /* An hour has to look like something you can press. It had no hover state and
@@ -741,30 +741,30 @@ textarea.inp{resize:vertical;min-height:76px}
 .legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin-top:9px;flex-wrap:wrap}
 .dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
 
-.scrim{position:fixed;inset:0;background:rgba(11, 37, 69,.42);z-index:60;display:flex;justify-content:flex-end}
-.drawer{width:min(580px,100%);background:var(--bg);height:100%;overflow:auto;box-shadow:-8px 0 32px rgba(11, 37, 69,.2)}
+.scrim{position:fixed;inset:0;background:rgba(0, 0, 0,.42);z-index:60;display:flex;justify-content:flex-end}
+.drawer{width:min(580px,100%);background:var(--bg);height:100%;overflow:auto;box-shadow:-8px 0 32px rgba(0, 0, 0,.2)}
 .dhead{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:15px 20px;
   display:flex;gap:12px;align-items:flex-start;z-index:2}
 .dbody{padding:18px 20px 90px;display:flex;flex-direction:column;gap:15px}
 .dfoot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px;
   display:flex;gap:10px;align-items:center}
 .x{border:0;background:var(--g50);width:29px;height:29px;border-radius:9px;color:var(--muted);font-size:15px}
-.mwrap{position:fixed;inset:0;background:rgba(11, 37, 69,.5);z-index:85;display:grid;place-items:center;padding:20px}
+.mwrap{position:fixed;inset:0;background:rgba(0, 0, 0,.5);z-index:85;display:grid;place-items:center;padding:20px}
 .modal{background:#fff;border-radius:15px;width:min(520px,100%);padding:23px;
-  box-shadow:0 22px 55px rgba(11, 37, 69,.3);max-height:90vh;overflow:auto}
+  box-shadow:0 22px 55px rgba(0, 0, 0,.3);max-height:90vh;overflow:auto}
 .bigstars{display:flex;gap:6px;justify-content:center;margin:11px 0}
 .bigstars button{border:0;background:0;font-size:31px;color:#E7E9EC;line-height:1;padding:0}
 .bigstars button.on{color:var(--gold)}
 
-.roomwrap{position:fixed;inset:0;background:#0b2545;z-index:70;display:flex;flex-direction:column}
+.roomwrap{position:fixed;inset:0;background:#000000;z-index:70;display:flex;flex-direction:column}
 .roomhd{padding:10px 18px;display:flex;align-items:center;gap:12px;color:#EBEEF0;
   border-bottom:1px solid #283F5B;font-size:13px}
 .roomhd .live{background:var(--danger);color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px}
 .roombody{flex:1;display:flex;min-height:0}
 .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:15px;background:#0B2545;padding:20px;min-width:0;color:#A2ACB8}
+  gap:15px;background:#000000;padding:20px;min-width:0;color:#A2ACB8}
 .vgrid{display:grid;grid-template-columns:1fr;gap:12px;width:min(620px,100%)}
-.vtile{aspect-ratio:16/10;border-radius:15px;background:radial-gradient(circle at 42% 32%,#0B2545,#0B2545);
+.vtile{aspect-ratio:16/10;border-radius:15px;background:radial-gradient(circle at 42% 32%,#000000,#000000);
   display:grid;place-items:center;border:1px solid #2D445F;position:relative}
 .vtile .who{position:absolute;left:12px;bottom:11px;font-size:12px;color:#DEF5F4;
   background:rgba(0,0,0,.42);padding:3px 9px;border-radius:7px;display:flex;align-items:center;gap:5px}
@@ -776,21 +776,21 @@ textarea.inp{resize:vertical;min-height:76px}
 .cbtn.off{background:#b3261e;border-color:#b3261e;color:#e1a8a5}
 .cbtn.end{background:var(--danger);border-color:var(--danger);color:#fff;width:64px;border-radius:22px;
   font-size:13px;font-weight:700}
-.side{width:344px;background:#0B2545;border-left:1px solid #283F5B;display:flex;flex-direction:column;min-height:0}
+.side{width:344px;background:#000000;border-left:1px solid #283F5B;display:flex;flex-direction:column;min-height:0}
 @media(max-width:840px){.side{display:none}}
 .sidetabs{display:flex;border-bottom:1px solid #283F5B}
 .sidetabs button{flex:1;background:0;border:0;color:#919DAB;padding:10px 4px;font-size:11.5px;font-weight:700}
 .sidetabs button.on{color:#fff;box-shadow:inset 0 -2px 0 var(--accent)}
-.quota{background:#0B2545;border-bottom:1px solid #283F5B;padding:9px 13px;font-size:11px;color:#A2ACB8}
+.quota{background:#000000;border-bottom:1px solid #283F5B;padding:9px 13px;font-size:11px;color:#A2ACB8}
 .quota b{color:#B9EAE7}
 .qbar{display:flex;gap:4px;margin-top:6px}
-.qbar i{flex:1;height:4px;border-radius:2px;background:#0B2545}
+.qbar i{flex:1;height:4px;border-radius:2px;background:#000000}
 .qbar i.used{background:var(--g500)}
 .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:90%;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.45}
-.msg.them{background:#0B2545;color:#DEF5F4;align-self:flex-start;border-bottom-left-radius:4px}
+.msg.them{background:#000000;color:#DEF5F4;align-self:flex-start;border-bottom-left-radius:4px}
 .msg.me{background:var(--g600);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
-.msg.sys{align-self:center;background:transparent;color:#0B2545;font-size:11px;text-align:center;max-width:100%}
+.msg.sys{align-self:center;background:transparent;color:#000000;font-size:11px;text-align:center;max-width:100%}
 .composer{border-top:1px solid #283F5B;padding:11px}
 .composer textarea{width:100%;background:#1c3452;border:1px solid #2D445F;color:#EBEEF0;
   border-radius:9px;padding:9px 11px;font-size:12.5px;outline:0;resize:none;min-height:60px}
@@ -862,10 +862,10 @@ tr:last-child td{border-bottom:0}
 
 .fab{position:fixed;right:22px;bottom:22px;z-index:75;border:0;border-radius:999px;
   background:var(--g600);color:#fff;padding:12px 18px;font-size:13px;font-weight:700;
-  box-shadow:0 8px 26px rgba(11, 37, 69,.36);display:flex;align-items:center;gap:8px}
+  box-shadow:0 8px 26px rgba(0, 0, 0,.36);display:flex;align-items:center;gap:8px}
 .chatwin{position:fixed;right:22px;bottom:22px;z-index:76;width:min(370px,calc(100vw - 44px));
   height:min(520px,calc(100vh - 60px));background:#fff;border:1px solid var(--line);border-radius:15px;
-  box-shadow:0 18px 50px rgba(11, 37, 69,.24);display:flex;flex-direction:column;overflow:hidden}
+  box-shadow:0 18px 50px rgba(0, 0, 0,.24);display:flex;flex-direction:column;overflow:hidden}
 .cwh{background:var(--g600);color:#fff;padding:12px 15px;display:flex;align-items:center;gap:9px}
 .cwh .t{font-weight:700;font-size:13.5px} .cwh .s{font-size:11px;opacity:.85}
 .cwb{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:9px;background:var(--g50)}
@@ -897,10 +897,10 @@ tr:last-child td{border-bottom:0}
 .escrow .btn.sm{flex:none;white-space:nowrap}
 .clip.sm{width:32px;height:32px;font-size:14px;align-self:center}
 
-.cwnote{padding:8px 14px;background:var(--warn-soft);color:#0b2545;font-size:11.5px;
+.cwnote{padding:8px 14px;background:var(--warn-soft);color:#000000;font-size:11.5px;
   border-top:1px solid #ffffff;flex:none}
 
-.bmsg.admin{border-color:var(--g500);box-shadow:0 1px 0 rgba(11, 37, 69,.08)}
+.bmsg.admin{border-color:var(--g500);box-shadow:0 1px 0 rgba(0, 0, 0,.08)}
 /* The FAQ turns carried into a ticket. Quieter than either real side. */
 .bmsg.faq{background:transparent;border:1px dashed var(--line2);color:var(--muted);
   align-self:flex-start;font-size:11.5px}
@@ -982,7 +982,7 @@ tr:last-child td{border-bottom:0}
 .paysteps li.done{background:var(--g50);border-color:var(--g100)}
 .paysteps li.done b{color:var(--g700)}
 .paysteps li.done b::before{content:'✓ '}
-.paysteps li.now{border-color:var(--g500);box-shadow:0 0 0 2px rgba(11, 37, 69,.13)}
+.paysteps li.now{border-color:var(--g500);box-shadow:0 0 0 2px rgba(0, 0, 0,.13)}
 .paysteps li.now b{color:var(--g700)}
 
 /* Where the money goes, as a shape rather than a sentence. The bar is drawn
@@ -1110,7 +1110,7 @@ tr:last-child td{border-bottom:0}
 .ndagate .eyebrow{display:block;font-size:11px;font-weight:800;letter-spacing:.7px;
   text-transform:uppercase;color:var(--g700)}
 .ndalock{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:9px;padding:10px 12px;
-  border-radius:10px;background:var(--well,#F5F6F8);border:1px dashed rgba(11, 37, 69,.35);
+  border-radius:10px;background:var(--well,#F5F6F8);border:1px dashed rgba(0, 0, 0,.35);
   font-size:12.5px;line-height:1.5;color:var(--ink2)}
 .ndalock .grow{flex:1;min-width:200px}
 .ndalock b{color:var(--ink)}
@@ -1125,7 +1125,7 @@ tr:last-child td{border-bottom:0}
    on. Redacted server-side by proofForMentor() in gateway/server.js — the
    number, the band and the risks; never the PDF, never a stale answer. */
 .proof{margin-top:10px;padding:11px 13px;border-radius:10px;
-  background:var(--well,#F5F6F8);border:1px solid rgba(11, 37, 69,.22)}
+  background:var(--well,#F5F6F8);border:1px solid rgba(0, 0, 0,.22)}
 .proof-hd{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
 .proof-score{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--g700);line-height:1}
 .proof-score small{font-size:12px;font-weight:600;color:var(--muted)}
@@ -1136,7 +1136,7 @@ tr:last-child td{border-bottom:0}
 .proof-risks li{margin:2px 0}
 .proof-rest{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}
 .proof-bit{font-size:11.5px;padding:2px 8px;border-radius:999px;
-  background:#fff;border:1px solid rgba(11, 37, 69,.22);color:var(--ink2)}
+  background:#fff;border:1px solid rgba(0, 0, 0,.22);color:var(--ink2)}
 .ranbadge{font-size:11px;font-weight:700;color:var(--g700)}
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
@@ -1716,11 +1716,11 @@ let LANGS=['English','Hindi','Mandarin','Spanish','German','Telugu','Malayalam',
    about a mentor, and it should not be two slightly different colours
    depending on which side of the marketplace happens to be drawing it. */
 const BANDS=[
- {k:'0–2 yrs',  tier:'Associate',   color:'#0B2545', blurb:'Early specialist practitioners'},
- {k:'3–5 yrs',  tier:'Practitioner',color:'#0B2545', blurb:'Hands-on operators'},
- {k:'6–9 yrs',  tier:'Senior',      color:'#0B2545', blurb:'Director / head-of level'},
- {k:'10–14 yrs',tier:'Expert',      color:'#0B2545', blurb:'VP / partner level'},
- {k:'15+ yrs',  tier:'Principal',   color:'#0B2545', blurb:'C-level and founder-exit operators'}
+ {k:'0–2 yrs',  tier:'Associate',   color:'#000000', blurb:'Early specialist practitioners'},
+ {k:'3–5 yrs',  tier:'Practitioner',color:'#000000', blurb:'Hands-on operators'},
+ {k:'6–9 yrs',  tier:'Senior',      color:'#000000', blurb:'Director / head-of level'},
+ {k:'10–14 yrs',tier:'Expert',      color:'#000000', blurb:'VP / partner level'},
+ {k:'15+ yrs',  tier:'Principal',   color:'#000000', blurb:'C-level and founder-exit operators'}
 ];
 const REVENUES=['Pre-revenue','Under $100k','$100k – $1M','$1M – $10M','$10M – $50M','$50M+'];
 const REV_BUMP = ['$10M – $50M','$50M+'];
@@ -2283,7 +2283,7 @@ function App(){
 
     {toast && <div style={{position:'fixed',bottom:80,left:'50%',transform:'translateX(-50%)',
       background:'var(--g900)',color:'#fff',padding:'10px 18px',borderRadius:10,fontSize:13,
-      fontWeight:600,zIndex:95,boxShadow:'0 8px 26px rgba(11, 37, 69,.35)'}}>{toast}</div>}
+      fontWeight:600,zIndex:95,boxShadow:'0 8px 26px rgba(0, 0, 0,.35)'}}>{toast}</div>}
   </>;
 }
 
@@ -2351,7 +2351,7 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
   return <div className="roomwrap">
     <div className="roomhd">
       <span className="live">LIVE</span>
-      <Av n={FOUNDER.name} c="#0B2545" s={28}/>
+      <Av n={FOUNDER.name} c="#000000" s={28}/>
       <div><b>{FOUNDER.name}</b> <span style={{color:'#919DAB'}}>· {booking.topic}</span></div>
       <div style={{flex:1}}/>
       <span className="tag g" style={{background:'#283F5B',color:'#96DFDB',borderColor:'#2D445F'}}>
@@ -2362,7 +2362,7 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
     <div className="roombody">
       <div className="stage">
         <div className="vgrid"><div className="vtile">
-          {cam?<Av n={FOUNDER.name} c="#0B2545" s={80}/>:<span style={{fontSize:13}}>Camera off</span>}
+          {cam?<Av n={FOUNDER.name} c="#000000" s={80}/>:<span style={{fontSize:13}}>Camera off</span>}
           <span className="who">✓ {FOUNDER.name}</span>
           <div className="pip">You</div>
         </div></div>
@@ -2372,7 +2372,7 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
           <button className="cbtn"><Ico n="screen" size={18}/></button>
           <button className="cbtn end" onClick={finish}>End</button>
         </div>
-        <div style={{fontSize:11.5,color:'#0B2545'}}>Business & market advisory only — technical guidance out of scope</div>
+        <div style={{fontSize:11.5,color:'#000000'}}>Business & market advisory only — technical guidance out of scope</div>
       </div>
 
       <div className="side">
@@ -2419,7 +2419,7 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
             <li>Rebuild TAM bottom-up; drop the top-down slide.</li>
             <li>Commit to one channel for eight weeks.</li>
             <li>Test two positioning lines on existing buyers.</li></ul>
-          <div style={{marginTop:14,fontSize:11.5,color:'#0B2545'}}>Saved to your idea file when the meeting ends.</div>
+          <div style={{marginTop:14,fontSize:11.5,color:'#000000'}}>Saved to your idea file when the meeting ends.</div>
         </div>}
       </div>
     </div>
@@ -2976,7 +2976,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
     setBusy(true); setErr('');
     try{
       const mentor=await api.register({
-        name:f.name,color:'#0B2545',
+        name:f.name,color:'#000000',
         email:f.email,password:f.pw,phone:f.phone,linkedin:f.linkedin,website:f.website,
         occupation:f.occupation,company:f.company,band:f.band,
         years:[1,4,7,12,17][BANDS.indexOf(band)],
@@ -3265,7 +3265,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
             <div style={{fontSize:10.5,fontWeight:800,letterSpacing:.5,textTransform:'uppercase',
               color:'var(--muted)',marginTop:8}}>Local development — no mail server configured</div>
             <a href={sent.dev.link} style={{display:'block',marginTop:5,padding:'8px 9px',
-              borderRadius:8,background:'rgba(11, 37, 69,.08)',border:'1px solid var(--line)',
+              borderRadius:8,background:'rgba(0, 0, 0,.08)',border:'1px solid var(--line)',
               font:'12px/1.5 ui-monospace,Menlo,monospace',color:'var(--ink2)',
               wordBreak:'break-all'}}>{sent.dev.link}</a></>}
         </div></div>}
@@ -3452,7 +3452,7 @@ function PendingTray({items,onRemove,busy}){
   const A_=A();
   return <div className="tray">
     {items.map(f=>{
-      const d=A_?A_.describe(f.kind):{icon:'clip',tint:'#0B2545'};
+      const d=A_?A_.describe(f.kind):{icon:'clip',tint:'#000000'};
       return <span className="trayitem" key={f.id}>
         {f.inline
           ? <img className="trayimg" src={A_?A_.urlFor(f,{inline:true}):''} alt=""/>
@@ -3614,7 +3614,7 @@ function Inbox({me,notify}){
         const last=t.lastMessage;
         return <button key={t.id} className={'thread '+(t.id===sel?'on':'')}
           onClick={()=>setSel(t.id)}>
-          <Av n={t.withName||'Founder'} c="#0B2545" s={38}/>
+          <Av n={t.withName||'Founder'} c="#000000" s={38}/>
           <div style={{flex:1,minWidth:0}}>
             <div className="nm">{t.withName||'Founder'}</div>
             <div className="pv">{last
@@ -3636,7 +3636,7 @@ function Inbox({me,notify}){
 
     {current && <div className="card convo" ref={convoRef}>
       <div className="convohd">
-        <Av n={current.withName||'Founder'} c="#0B2545" s={40}/>
+        <Av n={current.withName||'Founder'} c="#000000" s={40}/>
         <div style={{flex:1,minWidth:0}}>
           <div className="ttl">{current.withName||'Founder'}</div>
           <div className="meta">Founder · last activity {when(current.updatedAt)}</div>
@@ -3790,7 +3790,7 @@ function PhotoField({value,name,color,onChange}){
       title={value?'Replace your photograph':'Add a photograph'}>
       {value
         ? <img src={value} alt="Your profile photograph" className="photoprev"/>
-        : <div className="avatar" style={{background:color||'#0B2545',width:86,height:86,
+        : <div className="avatar" style={{background:color||'#000000',width:86,height:86,
             fontSize:28,borderRadius:14}}>{ini(name)}</div>}
       {busy && <div className="photobusy">Resizing…</div>}
     </div>
@@ -4205,7 +4205,7 @@ function BrowseIdeas({me,notify}){
         const answered=r.myOffer&&r.myOffer.status!=='open'?r.myOffer:null;
         return <div className="card pad ideacard" key={r.id}>
           <div className="row" style={{alignItems:'flex-start',gap:12}}>
-            <Av n={f.name} c="#0B2545" src={f.photo||undefined}/>
+            <Av n={f.name} c="#000000" src={f.photo||undefined}/>
             <div style={{flex:1,minWidth:0}}>
               <div className="ttl">{f.name||'A founder'}</div>
               <div className="meta">{[f.company,f.role,f.stage].filter(Boolean).join(' · ')||'Founder'}</div>
@@ -6098,7 +6098,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         const who=b.sample?FOUNDER.name:(b.founderName||'A founder');
         const paid=priceOf(b)>0;
         return <div className="item" key={b.id} style={{alignItems:'flex-start'}}>
-        <Av n={who} c="#0B2545"/>
+        <Av n={who} c="#000000"/>
         <div className="grow">
           <div className="ttl">{who}{b.sample?<> · {FOUNDER.company}</>:null}</div>
           <div className="meta">{b.topic} · video · {paid
@@ -6216,7 +6216,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         const when=new Date(m.startedAt||m.createdAt);
         const mins=m.endedAt&&m.startedAt ? Math.max(1,Math.round((m.endedAt-m.startedAt)/60000)) : null;
         return <div className="item" key={m.id} style={{alignItems:'flex-start'}}>
-          <Av n={m.founderName} c="#0B2545"/>
+          <Av n={m.founderName} c="#000000"/>
           <div className="grow">
             <div className="ttl">{m.founderName}{m.founderCompany?' · '+m.founderCompany:''}</div>
             <div className="meta">{m.topic||'Mentor session'} · {when.toLocaleDateString()} ·
@@ -6360,7 +6360,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           const th=fmtH(b.utcHour,me.tzOff),fo=fmtH(b.utcHour,FOUNDER.tzOff);
           const fee=Math.round(priceOf(b)*CANCEL_COMMISSION);
           return <div className="item" key={b.id}>
-            <Av n={FOUNDER.name} c="#0B2545"/>
+            <Av n={FOUNDER.name} c="#000000"/>
             <div className="grow"><div className="ttl">{FOUNDER.name} · {b.topic}</div>
               <div className="meta">{DNAME[d.getUTCDay()]} {d.getUTCDate()} Aug · <b>{th.t}</b> yours · {fo.t} theirs</div>
               <div className="row wrap" style={{gap:6,marginTop:6}}>
@@ -6414,7 +6414,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
                 : me.meetLink
                   ? <a className="btn sm" href={me.meetLink} target="_blank" rel="noopener noreferrer">
                       Google Meet ↗</a>
-                  : <button className="btn sm" style={{borderColor:'#ffffff',background:'var(--warn-soft)',color:'#0b2545'}}
+                  : <button className="btn sm" style={{borderColor:'#ffffff',background:'var(--warn-soft)',color:'#000000'}}
                       title="Founders have no Join button until you add one"
                       onClick={()=>setTab('setup')}>Add your Meet link</button>}
               {/* The founder's way in. One room, two links — the same record,
@@ -6885,7 +6885,7 @@ function SupportBot({who,onClose,notify}){
   const A_=window.VWPAttach;
   const tray=(pending.length>0||uploading) ? <div className="tray">
     {pending.map(f=>{
-      const d=A_?A_.describe(f.kind):{icon:'clip',tint:'#0B2545'};
+      const d=A_?A_.describe(f.kind):{icon:'clip',tint:'#000000'};
       return <span className="trayitem" key={f.id}>
         {f.inline ? <img className="trayimg" src={A_.urlFor(f,{inline:true})} alt=""/>
                   : <span className="trayico" style={{background:d.tint}}><Ico n={d.icon} size={13}/></span>}

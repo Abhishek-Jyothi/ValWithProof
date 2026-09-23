@@ -17,7 +17,7 @@ export default function DemandPanel({ stats }) {
 
       {!has ? (
         <div className="error-box" style={{
-          background: '#f5f6f8', borderColor: '#dde0e5', color: '#0b2545',
+          background: '#f5f6f8', borderColor: '#dde0e5', color: '#000000',
         }}>
           No comparable product launch carries user-reception data for this
           idea. Product Hunt covers developer and consumer tools well and

@@ -57,12 +57,12 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#FFFFFF; --panel:#fff; --ink:#0B2545; --ink2:#41556E; --muted:#54667D;
+  --bg:#FFFFFF; --panel:#fff; --ink:#000000; --ink2:#41556E; --muted:#54667D;
   --line:#E7E9EC; --line2:#F5F6F8;
-  --g900:#0B2545; --g700:#0B2545; --g600:#0B2545; --g500:#0B2545; --g100:#DEF5F4; --g50:#F1FBFA;
-  --gold:#0B2545; --gold-soft:#F5F6F8;
-  --danger:#B3261E; --danger-soft:#F9EEED; --warn:#0B2545; --warn-soft:#F5F6F8;
-  --info:#0B2545; --info-soft:#E8F8F7;
+  --g900:#000000; --g700:#000000; --g600:#000000; --g500:#000000; --g100:#DEF5F4; --g50:#F1FBFA;
+  --gold:#000000; --gold-soft:#F5F6F8;
+  --danger:#B3261E; --danger-soft:#F9EEED; --warn:#000000; --warn-soft:#F5F6F8;
+  --info:#000000; --info-soft:#E8F8F7;
   --r-sm:8px; --r-md:12px; --r-lg:16px;
   /* The accent. It is 2.47:1 on white, so it is never type and never
      carries white text — it marks. See shell/assets/shell.css. */
@@ -187,13 +187,13 @@ h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
 .tabs{display:flex;gap:3px;padding:3px;background:var(--g50);border:1px solid var(--line);
   border-radius:var(--r-md);margin-bottom:18px}
 .tabs button{flex:1;padding:8px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}
-.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(11, 37, 69,.08)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0, 0, 0,.08)}
 
 /* ── founder cards, for the investor to read ──────────────────────────── */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
 .fcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;
   display:flex;flex-direction:column;transition:border-color .14s,box-shadow .14s}
-.fcard:hover{border-color:var(--g500);box-shadow:0 6px 20px rgba(11, 37, 69,.07)}
+.fcard:hover{border-color:var(--g500);box-shadow:0 6px 20px rgba(0, 0, 0,.07)}
 .fhead{display:flex;gap:11px;align-items:flex-start;margin-bottom:11px}
 .disc{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;
   background:linear-gradient(140deg,var(--g600),var(--g900));color:#fff;font-weight:700;font-size:14px}
@@ -243,7 +243,7 @@ h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
   padding:11px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:#fff;
   font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:9px;
   transition:border-color .14s,box-shadow .14s,transform .14s}
-.alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(11, 37, 69,.08);
+.alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(0, 0, 0,.08);
   transform:translateY(-1px)}
 .alt:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
 .alt svg{width:18px;height:18px;flex:none}
@@ -729,7 +729,7 @@ function AskSheet({row, onClose, onSent}){
     }catch(ex){ setErr(ex.message); setBusy(false) }
   };
 
-  return <div style={{position:'fixed',inset:0,zIndex:70,background:'rgba(11, 37, 69,.42)',
+  return <div style={{position:'fixed',inset:0,zIndex:70,background:'rgba(0, 0, 0,.42)',
     display:'grid',placeItems:'center',padding:20}}
     onClick={e=>{ if(e.target===e.currentTarget) onClose() }}>
     <div className="card" style={{maxWidth:520,width:'100%',margin:0}} role="dialog" aria-modal="true">

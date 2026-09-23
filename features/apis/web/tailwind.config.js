@@ -16,7 +16,7 @@
  *          step lands within ~0.3 of the contrast ratio Tailwind's own step
  *          had (measured on white), so `text-slate-500` is still the muted
  *          ink it was and `text-slate-900` is still near-black — it is the
- *          brand navy #0B2545 now rather than a generic slate.
+ *          brand navy #000000 now rather than a generic slate.
  *
  *   blue   becomes the brand teal outright, cut so the steps that CARRY TEXT
  *          are the legible ones: 600 is 5.46:1 on white and 700 is 7.93:1,
@@ -25,7 +25,7 @@
  *          for fills, rings and bars — never for type.
  *
  *   emerald follows blue. A teal product cannot also own a distinct
- *          teal-green "success": #0B2545 beside #16B8B0 reads as a mistake
+ *          teal-green "success": #000000 beside #16B8B0 reads as a mistake
  *          rather than as a second meaning. "Within the free tier" is the
  *          brand colour now, which is the same call shell.css makes for --ok.
  *
@@ -43,8 +43,8 @@
 /* The brand teal, as its own name too, for markup written after this. */
 const brand = {
   50: '#F1FBFA', 100: '#DEF5F4', 200: '#B9EAE7', 300: '#16B8B0',
-  400: '#0B2545', 500: '#16B8B0', 600: '#0B2545', 700: '#0B2545',
-  800: '#0b2545', 900: '#0b2545', 950: '#0B2545',
+  400: '#000000', 500: '#16B8B0', 600: '#000000', 700: '#000000',
+  800: '#000000', 900: '#000000', 950: '#000000',
 };
 
 export default {
@@ -58,14 +58,14 @@ export default {
         slate: {
           50: '#FFFFFF', 100: '#F5F6F8', 150: '#F0F2F4', 200: '#E7E9EC',
           300: '#D3D8DE', 400: '#919DAB', 500: '#54667D', 600: '#41556e',
-          700: '#283F5B', 800: '#0B2545', 900: '#0B2545', 950: '#0b2545',
+          700: '#283F5B', 800: '#000000', 900: '#000000', 950: '#000000',
         },
         blue: brand,
         emerald: brand,
         brand,
         /* The two hexes that ARE the logo, under their own names, for the
            mark and for anything that has to be exactly it. */
-        navy: '#0B2545',
+        navy: '#000000',
         teal: { ...brand, DEFAULT: '#16B8B0', bright: '#16B8B0' },
       },
 
@@ -74,11 +74,11 @@ export default {
          Tailwind's slate, so a raised card warms towards the brand instead of
          towards grey. */
       boxShadow: {
-        sm: '0 1px 2px rgba(11, 37, 69,.06)',
-        DEFAULT: '0 1px 3px rgba(11, 37, 69,.08), 0 1px 2px rgba(11, 37, 69,.04)',
-        md: '0 4px 10px -2px rgba(11, 37, 69,.09), 0 2px 4px -2px rgba(11, 37, 69,.05)',
-        lg: '0 10px 22px -6px rgba(11, 37, 69,.11), 0 4px 8px -4px rgba(11, 37, 69,.06)',
-        xl: '0 20px 40px -12px rgba(11, 37, 69,.15), 0 8px 16px -8px rgba(11, 37, 69,.08)',
+        sm: '0 1px 2px rgba(0, 0, 0,.06)',
+        DEFAULT: '0 1px 3px rgba(0, 0, 0,.08), 0 1px 2px rgba(0, 0, 0,.04)',
+        md: '0 4px 10px -2px rgba(0, 0, 0,.09), 0 2px 4px -2px rgba(0, 0, 0,.05)',
+        lg: '0 10px 22px -6px rgba(0, 0, 0,.11), 0 4px 8px -4px rgba(0, 0, 0,.06)',
+        xl: '0 20px 40px -12px rgba(0, 0, 0,.15), 0 8px 16px -8px rgba(0, 0, 0,.08)',
         /* The one coloured shadow, for the one primary action per screen. */
         brand: '0 10px 24px -8px rgba(22, 184, 176,.5)',
       },

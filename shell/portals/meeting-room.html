@@ -58,12 +58,12 @@
      The accent rule here is the inverse of everywhere else in the product. On
      paper the dark end of the teal ramp is the legible one and #16B8B0 is
      decoration; on this ground it is the other way round — #16B8B0 is 8.75:1
-     on --panel and #0B2545 is 3.2:1, so the light teal does the work and the
+     on --panel and #000000 is 3.2:1, so the light teal does the work and the
      dark ramp is used for fills only, never for text.
 
      Measured on --panel #1c3452: ink 14.9, ink-2 6.6, ink-3 4.8, accent 8.75,
      warn 9.8, danger 4.3. */
-  --bg:#0B2545; --stage:#0B2545; --panel:#1C3452; --panel-2:#283F5B;
+  --bg:#000000; --stage:#000000; --panel:#1C3452; --panel-2:#283F5B;
   /* WHITE at an alpha, not the navy. A navy hairline on a navy ground is not
      a subtle hairline, it is no hairline — which is what it became when the
      product went to three colours and every line in the codebase was rewritten
@@ -74,7 +74,7 @@
      The product-wide muted ink (#54667D) is tuned for white paper and lands
      at 3.2:1 here — legible on a monitor in a dark room and not much else. */
   --ink:#FFFFFF; --ink-2:#A2ACB8; --ink-3:#919DAB;
-  --g:#0B2545; --g-2:#16B8B0; --brand:#16B8B0; --cyan:#16B8B0;
+  --g:#000000; --g-2:#16B8B0; --brand:#16B8B0; --cyan:#16B8B0;
   --danger:#E9776C; --warn:#FFFFFF;
   --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -90,10 +90,10 @@ input,textarea,select{font:inherit;color:inherit}
 
 /* ── header ─────────────────────────────────────────────────────────── */
 .rhead{display:flex;align-items:center;gap:16px;padding:0 22px;height:60px;
-  border-bottom:1px solid var(--line);background:rgba(11, 37, 69,.9);backdrop-filter:blur(10px)}
+  border-bottom:1px solid var(--line);background:rgba(0, 0, 0,.9);backdrop-filter:blur(10px)}
 .rbrand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:15.5px}
-.rbrand .mk{width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,#0B2545,#16B8B0);
-  display:grid;place-items:center;font-size:12px;font-weight:800;color:#0B2545}
+.rbrand .mk{width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,#000000,#16B8B0);
+  display:grid;place-items:center;font-size:12px;font-weight:800;color:#000000}
 .rtopic{color:var(--ink-2);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rspacer{flex:1}
 .clock{display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
@@ -222,7 +222,7 @@ input,textarea,select{font:inherit;color:inherit}
 .waiting-dots i:nth-child(3){animation-delay:.36s}
 @keyframes wait-pulse{0%,60%,100%{opacity:.25;transform:translateY(0)}
   30%{opacity:1;transform:translateY(-3px)}}
-.waiting.long{background:rgba(11, 37, 69,.09);border-color:rgba(11, 37, 69,.3)}
+.waiting.long{background:rgba(0, 0, 0,.09);border-color:rgba(0, 0, 0,.3)}
 .waiting.long b{color:#E7E9EC}
 .waiting.long span{color:#A2ACB8}
 .waiting.long .waiting-dots i{animation:none;opacity:.45;background:#A2ACB8}
@@ -237,7 +237,7 @@ input,textarea,select{font:inherit;color:inherit}
    peripheral region reads as something that was always there and is only now
    being noticed, which is the opposite of the message. */
 .arrived{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:13px 14px;
-  border-radius:13px;color:#0B2545;
+  border-radius:13px;color:#000000;
   background:linear-gradient(135deg,#16B8B0,#16B8B0 60%,#16B8B0);
   /* Neutral elevation, not a coloured halo. A bright teal fill on a near-black
      panel already has all the contrast this needs; a glow in its own colour
@@ -247,16 +247,16 @@ input,textarea,select{font:inherit;color:inherit}
 @keyframes arrive-in{from{opacity:0;transform:translateY(-14px) scale(.985)}
   to{opacity:1;transform:none}}
 .arrived-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;
-  background:rgba(11, 37, 69,.14)}
+  background:rgba(0, 0, 0,.14)}
 .arrived-ic svg{width:19px;height:19px}
 .arrived-txt{min-width:0;display:flex;flex-direction:column;gap:1px}
 .arrived-txt b{font-size:14px;font-weight:700;letter-spacing:-.01em}
 .arrived-txt span{font-size:12px;opacity:.78}
 .arrived-x{flex:none;margin-left:auto;width:28px;height:28px;border-radius:8px;
-  font-size:19px;line-height:1;color:#0B2545;opacity:.55;
+  font-size:19px;line-height:1;color:#000000;opacity:.55;
   transition:opacity .14s ease,background .14s ease}
-.arrived-x:hover{opacity:1;background:rgba(11, 37, 69,.12)}
-.arrived-x:focus-visible{outline:2px solid #0B2545;outline-offset:1px;opacity:1}
+.arrived-x:hover{opacity:1;background:rgba(0, 0, 0,.12)}
+.arrived-x:focus-visible{outline:2px solid #000000;outline-offset:1px;opacity:1}
 @media (prefers-reduced-motion:reduce){.arrived{animation:none}}
 
 .whobox .pillrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
@@ -341,7 +341,7 @@ textarea.inp{min-height:78px;resize:vertical}
 
 /* ── control bar ────────────────────────────────────────────────────── */
 .bar{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 22px;
-  border-top:1px solid var(--line);background:rgba(11, 37, 69,.92);backdrop-filter:blur(10px);flex-wrap:wrap}
+  border-top:1px solid var(--line);background:rgba(0, 0, 0,.92);backdrop-filter:blur(10px);flex-wrap:wrap}
 .ctl{display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 17px;border-radius:14px;
   background:var(--panel);border:1px solid var(--line);font-size:13px;font-weight:600;
   transition:background .15s ease,border-color .15s ease,color .15s ease}
@@ -354,7 +354,7 @@ textarea.inp{min-height:78px;resize:vertical}
 .ctl .n{padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.14);font-size:10.5px;font-weight:700}
 .ctl svg{flex:none}
 
-.scrim{position:fixed;inset:0;background:rgba(11, 37, 69,.72);display:grid;place-items:center;z-index:60;padding:22px}
+.scrim{position:fixed;inset:0;background:rgba(0, 0, 0,.72);display:grid;place-items:center;z-index:60;padding:22px}
 .modal{width:min(480px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
 .modal h3{margin:0 0 6px;font-size:16px}
 .modal p{margin:0 0 16px;font-size:13px;color:var(--ink-2);line-height:1.6}
@@ -370,7 +370,7 @@ textarea.inp{min-height:78px;resize:vertical}
   .stagewrap{grid-template-columns:minmax(0,1fr)}
   .stagewrap{grid-template-columns:minmax(0,1fr)}
   .side{position:fixed;left:0;top:60px;bottom:74px;width:min(390px,100%);z-index:50;
-    border-right:1px solid var(--line);box-shadow:0 0 0 100vmax rgba(11, 37, 69,.6)}
+    border-right:1px solid var(--line);box-shadow:0 0 0 100vmax rgba(0, 0, 0,.6)}
     .rtopic{display:none}
 }
 /* The brand badge is the real mark now, not a letter in a box. Keeping the
@@ -389,7 +389,7 @@ textarea.inp{min-height:78px;resize:vertical}
 .ndasmall a{color:#16B8B0}
 .ndatick{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.5;cursor:pointer;
   color:var(--ink)}
-.ndatick input{width:16px;height:16px;margin-top:2px;flex:none;accent-color:#0B2545}
+.ndatick input{width:16px;height:16px;margin-top:2px;flex:none;accent-color:#000000}
 .ndaerr{color:#E9776C;font-size:12.5px;margin:10px 0 0}
 .ndamark{margin:0 0 16px;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.5;
   color:var(--ink-2);background:rgba(22, 184, 176,.07);border:1px dashed rgba(22, 184, 176,.35)}
@@ -1580,7 +1580,7 @@ function Room({meeting, setMeeting}){
         <div className="whobox">
           <div className="nm">
             <span className="disc" style={{background: OTHER === 'mentor'
-              ? 'linear-gradient(135deg,#16B8B0,#0b2545)' : 'linear-gradient(135deg,#73D4D0,#0B2545)'}}>
+              ? 'linear-gradient(135deg,#16B8B0,#000000)' : 'linear-gradient(135deg,#73D4D0,#000000)'}}>
               {ini(themName)}</span>
             <span style={{minWidth:0}}>
               <div className="who-n">{themName}</div>

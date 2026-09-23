@@ -122,11 +122,11 @@ try {
   check('inference explained', txt().includes('confident'));
   check('evidence shown', txt().includes('matched'));
   check('mentor ranked', txt().includes('Ada Sample') && txt().includes('FIT SCORE'));
-  check('score breakdown drawn', $$('.brkrow').length >= 6, String($$('.brkrow').length));
-  check('portrait rendered as svg', !!$('.xcard svg.pf'));
+  check('score breakdown drawn', $$('.mc-bar').length >= 6, String($$('.mc-bar').length));
+  check('portrait rendered as svg', !!$('.mc .pf'));
 
   /* ── profile → booking ────────────────────────────── */
-  await click($('.xcard'));
+  await click($('.mc'));
   await waitFor(() => txt().includes('Advisory areas'), 5000);
   check('profile opens', txt().includes('Advisory areas') && txt().includes('Proof of impact'));
   check('slot grid drawn', $$('.slot').length > 0, String($$('.slot').length));

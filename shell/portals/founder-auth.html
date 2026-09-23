@@ -46,7 +46,7 @@
 :root{
   /* The founder's door, in the mark's colours. It had two palettes at once
      before this: a green base from the version of the product that was green,
-     and a #0B2545 accent painted over it — so the one screen a founder sees
+     and a #000000 accent painted over it — so the one screen a founder sees
      before they have an account agreed with neither the logo above it nor the
      app behind it.
 
@@ -54,10 +54,10 @@
      the same file the <img class="mk"> below renders. The ramp is the same one
      the founder app uses (features/experts/public/css/app.css) so the door and
      the room behind it are the same colour. */
-  --navy:#0B2545; --teal:#16B8B0;
-  --bg:#FFFFFF; --panel:#fff; --ink:#0B2545; --ink2:#0b2545; --muted:#0b2545;
+  --navy:#000000; --teal:#16B8B0;
+  --bg:#FFFFFF; --panel:#fff; --ink:#000000; --ink2:#000000; --muted:#000000;
   --line:#E7E9EC; --line2:#F0F2F4;
-  --g900:#0B2545; --g700:#0B2545; --g600:#0B2545; --g500:#0B2545; --g100:#DEF5F4; --g50:#F1FBFA;
+  --g900:#000000; --g700:#000000; --g600:#000000; --g500:#000000; --g100:#DEF5F4; --g50:#F1FBFA;
   /* Kept as names so every rule below still reads, pointed at the ramp. There
      is no blue in this document any more. */
   --blue:var(--g600); --blue2:var(--g700);
@@ -82,19 +82,19 @@ a{color:var(--blue)}
 .head p{margin:0;font-size:13px;color:var(--muted)}
 
 .box{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;
-  box-shadow:0 10px 34px rgba(11, 37, 69,.08)}
+  box-shadow:0 10px 34px rgba(0, 0, 0,.08)}
 
 .tabs{display:flex;gap:6px;background:var(--g50);border:1px solid var(--line2);
   border-radius:11px;padding:4px;margin:0 0 18px}
 .tabs button{flex:1;border:0;background:transparent;border-radius:8px;padding:8px 10px;
   font-size:13px;font-weight:600;color:var(--muted);transition:.15s}
 .tabs button[aria-selected="true"]{background:#fff;color:var(--ink);
-  box-shadow:0 1px 4px rgba(11, 37, 69,.10)}
+  box-shadow:0 1px 4px rgba(0, 0, 0,.10)}
 
 label{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin:0 0 6px}
 input{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
   font:inherit;color:var(--ink);background:#fff;outline:none;transition:.15s}
-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(11, 37, 69,.18)}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
 .field{margin-bottom:14px}
 .hint{font-size:11.5px;color:var(--muted);margin:5px 0 0}
 
@@ -119,8 +119,8 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(11, 37, 69,.18)}
 /* What the account is for, stated before anybody signs up rather than
    discovered after. */
 .grant{margin:16px 0 0;padding:13px 14px;border-radius:11px;
-  background:linear-gradient(135deg,rgba(11, 37, 69,.07),rgba(22, 184, 176,.09));
-  border:1px solid rgba(11, 37, 69,.18)}
+  background:linear-gradient(135deg,rgba(0, 0, 0,.07),rgba(22, 184, 176,.09));
+  border:1px solid rgba(0, 0, 0,.18)}
 .grant b{display:block;font-size:13px;color:var(--ink);margin-bottom:3px}
 .grant span{font-size:11.5px;color:var(--muted);line-height:1.55;display:block}
 .grant .amt{font-size:24px;font-weight:800;letter-spacing:-.6px;color:var(--blue);
@@ -143,7 +143,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(11, 37, 69,.18)}
   padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:#fff;
   font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;
   transition:border-color .14s,box-shadow .14s,transform .14s}
-.alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(11, 37, 69,.08);
+.alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(0, 0, 0,.08);
   transform:translateY(-1px)}
 .alt:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
 .alt svg{width:18px;height:18px;flex:none}
@@ -152,7 +152,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(11, 37, 69,.18)}
    fields and a code — moving that to its own page loses the number somebody
    just typed if they press back. */
 .phonebox{display:none;margin-top:11px;padding:13px;border:1px solid var(--line);
-  border-radius:11px;background:var(--g50,rgba(11, 37, 69,.04))}
+  border-radius:11px;background:var(--g50,rgba(0, 0, 0,.04))}
 .phonebox.on{display:block}
 .phonebox .row{display:flex;gap:8px}
 .phonebox .row input{flex:1}
@@ -173,14 +173,14 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(11, 37, 69,.18)}
   color:var(--muted);background:none;border:0;cursor:pointer;text-align:center;
   padding:4px}
 .forgot:hover{color:var(--blue);text-decoration:underline}
-.ok{background:#f1fbfa;border:1px solid #d0f1ef;color:#0b2545;border-radius:10px;
+.ok{background:#f1fbfa;border:1px solid #d0f1ef;color:#000000;border-radius:10px;
   padding:11px 13px;font-size:12.5px;line-height:1.55;margin:0 0 14px;display:none}
 .ok.on{display:block}
 .devlink{display:block;margin-top:8px;padding:8px 9px;border-radius:8px;
-  background:rgba(11, 37, 69,.07);border:1px solid rgba(11, 37, 69,.2);
+  background:rgba(0, 0, 0,.07);border:1px solid rgba(0, 0, 0,.2);
   font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);
   word-break:break-all;text-decoration:none}
-.devlink:hover{background:rgba(11, 37, 69,.13)}
+.devlink:hover{background:rgba(0, 0, 0,.13)}
 .devnote{display:block;font-size:10.5px;color:var(--muted);margin-top:6px;
   text-transform:uppercase;letter-spacing:.5px;font-weight:700}
 </style>

@@ -31,7 +31,7 @@ export default function Logo({ size = 32, className = '', id = 'vwp-arm-r' }) {
           <stop offset="1" stopColor="#16B8B0" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="14" fill="#0B2545" />
+      <rect width="64" height="64" rx="14" fill="#000000" />
       <path d="M17 21 L30.5 47.5" fill="none" stroke={`url(#${id})`} strokeWidth="8.6"
         strokeLinecap="round" strokeLinejoin="round" />
       <path d="M30.5 47.5 L44 13" fill="none" stroke="#FFFFFF" strokeWidth="8.6"

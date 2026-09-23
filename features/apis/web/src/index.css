@@ -24,7 +24,7 @@
   }
   /* The keyboard ring, in the brand rather than in the browser default. */
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid #0b2545;
+    outline: 2px solid #000000;
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -59,9 +59,9 @@
     border-radius: 8px;
     background: linear-gradient(
       100deg,
-      rgba(11, 37, 69, 0.06) 30%,
+      rgba(0, 0, 0, 0.06) 30%,
       rgba(22, 184, 176, 0.14) 50%,
-      rgba(11, 37, 69, 0.06) 70%
+      rgba(0, 0, 0, 0.06) 70%
     );
     background-size: 200% 100%;
     animation: vwp-shimmer 1.5s linear infinite;

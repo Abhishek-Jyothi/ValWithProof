@@ -15,7 +15,7 @@ const TEAM = [
     bio: 'Sets the product vision and leads how ValWithProof turns raw ideas into evidence founders can act on.',
     photo: '/assets/team/abhishek-jyothi.jpg',
     initials: 'AJ',
-    tint: 'linear-gradient(135deg,#0B2545,#0B2545)',
+    tint: 'linear-gradient(135deg,#000000,#000000)',
     linkedin: 'https://www.linkedin.com/in/abhishek-jyothi-624ab4293/',
   },
   {
@@ -24,7 +24,7 @@ const TEAM = [
     bio: 'Works across product and platform, shaping how validation signals are captured and scored.',
     photo: null,
     initials: 'JS',
-    tint: 'linear-gradient(135deg,#73D4D0,#0b2545)',
+    tint: 'linear-gradient(135deg,#73D4D0,#000000)',
     linkedin: 'https://www.linkedin.com/in/jeshwanth-sampath-400281362/',
   },
   {
@@ -33,7 +33,7 @@ const TEAM = [
     bio: 'Focused on the mentor network — how operators are sourced, matched, and kept engaged.',
     photo: '/assets/team/bhanu-prasad.jpg',
     initials: 'BM',
-    tint: 'linear-gradient(135deg,#919DAB,#0B2545)',
+    tint: 'linear-gradient(135deg,#919DAB,#000000)',
     linkedin: 'https://www.linkedin.com/in/bhanu-prasad-mangalapally-514282362/',
   },
   {
@@ -42,7 +42,7 @@ const TEAM = [
     bio: 'Builds the systems behind real-time signal collection and keeps the pipeline fast and reliable.',
     photo: '/assets/team/harish-arabaka.jpg',
     initials: 'HA',
-    tint: 'linear-gradient(135deg,#FFFFFF,#0B2545)',
+    tint: 'linear-gradient(135deg,#FFFFFF,#000000)',
     linkedin: 'https://www.linkedin.com/in/arabaka-harish888/',
   },
   {
@@ -51,7 +51,7 @@ const TEAM = [
     bio: 'Drives go-to-market and founder growth, getting ValWithProof in front of early teams.',
     photo: '/assets/team/chandra-reddy.jpg',
     initials: 'CG',
-    tint: 'linear-gradient(135deg,#A2ACB8,#0B2545)',
+    tint: 'linear-gradient(135deg,#A2ACB8,#000000)',
     linkedin: 'https://www.linkedin.com/in/chandrareddygangasaani/',
   },
   {
@@ -60,7 +60,7 @@ const TEAM = [
     bio: 'Owns design and the founder experience, from first click to reading the final report.',
     photo: '/assets/team/lokesh-yadav.jpg',
     initials: 'LY',
-    tint: 'linear-gradient(135deg,#919DAB,#0B2545)',
+    tint: 'linear-gradient(135deg,#919DAB,#000000)',
     linkedin: 'https://www.linkedin.com/in/lokesh-yadav-1266a241b/',
   },
   {
@@ -69,7 +69,7 @@ const TEAM = [
     bio: 'Turns raw market and demand signals into the numbers behind every validation score.',
     photo: '/assets/team/pradeep-kankanala.jpg',
     initials: 'PK',
-    tint: 'linear-gradient(135deg,#16B8B0,#0B2545)',
+    tint: 'linear-gradient(135deg,#16B8B0,#000000)',
     linkedin: 'https://www.linkedin.com/in/pradeepreddy-kankanala-a0b467337/',
   },
 ]

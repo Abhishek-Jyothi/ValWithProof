@@ -67,7 +67,7 @@
   letter-spacing: -.02em;
   line-height: 1;
   white-space: nowrap;
-  color: var(--ink, var(--text, #0B2545));
+  color: var(--ink, var(--text, #000000));
 }
 /* On a dark bar the wordmark takes the bar's ink rather than the page's. */
 :where(.topbar-dark, .cwh, .rbrand, .sidebar, .authhead, [data-on-dark]) .vwp-brand-name,
@@ -83,7 +83,7 @@
   letter-spacing: .09em;
   text-transform: uppercase;
   line-height: 1;
-  color: var(--g600, var(--brand, #0B2545));
+  color: var(--g600, var(--brand, #000000));
   white-space: nowrap;
 }
 :where(.cwh, .rbrand, .sidebar, .authhead, [data-on-dark]) .vwp-brand-sub,
@@ -193,7 +193,7 @@
 :where(a.card, a.tile, .card[role='button'], .card.clickable, .mrow, .mcard, .apicard):hover {
   transform: translateY(-2px);
   border-color: rgba(22, 184, 176, .38);
-  box-shadow: 0 14px 30px -18px rgba(11, 37, 69, .34), 0 1px 2px rgba(11, 37, 69, .05);
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .34), 0 1px 2px rgba(0, 0, 0, .05);
 }
 
 /* Tabs and rail rows: colour and ground, never size. A nav item that grows on
@@ -210,9 +210,9 @@
 .vwp-sk {
   border-radius: 8px;
   background: linear-gradient(100deg,
-    rgba(11, 37, 69, .06) 30%,
+    rgba(0, 0, 0, .06) 30%,
     rgba(22, 184, 176, .14) 50%,
-    rgba(11, 37, 69, .06) 70%);
+    rgba(0, 0, 0, .06) 70%);
   background-size: 200% 100%;
   animation: vwp-shimmer 1.5s linear infinite;
 }
@@ -269,7 +269,7 @@
   left: 0; right: 0; top: 0;
   height: 2px;
   border-radius: 2px 2px 0 0;
-  background: linear-gradient(90deg, #0B2545, #16B8B0 55%, #16B8B0);
+  background: linear-gradient(90deg, #000000, #16B8B0 55%, #16B8B0);
   opacity: .9;
 }
 

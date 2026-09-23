@@ -11,6 +11,7 @@ import { toast, openModal, closeModal } from '../ui.js';
 import { navigate, viewToken, isStale } from '../router.js';
 import { withPayment } from '../pay.js';
 import { ringMentor } from '../call.js';
+import { catalogCard, catalogGrid } from '../catalog.js';
 
 /* Which part of the founder's day an hour falls in. The boundaries are the
    ones people use when they say "morning" — not thirds of a clock.
@@ -666,53 +667,46 @@ export async function mentorView(root, id) {
       const B = new Set((b ?? []).map((x) => String(x).toLowerCase()));
       return (a ?? []).filter((x) => B.has(String(x).toLowerCase()));
     };
-    const scored = (state.mentors ?? [])
-      .filter((x) => x && x.id !== m.id)
+    const others = (state.mentors ?? []).filter((x) => x && x.id !== m.id);
+    if (!others.length) return null;
+
+    const LIMIT = 6;
+    const scored = others
       .map((x) => {
         const areas = overlap(m.expertise, x.expertise);
         const inds  = overlap(m.domains, x.domains);
         const stgs  = overlap(m.stages, x.stages);
         return {
           x,
-          shared: [...areas, ...inds],
+          shared: [...areas, ...inds, ...stgs],
           score: areas.length * 3 + inds.length * 2 + stgs.length,
         };
       })
-      /* Nothing in common is not a weak match, it is not a match. Three
-         random mentors under "Similar mentors" is worse than no row. */
-      .filter((s) => s.score > 0)
       .sort((a, b) => b.score - a.score
         || (b.x.sessions ?? 0) - (a.x.sessions ?? 0)
-        || String(a.x.name).localeCompare(String(b.x.name)))
-      .slice(0, 3);
+        || (b.x.rating ?? 0) - (a.x.rating ?? 0)
+        || String(a.x.name).localeCompare(String(b.x.name)));
 
-    if (!scored.length) return null;
+    /* The similar ones first, then — so the row is never a dead end — the
+       rest of the directory, most established first. A mentor with nothing
+       in common is never labelled similar: they carry no "In common" tags and
+       the heading says "More mentors" when nobody overlaps at all. */
+    const picks = scored.slice(0, LIMIT);
+    const anySimilar = picks.some((p) => p.score > 0);
+    const first = m.name.split(' ')[0];
 
     return el('section.similar',
-      el('div.similar-head',
-        el('h2', 'Similar mentors'),
-        el('p.help', 'Matched on the advisory areas, industries and founder '
-          + `stages they share with ${m.name.split(' ')[0]}.`)),
-      el('div.similar-grid.vwp-stagger', scored.map(({ x, shared }) => {
-        const paid = x.priceMode === 'paid' && Number(x.sessionPriceInr) > 0;
-        const role = [x.occupation, x.company].filter(Boolean).join(' · ');
-        return el('a.simcard', {
-          href: `#/mentor/${encodeURIComponent(x.id)}`,
-          /* navigate() rather than letting the hash change on its own: the
-             router listens for it either way, but this keeps the click on
-             the same path every other link in the app takes. */
-          onclick: (e) => { e.preventDefault(); navigate(`/mentor/${x.id}`); },
-        },
-          portrait(x, { size: 44 }),
-          el('div.sim-main',
-            el('b', x.name),
-            role ? el('span.sim-role', role) : null,
-            el('div.row.wrap', { style: { gap: '5px', marginTop: 'var(--s2)' } },
-              shared.slice(0, 2).map((s) => el('span.tag.g', s)))),
-          el('div.sim-price',
-            el('b', paid ? `₹${Number(x.sessionPriceInr).toLocaleString('en-IN')}` : 'Free'),
-            el('span', `${x.sessionMins ?? 45} min`)));
-      })));
+      el('div.similar-top',
+        el('div.grow',
+          el('h2', anySimilar ? 'Similar mentors' : 'More mentors on ValWithProof'),
+          el('p.help', anySimilar
+            ? `Matched on the advisory areas, industries and founder stages they share with ${first}.`
+            : `Nobody else lists the same areas as ${first} yet — here is who else is in the directory.`)),
+        el('button.btn', { onclick: () => navigate('/browse') }, 'Browse all mentors →')),
+      catalogGrid(picks.map(({ x, shared, score }) => catalogCard(x, {
+        shared: score > 0 ? shared : null,
+        onInstant: (y) => { state.wantInstant = y.id; navigate(`/mentor/${y.id}`); },
+      })), { cols: 3 }));
   }
 
   /* ── the booking sheet ────────────────────────────────────────────────
