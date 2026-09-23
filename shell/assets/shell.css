@@ -1083,8 +1083,19 @@ iframe.feature {
 .main { position: relative; isolation: isolate; background: transparent; }
 .main::before,
 .main::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.main::before { background: #F5F8FD url(/assets/bg/bg-light.webp) center / cover no-repeat; }
-:root[data-theme="dark"] .main::before { background: #0A0F1A url(/assets/bg/bg-dark.webp) center / cover no-repeat; }
+/* The artwork is a busy doodle pattern, so a wash sits over it: text that
+   is not on a card (tab labels, section headings) must never land on a
+   doodle at full strength. */
+.main::before {
+  background:
+    linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,.55)),
+    #C2D0DD url(/assets/bg/bg-light.webp) center / cover no-repeat;
+}
+:root[data-theme="dark"] .main::before {
+  background:
+    linear-gradient(rgba(6,14,20,.55), rgba(6,14,20,.55)),
+    #132631 url(/assets/bg/bg-dark.webp) center / cover no-repeat;
+}
 /* The mark, drawn from its own silhouette and tinted to the theme's ink —
    never its colours at 5%, which would read as a stain rather than a mark. */
 .main::after {

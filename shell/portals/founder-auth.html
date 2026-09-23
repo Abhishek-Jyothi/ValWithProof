@@ -190,8 +190,8 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
    The same artwork the product wears behind its main column (shell.css,
    "backdrop"): light on white, dark on black, the VWP mark as a faint
    watermark. Fixed, so a long form scrolls over it rather than dragging it. */
-body{background:#F5F8FD url(/assets/bg/bg-light.webp) center / cover no-repeat fixed;position:relative;isolation:isolate}
-:root[data-theme="dark"] body{background:#0A0F1A url(/assets/bg/bg-dark.webp) center / cover no-repeat fixed}
+body{background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5)) fixed,#C2D0DD url(/assets/bg/bg-light.webp) center / cover no-repeat fixed;position:relative;isolation:isolate}
+:root[data-theme="dark"] body{background:linear-gradient(rgba(6,14,20,.5),rgba(6,14,20,.5)) fixed,#132631 url(/assets/bg/bg-dark.webp) center / cover no-repeat fixed}
 body::after{content:'';position:fixed;right:6%;bottom:7%;width:min(34vw,420px);aspect-ratio:1;z-index:-1;
   pointer-events:none;background:#0B2A55;opacity:.04;
   -webkit-mask:url(/assets/logo-mark.svg) center / contain no-repeat;
