@@ -1119,3 +1119,15 @@ iframe.feature { background: transparent; }
 :root:root body .hero::before,
 :root:root body .hero::after { display: none; }
 @media print { .main::before, .main::after { display: none !important; } }
+
+/* ── Idea dashboard: full width ───────────────────────────────────────────
+   The idea box, the note under it, the validation journey and the idea
+   history used to sit in a 780–860px column in the middle of the pane. They
+   now span the main column, all four on the same 32px gutter so their edges
+   line up. */
+#home .hero { padding-left: 32px; padding-right: 32px; }
+#home .idea-box, #home .idea-note { max-width: none; }
+#home .jy, #home .ideas { max-width: none; padding-left: 32px; padding-right: 32px; }
+@media (max-width: 620px) {
+  #home .hero, #home .jy, #home .ideas { padding-left: 16px; padding-right: 16px; }
+}
