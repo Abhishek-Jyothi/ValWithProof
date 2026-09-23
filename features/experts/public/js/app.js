@@ -27,12 +27,10 @@ let bell = null;
    this layout pass exists to remove. The route below still resolves, so the
    sidebar link, a bookmark and a deep link all land on it. */
 const TABS = [
-  /* ONE tab for finding a mentor. "Find a mentor" (ranked against your brief)
-     and "Browse mentors" (the whole directory) used to be two tabs side by
-     side answering what a founder experiences as one question — who should I
-     talk to. They are two modes of one page now, switched by the segmented
-     control at its head (see `findShell` below). Both routes still resolve,
-     so bookmarks and in-app links to /browse keep working. */
+  /* Find a mentor is the ranked shortlist only. The whole directory lives in
+     the product sidebar as "Browse mentors" (the /catalog route below), so it
+     is no longer offered a second time here. /browse still resolves — to the
+     same catalog — so old links keep working. */
   ['match', 'Find a mentor', '/match'],
   ['meetings', 'My meetings', '/meetings'],
   ['messages', 'Messages', '/messages'],
@@ -111,45 +109,23 @@ async function boot() {
 
 function render(name, params) {
   window.scrollTo(0, 0);
-  document.body.classList.toggle('catalog-only', name === 'catalog');
+  document.body.classList.toggle('catalog-only', name === 'catalog' || name === 'browse');
   paintChrome();
   try {
     switch (name) {
       case 'mentor':   return void mentorView(view, params.id);
-      case 'browse':   return void browseView(findShell('browse'));
+      case 'browse':
       case 'catalog':  return void browseView(view);
       case 'meetings': return void meetingsView(view);
       case 'messages': return void messagesView(view, params.mentorId);
       case 'session':  return void sessionView(view);
       case 'pitch':    return void pitchView(view);
-      default:         return void matchView(findShell('match'));
+      default:         return void matchView(view);
     }
   } catch (err) {
     console.error(err);
     mount(view, errorBar({ message: err.message, status: 500 }, () => resolve()));
   }
-}
-
-/* ── Find a mentor: one page, two modes ────────────────────────────────────
-   Paints the mode switch into #view and hands the view below it a child node
-   to mount into. Switching modes is a route change (/match ⇄ /browse), not a
-   local toggle, on purpose: each mode starts a poll of its own, and the router
-   is what stops the one being left (router.js, onLeave). A toggle that swapped
-   views in place would leave the other mode's timer running underneath. */
-function findShell(mode) {
-  const body = el('div.find-body');
-  const opt = (key, label, sub, href) => el('button', {
-    type: 'button', role: 'tab',
-    class: `find-opt${mode === key ? ' on' : ''}`,
-    'aria-selected': mode === key ? 'true' : 'false',
-    onclick: () => { if (mode !== key) navigate(href); },
-  }, el('b', label), el('span', sub));
-  mount(view,
-    el('div.find-switch', { role: 'tablist', 'aria-label': 'How to find a mentor' },
-      opt('match', 'Matched for my idea', 'Ranked against your brief', '/match'),
-      opt('browse', 'Browse all mentors', 'The whole verified directory', '/browse')),
-    body);
-  return body;
 }
 
 /* ── the account menu ──────────────────────────────────────────────────────

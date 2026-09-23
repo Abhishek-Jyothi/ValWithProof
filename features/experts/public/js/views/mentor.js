@@ -708,7 +708,12 @@ export async function mentorView(root, id) {
           el('p.help', anySimilar
             ? `Matched on the advisory areas, industries and founder stages they share with ${first}.`
             : `Nobody else lists the same areas as ${first} yet — here is who else is in the directory.`)),
-        el('button.btn', { onclick: () => navigate('/browse') }, 'Browse all mentors →')),
+        /* The directory is the product sidebar's Browse mentors page now, so
+           inside the shell this goes there rather than to an in-frame copy. */
+        el('button.btn', { onclick: () => {
+          if (window.parent !== window) { try { top.location.assign('/app/mentors'); return; } catch { /* standalone */ } }
+          navigate('/catalog');
+        } }, 'Browse all mentors →')),
       catalogGrid(picks.map(({ x, shared, score }) => catalogCard(x, {
         shared: score > 0 ? shared : null,
         onInstant: (y) => { state.wantInstant = y.id; navigate(`/mentor/${y.id}`); },
