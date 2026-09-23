@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<!-- Light/dark before first paint: sets <html data-theme>. See /assets/theme.js. -->
+<script src="/assets/theme.js"></script>
 <title>ValWithProof — Sign in</title>
 <!-- The mark, said three ways. A tab shows the SVG; anything that cannot
      read one falls back to the .ico, which is multi-size and is also what a
@@ -103,10 +105,10 @@ button{font:inherit;cursor:pointer}
 .door .go{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
   border-radius:999px;padding:11px 20px;border:1px solid;
   transition:background .18s ease,color .18s ease,border-color .18s ease}
-.door.founder .go{border-color:var(--line);color:var(--g700);background:#fff}
-.door.founder:hover .go{background:var(--g600);border-color:var(--g600);color:#fff}
+.door.founder .go{border-color:var(--line);color:var(--g700);background:var(--th-surface,#fff)}
+.door.founder:hover .go{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
 .door.mentor .go{border-color:rgba(255,255,255,.3);color:#fff;background:rgba(255,255,255,.09)}
-.door.mentor:hover .go{background:#fff;border-color:#fff;color:var(--g900)}
+.door.mentor:hover .go{background:var(--th-surface,#fff);border-color:#fff;color:var(--g900)}
 .door .go svg{transition:transform .18s ease}
 .door:hover .go svg{transform:translateX(3px)}
 
@@ -141,6 +143,7 @@ button{font:inherit;cursor:pointer}
      states, reduced motion, print. See the head of the file. -->
 <link rel="stylesheet" href="/assets/polish.css">
 <link rel="stylesheet" href="/assets/brand.css">
+<link rel="stylesheet" href="/assets/theme.css">
 </head>
 <body>
 

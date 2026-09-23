@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<!-- Light/dark before first paint: sets <html data-theme>. See /assets/theme.js. -->
+<script src="/assets/theme.js"></script>
 <!-- Says which role this page is, on every request it makes. Must come
      before anything that fetches — see the head of the file. -->
 <script src="/assets/role.js"></script>
@@ -82,7 +84,7 @@ a{color:var(--g700)}
 @media(max-width:620px){.app{padding-left:14px;padding-right:14px}}
 
 /* ── chrome ───────────────────────────────────────────────────────────── */
-.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);
+.topbar{position:sticky;top:0;z-index:40;background:rgba(var(--th-surface-rgb,255, 255, 255), .94);
   backdrop-filter:blur(9px);border-bottom:1px solid var(--line);margin-bottom:22px}
 .topbar-in{max-width:1180px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:14px}
 .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:-.3px;
@@ -94,7 +96,7 @@ a{color:var(--g700)}
 .topnav button{font-size:13px;font-weight:600;color:var(--muted);padding:7px 11px;border-radius:9px}
 .topnav button:hover{background:var(--g50);color:var(--ink)}
 .topnav button.on{background:var(--g100);color:var(--g700)}
-.navcount{margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--g600);color:#fff;
+.navcount{margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--g600);color:var(--th-on-strong,#fff);
   font-size:10.5px;font-weight:700}
 .navcount.red{background:var(--danger)}
 .whoami{text-align:right;line-height:1.25}
@@ -127,11 +129,11 @@ a{color:var(--g700)}
 }
 
 /* ── shared bits ──────────────────────────────────────────────────────── */
-.btn{padding:8px 14px;border-radius:var(--r-md);border:1px solid var(--line);background:#fff;
+.btn{padding:8px 14px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--th-surface,#fff);
   font-size:13px;font-weight:600;transition:border-color .14s,background .14s,box-shadow .14s}
 .btn:hover{border-color:var(--g500)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.g{background:var(--g600);border-color:var(--g600);color:#fff}
+.btn.g{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
 .btn.g:hover{background:var(--g700);border-color:var(--g700)}
 .btn.dg{color:var(--danger);border-color:var(--danger-soft)}
 .btn.dg:hover{border-color:var(--danger);background:var(--danger-soft)}
@@ -154,7 +156,7 @@ h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
 .field label{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);
   letter-spacing:.3px;margin-bottom:5px}
 .field input,.field select,.field textarea{width:100%;padding:9px 11px;border-radius:var(--r-md);
-  border:1px solid var(--line);background:#fff;font-size:13.5px}
+  border:1px solid var(--line);background:var(--th-surface,#fff);font-size:13.5px}
 .field textarea{min-height:90px;resize:vertical;line-height:1.55}
 .field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--g500);
   outline-offset:-1px;border-color:var(--g500)}
@@ -163,13 +165,13 @@ h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
 @media(max-width:560px){.two{grid-template-columns:1fr}}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;
+.chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--th-surface,#fff);
   font-size:12px;font-weight:600;color:var(--ink2);transition:border-color .13s,background .13s}
 .chip:hover{border-color:var(--g500)}
-.chip.on{background:var(--g600);border-color:var(--g600);color:#fff}
+.chip.on{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
 
 .err{padding:10px 12px;border-radius:var(--r-md);background:var(--danger-soft);
-  border:1px solid rgba(179, 38, 30,.25);color:#B3261E;font-size:12.5px;margin-bottom:13px;line-height:1.55}
+  border:1px solid rgba(179, 38, 30,.25);color:var(--th-danger,#B3261E);font-size:12.5px;margin-bottom:13px;line-height:1.55}
 .note{padding:11px 13px;border-radius:var(--r-md);background:var(--g50);border:1px solid var(--g100);
   font-size:12.5px;color:var(--ink2);line-height:1.6;margin-bottom:14px}
 
@@ -187,7 +189,7 @@ h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
 .tabs{display:flex;gap:3px;padding:3px;background:var(--g50);border:1px solid var(--line);
   border-radius:var(--r-md);margin-bottom:18px}
 .tabs button{flex:1;padding:8px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}
-.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0, 0, 0,.08)}
+.tabs button.on{background:var(--th-surface,#fff);color:var(--ink);box-shadow:0 1px 3px rgba(0, 0, 0,.08)}
 
 /* ── founder cards, for the investor to read ──────────────────────────── */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
@@ -196,7 +198,7 @@ h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
 .fcard:hover{border-color:var(--g500);box-shadow:0 6px 20px rgba(0, 0, 0,.07)}
 .fhead{display:flex;gap:11px;align-items:flex-start;margin-bottom:11px}
 .disc{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;
-  background:linear-gradient(140deg,var(--g600),var(--g900));color:#fff;font-weight:700;font-size:14px}
+  background:linear-gradient(140deg,var(--g600),var(--g900));color:var(--th-on-strong,#fff);font-weight:700;font-size:14px}
 .fname{font-weight:650;font-size:14.5px;letter-spacing:-.2px}
 .frole{font-size:12px;color:var(--muted);margin-top:1px}
 .fline{font-size:13px;color:var(--ink2);line-height:1.55;margin:0 0 10px}
@@ -222,7 +224,7 @@ h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
 .msgs{max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:11px}
 .msg{max-width:82%;padding:9px 12px;border-radius:13px;font-size:13px;line-height:1.55;
   white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.me{align-self:flex-end;background:var(--g600);color:#fff;border-bottom-right-radius:5px}
+.msg.me{align-self:flex-end;background:var(--g600);color:var(--th-on-strong,#fff);border-bottom-right-radius:5px}
 .msg.them{align-self:flex-start;background:var(--g50);border:1px solid var(--line2);
   border-bottom-left-radius:5px}
 .msg.sys{align-self:center;background:none;color:var(--muted);font-size:11.5px;padding:2px;
@@ -240,7 +242,7 @@ h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
   font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--muted)}
 .orline::before,.orline::after{content:'';flex:1;height:1px;background:var(--line)}
 .alt{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
-  padding:11px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:#fff;
+  padding:11px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--th-surface,#fff);
   font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:9px;
   transition:border-color .14s,box-shadow .14s,transform .14s}
 .alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(0, 0, 0,.08);
@@ -253,6 +255,7 @@ h2{font-size:16px;letter-spacing:-.3px;margin:0 0 4px}
 
 .boot{display:grid;place-items:center;min-height:100vh;color:var(--muted);font-size:13px}
 </style>
+<link rel="stylesheet" href="/assets/theme.css">
 </head>
 <body>
 <div id="root"></div>
@@ -793,10 +796,10 @@ function Browse({onIntro}){
       <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search company, sector or idea"
         aria-label="Search founders"
         style={{flex:'1 1 240px',padding:'9px 12px',borderRadius:'var(--r-md)',
-          border:'1px solid var(--line)',background:'#fff',fontSize:13.5}}/>
+          border:'1px solid var(--line)',background:'var(--th-surface,#fff)',fontSize:13.5}}/>
       <select value={stage} onChange={e=>setStage(e.target.value)} aria-label="Filter by stage"
         style={{padding:'9px 12px',borderRadius:'var(--r-md)',border:'1px solid var(--line)',
-          background:'#fff',fontSize:13.5}}>
+          background:'var(--th-surface,#fff)',fontSize:13.5}}>
         <option value="">Any stage</option>
         {TAXONOMY.stages.map(s => <option key={s} value={s}>{s}</option>)}
       </select>

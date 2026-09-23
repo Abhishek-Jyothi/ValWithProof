@@ -191,7 +191,7 @@ input,select,textarea{font:inherit;color:inherit}
 .app{max-width:1180px;margin:0 auto;padding:0 20px}
 main.app{padding-bottom:100px}
 
-.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.92);
+.topbar{position:sticky;top:0;z-index:40;background:rgba(var(--th-surface-rgb,255, 255, 255), .92);
   backdrop-filter:blur(9px);border-bottom:1px solid var(--line);margin-bottom:20px}
 /* A teal hairline along the bottom of the bar, fading at both ends. It sits
    ON the 1px border rather than adding a second one, so the bar is the height
@@ -333,9 +333,9 @@ h3{font-size:var(--t-sm);font-weight:var(--w-head);line-height:var(--lh-head);
   border-radius:var(--r-md);padding:var(--s2) var(--s4);
   font-size:var(--t-ui);font-weight:var(--w-ui);line-height:1.2;
   box-shadow:var(--e1);transition:background .14s,border-color .14s,color .14s}
-.btn:hover{border-color:rgba(0, 0, 0,.22);background:var(--surface-raised)}
+.btn:hover{border-color:rgba(var(--th-ink-rgb,0, 0, 0),.22);background:var(--surface-raised)}
 .btn:focus-visible{outline:2px solid var(--g500);outline-offset:2px}
-.btn.p{background:var(--g600);border-color:var(--g600);color:#fff;font-weight:var(--w-head)}
+.btn.p{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff);font-weight:var(--w-head)}
 .btn.p:hover{background:var(--g700);border-color:var(--g700)}
 .btn:disabled{background:var(--line2);border-color:transparent;color:var(--muted);
   cursor:not-allowed;box-shadow:none}
@@ -357,7 +357,7 @@ h3{font-size:var(--t-sm);font-weight:var(--w-head);line-height:var(--lh-head);
 .tag{display:inline-flex;align-items:center;gap:var(--s1);background:var(--g50);color:var(--ink2);
   border-radius:var(--r-sm);padding:var(--s1) var(--s2);
   font-size:var(--t-xs);font-weight:var(--w-ui);line-height:1.35;border:1px solid var(--line2)}
-.tag.g{background:var(--g100);color:var(--g700);border-color:rgba(0, 0, 0,.32)}
+.tag.g{background:var(--g100);color:var(--g700);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.32)}
 .tag.w{background:var(--warn-soft);color:var(--warn);border-color:rgba(255, 255, 255,.32)}
 .tag.d{background:var(--danger-soft);color:var(--danger);border-color:rgba(179, 38, 30,.32)}
 
@@ -365,7 +365,7 @@ h3{font-size:var(--t-sm);font-weight:var(--w-head);line-height:var(--lh-head);
 .vbadge{display:inline-flex;align-items:center;gap:var(--s1);
   font-size:var(--t-xs);font-weight:var(--w-ui);
   color:var(--g700);background:var(--g100);border-radius:var(--r-sm);
-  padding:var(--s1) var(--s2);border:1px solid rgba(0, 0, 0,.26)}
+  padding:var(--s1) var(--s2);border:1px solid rgba(var(--th-ink-rgb,0, 0, 0),.26)}
 /* The fill is data — each tier carries its own colour from the registry — so
    only the type and the shape are settled here. A rectangle with a pill radius
    was the thing making three different badges read as three different systems
@@ -390,8 +390,8 @@ h3{font-size:var(--t-sm);font-weight:var(--w-head);line-height:var(--lh-head);
 .banner{display:flex;gap:11px;border-radius:12px;padding:12px 15px;font-size:12.5px;margin-bottom:18px;
   background:var(--g50);border:1px solid var(--line);color:var(--ink2)}
 .banner b{color:var(--g900)}
-.banner.warn{background:var(--warn-soft);border-color:rgba(0, 0, 0,.30);color:var(--warn)}
-.banner.warn b{color:#000000}
+.banner.warn{background:var(--warn-soft);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.30);color:var(--warn)}
+.banner.warn b{color:var(--th-ink,#000000)}
 
 label.f{display:block;font-size:var(--t-xs);font-weight:var(--w-ui);color:var(--ink2);
   margin:0 0 var(--s2)}
@@ -421,7 +421,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
   display:inline-flex;align-items:center;gap:var(--s2)}
 .chip:hover{background:var(--surface-hover)}
 .chip:focus-visible{outline:2px solid var(--g500);outline-offset:2px}
-.chip.on{background:var(--g600);border-color:var(--g600);color:#fff;font-weight:var(--w-head)}
+.chip.on{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff);font-weight:var(--w-head)}
 
 /* How many mentors advise on this area. A count on the chip, so the founder
    sees the supply side of their own choice before they choose it. */
@@ -429,7 +429,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
   font-size:var(--t-eyebrow);font-weight:var(--w-ui);
   line-height:17px;text-align:center;background:var(--line2);color:var(--muted);
   font-variant-numeric:tabular-nums}
-.chip.on .chipn{background:rgba(255,255,255,.24);color:#fff}
+.chip.on .chipn{background:rgba(255,255,255,.24);color:var(--th-on-strong,#fff)}
 /* Nobody has ticked this in their advisory scope. Dimmed rather than disabled:
    it is still a true thing to be stuck on, the pipeline will fall back to
    related areas, and hiding it would hide the gap from whoever needs to fill
@@ -453,7 +453,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
   font-size:11.5px;font-weight:600;border:1px solid transparent;line-height:1.35}
 .cover-item small{font-weight:500;opacity:.8}
 .cover-ic{font-weight:800;font-size:11px;line-height:1}
-.cover-item.yes{background:var(--g100);color:var(--g700);border-color:rgba(0, 0, 0,.26)}
+.cover-item.yes{background:var(--g100);color:var(--g700);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.26)}
 .cover-item.near{background:var(--gold-soft);color:var(--gold);border-color:rgba(255, 255, 255,.34)}
 /* The gap. Stated plainly and not in red — a mentor not covering one of four
    areas is information, not an error. */
@@ -480,7 +480,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
    Anything that leaves this product. The arrow is part of the promise: it says
    a new tab is about to open, before it opens. */
 .exlink{color:var(--g700);font-weight:600;text-decoration:none;
-  border-bottom:1px solid rgba(0, 0, 0,.3);transition:border-color .14s,color .14s}
+  border-bottom:1px solid rgba(var(--th-ink-rgb,0, 0, 0),.3);transition:border-color .14s,color .14s}
 .exlink:hover{color:var(--g800);border-bottom-color:var(--g600)}
 .exlink-ic{font-size:.82em;margin-left:3px;opacity:.75;vertical-align:baseline}
 
@@ -505,9 +505,9 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
 
 /* expert cards */
 .xcard{position:relative;overflow:hidden;cursor:pointer;transition:border-color .12s,transform .12s}
-.xcard:hover{border-color:rgba(0, 0, 0,.4);transform:translateY(-1px)}
+.xcard:hover{border-color:rgba(var(--th-ink-rgb,0, 0, 0),.4);transform:translateY(-1px)}
 .stripe{height:4px}
-.rank{position:absolute;top:0;left:0;background:var(--g500);color:#fff;font-size:10.5px;
+.rank{position:absolute;top:0;left:0;background:var(--g500);color:var(--th-on-strong,#fff);font-size:10.5px;
   font-weight:800;padding:3px 11px;border-radius:0 0 12px 0;letter-spacing:.4px;z-index:2}
 .fit{text-align:right;flex:none}
 .fit .n{font-size:25px;font-weight:800;letter-spacing:-1px;line-height:1}
@@ -598,7 +598,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
 .wk-col{min-width:0;border-radius:10px;padding:2px;border:1px solid transparent}
 /* The day the other two views are centred on. Marked here so that switching
    Week → Month → Week lands somewhere recognisable rather than anywhere. */
-.wk-col.on{border-color:rgba(0, 0, 0,.3);background:var(--g50)}
+.wk-col.on{border-color:rgba(var(--th-ink-rgb,0, 0, 0),.3);background:var(--g50)}
 .wk-day{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;
   border:none;background:transparent;border-radius:8px;padding:5px 2px 6px;
   transition:background .12s}
@@ -619,8 +619,8 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
   border-radius:7px;padding:5px 2px;font-size:11.5px;font-weight:700;color:var(--ink);
   font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;
   transition:background .12s,border-color .12s}
-.wslot:hover{background:var(--g50);border-color:rgba(0, 0, 0,.32)}
-.wslot.on{background:var(--g600);border-color:var(--g600);color:#fff}
+.wslot:hover{background:var(--g50);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.32)}
+.wslot.on{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
 .wslot.taken{display:block;background:var(--well);border-color:transparent;color:var(--muted);
   text-decoration:line-through;text-decoration-thickness:1px;cursor:not-allowed;font-weight:600}
 
@@ -665,17 +665,17 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
   gap:2px;border:1px solid transparent;border-radius:8px;background:var(--surface-raised);
   font-size:12px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;
   padding:0;line-height:1;transition:background .12s,border-color .12s}
-.cal-day:hover{background:var(--g50);border-color:rgba(0, 0, 0,.3)}
-.cal-day.on{background:var(--g600);border-color:var(--g600);color:#fff}
+.cal-day:hover{background:var(--g50);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.3)}
+.cal-day.on{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
 /* A day with nothing on it. Rendered as a span rather than a disabled button:
    there is nothing to press, so it should not be in the tab order at all. */
 .cal-day.off{aspect-ratio:1;display:grid;place-items:center;font-size:12px;font-weight:500;
   color:var(--line-strong,#B6BEC7);background:transparent;border:1px solid transparent}
 .cal-mark{width:4px;height:4px;border-radius:50%;background:var(--g500);display:block}
-.cal-day.on .cal-mark{background:#fff}
+.cal-day.on .cal-mark{background:var(--th-surface,#fff)}
 /* A day some of whose hours are already being offered. */
 .cal-day.has .cal-mark{width:12px;border-radius:2px;background:var(--g600)}
-.cal-day.on.has .cal-mark{background:#fff}
+.cal-day.on.has .cal-mark{background:var(--th-surface,#fff)}
 .cal-key{display:flex;gap:12px;justify-content:center;margin-top:9px;font-size:10.5px;
   color:var(--muted)}
 .cal-key span{display:inline-flex;align-items:center;gap:5px}
@@ -691,12 +691,12 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
 .slotr{display:grid;grid-template-columns:74px 1fr auto;align-items:center;gap:10px;width:100%;
   text-align:left;border:1px solid var(--line);background:var(--surface-raised);
   border-radius:9px;padding:8px 11px;margin-bottom:5px;transition:background .12s,border-color .12s}
-.slotr:hover{background:var(--g50);border-color:rgba(0, 0, 0,.32)}
+.slotr:hover{background:var(--g50);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.32)}
 .slotr-t{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 .slotr-th{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .slotr-x{font-size:11px;font-weight:700;color:var(--g700)}
 .slotr.on{background:var(--g600);border-color:var(--g600)}
-.slotr.on .slotr-t,.slotr.on .slotr-x{color:#fff}
+.slotr.on .slotr-t,.slotr.on .slotr-x{color:var(--th-on-strong,#fff)}
 .slotr.on .slotr-th{color:var(--g100)}
 /* An hour somebody else has already asked for. Shown rather than removed: a
    slot that quietly disappears between two visits reads as a broken calendar,
@@ -726,7 +726,7 @@ textarea.inp{resize:vertical;min-height:88px;line-height:var(--lh-body)}
    Nothing is gated any more. */
 
 /* upload */
-.drop{border:2px dashed rgba(0, 0, 0,.35);border-radius:14px;padding:26px;text-align:center;background:var(--g50)}
+.drop{border:2px dashed rgba(var(--th-ink-rgb,0, 0, 0),.35);border-radius:14px;padding:26px;text-align:center;background:var(--g50)}
 .drop.has{border-style:solid;border-color:var(--g600);background:var(--surface-raised);text-align:left;padding:15px}
 .filerow{display:flex;gap:12px;align-items:center}
 .pdfic{width:40px;height:48px;border-radius:6px;background:var(--surface-raised);border:1px solid var(--line);
@@ -755,13 +755,13 @@ tr:last-child td{border-bottom:0}
 .thread.on{background:var(--g50);border-left-color:var(--g600)}
 .thread .nm{font-weight:700;font-size:13px}
 .thread .pv{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.unread{background:var(--g500);color:#fff;border-radius:999px;min-width:18px;height:18px;padding:0 5px;
+.unread{background:var(--g500);color:var(--th-on-strong,#fff);border-radius:999px;min-width:18px;height:18px;padding:0 5px;
   font-size:10.5px;font-weight:800;display:grid;place-items:center;flex:none}
 .panehd{display:flex;gap:11px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}
 .stream{height:400px;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--g50)}
 .bub{max-width:74%;padding:9px 13px;border-radius:13px;font-size:12.5px;line-height:1.45}
 .bub.them{background:var(--surface-raised);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
-.bub.me{background:var(--g500);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.bub.me{background:var(--g500);color:var(--th-on-strong,#fff);align-self:flex-end;border-bottom-right-radius:4px}
 .bub.sys{align-self:center;background:transparent;color:var(--muted);font-size:11px;text-align:center;max-width:100%}
 .stamp{font-size:10px;opacity:.62;margin-top:3px}
 /* A conversation that has closed with its session. Same footprint as the
@@ -825,11 +825,11 @@ tr:last-child td{border-bottom:0}
    it borrows the waiting panel's shape and changes only what has changed —
    the dot stops pulsing, because nothing is being waited for any more, and
    the proposed slot is the one thing on the panel drawn as chosen. */
-.waiting.proposed{background:var(--g100);border-color:rgba(0, 0, 0,.34)}
+.waiting.proposed{background:var(--g100);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.34)}
 .waiting-dot.answered{background:var(--g600);animation:none;
   box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
-.waiting-slot.pick{background:var(--g600);border-color:var(--g600);color:#fff}
-.waiting-slot.pick b{color:#fff}
+.waiting-slot.pick{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
+.waiting-slot.pick b{color:var(--th-on-strong,#fff)}
 .waiting-slot.pick small{color:#DEF5F4}
 
 /* ── review before sending ──────────────────────────────────────────────
@@ -874,11 +874,11 @@ tr:last-child td{border-bottom:0}
    meetings across four days each carried an identical filled Join, so the
    one that meant "now" looked exactly like the one three days out. A button
    that is always the loudest thing on the card is not a signal. */
-.btn.meet{background:transparent;border-color:#000000;color:#000000}
-.btn.meet:hover{background:rgba(0, 0, 0,.08);border-color:#000000;color:#000000}
-.btn.meet.p{background:#000000;border-color:#000000;color:#fff}
-.btn.meet.p:hover{background:#000000;border-color:#000000;color:#fff}
-.btn.meet:focus-visible{outline:2px solid #000000;outline-offset:2px}
+.btn.meet{background:transparent;border-color:var(--th-ink,#000000);color:var(--th-ink,#000000)}
+.btn.meet:hover{background:rgba(var(--th-ink-rgb,0, 0, 0),.08);border-color:var(--th-ink,#000000);color:var(--th-ink,#000000)}
+.btn.meet.p{background:#000000;border-color:var(--th-ink,#000000);color:#fff}
+.btn.meet.p:hover{background:#000000;border-color:var(--th-ink,#000000);color:#fff}
+.btn.meet:focus-visible{outline:2px solid var(--th-ink,#000000);outline-offset:2px}
 /* Not joinable yet: either awaiting confirmation, or confirmed but the mentor
    has not added their Google Meet link.
 
@@ -887,9 +887,9 @@ tr:last-child td{border-bottom:0}
    now explains WHY there is no Join button and what happens next — and dimming
    the one sentence that answers the founder's question is the wrong way round.
    Amber instead: quieter than the joinable green box, every word legible. */
-.pending-meet{background:#f5f6f8;border-color:#ffffff}
-.pending-meet .meetlink{color:#000000}
-.pending-meet .help{color:#000000}
+.pending-meet{background:var(--th-well,#f5f6f8);border-color:#ffffff}
+.pending-meet .meetlink{color:var(--th-ink,#000000)}
+.pending-meet .help{color:var(--th-ink,#000000)}
 
 /* ══ the booking, and its receipt ═══════════════════════════════════════
    My meetings is the record of what somebody booked. It used to be a row of
@@ -947,7 +947,7 @@ tr:last-child td{border-bottom:0}
   body *{visibility:hidden !important}
   .mwrap,.mwrap *{visibility:visible !important}
   .mwrap{position:static !important;inset:auto !important;display:block !important;
-    background:#fff !important;padding:0 !important}
+    background:var(--th-surface,#fff) !important;padding:0 !important}
   .modal{width:100% !important;max-height:none !important;overflow:visible !important;
     box-shadow:none !important;border:0 !important;padding:0 !important}
   .noprint{display:none !important}
@@ -965,18 +965,18 @@ tr:last-child td{border-bottom:0}
 
 /* support bot */
 .fab{position:fixed;right:22px;bottom:22px;z-index:75;border:0;border-radius:999px;
-  background:var(--g500);color:#fff;padding:13px 19px;font-size:13px;font-weight:700;
+  background:var(--g500);color:var(--th-on-strong,#fff);padding:13px 19px;font-size:13px;font-weight:700;
   box-shadow:0 14px 30px -8px rgba(0, 0, 0,.7),0 4px 8px rgba(0, 0, 0,.5);
   display:flex;align-items:center;gap:8px}
 .chatwin{position:fixed;right:22px;bottom:22px;z-index:76;width:min(372px,calc(100vw - 44px));
-  height:min(540px,calc(100vh - 60px));background:#fff;border:1px solid var(--line);border-radius:16px;
+  height:min(540px,calc(100vh - 60px));background:var(--th-surface,#fff);border:1px solid var(--line);border-radius:16px;
   box-shadow:0 22px 52px -14px rgba(0, 0, 0,.72);display:flex;flex-direction:column;overflow:hidden}
-.cwh{background:var(--g500);color:#fff;padding:12px 15px;display:flex;align-items:center;gap:9px}
+.cwh{background:var(--g500);color:var(--th-on-strong,#fff);padding:12px 15px;display:flex;align-items:center;gap:9px}
 .cwh .t{font-weight:700;font-size:13.5px} .cwh .s{font-size:11px;opacity:.85}
 .cwb{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:9px;background:var(--g50)}
 .bmsg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.45}
 .bmsg.bot{background:var(--surface-raised);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
-.bmsg.usr{background:var(--g500);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.bmsg.usr{background:var(--g500);color:var(--th-on-strong,#fff);align-self:flex-end;border-bottom-right-radius:4px}
 .quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px;background:var(--g50)}
 .quick button{border:1px solid var(--line);background:var(--surface-raised);border-radius:999px;padding:5px 10px;
   font-size:11.5px;font-weight:600;color:var(--g700)}
@@ -985,7 +985,7 @@ tr:last-child td{border-bottom:0}
 .pipe{display:flex;gap:6px;align-items:center;margin-top:9px;flex-wrap:wrap}
 .step{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface-hover);color:var(--muted)}
 .step.done{background:var(--g100);color:var(--g700)}
-.step.cur{background:var(--g500);color:#fff}
+.step.cur{background:var(--g500);color:var(--th-on-strong,#fff)}
 .arrow{color:var(--muted);font-size:11px}
 
 /* ── app-shell additions (vanilla build) ─────────────────── */
@@ -1007,7 +1007,7 @@ tr:last-child td{border-bottom:0}
 .infrow:last-child{margin-bottom:0}
 .infrow .k{color:var(--muted);min-width:74px;font-weight:600}
 .conf{font-size:10px;font-weight:800;color:var(--g700);background:var(--g100);border-radius:999px;
-  padding:1px 7px;border:1px solid rgba(0, 0, 0,.26)}
+  padding:1px 7px;border:1px solid rgba(var(--th-ink-rgb,0, 0, 0),.26)}
 .ev{font-size:11px;color:var(--muted);font-style:italic}
 .qmeter{display:flex;align-items:center;gap:10px;margin-top:4px}
 .qmeter .bar{flex:1;height:7px;background:var(--well);border-radius:4px;overflow:hidden}
@@ -1130,7 +1130,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
   background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px;
   display:flex;flex-direction:column;gap:9px;transition:border-color .12s,transform .12s;
 }
-.nowcard:hover{border-color:rgba(0, 0, 0,.4);transform:translateY(-1px)}
+.nowcard:hover{border-color:rgba(var(--th-ink-rgb,0, 0, 0),.4);transform:translateY(-1px)}
 .nowcard .nm{font-weight:700;font-size:13.5px;letter-spacing:-.15px}
 .nowcard .rl{font-size:11.5px;color:var(--muted);line-height:1.4}
 .nowcard .left{font-size:11px;font-weight:700;color:var(--g700)}
@@ -1165,7 +1165,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 .accessbar .lock{flex:none;font-size:14px}
 .accessbar b{color:var(--ink)}
 .accessbar .grow{flex:1;min-width:170px;line-height:1.55}
-.accessbar.open{background:var(--g50);border-color:rgba(0, 0, 0,.22)}
+.accessbar.open{background:var(--g50);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.22)}
 
 .pricetag{
   display:inline-flex;align-items:baseline;gap:5px;
@@ -1269,7 +1269,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
   padding:11px 12px;margin:4px 4px 8px}
 .bell-invite-hd{display:flex;align-items:flex-start;gap:9px}
 .bell-invite-ic{width:26px;height:26px;flex:none;display:grid;place-items:center;
-  border-radius:8px;background:var(--g600);color:#fff}
+  border-radius:8px;background:var(--g600);color:var(--th-on-strong,#fff)}
 .bell-invite-ic svg{width:15px;height:15px}
 .bell-invite-hd b{display:block;font-size:13px;letter-spacing:-.2px;color:var(--ink);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1280,7 +1280,7 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 .bell-invite-goal{margin:8px 0 0;font-size:12px;line-height:1.45;color:var(--ink2);
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bell-invite-act{display:flex;gap:7px;margin-top:10px}
-.bell-yes{flex:1;border:none;background:var(--g600);color:#fff;border-radius:9px;
+.bell-yes{flex:1;border:none;background:var(--g600);color:var(--th-on-strong,#fff);border-radius:9px;
   padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer;
   transition:background .12s ease}
 .bell-yes:hover:not(:disabled){background:var(--g700)}
@@ -1374,12 +1374,12 @@ body.embed nav.app { padding-top: 20px; padding-bottom: 0; }
 /* Running. The only card on this page allowed to be this loud, and only
    while it is true. */
 .when.live{background:var(--g900);border-color:var(--g900)}
-.when.live b{color:#fff}
+.when.live b{color:var(--th-on-strong,#fff)}
 .when.live span{color:var(--g100)}
 
 /* Over, and nobody said so. Amber rather than red: nothing is wrong, there is
    just one thing left to do. */
-.when.past{background:var(--warn-soft);border-color:rgba(0, 0, 0,.28)}
+.when.past{background:var(--warn-soft);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.28)}
 .when.past b{color:var(--warn)}
 .when.past span{color:var(--warn);opacity:.85}
 .when.past .btn{margin-left:auto}
@@ -1572,7 +1572,7 @@ body.ringing{overflow:hidden}
 .ring-yes,.ring-no{flex:1;border-radius:var(--r-md);padding:var(--s3) var(--s4);
   font-size:var(--t-ui);font-weight:var(--w-ui);cursor:pointer;
   border:1px solid transparent;transition:filter .12s,background .12s}
-.ring-yes{background:var(--g600);color:#fff;flex:1.5;box-shadow:var(--e1)}
+.ring-yes{background:var(--g600);color:var(--th-on-strong,#fff);flex:1.5;box-shadow:var(--e1)}
 .ring-yes:hover:not(:disabled){filter:brightness(1.07)}
 .ring-yes:disabled{opacity:.65;cursor:default}
 .ring-no{background:var(--panel);color:var(--ink2);border-color:var(--line)}
@@ -1599,7 +1599,7 @@ body.ringing{overflow:hidden}
   background:var(--g50);border:1px solid var(--g100);color:var(--g700);
   font-size:var(--t-sm);line-height:var(--lh-body)}
 .ring-status b{font-weight:var(--w-head)}
-.ring-status.go{background:var(--g600);border-color:var(--g600);color:#fff}
+.ring-status.go{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
 
 /* Hide is not Decline. Said in the title attribute too — see ring.js. It sits
    on the band now, so it is drawn for a dark ground. */
@@ -1649,7 +1649,7 @@ body.ringing{overflow:hidden}
 /* A field that is telling you, while you type, whether what is in it will be
    accepted. The same two states the mentor console's payout form uses. */
 .inp.good{border-color:var(--g500)}
-.inp.bad{border-color:rgba(0, 0, 0,.55);background:var(--warn-soft)}
+.inp.bad{border-color:rgba(var(--th-ink-rgb,0, 0, 0),.55);background:var(--warn-soft)}
 
 /* Not a count. See paintChrome() — an unfinished setup is one fact, and a
    numeral beside it would read as one unread thing. */
@@ -1667,9 +1667,9 @@ body.ringing{overflow:hidden}
   background:var(--well);border:1px solid var(--line2);font-size:12.5px;line-height:1.5;color:var(--ink2)}
 .safe-status b{color:var(--ink)}
 .safe-dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--muted)}
-.safe-status.ok{background:var(--g50);border-color:rgba(0, 0, 0,.22)}
+.safe-status.ok{background:var(--g50);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.22)}
 .safe-status.ok .safe-dot{background:var(--g600)}
-.safe-status.wait{background:var(--warn-soft);border-color:rgba(0, 0, 0,.28)}
+.safe-status.wait{background:var(--warn-soft);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.28)}
 .safe-status.wait .safe-dot{background:var(--warn)}
 .safe-list{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink2);line-height:1.55}
 .safe-list li{margin-bottom:5px}
@@ -1805,7 +1805,7 @@ body.embed .profile-side{top:var(--s4)}
 /* Waiting: the shape of the thing that is coming, rather than a spinner in
    the middle of an empty page. */
 .sk{border-radius:var(--r-sm);
-  background:linear-gradient(100deg,rgba(0, 0, 0,.06) 30%,rgba(22, 184, 176,.14) 50%,rgba(0, 0, 0,.06) 70%);
+  background:linear-gradient(100deg,rgba(var(--th-ink-rgb,0, 0, 0),.06) 30%,rgba(22, 184, 176,.14) 50%,rgba(var(--th-ink-rgb,0, 0, 0),.06) 70%);
   background-size:200% 100%;animation:vwpShimmer 1.5s linear infinite}
 .sk + .sk{margin-top:var(--s2)}
 .sk-line{height:12px}
@@ -2069,13 +2069,13 @@ svg.ico { display: block; flex: none; }
   padding:var(--s4) var(--s4) var(--s4);box-shadow:var(--e1);cursor:pointer;min-width:0;
   transition:transform var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),
     border-color var(--t-fast) var(--ease)}
-.mc:hover{transform:translateY(-2px);box-shadow:var(--e2);border-color:rgba(0,0,0,.22)}
+.mc:hover{transform:translateY(-2px);box-shadow:var(--e2);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.22)}
 .mc:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .mc.is-live{border-color:rgba(22,184,176,.55)}
 
 .mc-top{display:flex;align-items:center;gap:var(--s2);margin:calc(-1 * var(--s4)) calc(-1 * var(--s4)) 0;
   padding:0 var(--s4) 0 0;min-height:26px}
-.mc-rank{background:var(--ink);color:#fff;font-size:var(--t-eyebrow);font-weight:var(--w-fig);
+.mc-rank{background:var(--ink);color:var(--th-on-strong,#fff);font-size:var(--t-eyebrow);font-weight:var(--w-fig);
   letter-spacing:var(--tr-eyebrow);text-transform:uppercase;padding:var(--s1) var(--s3);
   border-radius:var(--r-lg) 0 var(--r-sm) 0;line-height:18px}
 .mc-live{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:var(--t-xs);

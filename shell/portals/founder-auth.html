@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<!-- Light/dark before first paint: sets <html data-theme>. See /assets/theme.js. -->
+<script src="/assets/theme.js"></script>
 <!-- Says which role this page is, on every request it makes. Must come
      before anything that fetches — see the head of the file. -->
 <script src="/assets/role.js"></script>
@@ -88,12 +90,12 @@ a{color:var(--blue)}
   border-radius:11px;padding:4px;margin:0 0 18px}
 .tabs button{flex:1;border:0;background:transparent;border-radius:8px;padding:8px 10px;
   font-size:13px;font-weight:600;color:var(--muted);transition:.15s}
-.tabs button[aria-selected="true"]{background:#fff;color:var(--ink);
+.tabs button[aria-selected="true"]{background:var(--th-surface,#fff);color:var(--ink);
   box-shadow:0 1px 4px rgba(0, 0, 0,.10)}
 
 label{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin:0 0 6px}
 input{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
-  font:inherit;color:var(--ink);background:#fff;outline:none;transition:.15s}
+  font:inherit;color:var(--ink);background:var(--th-surface,#fff);outline:none;transition:.15s}
 input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
 .field{margin-bottom:14px}
 .hint{font-size:11.5px;color:var(--muted);margin:5px 0 0}
@@ -112,15 +114,15 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
 .go:hover:not(:disabled){transform:translateY(-1px)}
 .go:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;transform:none}
 
-.err{background:#f9eeed;border:1px solid #f0d4d2;color:#b3261e;border-radius:10px;
+.err{background:var(--th-danger-wash,#f9eeed);border:1px solid var(--th-danger-line,#f0d4d2);color:var(--th-danger,#b3261e);border-radius:10px;
   padding:10px 12px;font-size:12.5px;margin:0 0 14px;display:none}
 .err.on{display:block}
 
 /* What the account is for, stated before anybody signs up rather than
    discovered after. */
 .grant{margin:16px 0 0;padding:13px 14px;border-radius:11px;
-  background:linear-gradient(135deg,rgba(0, 0, 0,.07),rgba(22, 184, 176,.09));
-  border:1px solid rgba(0, 0, 0,.18)}
+  background:linear-gradient(135deg,rgba(var(--th-ink-rgb,0, 0, 0),.07),rgba(22, 184, 176,.09));
+  border:1px solid rgba(var(--th-ink-rgb,0, 0, 0),.18)}
 .grant b{display:block;font-size:13px;color:var(--ink);margin-bottom:3px}
 .grant span{font-size:11.5px;color:var(--muted);line-height:1.55;display:block}
 .grant .amt{font-size:24px;font-weight:800;letter-spacing:-.6px;color:var(--blue);
@@ -140,7 +142,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
 .orline::before,.orline::after{content:'';flex:1;height:1px;background:var(--line)}
 .alts{display:flex;flex-direction:column;gap:9px}
 .alt{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
-  padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:#fff;
+  padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:var(--th-surface,#fff);
   font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;
   transition:border-color .14s,box-shadow .14s,transform .14s}
 .alt:hover:not(:disabled){border-color:var(--g500);box-shadow:0 4px 14px rgba(0, 0, 0,.08);
@@ -152,12 +154,12 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
    fields and a code — moving that to its own page loses the number somebody
    just typed if they press back. */
 .phonebox{display:none;margin-top:11px;padding:13px;border:1px solid var(--line);
-  border-radius:11px;background:var(--g50,rgba(0, 0, 0,.04))}
+  border-radius:11px;background:var(--g50,rgba(var(--th-ink-rgb,0, 0, 0),.04))}
 .phonebox.on{display:block}
 .phonebox .row{display:flex;gap:8px}
 .phonebox .row input{flex:1}
 .phonebox .row button{flex:none;padding:11px 14px;border:1px solid var(--line);
-  border-radius:10px;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  border-radius:10px;background:var(--th-surface,#fff);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .phonebox .row button:disabled{opacity:.5;cursor:not-allowed}
 .phonebox .hint{margin-top:7px}
 .supa-off{display:none;font-size:11.5px;color:var(--muted);text-align:center;
@@ -173,14 +175,14 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
   color:var(--muted);background:none;border:0;cursor:pointer;text-align:center;
   padding:4px}
 .forgot:hover{color:var(--blue);text-decoration:underline}
-.ok{background:#f1fbfa;border:1px solid #d0f1ef;color:#000000;border-radius:10px;
+.ok{background:var(--th-teal-wash,#f1fbfa);border:1px solid var(--th-teal-wash-2,#d0f1ef);color:var(--th-ink,#000000);border-radius:10px;
   padding:11px 13px;font-size:12.5px;line-height:1.55;margin:0 0 14px;display:none}
 .ok.on{display:block}
 .devlink{display:block;margin-top:8px;padding:8px 9px;border-radius:8px;
-  background:rgba(0, 0, 0,.07);border:1px solid rgba(0, 0, 0,.2);
+  background:rgba(var(--th-ink-rgb,0, 0, 0),.07);border:1px solid rgba(var(--th-ink-rgb,0, 0, 0),.2);
   font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);
   word-break:break-all;text-decoration:none}
-.devlink:hover{background:rgba(0, 0, 0,.13)}
+.devlink:hover{background:rgba(var(--th-ink-rgb,0, 0, 0),.13)}
 .devnote{display:block;font-size:10.5px;color:var(--muted);margin-top:6px;
   text-transform:uppercase;letter-spacing:.5px;font-weight:700}
 </style>
@@ -189,6 +191,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
      states, reduced motion, print. See the head of the file. -->
 <link rel="stylesheet" href="/assets/polish.css">
 <link rel="stylesheet" href="/assets/brand.css">
+<link rel="stylesheet" href="/assets/theme.css">
 </head>
 <body>
 

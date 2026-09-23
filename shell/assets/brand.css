@@ -67,7 +67,7 @@
   letter-spacing: -.02em;
   line-height: 1;
   white-space: nowrap;
-  color: var(--ink, var(--text, #000000));
+  color: var(--ink, var(--text, var(--th-ink,#000000)));
 }
 /* On a dark bar the wordmark takes the bar's ink rather than the page's. */
 :where(.topbar-dark, .cwh, .rbrand, .sidebar, .authhead, [data-on-dark]) .vwp-brand-name,
@@ -83,7 +83,7 @@
   letter-spacing: .09em;
   text-transform: uppercase;
   line-height: 1;
-  color: var(--g600, var(--brand, #000000));
+  color: var(--g600, var(--brand, var(--th-ink,#000000)));
   white-space: nowrap;
 }
 :where(.cwh, .rbrand, .sidebar, .authhead, [data-on-dark]) .vwp-brand-sub,
@@ -210,9 +210,9 @@
 .vwp-sk {
   border-radius: 8px;
   background: linear-gradient(100deg,
-    rgba(0, 0, 0, .06) 30%,
+    rgba(var(--th-ink-rgb,0, 0, 0), .06) 30%,
     rgba(22, 184, 176, .14) 50%,
-    rgba(0, 0, 0, .06) 70%);
+    rgba(var(--th-ink-rgb,0, 0, 0), .06) 70%);
   background-size: 200% 100%;
   animation: vwp-shimmer 1.5s linear infinite;
 }

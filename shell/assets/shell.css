@@ -174,7 +174,7 @@ body {
 
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-::selection { background: rgba(0, 0, 0, .22); }
+::selection { background: rgba(var(--th-ink-rgb,0, 0, 0), .22); }
 
 :focus-visible {
   outline: 2px solid var(--cyan);
@@ -316,7 +316,7 @@ body.rail-collapsed .rail-collapse { position: static; margin: 0 auto 4px; }
 }
 .nav-item[aria-current='page'] .nav-sub { color: var(--text-2); }
 .nav-item:hover .nav-sub { color: var(--text-2); }
-.nav-item:hover { background: rgba(0, 0, 0, .04); color: var(--text); }
+.nav-item:hover { background: rgba(var(--th-ink-rgb,0, 0, 0), .04); color: var(--text); }
 
 .nav-item[aria-current='page'] {
   background: linear-gradient(90deg, rgba(22, 184, 176, .15), rgba(22, 184, 176, .03));
@@ -371,8 +371,8 @@ body.rail-collapsed .nav-item[aria-current='page']::before { height: 74%; }
 }
 .nav-tag-inr {
   color: var(--brand);
-  border: 1px solid rgba(0, 0, 0, .3);
-  background: rgba(0, 0, 0, .08);
+  border: 1px solid rgba(var(--th-ink-rgb,0, 0, 0), .3);
+  background: rgba(var(--th-ink-rgb,0, 0, 0), .08);
 }
 /* The dot claims `margin-left: auto` to push itself right. With a tag in
    front of it that auto margin would push the TAG away from the dot and
@@ -416,7 +416,7 @@ body.rail-collapsed .nav-tag { display: none; }
   gap: 34px;
   padding: 0 32px;
   border-bottom: 1px solid var(--line);
-  background: rgba(255, 255, 255, .84);
+  background: rgba(var(--th-surface-rgb,255, 255, 255), .84);
   backdrop-filter: blur(12px);
   position: relative;
   z-index: 5;
@@ -462,7 +462,7 @@ body.rail-collapsed .nav-tag { display: none; }
   border-radius: 50%;
   display: grid; place-items: center;
   background: var(--indigo);
-  color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: .02em;
+  color: var(--th-on-strong,#fff); font-size: 11.5px; font-weight: 700; letter-spacing: .02em;
 }
 .acct-who { display: flex; flex-direction: column; line-height: 1.25; text-align: left; min-width: 0; }
 .acct-who b { font-size: 13px; font-weight: 600; color: var(--text); }
@@ -518,10 +518,10 @@ body.rail-collapsed .nav-tag { display: none; }
   white-space: nowrap;
   transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
 }
-.btn-primary { background: var(--grad-btn); color: #fff; box-shadow: var(--glow); }
+.btn-primary { background: var(--grad-btn); color: var(--th-on-strong,#fff); box-shadow: var(--glow); }
 .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 30px -12px rgba(22, 184, 176, .55), 0 1px 2px rgba(0, 0, 0, .08); }
 .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); }
-.btn-ghost:hover { background: var(--surface-hover); border-color: rgba(0, 0, 0, .3); }
+.btn-ghost:hover { background: var(--surface-hover); border-color: rgba(var(--th-ink-rgb,0, 0, 0), .3); }
 .btn-lg { padding: 16px 30px; font-size: 16.5px; border-radius: var(--r-full); }
 
 .view { flex: 1; overflow-y: auto; min-height: 0; scroll-behavior: smooth; }
@@ -545,7 +545,7 @@ body.rail-collapsed .nav-tag { display: none; }
   position: absolute;
   inset: -30% 10% auto;
   height: 620px;
-  background: radial-gradient(ellipse 60% 50% at 50% 40%, rgba(0, 0, 0, .11), transparent 70%);
+  background: radial-gradient(ellipse 60% 50% at 50% 40%, rgba(var(--th-ink-rgb,0, 0, 0), .11), transparent 70%);
   pointer-events: none;
 }
 .hero::after {
@@ -553,8 +553,8 @@ body.rail-collapsed .nav-tag { display: none; }
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(0, 0, 0, .045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 0, 0, .045) 1px, transparent 1px);
+    linear-gradient(rgba(var(--th-ink-rgb,0, 0, 0), .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--th-ink-rgb,0, 0, 0), .045) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000, transparent 75%);
   pointer-events: none;
@@ -635,7 +635,7 @@ h1 {
 .idea-box textarea::placeholder { color: var(--text-3); }
 .idea-box textarea:focus {
   outline: none;
-  border-color: rgba(0, 0, 0, .55);
+  border-color: rgba(var(--th-ink-rgb,0, 0, 0), .55);
   box-shadow: 0 0 0 3px rgba(0, 0, 0, .13);
 }
 
@@ -741,7 +741,7 @@ h1 {
   padding: 16px 18px;
   margin-bottom: 12px;
 }
-.idea-row.on { border-color: rgba(0, 0, 0, .38); background: linear-gradient(0deg, rgba(0, 0, 0,.035), rgba(0, 0, 0,.035)), var(--surface); }
+.idea-row.on { border-color: rgba(var(--th-ink-rgb,0, 0, 0), .38); background: linear-gradient(0deg, rgba(var(--th-ink-rgb,0, 0, 0),.035), rgba(var(--th-ink-rgb,0, 0, 0),.035)), var(--surface); }
 .idea-row-top { display: flex; align-items: flex-start; gap: 14px; }
 .idea-row h3 { margin: 0 0 3px; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; }
 .idea-when { font-size: 12px; color: var(--text-3); }
@@ -770,12 +770,12 @@ h1 {
 .idea-switch { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; }
 .idea-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
 .idea-switch .track {
-  width: 38px; height: 22px; border-radius: 999px; background: #C9CFD6;
+  width: 38px; height: 22px; border-radius: 999px; background: var(--th-line-strong,#C9CFD6);
   position: relative; flex: none; transition: background .16s ease;
 }
 .idea-switch .track::after {
   content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
-  border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0,.28);
+  border-radius: 999px; background: var(--th-surface,#fff); box-shadow: 0 1px 3px rgba(0, 0, 0,.28);
   transition: transform .16s ease;
 }
 .idea-switch input:checked + .track { background: var(--brand); }
@@ -788,7 +788,7 @@ h1 {
 .idea-offer {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
   margin-top: 10px; padding: 11px 13px; border-radius: var(--r-md);
-  background: rgba(0, 0, 0, .07); border: 1px solid rgba(0, 0, 0, .2);
+  background: rgba(var(--th-ink-rgb,0, 0, 0), .07); border: 1px solid rgba(var(--th-ink-rgb,0, 0, 0), .2);
 }
 .idea-offer .who { font-size: 13px; flex: 1; min-width: 200px; line-height: 1.5; }
 .idea-offer .who b { font-weight: 650; }
@@ -821,7 +821,7 @@ h1 {
 /* ── content sections ───────────────────────────────────────────────────── */
 
 section.band { padding: 88px 40px; border-top: 1px solid var(--line); }
-section.band.alt { background: rgba(0, 0, 0, .035); }
+section.band.alt { background: rgba(var(--th-ink-rgb,0, 0, 0), .035); }
 
 .wrap { max-width: 1120px; margin: 0 auto; }
 
@@ -830,8 +830,8 @@ section.band.alt { background: rgba(0, 0, 0, .035); }
   margin-bottom: 14px;
   padding: 5px 13px;
   border-radius: var(--r-full);
-  background: rgba(0, 0, 0, .11);
-  border: 1px solid rgba(0, 0, 0, .24);
+  background: rgba(var(--th-ink-rgb,0, 0, 0), .11);
+  border: 1px solid rgba(var(--th-ink-rgb,0, 0, 0), .24);
   color: #16B8B0;
   font-size: 12.5px;
   font-weight: 600;
@@ -860,7 +860,7 @@ h2 {
   flex-direction: column;
   gap: 11px;
 }
-a.card:hover { transform: translateY(-3px); border-color: rgba(0, 0, 0, .34); background: var(--surface-2); }
+a.card:hover { transform: translateY(-3px); border-color: rgba(var(--th-ink-rgb,0, 0, 0), .34); background: var(--surface-2); }
 
 /* An accent ground with a navy glyph on it — 13:1 — rather than an accent
    glyph, which on any pale ground is under 3:1 and reads as a disabled icon.
@@ -961,7 +961,7 @@ iframe.feature {
   flex: 1;
   width: 100%;
   border: 0;
-  background: #fff;
+  background: var(--th-surface,#fff);
   display: block;
 }
 
@@ -983,7 +983,7 @@ iframe.feature {
   border-radius: var(--r-sm);
   background: var(--surface-2);
   border: 1px solid var(--line);
-  color: #000000;
+  color: var(--th-ink,#000000);
   font-family: var(--mono);
   font-size: 13px;
   text-align: left;
@@ -994,7 +994,7 @@ iframe.feature {
   width: 30px; height: 30px;
   margin: 0 auto 22px;
   border-radius: 50%;
-  border: 2.5px solid rgba(0, 0, 0, .18);
+  border: 2.5px solid rgba(var(--th-ink-rgb,0, 0, 0), .18);
   border-top-color: var(--cyan);
   animation: spin .8s linear infinite;
 }

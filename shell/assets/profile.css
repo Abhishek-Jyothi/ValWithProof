@@ -46,7 +46,7 @@
   position: relative;
   padding: 24px 26px 20px;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(0, 0, 0, .055), transparent);
+  background: linear-gradient(180deg, rgba(var(--th-ink-rgb,0, 0, 0), .055), transparent);
   border-radius: var(--r-lg) var(--r-lg) 0 0;
 }
 .fp-eyebrow {
@@ -139,7 +139,7 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
 }
 .fp-chip:hover { border-color: var(--line-strong); color: var(--text); }
 .fp-chip.on {
-  color: #fff;
+  color: var(--th-on-strong,#fff);
   background: var(--brand);
   border-color: transparent;
   box-shadow: 0 4px 12px -5px rgba(0, 0, 0, .7);
@@ -157,7 +157,7 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
   border: 1px solid var(--line);
 }
 .fp-note b { color: var(--text); }
-.fp-note.bad { background: rgba(179, 38, 30, .06); border-color: rgba(179, 38, 30, .24); color: #b3261e; }
+.fp-note.bad { background: rgba(179, 38, 30, .06); border-color: rgba(179, 38, 30, .24); color: var(--th-danger,#b3261e); }
 
 /* ── foot ─────────────────────────────────────────────────────────────── */
 
@@ -211,7 +211,7 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
 }
 .fp-btn:hover:not(:disabled) { background: var(--surface-hover); color: var(--text); }
 .fp-btn.primary {
-  color: #fff;
+  color: var(--th-on-strong,#fff);
   background: var(--grad-btn);
   border-color: transparent;
   box-shadow: var(--glow);
@@ -252,7 +252,7 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
   width: 42px; height: 42px; flex: none;
   display: grid; place-items: center;
   border-radius: var(--r-full);
-  font-size: 15px; font-weight: 800; color: #fff;
+  font-size: 15px; font-weight: 800; color: var(--th-on-strong,#fff);
   background: var(--grad);
 }
 .fp-card .fp-name { font-size: 14.5px; font-weight: 800; letter-spacing: -.2px; }
@@ -280,10 +280,10 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
    either. See linkRow() in profile.js. */
 .fp-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .fp-link{display:inline-flex;align-items:baseline;gap:6px;font-size:12px;font-weight:600;
-  color:var(--g700,#000000);text-decoration:none;padding:5px 10px;border-radius:999px;
-  border:1px solid rgba(0, 0, 0,.24);background:rgba(0, 0, 0,.05);
+  color:var(--g700,var(--th-ink,#000000));text-decoration:none;padding:5px 10px;border-radius:999px;
+  border:1px solid rgba(var(--th-ink-rgb,0, 0, 0),.24);background:rgba(var(--th-ink-rgb,0, 0, 0),.05);
   transition:background .14s,border-color .14s}
-.fp-link:hover{background:rgba(0, 0, 0,.10);border-color:rgba(0, 0, 0,.42)}
+.fp-link:hover{background:rgba(var(--th-ink-rgb,0, 0, 0),.10);border-color:rgba(var(--th-ink-rgb,0, 0, 0),.42)}
 .fp-link-k{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
   color:var(--muted,#54667D)}
 
@@ -305,17 +305,17 @@ textarea.fp-in { min-height: 92px; resize: vertical; line-height: 1.6; }
   overflow: hidden;
   display: grid; place-items: center;
   background: var(--grad);
-  color: #fff; font-size: 24px; font-weight: 800; letter-spacing: .02em;
+  color: var(--th-on-strong,#fff); font-size: 24px; font-weight: 800; letter-spacing: .02em;
   border: 1px solid var(--line);
 }
 .fp-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .fp-photo-side { flex: 1; min-width: 0; }
 .fp-photo-help { margin: 0 0 10px; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
-.fp-photo-help.bad { color: #B3261E; font-weight: 600; }
+.fp-photo-help.bad { color: var(--th-danger,#B3261E); font-weight: 600; }
 .fp-photo-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .fp-btn.quiet { background: transparent; border-color: transparent; color: var(--text-3); }
-.fp-btn.quiet:hover:not(:disabled) { color: #B3261E; background: rgba(179, 38, 30, .07); }
+.fp-btn.quiet:hover:not(:disabled) { color: var(--th-danger,#B3261E); background: rgba(179, 38, 30, .07); }
 .fp-photo-note { margin: 9px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--text-3); }
 
 /* The face on the summary card, when there is one. */

@@ -41,7 +41,7 @@
   display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
   padding: 18px 22px; margin: 0 0 16px;
   border: 1px solid var(--line); border-radius: var(--r-lg);
-  background: linear-gradient(0deg, rgba(0, 0, 0,.04), rgba(0, 0, 0,.04)), var(--surface);
+  background: linear-gradient(0deg, rgba(var(--th-ink-rgb,0, 0, 0),.04), rgba(var(--th-ink-rgb,0, 0, 0),.04)), var(--surface);
 }
 .jy-score { display: flex; align-items: baseline; gap: 4px; }
 .jy-score b { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--brand); }
@@ -71,9 +71,9 @@
   border: 1px solid var(--line); border-radius: var(--r-lg);
   background: var(--surface); padding: 16px 18px;
 }
-.jy-card[data-state="done"]    { border-color: rgba(0, 0, 0, .34); }
-.jy-card[data-state="running"] { border-color: rgba(0, 0, 0, .34); }
-.jy-card[data-state="stale"]   { border-color: rgba(0, 0, 0, .32); }
+.jy-card[data-state="done"]    { border-color: rgba(var(--th-ink-rgb,0, 0, 0), .34); }
+.jy-card[data-state="running"] { border-color: rgba(var(--th-ink-rgb,0, 0, 0), .34); }
+.jy-card[data-state="stale"]   { border-color: rgba(var(--th-ink-rgb,0, 0, 0), .32); }
 .jy-card[data-state="failed"], .jy-card[data-state="unavailable"] { border-color: rgba(179, 38, 30, .28); }
 .jy-card[data-state="off"]     { background: var(--surface-2); }
 
@@ -84,7 +84,7 @@
   font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums;
   background: var(--surface-2); color: var(--text-3); border: 1px solid var(--line);
 }
-.jy-card[data-state="done"] .jy-num { background: var(--grad-btn); color: #fff; border-color: transparent; }
+.jy-card[data-state="done"] .jy-num { background: var(--grad-btn); color: var(--th-on-strong,#fff); border-color: transparent; }
 .jy-card[data-state="running"] .jy-num { border-color: var(--brand); color: var(--brand); }
 .jy-hd-txt { flex: 1; min-width: 0; }
 .jy-hd-txt h3 { margin: 0 0 3px; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
@@ -96,9 +96,9 @@
   background: var(--surface-2); color: var(--text-3); border: 1px solid var(--line);
   text-transform: lowercase;
 }
-.jy-card[data-state="done"] .jy-state    { background: rgba(0, 0, 0,.10); color: var(--brand); border-color: rgba(0, 0, 0,.28); }
-.jy-card[data-state="running"] .jy-state { background: rgba(0, 0, 0,.10); color: var(--brand); border-color: rgba(0, 0, 0,.28); }
-.jy-card[data-state="stale"] .jy-state   { background: rgba(0, 0, 0,.10);  color: var(--warn);  border-color: rgba(0, 0, 0,.28); }
+.jy-card[data-state="done"] .jy-state    { background: rgba(var(--th-ink-rgb,0, 0, 0),.10); color: var(--brand); border-color: rgba(var(--th-ink-rgb,0, 0, 0),.28); }
+.jy-card[data-state="running"] .jy-state { background: rgba(var(--th-ink-rgb,0, 0, 0),.10); color: var(--brand); border-color: rgba(var(--th-ink-rgb,0, 0, 0),.28); }
+.jy-card[data-state="stale"] .jy-state   { background: rgba(var(--th-ink-rgb,0, 0, 0),.10);  color: var(--warn);  border-color: rgba(var(--th-ink-rgb,0, 0, 0),.28); }
 .jy-card[data-state="failed"] .jy-state,
 .jy-card[data-state="unavailable"] .jy-state { background: rgba(179, 38, 30,.08); color: var(--down); border-color: rgba(179, 38, 30,.24); }
 
@@ -148,7 +148,7 @@
   background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong);
 }
 .jy-mini:hover { background: var(--surface-hover); }
-.jy-mini.go { background: var(--grad-btn); color: #fff; border-color: transparent; box-shadow: var(--glow); }
+.jy-mini.go { background: var(--grad-btn); color: var(--th-on-strong,#fff); border-color: transparent; box-shadow: var(--glow); }
 .jy-mini.go:hover { transform: translateY(-1px); }
 .jy-mini[disabled] { opacity: .5; cursor: not-allowed; transform: none; }
 .jy-link { font-size: 12.5px; color: var(--brand); text-decoration: none; font-weight: 550; }

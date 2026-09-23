@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<!-- Light/dark before first paint: sets <html data-theme>. See /assets/theme.js. -->
+<script src="/assets/theme.js"></script>
 <title>ValWithProof — Mentor Portal</title>
 <!-- The mark, said three ways. A tab shows the SVG; anything that cannot
      read one falls back to the .ico, which is multi-size and is also what a
@@ -144,7 +146,7 @@ input,select,textarea{font:inherit;color:inherit}
 .app{max-width:none;margin:0 auto;padding:0 20px calc(104px + env(safe-area-inset-bottom,0px))}
 @media(max-width:620px){.app{padding-left:14px;padding-right:14px}}
 
-.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);
+.topbar{position:sticky;top:0;z-index:40;background:rgba(var(--th-surface-rgb,255, 255, 255), .94);
   backdrop-filter:blur(9px);border-bottom:1px solid var(--line);margin-bottom:20px}
 /* The header follows the body. A full-width page under a header still pinned
    to 1200px is the worse of the two states: the account menu floats in from
@@ -276,7 +278,7 @@ input,select,textarea{font:inherit;color:inherit}
    Anything that leaves this product. The arrow is part of the promise: it says
    a new tab is about to open, before it opens. */
 .exlink{color:var(--g700);font-weight:600;text-decoration:none;
-  border-bottom:1px solid rgba(0, 0, 0,.3);transition:border-color .14s,color .14s}
+  border-bottom:1px solid rgba(var(--th-ink-rgb,0, 0, 0),.3);transition:border-color .14s,color .14s}
 .exlink:hover{color:var(--g900);border-bottom-color:var(--g600)}
 .exlink-ic{font-size:.82em;margin-left:3px;opacity:.75}
 
@@ -428,24 +430,24 @@ h3{font-size:13px;margin:0 0 8px}
    either, because grey is how a missed deadline stops being noticed. */
 .payses .meta.late{color:var(--danger);font-weight:600}
 
-.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;
+.btn{border:1px solid var(--line);background:var(--th-surface,#fff);color:var(--ink);border-radius:9px;
   padding:8px 14px;font-size:13px;font-weight:600}
-.btn:hover{border-color:#C9CFD6}
-.btn.p{background:var(--g600);border-color:var(--g600);color:#fff}
+.btn:hover{border-color:var(--th-line-strong,#C9CFD6)}
+.btn.p{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
 .btn.p:hover{background:var(--g700)}
-.btn:disabled{background:#F0F2F4;border-color:#F0F2F4;color:#A2ACB8;cursor:not-allowed}
+.btn:disabled{background:var(--th-well,#F0F2F4);border-color:var(--th-well,#F0F2F4);color:#A2ACB8;cursor:not-allowed}
 .btn.sm{padding:5px 11px;font-size:12px;border-radius:8px}
-.btn.dg{color:var(--danger);border-color:#f0d4d2}
+.btn.dg{color:var(--danger);border-color:var(--th-danger-line,#f0d4d2)}
 .btn.gh{border-color:transparent;background:transparent;color:var(--muted)}
 .btn.blk{width:100%}
-.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--th-on-strong,#fff)}
 
 .tag{display:inline-block;background:var(--g50);color:var(--ink2);border-radius:7px;
   padding:2.5px 8px;font-size:11.5px;font-weight:600;border:1px solid var(--line2)}
-.tag.g{background:var(--g100);color:var(--g700);border-color:#B9EAE7}
+.tag.g{background:var(--g100);color:var(--g700);border-color:var(--th-teal-line,#B9EAE7)}
 .tag.w{background:var(--warn-soft);color:var(--warn);border-color:#ffffff}
-.tag.d{background:var(--danger-soft);color:var(--danger);border-color:#f0d4d2}
-.tag.i{background:var(--info-soft);color:var(--info);border-color:#DEF5F4}
+.tag.d{background:var(--danger-soft);color:var(--danger);border-color:var(--th-danger-line,#f0d4d2)}
+.tag.i{background:var(--info-soft);color:var(--info);border-color:var(--th-teal-wash-2,#DEF5F4)}
 
 .stars{color:var(--gold);letter-spacing:1px;font-size:13px}
 .avatar{border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;
@@ -470,14 +472,14 @@ h3{font-size:13px;margin:0 0 8px}
   font-weight:700;color:var(--muted);pointer-events:none;z-index:1;max-width:38px;overflow:hidden}
 .inp.haspfx{padding-left:42px}
 .vbadge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;
-  color:var(--g700);background:var(--g100);border-radius:999px;padding:2px 7px;border:1px solid #B9EAE7}
+  color:var(--g700);background:var(--g100);border-radius:999px;padding:2px 7px;border:1px solid var(--th-teal-line,#B9EAE7)}
 
 .banner{display:flex;gap:11px;border-radius:11px;padding:12px 14px;font-size:12.5px;margin-bottom:18px;
   background:var(--g50);border:1px solid var(--line);color:var(--ink2)}
 .banner b{color:var(--g900)}
-.banner.warn{background:var(--warn-soft);border-color:#ffffff;color:#000000}
-.banner.warn b{color:#000000}
-.banner.info{background:var(--info-soft);border-color:#DEF5F4;color:#000000}
+.banner.warn{background:var(--warn-soft);border-color:#ffffff;color:var(--th-ink,#000000)}
+.banner.warn b{color:var(--th-ink,#000000)}
+.banner.info{background:var(--info-soft);border-color:var(--th-teal-wash-2,#DEF5F4);color:var(--th-ink,#000000)}
 
 /* ── someone is in your room ──────────────────────────────────────────────
    Deliberately NOT a .banner. Three quiet info strips already stack at the
@@ -554,11 +556,11 @@ h3{font-size:13px;margin:0 0 8px}
   margin-bottom:7px}
 .startwin-opts{display:flex;gap:7px;flex-wrap:wrap}
 .startwin-opt{flex:1;min-width:74px;font:inherit;font-size:13.5px;font-weight:700;
-  padding:9px 6px;border-radius:10px;cursor:pointer;background:#fff;
+  padding:9px 6px;border-radius:10px;cursor:pointer;background:var(--th-surface,#fff);
   border:1px solid var(--line);color:var(--ink2);
   transition:border-color .16s,background .16s,color .16s}
 .startwin-opt:hover{border-color:var(--g600);color:var(--g700)}
-.startwin-opt.on{background:var(--g600);border-color:var(--g600);color:#fff}
+.startwin-opt.on{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
 .startwin-opt:focus-visible{outline:2px solid var(--g600);outline-offset:2px}
 .startwin-opt:disabled{opacity:.55;cursor:not-allowed}
 /* The same control on the dark strip below. Same shape, inverted ground — one
@@ -570,7 +572,7 @@ h3{font-size:13px;margin:0 0 8px}
   border-radius:999px;background:transparent;border-color:rgba(255, 255, 255,.26);color:#C9CFD6}
 .arrive .startwin-opt:hover{border-color:rgba(255, 255, 255,.55);color:#fff;
   background:rgba(255, 255, 255,.06)}
-.arrive .startwin-opt.on{background:#fff;border-color:#fff;color:var(--g900)}
+.arrive .startwin-opt.on{background:var(--th-surface,#fff);border-color:#fff;color:var(--g900)}
 .arrive .startwin-opt:focus-visible{outline:2px solid #16B8B0;outline-offset:3px}
 
 .arrive{position:relative;display:flex;gap:16px;align-items:center;
@@ -601,7 +603,7 @@ h3{font-size:13px;margin:0 0 8px}
   font-variant-numeric:tabular-nums}
 
 .arrive-go{flex:none;font:inherit;font-size:14px;font-weight:700;cursor:pointer;
-  padding:12px 22px;border-radius:11px;border:0;background:#fff;color:var(--g900);
+  padding:12px 22px;border-radius:11px;border:0;background:var(--th-surface,#fff);color:var(--g900);
   box-shadow:0 6px 16px -6px rgba(0,0,0,.4);transition:transform .16s,box-shadow .16s}
 .arrive-go:hover{transform:translateY(-1px);box-shadow:0 10px 22px -8px rgba(0,0,0,.45)}
 .arrive-go:focus-visible{outline:2px solid #16B8B0;outline-offset:3px}
@@ -619,17 +621,17 @@ h3{font-size:13px;margin:0 0 8px}
   .arrive-ring::after{animation:none;opacity:.5}
 }
 
-.banner.info b{color:#000000}
+.banner.info b{color:var(--th-ink,#000000)}
 
 label.f{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);margin:0 0 5px}
-.inp{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;
+.inp{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--th-surface,#fff);
   font-size:13px;outline:0}
 .inp:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(0, 0, 0,.13)}
 textarea.inp{resize:vertical;min-height:76px}
 .help{font-size:11.5px;color:var(--muted);margin-top:4px}
-.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;
+.chip{border:1px solid var(--line);background:var(--th-surface,#fff);border-radius:999px;padding:5px 12px;
   font-size:12px;font-weight:600;color:var(--ink2)}
-.chip.on{background:var(--g600);border-color:var(--g600);color:#fff}
+.chip.on{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
 
 /* ── the console's headline numbers ──────────────────────────────────────
    These were flex children in a wrapping row, which is why they never lined
@@ -680,7 +682,7 @@ textarea.inp{resize:vertical;min-height:76px}
 .mcard{position:relative;overflow:hidden}
 .promo{background:var(--gold-soft);border-bottom:1px solid #ffffff;padding:6px 14px;
   font-size:10.5px;font-weight:800;color:var(--warn);letter-spacing:.4px;display:flex;align-items:center;gap:6px}
-.rank{position:absolute;top:0;left:0;background:var(--g600);color:#fff;font-size:10.5px;
+.rank{position:absolute;top:0;left:0;background:var(--g600);color:var(--th-on-strong,#fff);font-size:10.5px;
   font-weight:800;padding:3px 11px;border-radius:0 0 11px 0;letter-spacing:.4px}
 .fit{text-align:right;flex:none}
 .fit .n{font-size:25px;font-weight:800;letter-spacing:-1px;line-height:1;color:var(--g600)}
@@ -688,7 +690,7 @@ textarea.inp{resize:vertical;min-height:76px}
 .brkrow{display:grid;grid-template-columns:120px 1fr 36px;gap:9px;align-items:center;font-size:11px;margin-bottom:5px}
 .brkrow .lb{color:var(--muted);font-weight:600}
 .brkrow .vl{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.track{height:5px;background:#EBEEF0;border-radius:3px;overflow:hidden}
+.track{height:5px;background:var(--th-well,#EBEEF0);border-radius:3px;overflow:hidden}
 .track i{display:block;height:100%;border-radius:3px;background:var(--g500)}
 .why{background:var(--g50);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin-top:11px}
 .why li{font-size:12px;color:var(--ink2);margin-bottom:4px}
@@ -703,7 +705,7 @@ textarea.inp{resize:vertical;min-height:76px}
 .cost{display:inline-flex;align-items:baseline;gap:4px;font-weight:800;letter-spacing:-.3px}
 .cost .n{font-size:17px} .cost .u{font-size:11px;color:var(--muted);font-weight:700}
 
-.daycol{border:1px solid var(--line);border-radius:11px;background:#fff;padding:8px;min-width:0;
+.daycol{border:1px solid var(--line);border-radius:11px;background:var(--th-surface,#fff);padding:8px;min-width:0;
   display:flex;flex-direction:column;gap:6px}
 /* 24 hours is more than fits, so the column scrolls rather than the page
    growing to four screens tall. */
@@ -719,12 +721,12 @@ textarea.inp{resize:vertical;min-height:76px}
 .daycol,.dayscroll{user-select:none}
 .dayhd{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;
   letter-spacing:.4px;text-align:center;margin-bottom:7px;line-height:1.25}
-.slot{width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 3px;
+.slot{width:100%;border:1px solid var(--line);background:var(--th-surface,#fff);border-radius:8px;padding:5px 3px;
   font-size:11px;font-weight:600;margin-bottom:5px;line-height:1.25}
 .slot small{display:block;font-weight:500;color:var(--muted);font-size:9.5px}
-.slot.green{border-color:#B9EAE7;background:var(--g100);color:var(--g700)}
-.slot.green small{color:#000000}
-.slot.pick{border-color:var(--g600);background:var(--g600);color:#fff;box-shadow:0 2px 7px rgba(0, 0, 0,.32)}
+.slot.green{border-color:var(--th-teal-line,#B9EAE7);background:var(--g100);color:var(--g700)}
+.slot.green small{color:var(--th-ink,#000000)}
+.slot.pick{border-color:var(--g600);background:var(--g600);color:var(--th-on-strong,#fff);box-shadow:0 2px 7px rgba(0, 0, 0,.32)}
 .slot.pick small{color:#DEF5F4}
 .slot.mine{border-color:var(--g500);background:var(--g100);color:var(--g700)}
 /* An hour has to look like something you can press. It had no hover state and
@@ -732,7 +734,7 @@ textarea.inp{resize:vertical;min-height:76px}
    mentor no evidence they had even hit the target. */
 .slot{cursor:pointer;transition:border-color .12s,background .12s,transform .06s}
 .slot:hover{border-color:var(--g500);background:var(--g50)}
-.slot.mine:hover{background:#B9EAE7}
+.slot.mine:hover{background:var(--th-teal-line,#B9EAE7)}
 .slot:active{transform:scale(.97)}
 .slot:focus-visible{outline:2px solid var(--g600);outline-offset:1px}
 /* While a drag is painting, the whole grid is one gesture: no text selection
@@ -743,14 +745,14 @@ textarea.inp{resize:vertical;min-height:76px}
 
 .scrim{position:fixed;inset:0;background:rgba(0, 0, 0,.42);z-index:60;display:flex;justify-content:flex-end}
 .drawer{width:min(580px,100%);background:var(--bg);height:100%;overflow:auto;box-shadow:-8px 0 32px rgba(0, 0, 0,.2)}
-.dhead{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:15px 20px;
+.dhead{position:sticky;top:0;background:var(--th-surface,#fff);border-bottom:1px solid var(--line);padding:15px 20px;
   display:flex;gap:12px;align-items:flex-start;z-index:2}
 .dbody{padding:18px 20px 90px;display:flex;flex-direction:column;gap:15px}
-.dfoot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px;
+.dfoot{position:sticky;bottom:0;background:var(--th-surface,#fff);border-top:1px solid var(--line);padding:12px 20px;
   display:flex;gap:10px;align-items:center}
 .x{border:0;background:var(--g50);width:29px;height:29px;border-radius:9px;color:var(--muted);font-size:15px}
 .mwrap{position:fixed;inset:0;background:rgba(0, 0, 0,.5);z-index:85;display:grid;place-items:center;padding:20px}
-.modal{background:#fff;border-radius:15px;width:min(520px,100%);padding:23px;
+.modal{background:var(--th-surface,#fff);border-radius:15px;width:min(520px,100%);padding:23px;
   box-shadow:0 22px 55px rgba(0, 0, 0,.3);max-height:90vh;overflow:auto}
 .bigstars{display:flex;gap:6px;justify-content:center;margin:11px 0}
 .bigstars button{border:0;background:0;font-size:31px;color:#E7E9EC;line-height:1;padding:0}
@@ -767,7 +769,7 @@ textarea.inp{resize:vertical;min-height:76px}
 .vtile{aspect-ratio:16/10;border-radius:15px;background:radial-gradient(circle at 42% 32%,#000000,#000000);
   display:grid;place-items:center;border:1px solid #2D445F;position:relative}
 .vtile .who{position:absolute;left:12px;bottom:11px;font-size:12px;color:#DEF5F4;
-  background:rgba(0,0,0,.42);padding:3px 9px;border-radius:7px;display:flex;align-items:center;gap:5px}
+  background:rgba(0, 0, 0,.42);padding:3px 9px;border-radius:7px;display:flex;align-items:center;gap:5px}
 .pip{position:absolute;right:12px;bottom:11px;width:108px;aspect-ratio:4/3;border-radius:10px;
   background:#1c3452;border:1px solid #3C516A;display:grid;place-items:center;font-size:10.5px}
 .ctrls{display:flex;gap:9px}
@@ -789,8 +791,8 @@ textarea.inp{resize:vertical;min-height:76px}
 .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:90%;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.45}
 .msg.them{background:#000000;color:#DEF5F4;align-self:flex-start;border-bottom-left-radius:4px}
-.msg.me{background:var(--g600);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
-.msg.sys{align-self:center;background:transparent;color:#000000;font-size:11px;text-align:center;max-width:100%}
+.msg.me{background:var(--g600);color:var(--th-on-strong,#fff);align-self:flex-end;border-bottom-right-radius:4px}
+.msg.sys{align-self:center;background:transparent;color:var(--th-ink,#000000);font-size:11px;text-align:center;max-width:100%}
 .composer{border-top:1px solid #283F5B;padding:11px}
 .composer textarea{width:100%;background:#1c3452;border:1px solid #2D445F;color:#EBEEF0;
   border-radius:9px;padding:9px 11px;font-size:12.5px;outline:0;resize:none;min-height:60px}
@@ -834,8 +836,8 @@ tr:last-child td{border-bottom:0}
 .stream{flex:1;overflow:auto;padding:15px;display:flex;flex-direction:column;gap:9px;background:var(--g50)}
 .bub{max-width:78%;padding:9px 12px;border-radius:13px;font-size:12.8px;line-height:1.5;
   white-space:pre-wrap;word-break:break-word}
-.bub.them{background:#fff;border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
-.bub.me{background:var(--g600);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.bub.them{background:var(--th-surface,#fff);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.bub.me{background:var(--g600);color:var(--th-on-strong,#fff);align-self:flex-end;border-bottom-right-radius:4px}
 .bub.system{align-self:center;background:transparent;color:var(--muted);font-size:11px;
   text-align:center;max-width:100%;padding:3px 0}
 .bub .stamp{font-size:10px;opacity:.7;margin-top:4px}
@@ -854,26 +856,26 @@ tr:last-child td{border-bottom:0}
 .authwrap{max-width:560px;margin:34px auto 0}
 .authhead{text-align:center;margin-bottom:20px}
 .authhead .mk{width:48px;height:48px;border-radius:14px;margin:0 auto 12px;
-  background:linear-gradient(140deg,var(--g600),var(--g900));color:#fff;display:grid;place-items:center;
+  background:linear-gradient(140deg,var(--g600),var(--g900));color:var(--th-on-strong,#fff);display:grid;place-items:center;
   font-size:20px;font-weight:800}
 .step{display:flex;gap:8px;margin-bottom:16px}
 .step div{flex:1;height:4px;border-radius:2px;background:var(--line)}
 .step div.on{background:var(--g500)}
 
 .fab{position:fixed;right:22px;bottom:22px;z-index:75;border:0;border-radius:999px;
-  background:var(--g600);color:#fff;padding:12px 18px;font-size:13px;font-weight:700;
+  background:var(--g600);color:var(--th-on-strong,#fff);padding:12px 18px;font-size:13px;font-weight:700;
   box-shadow:0 8px 26px rgba(0, 0, 0,.36);display:flex;align-items:center;gap:8px}
 .chatwin{position:fixed;right:22px;bottom:22px;z-index:76;width:min(370px,calc(100vw - 44px));
-  height:min(520px,calc(100vh - 60px));background:#fff;border:1px solid var(--line);border-radius:15px;
+  height:min(520px,calc(100vh - 60px));background:var(--th-surface,#fff);border:1px solid var(--line);border-radius:15px;
   box-shadow:0 18px 50px rgba(0, 0, 0,.24);display:flex;flex-direction:column;overflow:hidden}
-.cwh{background:var(--g600);color:#fff;padding:12px 15px;display:flex;align-items:center;gap:9px}
+.cwh{background:var(--g600);color:var(--th-on-strong,#fff);padding:12px 15px;display:flex;align-items:center;gap:9px}
 .cwh .t{font-weight:700;font-size:13.5px} .cwh .s{font-size:11px;opacity:.85}
 .cwb{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:9px;background:var(--g50)}
 .bmsg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.45}
-.bmsg.bot{background:#fff;border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
-.bmsg.usr{background:var(--g600);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.bmsg.bot{background:var(--th-surface,#fff);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.bmsg.usr{background:var(--g600);color:var(--th-on-strong,#fff);align-self:flex-end;border-bottom-right-radius:4px}
 .quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px;background:var(--g50)}
-.quick button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 10px;
+.quick button{border:1px solid var(--line);background:var(--th-surface,#fff);border-radius:999px;padding:5px 10px;
   font-size:11.5px;font-weight:600;color:var(--g700)}
 .cwf{border-top:1px solid var(--line);padding:10px;display:flex;gap:8px}
 .cwf input{flex:1;border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:12.5px;outline:0;min-width:0}
@@ -883,7 +885,7 @@ tr:last-child td{border-bottom:0}
    Asking something new and reading what came back are two different tasks.
    One scrollback answering both is how a reply from an administrator ends up
    buried under the FAQ conversation that preceded it. */
-.cwtabs{display:flex;border-bottom:1px solid var(--line);background:#fff;flex:none}
+.cwtabs{display:flex;border-bottom:1px solid var(--line);background:var(--th-surface,#fff);flex:none}
 .cwtabs button{flex:1;border:0;background:none;font:inherit;font-size:12px;font-weight:700;
   color:var(--muted);padding:9px 6px;cursor:pointer;display:inline-flex;align-items:center;
   justify-content:center;gap:6px;border-bottom:2px solid transparent}
@@ -897,7 +899,7 @@ tr:last-child td{border-bottom:0}
 .escrow .btn.sm{flex:none;white-space:nowrap}
 .clip.sm{width:32px;height:32px;font-size:14px;align-self:center}
 
-.cwnote{padding:8px 14px;background:var(--warn-soft);color:#000000;font-size:11.5px;
+.cwnote{padding:8px 14px;background:var(--warn-soft);color:var(--th-ink,#000000);font-size:11.5px;
   border-top:1px solid #ffffff;flex:none}
 
 .bmsg.admin{border-color:var(--g500);box-shadow:0 1px 0 rgba(0, 0, 0,.08)}
@@ -909,7 +911,7 @@ tr:last-child td{border-bottom:0}
 .bmsg.usr .botmark{color:rgba(255,255,255,.75)}
 
 /* ── the ticket list inside the widget ───────────────────────────────────── */
-.tkrow{display:flex;align-items:flex-start;gap:9px;width:100%;text-align:left;background:#fff;
+.tkrow{display:flex;align-items:flex-start;gap:9px;width:100%;text-align:left;background:var(--th-surface,#fff);
   border:1px solid var(--line);border-radius:11px;padding:10px 11px;font:inherit;cursor:pointer}
 .tkrow:hover{border-color:var(--g500)}
 .tkdot{width:7px;height:7px;border-radius:50%;flex:none;margin-top:5px}
@@ -922,7 +924,7 @@ tr:last-child td{border-bottom:0}
   color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;align-self:center}
 
 .tkhead{display:flex;align-items:center;gap:9px;padding:9px 14px;border-bottom:1px solid var(--line);
-  background:#fff;flex:none}
+  background:var(--th-surface,#fff);flex:none}
 .tkback{border:0;background:none;font:inherit;font-size:11.5px;font-weight:700;color:var(--g700);
   cursor:pointer;padding:0}
 .tkhead .tkref{flex:1;display:block}
@@ -932,7 +934,7 @@ tr:last-child td{border-bottom:0}
 .tkbadge.pending{background:var(--warn-soft);color:var(--warn)}
 .tkbadge.resolved{background:var(--g100);color:var(--g700)}
 
-.fabdot{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#fff;
+.fabdot{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--th-surface,#fff);
   color:var(--g700);font-size:10.5px;font-weight:800;display:grid;place-items:center}
 .rel{position:relative}
 /* The brand badge is the real mark now, not a letter in a box. Keeping the
@@ -968,7 +970,7 @@ tr:last-child td{border-bottom:0}
 .paystate.warn{background:var(--warn-soft);border-color:#ffffff}
 .paystate.ok{background:var(--g50);border-color:var(--g100)}
 .paystate .ico{flex:none;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;
-  font-size:14px;background:#fff;border:1px solid var(--line2)}
+  font-size:14px;background:var(--th-surface,#fff);border:1px solid var(--line2)}
 .paystate b{display:block;font-size:13px;margin-bottom:2px}
 .paystate span.say{font-size:12.5px;color:var(--ink2);line-height:1.5}
 
@@ -976,7 +978,7 @@ tr:last-child td{border-bottom:0}
    was going to happen next; this does it without a sentence. */
 .paysteps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px;padding:0;list-style:none}
 .paysteps li{position:relative;padding:9px 11px 10px;border-radius:10px;border:1px solid var(--line2);
-  background:#fff}
+  background:var(--th-surface,#fff)}
 .paysteps li b{display:block;font-size:12px;font-weight:700;color:var(--muted)}
 .paysteps li span{display:block;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35}
 .paysteps li.done{background:var(--g50);border-color:var(--g100)}
@@ -988,14 +990,14 @@ tr:last-child td{border-bottom:0}
 /* Where the money goes, as a shape rather than a sentence. The bar is drawn
    from the numbers the SERVER computed for the fee model actually in force —
    this console used to do the arithmetic itself, under the wrong model. */
-.split{border:1px solid var(--line2);border-radius:12px;padding:13px 14px;margin-bottom:16px;background:#fff}
+.split{border:1px solid var(--line2);border-radius:12px;padding:13px 14px;margin-bottom:16px;background:var(--th-surface,#fff)}
 .split-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-bottom:9px}
 .split-top .amt{font-size:19px;font-weight:800;letter-spacing:-.5px}
 .split-top .lbl{font-size:12px;color:var(--muted)}
 .split-bar{display:flex;height:11px;border-radius:999px;overflow:hidden;background:var(--line2)}
 .split-bar i{display:block}
 .split-bar .yours{background:var(--g600)}
-.split-bar .fee{background:#D3D8DE}
+.split-bar .fee{background:var(--th-line,#D3D8DE)}
 .split-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:9px;font-size:12px}
 .split-key span{display:flex;align-items:center;gap:6px;color:var(--ink2)}
 .split-key i{width:9px;height:9px;border-radius:3px;flex:none}
@@ -1010,7 +1012,7 @@ tr:last-child td{border-bottom:0}
 .fieldrow .f small{margin-left:auto;font-size:11px;font-weight:600;color:var(--muted)}
 .fieldrow .f small.bad{color:var(--danger)}
 .fieldrow .f small.good{color:var(--g700)}
-.fieldrow input.bad{border-color:#e1a8a5}
+.fieldrow input.bad{border-color:var(--th-danger-line,#e1a8a5)}
 .fieldrow input.good{border-color:var(--g500)}
 .whymissing{flex:1;min-width:190px;font-size:11.5px;color:var(--muted);margin:0;text-align:right;
   line-height:1.45}
@@ -1042,7 +1044,7 @@ tr:last-child td{border-bottom:0}
   letter-spacing:.6px;color:var(--muted);margin:0 0 11px}
 .setup-step i{width:21px;height:21px;border-radius:999px;display:grid;place-items:center;
   background:var(--g100);color:var(--g700);font-size:11px;font-weight:800;font-style:normal;flex:none}
-.setup-step.done i{background:var(--g600);color:#fff}
+.setup-step.done i{background:var(--g600);color:var(--th-on-strong,#fff)}
 .setup-step em{font-style:normal;font-weight:700;color:#C9CFD6;letter-spacing:.3px}
 
 .setup-acts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:24px}
@@ -1110,7 +1112,7 @@ tr:last-child td{border-bottom:0}
 .ndagate .eyebrow{display:block;font-size:11px;font-weight:800;letter-spacing:.7px;
   text-transform:uppercase;color:var(--g700)}
 .ndalock{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:9px;padding:10px 12px;
-  border-radius:10px;background:var(--well,#F5F6F8);border:1px dashed rgba(0, 0, 0,.35);
+  border-radius:10px;background:var(--well,#F5F6F8);border:1px dashed rgba(var(--th-ink-rgb,0, 0, 0),.35);
   font-size:12.5px;line-height:1.5;color:var(--ink2)}
 .ndalock .grow{flex:1;min-width:200px}
 .ndalock b{color:var(--ink)}
@@ -1125,7 +1127,7 @@ tr:last-child td{border-bottom:0}
    on. Redacted server-side by proofForMentor() in gateway/server.js — the
    number, the band and the risks; never the PDF, never a stale answer. */
 .proof{margin-top:10px;padding:11px 13px;border-radius:10px;
-  background:var(--well,#F5F6F8);border:1px solid rgba(0, 0, 0,.22)}
+  background:var(--well,#F5F6F8);border:1px solid rgba(var(--th-ink-rgb,0, 0, 0),.22)}
 .proof-hd{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
 .proof-score{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--g700);line-height:1}
 .proof-score small{font-size:12px;font-weight:600;color:var(--muted)}
@@ -1136,7 +1138,7 @@ tr:last-child td{border-bottom:0}
 .proof-risks li{margin:2px 0}
 .proof-rest{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}
 .proof-bit{font-size:11.5px;padding:2px 8px;border-radius:999px;
-  background:#fff;border:1px solid rgba(0, 0, 0,.22);color:var(--ink2)}
+  background:var(--th-surface,#fff);border:1px solid rgba(var(--th-ink-rgb,0, 0, 0),.22);color:var(--ink2)}
 .ranbadge{font-size:11px;font-weight:700;color:var(--g700)}
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
@@ -1144,6 +1146,7 @@ tr:last-child td{border-bottom:0}
      states, reduced motion, print. See the head of the file. -->
 <link rel="stylesheet" href="/assets/polish.css">
 <link rel="stylesheet" href="/assets/brand.css">
+<link rel="stylesheet" href="/assets/theme.css">
 </head>
 <body>
 <div id="root"></div>
@@ -2372,7 +2375,7 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
           <button className="cbtn"><Ico n="screen" size={18}/></button>
           <button className="cbtn end" onClick={finish}>End</button>
         </div>
-        <div style={{fontSize:11.5,color:'#000000'}}>Business & market advisory only — technical guidance out of scope</div>
+        <div style={{fontSize:11.5,color:'var(--th-ink,#000000)'}}>Business & market advisory only — technical guidance out of scope</div>
       </div>
 
       <div className="side">
@@ -2419,7 +2422,7 @@ function VideoRoom({booking,onClose,mentors,patchMentor,setBookings,notify}){
             <li>Rebuild TAM bottom-up; drop the top-down slide.</li>
             <li>Commit to one channel for eight weeks.</li>
             <li>Test two positioning lines on existing buyers.</li></ul>
-          <div style={{marginTop:14,fontSize:11.5,color:'#000000'}}>Saved to your idea file when the meeting ends.</div>
+          <div style={{marginTop:14,fontSize:11.5,color:'var(--th-ink,#000000)'}}>Saved to your idea file when the meeting ends.</div>
         </div>}
       </div>
     </div>
@@ -3265,7 +3268,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
             <div style={{fontSize:10.5,fontWeight:800,letterSpacing:.5,textTransform:'uppercase',
               color:'var(--muted)',marginTop:8}}>Local development — no mail server configured</div>
             <a href={sent.dev.link} style={{display:'block',marginTop:5,padding:'8px 9px',
-              borderRadius:8,background:'rgba(0, 0, 0,.08)',border:'1px solid var(--line)',
+              borderRadius:8,background:'rgba(var(--th-ink-rgb,0, 0, 0),.08)',border:'1px solid var(--line)',
               font:'12px/1.5 ui-monospace,Menlo,monospace',color:'var(--ink2)',
               wordBreak:'break-all'}}>{sent.dev.link}</a></>}
         </div></div>}
@@ -4360,7 +4363,7 @@ function ManualPayout({me,data,notify,reload}){
           </div>
           <div className="split-key">
             <span><i style={{background:'var(--g600)'}}/>You get <b>{inr(yours)}</b></span>
-            <span><i style={{background:'#D3D8DE'}}/>Platform fee <b>{inr(platformCut)}</b>
+            <span><i style={{background:'var(--th-line,#D3D8DE)'}}/>Platform fee <b>{inr(platformCut)}</b>
               {' '}({data.platformFeePct}%)</span>
           </div>
           <p className="split-note">Founders pay ValWithProof, never you directly. Your {inr(yours)} is
@@ -4628,7 +4631,7 @@ function PayoutSetup({me,notify}){
               </div>
               <div className="split-key">
                 <span><i style={{background:'var(--g600)'}}/>You keep <b>{inr(yours)}</b></span>
-                <span><i style={{background:'#D3D8DE'}}/>Platform fee <b>{inr(platformCut)}</b>
+                <span><i style={{background:'var(--th-line,#D3D8DE)'}}/>Platform fee <b>{inr(platformCut)}</b>
                   {' '}({data.platformFeePct}%)</span>
               </div>
               <p className="split-note">Founders pay ValWithProof, never you directly. Your share becomes
@@ -6339,7 +6342,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           </div>;})}
       </div>
       <div className="legend"><span><i className="dot" style={{background:'var(--g500)'}}/>Open to bookings</span>
-        <span><i className="dot" style={{background:'#fff',border:'1px solid var(--line)'}}/>Closed</span>
+        <span><i className="dot" style={{background:'var(--th-surface,#fff)',border:'1px solid var(--line)'}}/>Closed</span>
         <span style={{marginLeft:'auto',fontWeight:700,color:openCount?'var(--g700)':'var(--danger)'}}>
           {openCount} hour{openCount===1?'':'s'} open this week</span></div>
       {!openCount && <div className="banner warn" style={{marginTop:12,marginBottom:0}}><Ico n="warn" size={17}/>
@@ -6414,7 +6417,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
                 : me.meetLink
                   ? <a className="btn sm" href={me.meetLink} target="_blank" rel="noopener noreferrer">
                       Google Meet ↗</a>
-                  : <button className="btn sm" style={{borderColor:'#ffffff',background:'var(--warn-soft)',color:'#000000'}}
+                  : <button className="btn sm" style={{borderColor:'#ffffff',background:'var(--warn-soft)',color:'var(--th-ink,#000000)'}}
                       title="Founders have no Join button until you add one"
                       onClick={()=>setTab('setup')}>Add your Meet link</button>}
               {/* The founder's way in. One room, two links — the same record,
