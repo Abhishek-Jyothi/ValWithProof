@@ -133,37 +133,27 @@ export function matchView(root) {
       ? (rated.reduce((n, m) => n + m.rating, 0) / rated.length).toFixed(1)
       : null;
 
-    return el('div.xhero', el('div.xhero-in',
-      el('span.eyebrow', '◆ Verified operators'),
-      el('h1', 'Ask someone who has already done it.'),
-      el('p',
-        'Every mentor here has had their identity, their LinkedIn and their company checked ',
-        'before they could be listed. They set their own price, you see the whole of it before ',
-        'you commit, and one payment covers the meeting and the conversation around it.'),
+    /* Compact since the page gained the Matched / Browse switch above it.
+       The hero used to carry two buttons — "Build my shortlist", which is
+       the brief's own submit button printed a second time, and "Browse all
+       mentors", which is the switch printed a second time — and a stat row
+       that said "0 meetings held" to every founder on a young marketplace.
+       A zero is only shown where it is useful; social proof that proves the
+       opposite is left out until it is true. */
+    const stat = (value, label, cls = '') =>
+      el('div.xstat' + cls, el('b', value), el('span', label));
+    return el('div.xhero.compact', el('div.xhero-in',
+      el('div.xhero-copy',
+        el('span.eyebrow', '◆ Verified operators'),
+        el('h1', 'Ask someone who has already done it.'),
+        el('p',
+          'Every mentor is identity-, LinkedIn- and company-checked before listing. ',
+          'You see their price before you commit.')),
       el('div.xstats',
-        el('div.xstat', el('b', all.length), el('span', 'Verified mentors')),
-        /* "Free right now" counted mentors who were AVAILABLE, in a product
-           where free also means costs nothing — the same word for two things,
-           one slot apart from a stat that meant the other one. It is "At their
-           desk" now, which is what Browse has always called it and what the
-           number actually is.
-
-           The fallback was "Meet for free". A mentor may still charge nothing;
-           a counter pointing founders at the ones who do is a founder
-           requesting a free meeting, and this app does not do that any more. */
-        live
-          ? el('div.xstat.live', el('b', live), el('span', 'At their desk'))
-          : el('div.xstat', el('b', paid), el('span', 'Set their own price')),
-        el('div.xstat', el('b', meetings.toLocaleString('en-IN')), el('span', 'Meetings held')),
-        avg ? el('div.xstat', el('b', `${avg}★`), el('span', 'Average rating')) : null),
-      el('div.xhero-act',
-        el('button.btn.p', {
-          onclick: () => {
-            if (form.idea.trim()) return run();
-            document.querySelector('.idea-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }, state.matchResult ? 'Re-run my shortlist' : 'Build my shortlist'),
-        el('button.btn', { onclick: () => navigate('/browse') }, 'Browse all mentors'))));
+        stat(all.length, 'Verified mentors'),
+        live ? stat(live, 'At their desk', '.live') : null,
+        meetings ? stat(meetings.toLocaleString('en-IN'), 'Meetings held') : null,
+        avg ? stat(`${avg}★`, 'Avg rating') : null)));
   }
 
   /* Whoever is free at this second, and for how much longer. The one fact on
@@ -219,26 +209,42 @@ export function matchView(root) {
        mentors already loaded — no request, nothing to wait for — and
        `advisorCount` is normalised the same way the scorer normalises, so
        what a chip claims and what the ranking counts cannot disagree. */
-    const chips = cfg.taxonomy.topics.map(t => {
-      const n = advisorCount(t);
-      const chip = el('button.chip', {
-        class: [form.challenges.includes(t) ? 'on' : '', n ? '' : 'nomentor']
-          .filter(Boolean).join(' '),
+    /* Areas somebody actually advises on come first, most-covered first;
+       the taxonomy order holds within a tie. The count is shown only when
+       there is one — fourteen grey zeros were the loudest thing in the card. */
+    const picked = el('span.brief-count');
+    const paintPicked = () => {
+      picked.textContent = `${form.challenges.length} of ${cfg.rules.maxChallenges} picked`;
+      picked.classList.toggle('full', form.challenges.length >= cfg.rules.maxChallenges);
+    };
+    paintPicked();
+    const topics = cfg.taxonomy.topics
+      .map((t, i) => ({ t, i, n: advisorCount(t) }))
+      .sort((a, b) => (b.n > 0) - (a.n > 0) || b.n - a.n || a.i - b.i);
+    const chips = topics.map(({ t, n }) => {
+      const on = form.challenges.includes(t);
+      const chip = el('button.chip.area', {
+        type: 'button',
+        class: [on ? 'on' : '', n ? '' : 'nomentor'].filter(Boolean).join(' '),
+        'aria-pressed': on ? 'true' : 'false',
         title: n
           ? `${n} mentor${n > 1 ? 's' : ''} advise${n > 1 ? '' : 's'} on this`
-          : 'No mentor has listed this in their advisory scope yet — the pipeline '
-            + 'will fall back to closely related areas',
+          : 'No mentor lists this yet — the pipeline falls back to closely related areas',
         onclick: () => {
           const i = form.challenges.indexOf(t);
           if (i >= 0) form.challenges.splice(i, 1);
           else if (form.challenges.length < cfg.rules.maxChallenges) form.challenges.push(t);
           else return toast(`Pick at most ${cfg.rules.maxChallenges}`);
           /* Toggle the node this handler belongs to, not `e.target` — the
-             count is a child span, so clicking the number itself used to
-             toggle the class on the span and leave the chip unstyled. */
-          chip.classList.toggle('on');
+             count is a child span. */
+          const now = chip.classList.toggle('on');
+          chip.setAttribute('aria-pressed', now ? 'true' : 'false');
+          paintPicked();
         }
-      }, t, el('span.chipn', n || '0'));
+      },
+      el('span.chipck', { 'aria-hidden': 'true' }),
+      t,
+      n ? el('span.chipn', { title: `${n} mentor${n > 1 ? 's' : ''}` }, n) : null);
       return chip;
     });
 
@@ -249,15 +255,15 @@ export function matchView(root) {
           blank ? el('option', { value: '' }, blank) : null,
           options.map(o => el('option', { value: o, selected: form[key] === o }, o))));
 
-    const hour = (which) => el('select.inp', {
-      style: { width: '90px', padding: '6px 8px' },
+    const hour = (which) => el('select.inp.hour', {
+      'aria-label': which === 0 ? 'Available from' : 'Available until',
       onchange: e => { form.win[which] = Number(e.target.value); }
     }, Array.from({ length: 24 }, (_, i) => {
       const v = which === 0 ? i : i + 1;
       return el('option', { value: v, selected: form.win[which] === v }, `${String(v).padStart(2, '0')}:00`);
     }));
 
-    const submit = el('button.btn.p', { onclick: run }, state.matchResult ? 'Re-run matching' : 'Analyse & recommend');
+    const submit = el('button.btn.p.brief-go', { onclick: run }, state.matchResult ? 'Update matches' : 'Analyse & recommend');
 
     function syncButton() { submit.disabled = busy || !form.idea.trim(); }
     syncButton();
@@ -294,29 +300,36 @@ export function matchView(root) {
           }, 'Edit profile'))
       : null;
 
-    return el('div.card.pad', { style: { marginBottom: '18px' } },
-      el('h2', 'Your brief'),
-      el('p.help', { style: { marginBottom: '13px' } },
-        'The mentor reads this before the meeting. Leave the dropdowns blank and the pipeline will infer them.'),
+    /* Three numbered steps and one action bar, instead of one long card
+       with the submit button parked at the end of the working-hours row. */
+    const step = (n, title, sub, aside, ...body) => el('section.brief-step',
+      el('div.brief-step-hd',
+        el('span.brief-n', n),
+        el('div.brief-step-t', el('h3', title), sub ? el('p', sub) : null),
+        aside),
+      ...body);
+
+    return el('div.card.brief', { style: { marginBottom: '18px' } },
+      el('div.brief-hd',
+        el('h2', 'Your brief'),
+        el('p.help', 'Mentors read this before the meeting. Leave anything blank and the pipeline infers it.')),
       prefillNote,
       ideaBlock,
-      el('div.grid.g4', { style: { marginTop: '13px' } },
-        select('Domain', 'domain', cfg.taxonomy.domains, 'Infer from my brief'),
-        select('Stage', 'stage', cfg.taxonomy.stages, 'Infer from my brief'),
-        select('Primary market', 'geo', cfg.taxonomy.geos, 'Infer from my brief'),
-        select('Language', 'lang', cfg.taxonomy.langs, 'No preference')),
-      el('div', { style: { marginTop: '14px' } },
-        el('label.f', `Business areas — pick up to ${cfg.rules.maxChallenges}, or let the pipeline suggest them`),
-        el('p.help', { style: { margin: '0 0 8px' } },
-          'These are matched against each mentor’s ',
-          el('b', 'advisory scope'),
-          ' — the same list they tick on their own profile. The number on each '
-          + 'area is how many mentors currently advise on it.'),
-        el('div.row.wrap', { style: { gap: '7px' } }, chips)),
-      el('div.row.wrap', { style: { marginTop: '14px', fontSize: '12.5px' } },
-        el('span', { style: { fontWeight: 700, color: 'var(--ink2)' } }, 'My working hours (IST)'),
-        hour(0), el('span', { style: { color: 'var(--muted)' } }, 'to'), hour(1),
-        el('div', { style: { flex: 1 } }),
+      step(1, 'About your startup', null, null,
+        el('div.grid.g4',
+          select('Domain', 'domain', cfg.taxonomy.domains, 'Infer from my brief'),
+          select('Stage', 'stage', cfg.taxonomy.stages, 'Infer from my brief'),
+          select('Primary market', 'geo', cfg.taxonomy.geos, 'Infer from my brief'),
+          select('Language', 'lang', cfg.taxonomy.langs, 'No preference'))),
+      step(2, 'Where you need help',
+        ['Matched against each mentor’s advisory scope. ',
+         el('span.chipn.legend', '2'), ' = mentors who advise on it.'],
+        picked,
+        el('div.brief-chips', chips)),
+      el('div.brief-bar',
+        el('div.brief-hours',
+          el('span.brief-hours-l', 'Available (IST)'),
+          hour(0), el('span.brief-to', 'to'), hour(1)),
         submit));
   }
 

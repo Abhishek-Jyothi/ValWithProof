@@ -2187,3 +2187,86 @@ svg.ico { display: block; flex: none; }
   box-shadow:0 1px 2px rgba(0,0,0,.06),inset 3px 0 0 var(--teal)}
 .find-opt:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 @media(max-width:560px){ .find-opt span{display:none} .find-opt{align-items:center;text-align:center} }
+
+/* ── Find a mentor: compact hero + stepped brief (Sept 2026) ──────────────
+   The hero is a strip now: copy left, live counts right, no buttons — the
+   Matched/Browse switch and the brief's own submit already are the actions. */
+.xhero.compact{padding:var(--s6) 28px;border-radius:var(--r-lg)}
+.xhero.compact::after{top:-80%;right:-4%;width:40%;height:260%;opacity:.8}
+.xhero.compact .xhero-in{display:flex;align-items:flex-end;justify-content:space-between;
+  gap:var(--s6);flex-wrap:wrap}
+.xhero.compact .xhero-copy{flex:1 1 380px;min-width:0}
+.xhero.compact h1{font-size:26px;max-width:none;margin:var(--s2) 0 var(--s1)}
+.xhero.compact p{font-size:var(--t-xs);max-width:60ch}
+.xhero.compact .xstats{margin-top:0;gap:var(--s2);flex-wrap:wrap}
+.xhero.compact .xstat{min-width:104px;padding:var(--s3) var(--s4);border-radius:var(--r-md);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.xhero.compact .xstat b{font-size:20px}
+@media(max-width:640px){
+  .xhero.compact{padding:20px}
+  .xhero.compact h1{font-size:21px}
+  .xhero.compact .xstats{width:100%}
+  .xhero.compact .xstat{flex:1;min-width:0}
+}
+
+.card.brief{padding:0;overflow:hidden}
+.brief-hd{padding:var(--s6) var(--s6) var(--s4)}
+.brief-hd h2{margin:0}
+.brief-hd .help{margin:var(--s1) 0 0}
+.card.brief > .prefill,.card.brief > .idea-banner{margin:0 var(--s6) var(--s4)}
+.brief-step{padding:var(--s4) var(--s6) var(--s6);border-top:1px solid var(--line2)}
+.brief-step-hd{display:flex;gap:var(--s3);align-items:flex-start;margin-bottom:var(--s4)}
+.brief-step-hd h3{margin:0;font-size:var(--t-ui);font-weight:var(--w-head);line-height:24px}
+.brief-step-hd p{margin:2px 0 0;font-size:var(--t-xs);color:var(--muted)}
+.brief-n{flex:none;width:24px;height:24px;border-radius:var(--r-pill);display:grid;place-items:center;
+  font-family:var(--mono,monospace);font-size:12px;font-weight:600;
+  background:var(--g50);color:var(--ink);border:1px solid var(--teal)}
+.brief-step .grid.g4{margin:0}
+
+.brief-step-t{flex:1;min-width:0}
+.brief-count{flex:none;align-self:center;white-space:nowrap;font-family:var(--mono,monospace);font-size:12px;color:var(--muted);
+  padding:2px var(--s2);border-radius:var(--r-pill);border:1px solid var(--line)}
+.brief-count.full{color:var(--ink);border-color:var(--teal)}
+.brief-chips{display:flex;flex-wrap:wrap;gap:var(--s2)}
+
+/* Area chips. Selected is a teal outline, a teal wash and a tick — not a
+   solid fill, which in dark mode was a white slab that out-shouted the
+   submit button. Uncovered areas are quieter text, not dashed and faded. */
+.chip.area{min-height:36px;padding:var(--s2) var(--s3);gap:var(--s2);color:var(--ink);
+  transition:background .16s ease,border-color .16s ease,color .16s ease,transform .12s ease}
+.chip.area:hover{border-color:var(--th-line-strong,#C9CFD6)}
+.chip.area:active{transform:scale(.97)}
+.chip.area .chipck{width:0;height:14px;overflow:hidden;flex:none;margin-right:calc(var(--s2) * -1);
+  transition:width .16s ease,margin .16s ease}
+.chip.area .chipck::before{content:'';display:block;width:14px;height:14px;
+  background:var(--teal);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.chip.area.on{background:var(--g50);border-color:var(--teal);color:var(--ink);font-weight:var(--w-head)}
+.chip.area.on .chipck{width:14px;margin-right:0}
+.chip.area .chipn,.chipn.legend{background:var(--g100);color:var(--ink);font-weight:var(--w-head)}
+.chip.area.on .chipn{background:var(--teal);color:#000}
+.chip.area.nomentor{opacity:1;border-style:solid;color:var(--muted)}
+.chip.area.nomentor.on{color:var(--ink)}
+.chipn.legend{display:inline-block;min-width:18px;padding:0 var(--s1);border-radius:var(--r-pill);
+  font-size:var(--t-eyebrow);line-height:17px;text-align:center;vertical-align:1px}
+
+.brief-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap;
+  padding:var(--s4) var(--s6);border-top:1px solid var(--line);background:var(--line2)}
+.brief-hours{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-xs)}
+.brief-hours-l{font-weight:var(--w-head);color:var(--ink2);margin-right:var(--s1)}
+.brief-to{color:var(--muted)}
+.inp.hour{width:96px;min-height:36px;padding:6px 8px}
+.brief-go{min-width:190px;min-height:42px}
+@media(max-width:640px){
+  .brief-hd,.brief-step{padding-left:var(--s4);padding-right:var(--s4)}
+  .card.brief > .prefill,.card.brief > .idea-banner{margin-left:var(--s4);margin-right:var(--s4)}
+  .brief-bar{padding:var(--s4)}
+  .brief-go{width:100%}
+}
+@media(max-width:640px){
+  .xhero.compact .xstats{display:grid;grid-template-columns:1fr 1fr}
+  .brief-step-hd{flex-wrap:wrap}
+  .brief-step-t{flex-basis:calc(100% - 36px)}
+  .brief-count{margin-left:36px}
+}
