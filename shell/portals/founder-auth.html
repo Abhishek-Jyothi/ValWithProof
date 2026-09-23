@@ -314,6 +314,9 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
    the HttpOnly session cookie the server sets, which this page cannot read
    and an XSS bug therefore cannot steal. */
 var SESSION_KEY = 'vwp.session';
+/* Where every successful founder sign-in or sign-up lands: the mentor
+   catalog (the sidebar's Browse mentors), not the Idea dashboard. */
+var LANDING = '/app/mentors';
 
 var mode = 'up';
 var el = {
@@ -515,7 +518,7 @@ el.form.addEventListener('submit', function (e) {
           since: Date.now()
         }));
       } catch (err) { /* a locked-down browser still has the cookie, which is the real one */ }
-      window.location.href = '/app';
+      window.location.href = LANDING;
     })
     .catch(function () { fail('Could not reach the server. Is it still running?'); });
 });
@@ -581,7 +584,7 @@ if (resetToken) {
         since: Date.now()
       }));
     } catch (e) { /* private mode — the cookie is what actually matters */ }
-    window.location.href = '/app';
+    window.location.href = LANDING;
   }
 
   /* Coming BACK from Google or LinkedIn — the same code either way, because
