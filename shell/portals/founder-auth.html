@@ -185,6 +185,20 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
 .devlink:hover{background:rgba(var(--th-ink-rgb,0, 0, 0),.13)}
 .devnote{display:block;font-size:10.5px;color:var(--muted);margin-top:6px;
   text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+
+/* ── backdrop ─────────────────────────────────────────────────────────────
+   The same artwork the product wears behind its main column (shell.css,
+   "backdrop"): light on white, dark on black, the VWP mark as a faint
+   watermark. Fixed, so a long form scrolls over it rather than dragging it. */
+body{background:#F5F8FD url(/assets/bg/bg-light.webp) center / cover no-repeat fixed;position:relative;isolation:isolate}
+:root[data-theme="dark"] body{background:#0A0F1A url(/assets/bg/bg-dark.webp) center / cover no-repeat fixed}
+body::after{content:'';position:fixed;right:6%;bottom:7%;width:min(34vw,420px);aspect-ratio:1;z-index:-1;
+  pointer-events:none;background:#0B2A55;opacity:.04;
+  -webkit-mask:url(/assets/logo-mark.svg) center / contain no-repeat;
+          mask:url(/assets/logo-mark.svg) center / contain no-repeat}
+:root[data-theme="dark"] body::after{background:#fff;opacity:.03}
+.box{box-shadow:0 24px 60px -28px rgba(11,42,85,.35)}
+:root[data-theme="dark"] .box{box-shadow:0 24px 60px -24px rgba(0,0,0,.8)}
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
      same in all five documents — keyboard focus, disabled and pressed

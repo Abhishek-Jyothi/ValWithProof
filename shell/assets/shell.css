@@ -1074,62 +1074,37 @@ iframe.feature {
 .acct-ini img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
 
 
-/* ── backdrops ────────────────────────────────────────────────────────────
-   A photograph behind the main column in DARK mode, chosen per route by
-   shell.js (body[data-art]). Two layers under everything else in .main: the
-   image, then a scrim that keeps cards and text at their normal contrast.
-   Light mode stays the plain white product — the scenes are night-time
-   photographs, and washed out to sit behind white cards they only read as a
-   grey smudge. The sidebar is untouched in both. */
-:root[data-theme="dark"] .main { position: relative; isolation: isolate; background: transparent; }
-:root[data-theme="dark"] .main::before,
-:root[data-theme="dark"] .main::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+/* ── backdrop ─────────────────────────────────────────────────────────────
+   One backdrop for the whole founder product, in both themes: the light
+   artwork on white, the dark artwork on black, and the VWP mark as a faint
+   watermark over it. Painted behind the main column only — the sidebar keeps
+   its own ground. The same two images sit behind the founder sign-up door
+   (founder-auth.html), so the product looks like one place from the door in. */
+.main { position: relative; isolation: isolate; background: transparent; }
+.main::before,
+.main::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.main::before { background: #F5F8FD url(/assets/bg/bg-light.webp) center / cover no-repeat; }
+:root[data-theme="dark"] .main::before { background: #0A0F1A url(/assets/bg/bg-dark.webp) center / cover no-repeat; }
+/* The mark, drawn from its own silhouette and tinted to the theme's ink —
+   never its colours at 5%, which would read as a stain rather than a mark. */
+.main::after {
+  inset: auto 6% 7% auto;
+  width: min(34vw, 420px); aspect-ratio: 1;
+  background: #0B2A55;
+  opacity: .04;
+  -webkit-mask: url(/assets/logo-mark.svg) center / contain no-repeat;
+          mask: url(/assets/logo-mark.svg) center / contain no-repeat;
 }
-:root[data-theme="dark"] .main::before {
-  background: #0B1620 var(--art, none) center / cover no-repeat;
-}
-:root[data-theme="dark"] .main::after {
-  background:
-    radial-gradient(ellipse 60% 55% at 50% 30%, rgba(0,0,0,.34), rgba(0,0,0,0) 75%),
-    linear-gradient(180deg, rgba(0,0,0,.10), rgba(0,0,0,.34));
-}
-body[data-art="mentors"] { --art: url(/assets/bg/bg-mentors.webp); }
-body[data-art="reports"] { --art: url(/assets/bg/bg-reports.webp); }
-body[data-art="apis"]    { --art: url(/assets/bg/bg-apis.webp); }
-body[data-art="pitch"]   { --art: url(/assets/bg/bg-pitch.webp); }
-/* The APIs and Pitch scenes are narrower than a laptop window: anchored
-   right, full height, and faded out to the left so there is no hard edge. */
-:root[data-theme="dark"] body[data-art="apis"] .main::before,
-:root[data-theme="dark"] body[data-art="pitch"] .main::before {
-  background-color: transparent;
-  background-position: right center;
-  background-size: auto 100%;
-  /* The scene is ~1.05× as wide as it is tall, so at full height its left
-     edge sits 105vh in from the right. Fade across that edge. */
-  -webkit-mask-image: linear-gradient(90deg, transparent calc(100% - 105vh), #000 calc(100% - 105vh + 280px));
-          mask-image: linear-gradient(90deg, transparent calc(100% - 105vh), #000 calc(100% - 105vh + 280px));
-}
-/* These three scenes carry their own lettering and mock charts; a heavier
-   scrim keeps them atmosphere rather than a second page under the first. */
-:root[data-theme="dark"] body[data-art="reports"] .main::after,
-:root[data-theme="dark"] body[data-art="apis"] .main::after,
-:root[data-theme="dark"] body[data-art="pitch"] .main::after {
-  background:
-    radial-gradient(ellipse 65% 60% at 45% 35%, rgba(0,0,0,.62), rgba(0,0,0,.22) 80%),
-    linear-gradient(180deg, rgba(0,0,0,.30), rgba(0,0,0,.52));
-}
+:root[data-theme="dark"] .main::after { background: #FFFFFF; opacity: .03; }
 
 /* What the backdrop shows behind stops painting a page colour of its own;
    cards, inputs and bars keep theirs. The frame is made see-through from the
    inside by shell.js (seeThrough). */
-:root[data-theme="dark"] body.framed .view,
-:root[data-theme="dark"] iframe.feature { background: transparent; }
-:root[data-theme="dark"] .topbar { background: rgba(0, 0, 0, .45); }
-:root[data-theme="dark"] body .hero { box-shadow: none; }
-:root[data-theme="dark"] body .hero::before,
-:root[data-theme="dark"] body .hero::after { display: none; }
+body.framed .view,
+iframe.feature { background: transparent; }
+.topbar { background: rgba(var(--th-surface-rgb,255, 255, 255), .72); }
+:root[data-theme="dark"] .topbar { background: rgba(0, 0, 0, .40); }
+:root:root body .hero { box-shadow: none; }
+:root:root body .hero::before,
+:root:root body .hero::after { display: none; }
 @media print { .main::before, .main::after { display: none !important; } }
-/* The Reports scene's lettering sits at its left edge; anchored right, the
-   window crops through the charts rather than through a word. */
-:root[data-theme="dark"] body[data-art="reports"] .main::before { background-position: right center; }

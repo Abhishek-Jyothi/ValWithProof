@@ -550,22 +550,12 @@ const VIEWS = {
 };
 let currentView = null;
 
-/* One photograph per part of the product, painted behind the main column.
-   Browse mentors, the Idea dashboard and Experts share the founders-and-
-   mentors scene; each other engine has its own. */
-const ART = {
-  mentors: 'mentors', home: 'mentors', experts: 'mentors',
-  reports: 'reports', apis: 'apis', pitch: 'pitch',
-};
-
-/* A framed feature paints its own page colour over the backdrop. The frames
+/* A framed feature paints its own page colour over the backdrop (shell.css). The frames
    are same-origin, so the shell can ask each one — once per load — to let the
    backdrop show through behind its cards. A feature that cannot be reached
    (cross-origin, still loading) simply keeps its own background. */
 const SEE_THROUGH = `
-  :root[data-theme="dark"], :root[data-theme="dark"] body,
-  :root[data-theme="dark"] #root, :root[data-theme="dark"] #app {
-    background: transparent !important; background-image: none !important; }
+  html, body, #root, #app { background: transparent !important; background-image: none !important; }
 `;
 function seeThrough() {
   try {
@@ -585,8 +575,6 @@ function route(path, { push = true } = {}) {
     : match && MODULES.some((m) => m.id === match[1]) ? match[1] : null;
   currentView = view && id ? view : null;
   const railId = currentView ? match[1] : id;
-  /* Which backdrop the main column wears. See "backdrops" in shell.css. */
-  document.body.dataset.art = ART[railId || 'home'] || 'mentors';
 
   if (push && location.pathname + location.hash !== path) history.pushState({}, '', path);
 
