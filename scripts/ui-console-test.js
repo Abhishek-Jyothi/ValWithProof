@@ -43,6 +43,7 @@ import { deflateSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readyMentor } from './mentor-ready.js';
 
 const HERE = fileURLToPath(import.meta.url);
 const ROOT = join(HERE.slice(0, HERE.lastIndexOf('/')), '..');
@@ -221,6 +222,7 @@ async function main() {
       },
     });
     ok('a mentor account can be made', reg.status() === 201, String(reg.status()));
+    await readyMentor(ctx.request, BASE, (await reg.json().catch(() => ({}))).mentor?.id);
 
     /* What the SERVER holds. Half of these checks exist because the paint and
        the record used to disagree. */
@@ -252,9 +254,8 @@ async function main() {
     /* Session setup stands in front of the console for a mentor with no Meet
        link — the intended first screen, and not what this block is about. Take
        the escape hatch and carry on into the console behind it. */
-    const setupLater = page.locator('button', { hasText: /I'll do this later/i }).first();
-    await setupLater.waitFor({ state: 'visible', timeout: 25000 });
-    await setupLater.click();
+    /* Onboarding (profile, then session setup) was completed over the API
+       above — see scripts/mentor-ready.js. */
 
     await page.locator('button:text-is("Availability")').waitFor({ state: 'visible', timeout: 25000 });
     await page.click('button:text-is("Availability")');
@@ -422,6 +423,7 @@ async function main() {
       },
     });
     const mentorId = (await mreg.json()).mentor.id;
+    await readyMentor(mctx.request, BASE, mentorId);
     /* An instant meeting opens the mentor's own room; the gateway refuses to
        ring without one. */
     await mctx.request.patch(`${BASE}/api/mentors/${mentorId}`, {

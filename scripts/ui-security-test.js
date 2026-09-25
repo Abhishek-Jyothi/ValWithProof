@@ -26,6 +26,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readyMentor } from './mentor-ready.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 8153);
@@ -116,6 +117,7 @@ async function main() {
   });
   const mentorId = (await mreg.json()).mentor?.id;
   ok('a mentor applies', Boolean(mentorId), String(mreg.status()));
+  await readyMentor(mctx.request, BASE, mentorId, { extra: { linkedin: 'https://linkedin.com/in/abhishek-jyothi-624ab4293' } });
   await mctx.request.patch(`${BASE}/api/mentors/${mentorId}`, {
     data: { avail: { [dayAt(2)]: [6, 7, 8], [dayAt(3)]: [6] }, meetLink: 'https://meet.google.com/abc-defg-hij' },
   });

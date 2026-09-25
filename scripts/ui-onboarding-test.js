@@ -106,7 +106,20 @@ async function signUp(ctx, email) {
   /* And the confidentiality agreement, which is the next screen after the
      terms and just as much not the subject of this file. */
   await ctx.request.post(`${BASE}/api/security/nda/sign`, { data: {} });
-  return (await r.json()).mentor?.id;
+  const id = (await r.json()).mentor?.id;
+  /* Step 1 of onboarding is the profile (photo, role, company, LinkedIn,
+     bio, an area of advice). It is not the subject of this file either, so
+     it is completed over the API; the session setup below is. */
+  if (id) {
+    await ctx.request.patch(`${BASE}/api/mentors/${id}`, {
+      data: {
+        photo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+        occupation: 'Founder', company: 'SetupCo', linkedin: 'linkedin.com/in/nikhil-setup',
+        bio: 'Built and sold a B2B SaaS.', expertise: ['Growth'],
+      },
+    });
+  }
+  return id;
 }
 
 /* The role marker the portal's own gate checks, then the portal. */
@@ -237,41 +250,19 @@ async function main() {
     await ctx.close();
   }
 
-  /* ══ 3 · "I'll do this later" ═════════════════════════════════════════ */
-  console.log('\n  A mentor who says later\n  ─────────────────────────────────────────────');
+  /* ══ 3 · there is no "later" ══════════════════════════════════════════
+     Session setup became required (Sept 2026): a mentor can only attend
+     meetings once it is done, so the console does not open without it. */
+  console.log('\n  Session setup is required\n  ─────────────────────────────────────────────');
   {
     const ctx = await browser.newContext();
     await signUp(ctx, `later.${stamp}@example.test`);
     const { page, errs } = await openPortal(ctx);
-
-    await page.click('.setup-later');
-    await page.waitForSelector('.tabs button.on', { timeout: 15000 });
-    ok('later opens the console, with nothing blocked',
-      /Browse founder ideas/.test(await activeTab(page)), await activeTab(page));
-    ok('  and the console says what is still missing',
-      await seen(page, '.banner.warn:has-text("You cannot take meetings yet")'));
-
-    await page.click('.banner.warn button:has-text("Add your meeting link")');
-    await sleep(400);
-    ok('  with a button that goes to Session setup',
-      /Session setup/.test(await activeTab(page)), await activeTab(page));
-    ok('  where the banner does not repeat the card beside it',
-      !await seen(page, '.banner.warn:has-text("You cannot take meetings yet")'));
-
-    /* Later is for the afternoon, not for ever — but not for every render
-       either, or the console would be unusable. */
+    ok('there is no "I\'ll do this later"', !await seen(page, '.setup-later'));
+    ok('  and the console stays closed', !await seen(page, '.tabs button.on'));
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.setup, .tabs button.on', { timeout: 25000 });
-    ok('later survives a reload of the same tab', !await seen(page, '.setup'));
-
-    const fresh = await ctx.newPage();
-    await fresh.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
-    await fresh.evaluate(() => sessionStorage.setItem('vwp.session',
-      JSON.stringify({ role: 'mentor', label: 'Mentor', since: Date.now() })));
-    await fresh.goto(`${BASE}/mentor`, { waitUntil: 'domcontentloaded' });
-    await fresh.waitForSelector('.setup, .tabs button.on', { timeout: 25000 });
-    ok('  and is gone again in a new tab, because the job still is not done',
-      await seen(fresh, '.setup'));
+    ok('  still in front of the console after a reload', await seen(page, '.setup'));
     ok('nothing threw in the page', errs.length === 0, errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

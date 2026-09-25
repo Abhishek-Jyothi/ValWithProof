@@ -20,6 +20,7 @@ import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readyMentor } from './mentor-ready.js';
 
 const HERE = fileURLToPath(import.meta.url);
 const ROOT = join(HERE.slice(0, HERE.lastIndexOf('/')), '..');
@@ -113,6 +114,7 @@ try {
     }),
   }).then((r) => r.json().then((d) => ({ status: r.status, id: d?.mentor?.id }))), MENTOR_EMAIL);
   ok('the mentor account is created', reg.status === 201 && Boolean(reg.id), JSON.stringify(reg));
+  await readyMentor(page.request, BASE, reg.id);
 
   /* Verified by an administrator, which is what puts the console into its
      ordinary state — an unverified applicant sees a waiting banner and a
@@ -342,10 +344,10 @@ try {
     console.log('    fbody:', (await fp.evaluate(() => document.body.innerText)).slice(0, 500));
   }
   const tabs = await fp.locator('#tabs button').allTextContents();
-  ok('Session setup is one of the founder app sections',
-    tabs.some((t) => /Session setup/.test(t)), tabs.join(' | '));
-  ok('and it is marked unfinished until there is a link',
-    await fp.locator('#tabs .count.dot').count() === 1);
+  /* Session setup left the founder tab row (Sept 2026); /session still
+     resolves for old links, which is what this block goes on to read. */
+  ok('Session setup is no longer a founder tab',
+    !tabs.some((t) => /Session setup/.test(t)), tabs.join(' | '));
   ok('the founder gets the same three steps', await fp.locator('.howto li').count() === 3);
   ok('and is told it is required to meet a mentor',
     /required to attend an online meeting/i.test(await fp.locator('#view').innerText()));

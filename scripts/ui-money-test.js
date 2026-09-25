@@ -24,6 +24,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readyMentor } from './mentor-ready.js';
 
 const HERE = fileURLToPath(import.meta.url);
 const ROOT = join(HERE.slice(0, HERE.lastIndexOf('/')), '..');
@@ -137,6 +138,10 @@ async function main() {
       data: { name: 'Priya Nair', email: `money.m.${stamp}@example.test`, password: 'mentor-pass-4412' },
     });
     ok('a mentor account can be made', reg.status() === 201, String(reg.status()));
+    const moneyMentorId = (await reg.json().catch(() => ({}))).mentor?.id;
+    /* Profile done (step 1), Meet link not yet (step 2) — so the session
+       setup screen is still the first thing this mentor sees. */
+    await readyMentor(ctx.request, BASE, moneyMentorId, { meetLink: false });
 
     await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => sessionStorage.setItem('vwp.session',
@@ -159,10 +164,13 @@ async function main() {
        covers the console. That is the intended first screen — so take the
        escape hatch a real mentor in a hurry takes, and carry on into the
        console behind it. */
-    const later = page.locator('button', { hasText: /I'll do this later/i }).first();
-    await later.waitFor({ state: 'visible', timeout: 25000 });
-    ok('a new mentor is asked to set up their sessions first', await later.isVisible());
-    await later.click();
+    await page.locator('.setup').first().waitFor({ state: 'visible', timeout: 25000 });
+    ok('a new mentor is asked to set up their sessions first', await page.locator('.setup').first().isVisible());
+    /* Required, so it is done — over the API — and the console opens. */
+    await ctx.request.patch(`${BASE}/api/mentors/${moneyMentorId}`, {
+      data: { meetLink: 'https://meet.google.com/abc-defg-hij' },
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
 
     const tab = page.locator('button:text-is("Payment setup")');
     await tab.waitFor({ state: 'visible', timeout: 25000 });
