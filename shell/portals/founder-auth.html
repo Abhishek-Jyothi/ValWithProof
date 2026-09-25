@@ -43,7 +43,7 @@
      One face, named in one token, loaded on every document. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   /* The founder's door, in the mark's colours. It had two palettes at once
@@ -66,8 +66,8 @@
   /* The accent. It is 2.47:1 on white, so it is never type and never
      carries white text — it marks. See shell/assets/shell.css. */
   --accent:#16B8B0;
-  --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font:'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
@@ -190,8 +190,8 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
    The same artwork the product wears behind its main column (shell.css,
    "backdrop"): light on white, dark on black, the VWP mark as a faint
    watermark. Fixed, so a long form scrolls over it rather than dragging it. */
-body{background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5)) fixed,#C2D0DD url(/assets/bg/bg-light.webp) center / cover no-repeat fixed;position:relative;isolation:isolate}
-:root[data-theme="dark"] body{background:linear-gradient(rgba(6,14,20,.5),rgba(6,14,20,.5)) fixed,#132631 url(/assets/bg/bg-dark.webp) center / cover no-repeat fixed}
+body{background:linear-gradient(rgba(255,255,255,.9),rgba(255,255,255,.9)) fixed,#FFFFFF url(/assets/bg/bg-light.webp) center / cover no-repeat fixed;position:relative;isolation:isolate}
+:root[data-theme="dark"] body{background:linear-gradient(rgba(10,10,10,.9),rgba(10,10,10,.9)) fixed,#0A0A0A url(/assets/bg/bg-dark.webp) center / cover no-repeat fixed}
 body::after{content:'';position:fixed;right:6%;bottom:7%;width:min(34vw,420px);aspect-ratio:1;z-index:-1;
   pointer-events:none;background:#0B2A55;opacity:.04;
   -webkit-mask:url(/assets/logo-mark.svg) center / contain no-repeat;
@@ -206,6 +206,7 @@ body::after{content:'';position:fixed;right:6%;bottom:7%;width:min(34vw,420px);a
 <link rel="stylesheet" href="/assets/polish.css">
 <link rel="stylesheet" href="/assets/brand.css">
 <link rel="stylesheet" href="/assets/theme.css">
+<link rel="stylesheet" href="/assets/shadcn.css">
 </head>
 <body>
 

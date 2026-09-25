@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,7 +18,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- React, ReactDOM and Babel are served from this origin rather than from a
      CDN. Three reasons, in order of how much they cost:
 
@@ -76,8 +76,8 @@
   --ink:#FFFFFF; --ink-2:#A2ACB8; --ink-3:#919DAB;
   --g:#000000; --g-2:#16B8B0; --brand:#16B8B0; --cyan:#16B8B0;
   --danger:#E9776C; --warn:#FFFFFF;
-  --font:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font:'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -403,6 +403,8 @@ textarea.rinp{resize:vertical;min-height:84px}
      states, reduced motion, print. See the head of the file. -->
 <link rel="stylesheet" href="/assets/polish.css">
 <link rel="stylesheet" href="/assets/brand.css">
+<link rel="stylesheet" href="/assets/shadcn.css">
+<style>/* the room stays dark: shadcn neutral dark */:root{--stage:#0A0A0A;--panel:#171717;--panel-2:#262626}</style>
 </head>
 <body>
 <div id="root"></div>

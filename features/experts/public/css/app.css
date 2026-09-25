@@ -161,8 +161,8 @@
      Named here, loaded in index.html. The mono face is not decoration: it is
      for figures that change in place — a countdown, a price, a fit score —
      where proportional digits make the whole line jump every tick. */
-  --font-sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --font-sans:"Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
 /* ── the base ──────────────────────────────────────────────────────────────

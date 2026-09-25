@@ -42,9 +42,11 @@
 
 /* The brand teal, as its own name too, for markup written after this. */
 const brand = {
-  50: '#F1FBFA', 100: '#DEF5F4', 200: '#B9EAE7', 300: '#16B8B0',
-  400: '#000000', 500: '#16B8B0', 600: '#000000', 700: '#000000',
-  800: '#000000', 900: '#000000', 950: '#000000',
+  /* shadcn/ui pass (Sept 2026): the washes are neutral, the strong steps are
+     shadcn's near-black primary; 300/500 keep the teal as a small accent. */
+  50: '#FAFAFA', 100: '#F5F5F5', 200: '#E5E5E5', 300: '#16B8B0',
+  400: '#262626', 500: '#16B8B0', 600: '#171717', 700: '#0A0A0A',
+  800: '#0A0A0A', 900: '#0A0A0A', 950: '#0A0A0A',
 };
 
 export default {
@@ -56,16 +58,17 @@ export default {
            Tailwind has no equivalent for — this app reaches for a divider
            softer than 200 without vanishing like 100. */
         slate: {
-          50: '#FFFFFF', 100: '#F5F6F8', 150: '#F0F2F4', 200: '#E7E9EC',
-          300: '#D3D8DE', 400: '#919DAB', 500: '#54667D', 600: '#41556e',
-          700: '#283F5B', 800: '#000000', 900: '#000000', 950: '#000000',
+          /* shadcn/ui neutral */
+          50: '#FAFAFA', 100: '#F5F5F5', 150: '#F0F0F0', 200: '#E5E5E5',
+          300: '#D4D4D4', 400: '#A3A3A3', 500: '#737373', 600: '#525252',
+          700: '#404040', 800: '#262626', 900: '#171717', 950: '#0A0A0A',
         },
         blue: brand,
         emerald: brand,
         brand,
         /* The two hexes that ARE the logo, under their own names, for the
            mark and for anything that has to be exactly it. */
-        navy: '#000000',
+        navy: '#171717',
         teal: { ...brand, DEFAULT: '#16B8B0', bright: '#16B8B0' },
       },
 
@@ -74,22 +77,23 @@ export default {
          Tailwind's slate, so a raised card warms towards the brand instead of
          towards grey. */
       boxShadow: {
-        sm: '0 1px 2px rgba(0, 0, 0,.06)',
-        DEFAULT: '0 1px 3px rgba(0, 0, 0,.08), 0 1px 2px rgba(0, 0, 0,.04)',
-        md: '0 4px 10px -2px rgba(0, 0, 0,.09), 0 2px 4px -2px rgba(0, 0, 0,.05)',
-        lg: '0 10px 22px -6px rgba(0, 0, 0,.11), 0 4px 8px -4px rgba(0, 0, 0,.06)',
-        xl: '0 20px 40px -12px rgba(0, 0, 0,.15), 0 8px 16px -8px rgba(0, 0, 0,.08)',
-        /* The one coloured shadow, for the one primary action per screen. */
-        brand: '0 10px 24px -8px rgba(22, 184, 176,.5)',
+        /* shadcn/ui shadows */
+        xs: '0 1px 2px 0 rgba(0,0,0,.05)',
+        sm: '0 1px 2px 0 rgba(0,0,0,.05)',
+        DEFAULT: '0 1px 3px 0 rgba(0,0,0,.08), 0 1px 2px -1px rgba(0,0,0,.08)',
+        md: '0 4px 6px -1px rgba(0,0,0,.08), 0 2px 4px -2px rgba(0,0,0,.08)',
+        lg: '0 10px 15px -3px rgba(0,0,0,.08), 0 4px 6px -4px rgba(0,0,0,.08)',
+        xl: '0 20px 25px -5px rgba(0,0,0,.08), 0 8px 10px -6px rgba(0,0,0,.08)',
+        brand: '0 1px 2px 0 rgba(0,0,0,.05)',
       },
 
       /* IBM Plex Sans, which is what the rest of the product loads and names.
          This asked for Inter and index.html never loaded it, so the app set
          in the system stack while the shell next door set in Plex. */
       fontFamily: {
-        sans: ['IBM Plex Sans', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI',
+        sans: ['Geist', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI',
                'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
-        mono: ['IBM Plex Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        mono: ['Geist Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
 
       keyframes: {

@@ -390,25 +390,25 @@ export function renderPolicyPage({ title, docs, intro = '' }) {
 <meta name="description" content="${esc(title)} for ${esc(OPERATOR.platform)}, ${esc(OPERATOR.site)}.">
 <link rel="icon" href="/favicon.png">
 <style>
-:root{--ink:#0F2137;--ink2:#3D5566;--muted:#6B8391;--line:#DFE8E7;--brand:#0E7C70;
-  --brand-700:#0B6A61;--panel:#fff;--bg:#F6F9F8}
+:root{--ink:#0A0A0A;--ink2:#404040;--muted:#737373;--line:#E5E5E5;--brand:#171717;
+  --brand-700:#171717;--panel:#fff;--bg:#FFFFFF}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
-  font:15px/1.65 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  font:15px/1.65 "Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 .wrap{max-width:760px;margin:0 auto;padding:34px 22px 80px}
 header{display:flex;align-items:center;gap:11px;margin-bottom:26px}
-.mark{width:32px;height:32px;border-radius:9px;background:var(--brand);color:#fff;
+.mark{width:32px;height:32px;border-radius:8px;background:var(--brand);color:#fff;
   display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;
   letter-spacing:-.5px;flex:none}
 header a{color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
 h1{font-size:27px;letter-spacing:-.6px;margin:0 0 6px}
 .sub{color:var(--muted);font-size:13.5px;margin:0 0 26px}
-.doc{background:var(--panel);border:1px solid var(--line);border-radius:13px;
+.doc{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);
   padding:24px 26px;margin-bottom:20px}
 h2{font-size:19px;letter-spacing:-.4px;margin:0 0 8px}
 h3{font-size:14.5px;margin:20px 0 5px;color:var(--brand-700)}
 p{margin:0 0 10px;color:var(--ink2)}
-.lede{font-size:14px;color:var(--ink);border-left:3px solid var(--brand);
+.lede{font-size:14px;color:var(--ink);border-left:3px solid #16B8B0;
   padding-left:12px;margin-bottom:4px}
 .ver{margin-top:20px;padding-top:12px;border-top:1px solid var(--line);
   color:var(--muted);font-size:12px}
@@ -417,7 +417,8 @@ footer a{color:var(--brand-700)}
 nav{margin-bottom:22px;font-size:13px}
 nav a{color:var(--brand-700);margin-right:16px}
 @media(prefers-color-scheme:dark){
-  :root{--ink:#EAF2F1;--ink2:#BACAC8;--muted:#8CA3A1;--line:#24393C;--panel:#12242A;--bg:#0C1A1F}
+  :root{--ink:#FAFAFA;--ink2:#D4D4D4;--muted:#A3A3A3;--line:rgba(255,255,255,.1);--panel:#0A0A0A;--bg:#0A0A0A;--brand:#FAFAFA;--brand-700:#FAFAFA}
+  .mark{color:#171717}
 }
 </style>
 </head>

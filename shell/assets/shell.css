@@ -149,9 +149,9 @@
   /* IBM Plex Sans, with Plex Mono beside it for anything that has to
      line up in columns. Named once here; every document loads the same
      two faces and reads them off these two tokens. */
-  --font: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+  --font: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI',
           Roboto, Helvetica, Arial, sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 * { box-sizing: border-box; }

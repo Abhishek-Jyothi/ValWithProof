@@ -47,318 +47,487 @@
 <meta name="twitter:title" content="Validate your startup idea with proof, not opinions">
 <meta name="twitter:description" content="An evidence-backed report, the right APIs, and answers from operators who have shipped something like it — before you write a line of code.">
 <meta name="twitter:image" content="https://valwithproof.com/assets/og.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" sizes="180x180">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<!-- The product's stylesheet, not a second one. Every band, card, step and
-     team tile below is the same component the app shell uses, so this page
-     cannot drift away from the product it is describing. -->
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/shell.css">
-<style>
-/* Only what a page with no sidebar needs. Everything else is shell.css. */
-body { background: var(--bg-page); }
-
-.sitebar {
-  position: sticky; top: 0; z-index: 20;
-  display: flex; align-items: center; gap: 18px;
-  height: var(--top-h); padding: 0 clamp(16px, 4vw, 40px);
-  background: rgba(var(--th-surface-rgb,255, 255, 255), .86);
-  backdrop-filter: saturate(180%) blur(12px);
-  border-bottom: 1px solid var(--line);
-}
-.sitebar .brand {
-  display: flex; align-items: center; gap: 10px;
-  font-size: 17px; font-weight: 700; letter-spacing: -.02em;
-}
-.sitebar nav { display: flex; gap: 4px; margin-left: auto; }
-.sitebar nav a {
-  padding: 8px 13px; border-radius: var(--r-full);
-  font-size: 14px; font-weight: 500; color: var(--text-2);
-  transition: background .15s ease, color .15s ease;
-}
-.sitebar nav a:hover { background: var(--surface-hover); color: var(--text); }
-.sitebar .btn { margin-left: 10px; }
-@media (max-width: 860px) {
-  .sitebar nav { display: none; }
-  .sitebar .btn { margin-left: auto; }
-}
-
-/* The hero's own spacing, and a pair of buttons where the app shell has the
-   idea box. */
-.cta-row {
-  display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
-  margin-top: clamp(10px, 2vh, 20px);
-}
-.trust {
-  margin: clamp(18px, 3vh, 30px) auto 0; max-width: 60ch;
-  font-size: 13.5px; color: var(--text-3);
-}
-
-/* --eyebrow's colour was written for the dark theme this shell replaced and
-   is 1.5:1 on paper. Corrected here rather than left as decoration nobody
-   can read. */
-.eyebrow { color: var(--brand-600); }
-
-/* The closing ask. Same band, centred, because by this point the page has
-   made its argument and the only thing left is the door. */
-.band.close { text-align: center; }
-.band.close .sub { margin-left: auto; margin-right: auto; }
-
-.sitefoot {
-  display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between;
-  padding: 30px clamp(16px, 4vw, 40px);
-  border-top: 1px solid var(--line);
-  font-size: 13px; color: var(--text-3);
-}
-</style>
 <link rel="stylesheet" href="/assets/polish.css">
 <link rel="stylesheet" href="/assets/brand.css">
 <link rel="stylesheet" href="/assets/theme.css">
+<link rel="stylesheet" href="/assets/shadcn.css">
+<style>
+/* ── the front door, in the shadcn/ui homepage layout ───────────────────────
+   Header · announcement · hero · product showcase · features · how it works
+   · FAQ · team · closing card · footer. Every colour is a token from
+   /assets/shadcn.css, so light and dark follow the same switch as the app. */
+body{background:var(--background);color:var(--foreground);font-size:14px;line-height:1.5}
+.wrap{width:100%;max-width:1400px;margin:0 auto;padding:0 24px}
+@media (max-width:640px){.wrap{padding:0 16px}}
+
+/* header */
+.site-h{position:sticky;top:0;z-index:50;border-bottom:1px solid var(--border);
+  background:color-mix(in srgb,var(--background) 92%,transparent);
+  backdrop-filter:saturate(180%) blur(12px);-webkit-backdrop-filter:saturate(180%) blur(12px)}
+.site-h .wrap{display:flex;align-items:center;gap:24px;height:56px}
+.site-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;letter-spacing:-.01em}
+.site-nav{display:flex;align-items:center;gap:20px}
+.site-nav a{font-size:14px;color:var(--muted-foreground);transition:color .15s ease}
+.site-nav a:hover{color:var(--foreground)}
+.site-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.site-r .vwp-theme-btn{margin-left:0;width:32px;height:32px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+  height:36px;padding:0 16px;border-radius:var(--r-md);font-size:14px;font-weight:500;
+  border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.b-sm{height:32px;padding:0 12px;font-size:13px}
+.b-p{background:var(--primary);color:var(--primary-foreground);box-shadow:var(--shadow-xs)}
+.b-p:hover{background:color-mix(in srgb,var(--primary) 90%,transparent)}
+.b-o{background:var(--background);border-color:var(--border);box-shadow:var(--shadow-xs)}
+.b-o:hover{background:var(--accent-bg)}
+.b-g:hover{background:var(--accent-bg)}
+@media (max-width:820px){.site-nav{display:none}.hide-sm{display:none}}
+
+/* hero */
+.hero2{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;
+  padding:clamp(48px,9vh,112px) 0 clamp(32px,5vh,56px)}
+.ann{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px 0 4px;margin-bottom:12px;
+  border-radius:999px;background:var(--muted-bg);font-size:13px;font-weight:500;color:var(--foreground);
+  transition:background-color .15s ease}
+.ann:hover{background:color-mix(in srgb,var(--muted-bg) 70%,var(--border))}
+.ann .ann-tag{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:999px;
+  background:var(--background);border:1px solid var(--border);font-size:12px}
+.ann .ann-tag i{width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.hero2 h1{margin:0;max-width:18ch;font-size:clamp(30px,5.6vw,60px);line-height:1.05;font-weight:600;letter-spacing:-.04em}
+.hero2 p{margin:12px 0 0;max-width:680px;font-size:clamp(16px,1.6vw,18px);line-height:1.6;color:var(--muted-foreground);text-wrap:balance}
+.hero2 .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:20px}
+
+/* showcase */
+.tabs2{display:flex;justify-content:center;gap:4px;margin:8px 0 16px;overflow-x:auto;scrollbar-width:none}
+.tabs2 button{height:32px;padding:0 12px;border-radius:var(--r-md);font-size:14px;font-weight:500;color:var(--muted-foreground);white-space:nowrap}
+.tabs2 button:hover{color:var(--foreground)}
+.tabs2 button[aria-selected='true']{background:var(--muted-bg);color:var(--foreground)}
+.frame{border:1px solid var(--border);border-radius:var(--r-xl);background:var(--background);
+  box-shadow:var(--shadow-md);overflow:hidden}
+.frame-bar{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-bottom:1px solid var(--border);
+  font-size:13px;color:var(--muted-foreground)}
+.frame-bar .dots{display:flex;gap:6px}.frame-bar .dots i{width:10px;height:10px;border-radius:50%;background:var(--border)}
+.frame-bar .url{margin:0 auto;padding:4px 12px;border-radius:var(--r-md);background:var(--muted-bg);font-family:var(--mono);font-size:12px}
+.showgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:16px;background:color-mix(in srgb,var(--muted-bg) 45%,var(--background))}
+.showgrid[hidden]{display:none}
+@media (max-width:1024px){.showgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.showgrid{grid-template-columns:1fr;padding:12px}}
+.c{background:var(--card);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--shadow-sm);
+  padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.c-h{display:flex;flex-direction:column;gap:4px}
+.c-t{font-size:15px;font-weight:600;letter-spacing:-.01em;margin:0}
+.c-d{font-size:13px;color:var(--muted-foreground);margin:0}
+.c-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.big{font-size:36px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.big small{font-size:15px;color:var(--muted-foreground);font-weight:500;letter-spacing:0}
+.badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--r-md);
+  font-size:12px;font-weight:500;border:1px solid var(--border);color:var(--foreground);white-space:nowrap}
+.badge.s{background:var(--secondary);border-color:transparent}
+.badge.t i{width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:84px}
+.bars span{flex:1;border-radius:4px 4px 0 0;background:var(--primary);opacity:.9}
+.bars span.m{opacity:.22}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);font-size:14px}
+.li:first-child{border-top:0;padding-top:0}
+.ico{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:var(--r-md);
+  border:1px solid var(--border);background:var(--background);color:var(--foreground)}
+.li .grow{flex:1;min-width:0}.li b{font-weight:500;display:block}
+.li em{font-style:normal;color:var(--muted-foreground);font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meter{height:8px;border-radius:999px;background:var(--muted-bg);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--primary);border-radius:999px}
+.av{width:40px;height:40px;border-radius:999px;display:grid;place-items:center;flex:none;
+  background:var(--muted-bg);font-weight:600;font-size:14px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{height:32px;border-radius:var(--r-md);border:1px solid var(--border);font-size:13px;font-weight:500;display:grid;place-items:center;box-shadow:var(--shadow-xs)}
+.slot.on{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.field2{display:flex;flex-direction:column;gap:6px}
+.field2 label{font-size:13px;font-weight:500}
+.fake-in{height:36px;border:1px solid var(--input);border-radius:var(--r-md);padding:0 12px;display:flex;align-items:center;
+  font-size:14px;color:var(--muted-foreground);box-shadow:var(--shadow-xs)}
+.fake-ta{min-height:76px;align-items:flex-start;padding:8px 12px;line-height:1.5;color:var(--foreground)}
+.steps2{display:flex;flex-direction:column;gap:12px}
+.st{display:flex;gap:12px;align-items:flex-start;font-size:14px}
+.st .n{width:24px;height:24px;flex:none;border-radius:999px;display:grid;place-items:center;font-size:12px;font-weight:600;
+  border:1px solid var(--border)}
+.st.done .n{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.st.now .n{border-color:var(--teal);box-shadow:0 0 0 3px rgba(22,184,176,.18)}
+.st p{margin:0;color:var(--muted-foreground);font-size:13px}
+.st b{font-weight:500}
+.sw{width:36px;height:20px;border-radius:999px;background:var(--primary);position:relative;flex:none}
+.sw::after{content:'';position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:var(--primary-foreground)}
+.sw.off{background:var(--input)}.sw.off::after{right:auto;left:2px;background:var(--background)}
+.sep{height:1px;background:var(--border);margin:2px 0}
+.cap{margin:14px 0 0;text-align:center;font-size:13px;color:var(--muted-foreground)}
+
+/* sections */
+.sec{padding:clamp(56px,9vh,96px) 0;border-top:1px solid var(--border)}
+.sec-h{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;margin:0 auto 40px;max-width:720px}
+.sec-h .badge{margin-bottom:4px}
+.sec-h h2{margin:0;font-size:clamp(26px,3.4vw,36px);line-height:1.15;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
+.sec-h p{margin:0;color:var(--muted-foreground);font-size:16px;line-height:1.6;text-wrap:balance}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.g3{grid-template-columns:1fr}}
+.feat .ico{width:40px;height:40px}
+.feat p{margin:0;color:var(--muted-foreground);font-size:14px;line-height:1.6}
+.stepnum{font-family:var(--mono);font-size:13px;color:var(--muted-foreground)}
+
+.faq2{max-width:768px;margin:0 auto}
+.faq2 details{border-bottom:1px solid var(--border)}
+.faq2 summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:16px 0;font-size:15px;font-weight:500}
+.faq2 summary::-webkit-details-marker{display:none}
+.faq2 summary:hover{text-decoration:underline;text-underline-offset:4px}
+.faq2 summary svg{flex:none;color:var(--muted-foreground);transition:transform .2s ease}
+.faq2 details[open] summary svg{transform:rotate(180deg)}
+.faq2 details p{margin:0 0 16px;color:var(--muted-foreground);font-size:14px;line-height:1.65}
+
+.team2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media (max-width:1024px){.team2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.team2{grid-template-columns:1fr}}
+.tm{flex-direction:row;align-items:flex-start;gap:14px}
+.tm .ph{width:48px;height:48px;border-radius:999px;object-fit:cover;flex:none;background:var(--muted-bg)}
+.tm .ini{width:48px;height:48px;border-radius:999px;flex:none;display:grid;place-items:center;
+  background:var(--muted-bg);font-weight:600;font-size:15px}
+.tm h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.tm .role{margin:2px 0 8px;font-size:13px;color:var(--muted-foreground)}
+.tm p{margin:0 0 10px;font-size:13px;color:var(--muted-foreground);line-height:1.55}
+.tm a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500}
+.tm a:hover{text-decoration:underline;text-underline-offset:4px}
+
+.close2{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:clamp(32px,6vh,56px) 24px}
+.close2 h2{margin:0;font-size:clamp(24px,3vw,32px);font-weight:600;letter-spacing:-.03em;text-wrap:balance}
+.close2 p{margin:0;max-width:560px;color:var(--muted-foreground);font-size:15px;line-height:1.6}
+
+.site-f{border-top:1px solid var(--border);padding:24px 0}
+.site-f .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted-foreground)}
+.site-f a{color:var(--foreground);font-weight:500}
+.site-f a:hover{text-decoration:underline;text-underline-offset:4px}
+.site-f nav{display:flex;gap:16px}
+</style>
 </head>
 <body>
 
-<header class="sitebar">
-  <a class="brand" href="/">
-    <img src="/assets/logo.svg" width="30" height="30" alt="" aria-hidden="true">
-    ValWithProof
-  </a>
-  <nav aria-label="Sections">
-    <a href="#features">Features</a>
-    <a href="#how">How it works</a>
-    <a href="#faq">FAQ</a>
-    <a href="#team">Team</a>
-  </nav>
-  <a class="btn btn-primary" href="/sign-in">Get started</a>
+<header class="site-h">
+  <div class="wrap">
+    <a class="site-brand" href="/">
+      <img src="/assets/logo.svg" width="26" height="26" alt="" aria-hidden="true">
+      ValWithProof
+    </a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#product">Product</a>
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a href="#team">Team</a>
+    </nav>
+    <div class="site-r">
+      <span data-theme-slot></span>
+      <a class="b b-g b-sm hide-sm" href="/sign-in">Sign in</a>
+      <a class="b b-p b-sm" href="/sign-in">Get started</a>
+    </div>
+  </div>
 </header>
 
 <main>
 
-  <section class="hero vwp-stagger">
-    <h1>Validate your startup idea <span class="grad">with proof</span>, not opinions.</h1>
-    <p class="lede">
-      ValWithProof turns your idea into an evidence-backed report, the right APIs,
-      and answers from industry experts — before you write a single line of code.
-    </p>
-    <div class="cta-row">
-      <a class="btn btn-primary btn-lg" href="/sign-in">
-        Get started
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="m12.5 5.5 6.5 6.5-6.5 6.5"/></svg>
-      </a>
-      <a class="btn btn-ghost btn-lg" href="#how">See how it works</a>
-    </div>
-    <p class="trust">
-      Founders and mentors both start here. Reports and API recommendations are free
-      — the only thing that costs anything is time with a mentor, and they set that price.
-    </p>
-  </section>
-
-  <section class="band" id="features">
-    <div class="wrap">
-      <span class="eyebrow">Three features, one idea</span>
-      <h2>Everything between “I have an idea” and “I know it works.”</h2>
-      <p class="sub">
-        Each one is a complete engine in its own right. You write your idea once and it runs
-        through all three — no feature asks you to type it again.
-      </p>
-      <div class="grid vwp-stagger">
-      <div class="card">
-        <span class="card-ico">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2.5v5h5"/><path d="M8.5 13h7M8.5 17h4.5"/></svg>
-        </span>
-        <h3>Reports</h3>
-        <p>Your idea scored against 278,288 real records — hybrid lexical and semantic retrieval, no language model inventing numbers.</p>
-      </div>
-      <div class="card">
-        <span class="card-ico">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 14.2a4.4 4.4 0 0 0 6.6.5l2.7-2.7a4.4 4.4 0 0 0-6.2-6.2l-1.6 1.5"/><path d="M14.2 9.8a4.4 4.4 0 0 0-6.6-.5l-2.7 2.7a4.4 4.4 0 0 0 6.2 6.2l1.5-1.5"/></svg>
-        </span>
-        <h3>APIs</h3>
-        <p>The capabilities your idea implies, matched to a catalogue of real APIs and ranked by what your product actually needs.</p>
-      </div>
-      <div class="card">
-        <span class="card-ico">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg>
-        </span>
-        <h3>Experts</h3>
-        <p>Operators who have shipped something like it. They set their own price, and many list sessions as free.</p>
-      </div>
-      </div>
+  <section class="wrap hero2">
+    <a class="ann" href="/sign-in">
+      <span class="ann-tag"><i></i>New</span>
+      Instant calls with verified mentors
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+    </a>
+    <h1>Validate your startup idea with proof, not opinions.</h1>
+    <p>ValWithProof turns your idea into an evidence-backed report, the right APIs, and answers from industry experts — before you write a single line of code.</p>
+    <div class="acts">
+      <a class="b b-p" href="/sign-in">Get started</a>
+      <a class="b b-g" href="#how">See how it works</a>
     </div>
   </section>
 
-  <section class="band alt" id="how">
+  <!-- product showcase: what a founder sees, drawn with the product's own
+       components. Illustrative — the idea and figures are an example. -->
+  <section class="wrap" id="product" style="padding-bottom:clamp(48px,8vh,88px)">
+    <div class="tabs2" role="tablist" aria-label="Product areas">
+      <button role="tab" aria-selected="true" data-show="v-reports">Reports</button>
+      <button role="tab" aria-selected="false" data-show="v-apis">APIs</button>
+      <button role="tab" aria-selected="false" data-show="v-experts">Experts</button>
+    </div>
+    <div class="frame">
+      <div class="frame-bar">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="url">valwithproof.com/app</span>
+      </div>
+
+      <!-- Reports -->
+      <div class="showgrid" id="v-reports" role="tabpanel">
+        <div class="c">
+          <div class="c-row">
+            <div class="c-h"><h3 class="c-t">Validation score</h3><p class="c-d">Example idea · hostel meal planner</p></div>
+            <span class="badge t"><i></i>Scored</span>
+          </div>
+          <div class="big">74<small> / 100</small></div>
+          <div class="bars" aria-hidden="true">
+            <span class="m" style="height:38%"></span><span class="m" style="height:52%"></span><span class="m" style="height:44%"></span>
+            <span style="height:74%"></span><span class="m" style="height:61%"></span><span class="m" style="height:35%"></span>
+            <span class="m" style="height:48%"></span>
+          </div>
+          <p class="c-d">Your idea against similar ideas in the same category.</p>
+        </div>
+        <div class="c">
+          <div class="c-h"><h3 class="c-t">Evidence</h3><p class="c-d">Matched against 278,288 real records.</p></div>
+          <div class="list">
+            <div class="li"><div class="grow"><b>Demand</b><div class="meter"><i style="width:81%"></i></div></div><span class="badge s">High</span></div>
+            <div class="li"><div class="grow"><b>Competition</b><div class="meter"><i style="width:46%"></i></div></div><span class="badge s">Medium</span></div>
+            <div class="li"><div class="grow"><b>Willingness to pay</b><div class="meter"><i style="width:58%"></i></div></div><span class="badge s">Medium</span></div>
+          </div>
+        </div>
+        <div class="c">
+          <div class="c-h"><h3 class="c-t">Your idea</h3><p class="c-d">Written once. Every feature reads it.</p></div>
+          <div class="field2">
+            <label>Describe the idea</label>
+            <div class="fake-in fake-ta">A weekly meal planner for college hostels that turns the mess menu into balanced plans and a shared grocery list.</div>
+          </div>
+          <div class="c-row">
+            <span class="c-d">Download as PDF</span>
+            <span class="b b-p b-sm">Generate report</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- APIs -->
+      <div class="showgrid" id="v-apis" role="tabpanel" hidden>
+        <div class="c">
+          <div class="c-h"><h3 class="c-t">Capabilities found</h3><p class="c-d">What the idea implies it needs.</p></div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <span class="badge s">Payments</span><span class="badge s">Sign-in</span><span class="badge s">Notifications</span>
+            <span class="badge s">Nutrition data</span><span class="badge s">Scheduling</span><span class="badge">+3 more</span>
+          </div>
+          <div class="sep"></div>
+          <div class="c-row"><span class="c-d">No API keys needed to run</span><span class="sw" aria-hidden="true"></span></div>
+        </div>
+        <div class="c" style="grid-column:span 2">
+          <div class="c-row">
+            <div class="c-h"><h3 class="c-t">Recommended APIs</h3><p class="c-d">Ranked by what your product actually needs.</p></div>
+            <span class="b b-o b-sm hide-sm">Export</span>
+          </div>
+          <div class="list">
+            <div class="li"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
+              <div class="grow"><b>Payments</b><em>Collect subscriptions from hostels in INR</em></div><span class="badge t"><i></i>Best fit</span></div>
+            <div class="li"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+              <div class="grow"><b>Authentication</b><em>Email, phone and Google sign-in for students</em></div><span class="badge s">Core</span></div>
+            <div class="li"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+              <div class="grow"><b>Notifications</b><em>Remind students before the weekly plan locks</em></div><span class="badge s">Core</span></div>
+            <div class="li"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
+              <div class="grow"><b>Nutrition data</b><em>Macros for common Indian mess dishes</em></div><span class="badge">Nice to have</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Experts -->
+      <div class="showgrid" id="v-experts" role="tabpanel" hidden>
+        <div class="c">
+          <div class="c-row" style="justify-content:flex-start">
+            <span class="av" aria-hidden="true">RK</span>
+            <div class="c-h"><h3 class="c-t">Example mentor</h3><p class="c-d">Food-tech operator · Hyderabad</p></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <span class="badge t"><i></i>Verified</span><span class="badge s">45 min</span><span class="badge s">Google Meet</span>
+          </div>
+          <div class="sep"></div>
+          <div class="c-row"><span class="c-d">Available for instant calls</span><span class="sw" aria-hidden="true"></span></div>
+        </div>
+        <div class="c">
+          <div class="c-h"><h3 class="c-t">Book a session</h3><p class="c-d">Offer a slot. The mentor confirms it.</p></div>
+          <div class="slots">
+            <span class="slot">Mon 10:00</span><span class="slot on">Mon 16:30</span><span class="slot">Tue 11:00</span>
+            <span class="slot">Wed 09:30</span><span class="slot">Wed 18:00</span><span class="slot">Thu 14:00</span>
+          </div>
+          <span class="b b-p" style="width:100%">Request session</span>
+        </div>
+        <div class="c">
+          <div class="c-h"><h3 class="c-t">Booking status</h3><p class="c-d">Never confirmed until payment succeeds.</p></div>
+          <div class="steps2">
+            <div class="st done"><span class="n">1</span><div><b>Requested</b><p>Slot held while the mentor decides</p></div></div>
+            <div class="st done"><span class="n">2</span><div><b>Accepted</b><p>Or an alternative slot is offered</p></div></div>
+            <div class="st now"><span class="n">3</span><div><b>Confirmed</b><p>Your brief and the Meet link are ready</p></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="cap">An example idea, shown in the product's own screens.</p>
+  </section>
+
+  <section class="sec" id="features">
     <div class="wrap">
-      <span class="eyebrow">How it works</span>
-      <h2>One paragraph in. Three kinds of proof out.</h2>
-      <p class="sub">No account setup, no configuration, no waiting on a model to think about it.</p>
-      <div class="steps">
-        <div class="step">
-          <h3>Describe the idea</h3>
-          <p>A paragraph of plain English, entered once. Nothing structured, no forms, no taxonomy to learn.</p>
+      <div class="sec-h">
+        <span class="badge s">Three features, one idea</span>
+        <h2>Everything between “I have an idea” and “I know it works.”</h2>
+        <p>Each one is a complete engine in its own right. You write your idea once and it runs through all three — no feature asks you to type it again.</p>
+      </div>
+      <div class="g3">
+        <div class="c feat">
+          <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2.5v5h5"/><path d="M8.5 13h7M8.5 17h4.5"/></svg></span>
+          <h3 class="c-t">Reports</h3>
+          <p>Your idea scored against 278,288 real records — hybrid lexical and semantic retrieval, no language model inventing numbers.</p>
         </div>
-        <div class="step">
-          <h3>Get scored against reality</h3>
-          <p>Your idea is matched against 278,288 real records — hybrid lexical and semantic retrieval, no language model inventing numbers.</p>
+        <div class="c feat">
+          <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 14.2a4.4 4.4 0 0 0 6.6.5l2.7-2.7a4.4 4.4 0 0 0-6.2-6.2l-1.6 1.5"/><path d="M14.2 9.8a4.4 4.4 0 0 0-6.6-.5l-2.7 2.7a4.4 4.4 0 0 0 6.2 6.2l1.5-1.5"/></svg></span>
+          <h3 class="c-t">APIs</h3>
+          <p>The capabilities your idea implies, matched to a catalogue of real APIs and ranked by what your product actually needs.</p>
         </div>
-        <div class="step">
-          <h3>Line up what you need</h3>
-          <p>The APIs your idea implies, ranked. Then the operators who have shipped something like it — free to meet.</p>
+        <div class="c feat">
+          <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg></span>
+          <h3 class="c-t">Experts</h3>
+          <p>Operators who have shipped something like it. They set their own price, and you see the exact amount before you book.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="band" id="faq">
+  <section class="sec" id="how">
     <div class="wrap">
-      <span class="eyebrow">FAQ</span>
-      <h2>The questions worth asking first.</h2>
-      <div class="faq">
-        <details class="qa" open>
-          <summary>Where do the numbers come from?</summary>
+      <div class="sec-h">
+        <span class="badge s">How it works</span>
+        <h2>One paragraph in. Three kinds of proof out.</h2>
+        <p>No account setup, no configuration, no waiting on a model to think about it.</p>
+      </div>
+      <div class="g3">
+        <div class="c"><span class="stepnum">01</span><h3 class="c-t">Describe the idea</h3><p class="c-d" style="font-size:14px;line-height:1.6">A paragraph of plain English, entered once. Nothing structured, no forms, no taxonomy to learn.</p></div>
+        <div class="c"><span class="stepnum">02</span><h3 class="c-t">Get scored against reality</h3><p class="c-d" style="font-size:14px;line-height:1.6">Your idea is matched against 278,288 real records — hybrid lexical and semantic retrieval, no language model inventing numbers.</p></div>
+        <div class="c"><span class="stepnum">03</span><h3 class="c-t">Line up what you need</h3><p class="c-d" style="font-size:14px;line-height:1.6">The APIs your idea implies, ranked. Then the operators who have shipped something like it.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <div class="wrap">
+      <div class="sec-h">
+        <span class="badge s">FAQ</span>
+        <h2>The questions worth asking first.</h2>
+      </div>
+      <div class="faq2">
+        <details open>
+          <summary>Where do the numbers come from?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
           <p>From retrieval over 278,288 real records, using TF-IDF with a 160-dimension SVD and a hybrid lexical/semantic blend. No number in a report is generated by a language model. That constraint is the entire point of the product, and it is why the Reports engine loads a real index at startup rather than calling an API.</p>
         </details>
-        <details class="qa">
-          <summary>Do I have to describe my idea three times?</summary>
-          <p>No — once. It is the only input in the product. The report scores it, the API engine reads it for the capabilities it implies, and the expert brief is matched on the same text. Change it on the home page and every feature picks up the new one.</p>
+        <details>
+          <summary>Do I have to describe my idea three times?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>No — once. It is the only input in the product. The report scores it, the API engine reads it for the capabilities it implies, and the expert brief is matched on the same text. Change it on the Idea dashboard and every feature picks up the new one.</p>
         </details>
-        <details class="qa">
-          <summary>What does it cost?</summary>
-          <p>Reports and API recommendations are free — generate as many as you like and download them. The only thing that costs anything is time with a mentor, and the mentor sets that price themselves; many list sessions as free. You see the exact amount before you book, in rupees, with the platform fee shown as a separate line.</p>
+        <details>
+          <summary>What does it cost?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <p>Reports and API recommendations are free — generate as many as you like and download them. The only thing that costs anything is time with a mentor, and the mentor sets that price themselves. You see the exact amount before you book, in rupees.</p>
         </details>
-        <details class="qa">
-          <summary>Do I need any API keys to run this?</summary>
+        <details>
+          <summary>Do I need any API keys to run this?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
           <p>No. Every feature runs on its bundled data with no keys set — the API engine falls back to a catalogue of 76 APIs and deterministic extraction, and the other two never call out at all. Adding a language-model key improves the prose in API explanations; it does not change any score.</p>
         </details>
       </div>
     </div>
   </section>
 
-  <section class="band alt" id="team">
+  <section class="sec" id="team">
     <div class="wrap">
-      <span class="eyebrow">The people behind ValWithProof</span>
-      <h2>A founding team building evidence-first validation.</h2>
-      <p class="sub">
-        Seven of us, working on the same problem: that founders are asked to bet a year of
-        their life on an opinion. Every number this product shows is arithmetic on records
-        that exist.
-      </p>
-      <div class="team-grid vwp-stagger" id="teamGrid">
-      <article class="team-card">
-        <img class="team-avatar" src="/assets/team/abhishek-jyothi.jpg" alt="Abhishek Jyothi" loading="lazy"
-           data-initials="AJ" data-tint="#000000">
-        <h3>Abhishek Jyothi</h3>
-        <p class="team-role">Founder & CEO</p>
-        <p class="team-bio">Sets the product vision and leads how ValWithProof turns raw ideas into evidence founders can act on.</p>
-        <a class="team-li" href="https://www.linkedin.com/in/abhishek-jyothi-624ab4293/" target="_blank" rel="noopener noreferrer"
-           aria-label="Abhishek Jyothi on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
-      </article>
-      <article class="team-card">
-        <div class="team-initials" style="background:#000000" aria-hidden="true">JS</div>
-        <h3>Jeshwanth Sampath</h3>
-        <p class="team-role">Co-Founder</p>
-        <p class="team-bio">Works across product and platform, shaping how validation signals are captured and scored.</p>
-        <a class="team-li" href="https://www.linkedin.com/in/jeshwanth-sampath-400281362/" target="_blank" rel="noopener noreferrer"
-           aria-label="Jeshwanth Sampath on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
-      </article>
-      <article class="team-card">
-        <img class="team-avatar" src="/assets/team/bhanu-prasad.jpg" alt="Bhanu Prasad Mangalapally" loading="lazy"
-           data-initials="BM" data-tint="#000000">
-        <h3>Bhanu Prasad Mangalapally</h3>
-        <p class="team-role">Co-Founder</p>
-        <p class="team-bio">Focused on the mentor network — how operators are sourced, matched, and kept engaged.</p>
-        <a class="team-li" href="https://www.linkedin.com/in/bhanu-prasad-mangalapally-514282362/" target="_blank" rel="noopener noreferrer"
-           aria-label="Bhanu Prasad Mangalapally on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
-      </article>
-      <article class="team-card">
-        <img class="team-avatar" src="/assets/team/harish-arabaka.jpg" alt="Harish Arabaka" loading="lazy"
-           data-initials="HA" data-tint="#000000">
-        <h3>Harish Arabaka</h3>
-        <p class="team-role">Co-Founder</p>
-        <p class="team-bio">Builds the systems behind real-time signal collection and keeps the pipeline fast and reliable.</p>
-        <a class="team-li" href="https://www.linkedin.com/in/arabaka-harish888/" target="_blank" rel="noopener noreferrer"
-           aria-label="Harish Arabaka on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
-      </article>
-      <article class="team-card">
-        <img class="team-avatar" src="/assets/team/chandra-reddy.jpg" alt="Chandra Reddy Gangasaani" loading="lazy"
-           data-initials="CG" data-tint="#000000">
-        <h3>Chandra Reddy Gangasaani</h3>
-        <p class="team-role">Co-Founder</p>
-        <p class="team-bio">Drives go-to-market and founder growth, getting ValWithProof in front of early teams.</p>
-        <a class="team-li" href="https://www.linkedin.com/in/chandrareddygangasaani/" target="_blank" rel="noopener noreferrer"
-           aria-label="Chandra Reddy Gangasaani on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
-      </article>
-      <article class="team-card">
-        <img class="team-avatar" src="/assets/team/lokesh-yadav.jpg" alt="Lokesh Yadav" loading="lazy"
-           data-initials="LY" data-tint="#000000">
-        <h3>Lokesh Yadav</h3>
-        <p class="team-role">Co-Founder</p>
-        <p class="team-bio">Owns design and the founder experience, from first click to reading the final report.</p>
-        <a class="team-li" href="https://www.linkedin.com/in/lokesh-yadav-1266a241b/" target="_blank" rel="noopener noreferrer"
-           aria-label="Lokesh Yadav on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
-      </article>
-      <article class="team-card">
-        <img class="team-avatar" src="/assets/team/pradeep-kankanala.jpg" alt="Pradeepreddy Kankanala" loading="lazy"
-           data-initials="PK" data-tint="#000000">
-        <h3>Pradeepreddy Kankanala</h3>
-        <p class="team-role">Co-Founder & Data Analyst</p>
-        <p class="team-bio">Turns raw market and demand signals into the numbers behind every validation score.</p>
-        <a class="team-li" href="https://www.linkedin.com/in/pradeepreddy-kankanala-a0b467337/" target="_blank" rel="noopener noreferrer"
-           aria-label="Pradeepreddy Kankanala on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg> LinkedIn</a>
-      </article>
+      <div class="sec-h">
+        <span class="badge s">The people behind ValWithProof</span>
+        <h2>A founding team building evidence-first validation.</h2>
+        <p>Seven of us, working on the same problem: that founders are asked to bet a year of their life on an opinion.</p>
+      </div>
+      <div class="team2">
+        <article class="c tm">
+          <img class="ph" src="/assets/team/abhishek-jyothi.jpg" alt="" loading="lazy" data-initials="AJ">
+          <div><h3>Abhishek Jyothi</h3><p class="role">Founder & CEO</p><p>Sets the product vision and leads how ValWithProof turns raw ideas into evidence founders can act on.</p>
+          <a href="https://www.linkedin.com/in/abhishek-jyothi-624ab4293/" target="_blank" rel="noopener noreferrer" aria-label="Abhishek Jyothi on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+        </article>
+        <article class="c tm">
+          <div class="ini" aria-hidden="true">JS</div>
+          <div><h3>Jeshwanth Sampath</h3><p class="role">Co-Founder</p><p>Works across product and platform, shaping how validation signals are captured and scored.</p>
+          <a href="https://www.linkedin.com/in/jeshwanth-sampath-400281362/" target="_blank" rel="noopener noreferrer" aria-label="Jeshwanth Sampath on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+        </article>
+        <article class="c tm">
+          <img class="ph" src="/assets/team/bhanu-prasad.jpg" alt="" loading="lazy" data-initials="BM">
+          <div><h3>Bhanu Prasad Mangalapally</h3><p class="role">Co-Founder</p><p>Focused on the mentor network — how operators are sourced, matched, and kept engaged.</p>
+          <a href="https://www.linkedin.com/in/bhanu-prasad-mangalapally-514282362/" target="_blank" rel="noopener noreferrer" aria-label="Bhanu Prasad Mangalapally on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+        </article>
+        <article class="c tm">
+          <img class="ph" src="/assets/team/harish-arabaka.jpg" alt="" loading="lazy" data-initials="HA">
+          <div><h3>Harish Arabaka</h3><p class="role">Co-Founder</p><p>Builds the systems behind real-time signal collection and keeps the pipeline fast and reliable.</p>
+          <a href="https://www.linkedin.com/in/arabaka-harish888/" target="_blank" rel="noopener noreferrer" aria-label="Harish Arabaka on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+        </article>
+        <article class="c tm">
+          <img class="ph" src="/assets/team/chandra-reddy.jpg" alt="" loading="lazy" data-initials="CG">
+          <div><h3>Chandra Reddy Gangasaani</h3><p class="role">Co-Founder</p><p>Drives go-to-market and founder growth, getting ValWithProof in front of early teams.</p>
+          <a href="https://www.linkedin.com/in/chandrareddygangasaani/" target="_blank" rel="noopener noreferrer" aria-label="Chandra Reddy Gangasaani on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+        </article>
+        <article class="c tm">
+          <img class="ph" src="/assets/team/lokesh-yadav.jpg" alt="" loading="lazy" data-initials="LY">
+          <div><h3>Lokesh Yadav</h3><p class="role">Co-Founder</p><p>Owns design and the founder experience, from first click to reading the final report.</p>
+          <a href="https://www.linkedin.com/in/lokesh-yadav-1266a241b/" target="_blank" rel="noopener noreferrer" aria-label="Lokesh Yadav on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+        </article>
+        <article class="c tm">
+          <img class="ph" src="/assets/team/pradeep-kankanala.jpg" alt="" loading="lazy" data-initials="PK">
+          <div><h3>Pradeepreddy Kankanala</h3><p class="role">Co-Founder & Data Analyst</p><p>Turns raw market and demand signals into the numbers behind every validation score.</p>
+          <a href="https://www.linkedin.com/in/pradeepreddy-kankanala-a0b467337/" target="_blank" rel="noopener noreferrer" aria-label="Pradeepreddy Kankanala on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+        </article>
       </div>
     </div>
   </section>
 
-  <section class="band close">
+  <section class="sec">
     <div class="wrap">
-      <span class="eyebrow">Get started</span>
-      <h2>Bring the idea. We will bring the evidence.</h2>
-      <p class="sub">
-        Founders validate an idea and book mentors. Mentors keep a profile, set their own
-        price and take sessions. Both start at the same door.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary btn-lg" href="/sign-in">
-          Get started
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="m12.5 5.5 6.5 6.5-6.5 6.5"/></svg>
-        </a>
+      <div class="c close2">
+        <h2>Bring the idea. We will bring the evidence.</h2>
+        <p>Founders validate an idea and book mentors. Mentors keep a profile, set their own price and take sessions. Both start at the same door.</p>
+        <div class="acts" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:center">
+          <a class="b b-p" href="/sign-in">Get started</a>
+          <a class="b b-o" href="mailto:contact@valwithproof.com">Contact us</a>
+        </div>
       </div>
     </div>
   </section>
 
 </main>
 
-<footer class="sitefoot">
-  <span>ValWithProof — evidence-backed idea validation.</span>
-  <!-- The terms and the privacy policy are linked from the front door rather
-       than only from inside the product. Somebody deciding whether to hand
-       over a card is signed out, and so is every payment provider that checks
-       whether a site publishes them. -->
-  <span>
-    <a href="/terms">Terms</a> ·
-    <a href="/privacy">Privacy</a> ·
-    <a href="mailto:contact@valwithproof.com">Contact</a> ·
-    <a href="/sign-in">Sign in</a>
-  </span>
+<footer class="site-f">
+  <div class="wrap">
+    <span>ValWithProof — evidence-backed idea validation.</span>
+    <nav aria-label="Footer">
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
+      <a href="mailto:contact@valwithproof.com">Contact</a>
+      <a href="/sign-in">Sign in</a>
+    </nav>
+  </div>
 </footer>
 
 <script>
-/* A photo that 404s becomes the same initial disc a missing one gets, rather
-   than a broken-image glyph. The app shell does this too; it is four lines
-   and it is the difference between a team page and a bug report. */
-document.querySelectorAll('img.team-avatar').forEach(function (img) {
+/* Showcase tabs */
+(function () {
+  var tabs = document.querySelectorAll('.tabs2 [role=tab]');
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      tabs.forEach(function (o) {
+        var on = o === t;
+        o.setAttribute('aria-selected', on ? 'true' : 'false');
+        document.getElementById(o.dataset.show).hidden = !on;
+      });
+    });
+  });
+})();
+/* A photo that 404s becomes an initials disc rather than a broken image. */
+document.querySelectorAll('img.ph').forEach(function (img) {
   img.addEventListener('error', function () {
     var d = document.createElement('div');
-    d.className = 'team-initials';
-    d.style.background = img.dataset.tint;
+    d.className = 'ini';
     d.textContent = img.dataset.initials;
     img.replaceWith(d);
   }, { once: true });
