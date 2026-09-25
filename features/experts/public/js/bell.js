@@ -385,8 +385,8 @@ export function mountBell(host, {
       }
       /* A mentor's own (older) invitation that this founder accepted. */
       if (phase === 'started' && r.meetingId) {
-        callLayer.hide(r.id);
-        enterRoom(r.meetingId, 'founder');
+        followOutgoing(r, { withName: r.mentorName });
+        ring();
         return;
       }
       callLayer.hide(r.id);

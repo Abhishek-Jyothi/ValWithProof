@@ -1635,10 +1635,18 @@ function withClosure(pub, c = OPEN_CLOSURE) {
  * Checked BEFORE any payment is claimed, because charging twice for one
  * conversation is the version of this bug that costs somebody money.
  */
+/* "Already in one" means a meeting that has actually started and is still
+   inside its own length (plus a little grace). Both people now go straight
+   to Google Meet and nobody comes back to press End, so a room left 'live'
+   from yesterday — or a booking still 'scheduled' for next week — must not
+   swallow a fresh "Request instant meeting". */
+const ACTIVE_GRACE_MS = 15 * 60_000;
 const activeMeetingBetween = (founderId, mentorId) => meetings.find((m) =>
   m.founderId === founderId
   && m.mentorId === mentorId
-  && (m.status === 'live' || m.status === 'scheduled')
+  && m.status === 'live'
+  && Number(m.startedAt) > 0
+  && Date.now() < Number(m.startedAt) + (Number(m.durationMin) || 45) * 60_000 + ACTIVE_GRACE_MS
   && joinUrlFor(m));
 
 /**

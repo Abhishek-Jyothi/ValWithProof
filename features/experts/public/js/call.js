@@ -213,10 +213,20 @@ export async function ringMentor(mentor, { goal = '' } = {}, retrying = false) {
     /* Already in one. The URL is the one the gateway returned — this file
        does not build meeting URLs and must not start, because every
        founder–mentor pair has exactly one room and the server knows which. */
-    if (out.replayed && out.meeting?.joinUrl) {
-      toast(`You are already in a meeting with ${who}`);
-      window.open(out.meeting.joinUrl, '_blank', 'noopener');
-      return { ok: true, joined: true };
+    /* Every press opens the session sheet — here in its "started" state,
+       with Join meeting taking the founder straight into that Google Meet. */
+    if (out.replayed && out.meeting?.id) {
+      followOutgoing({
+        id: `mt:${out.meeting.id}`,
+        meetingId: out.meeting.id,
+        initiator: 'founder',
+        status: 'accepted',
+        startedAt: Date.now(),
+        sessionMins: mentor.sessionMins ?? 45,
+        goal: goal || state.brief?.idea || '',
+        mentorName: mentor.name,
+      }, { withName: mentor.name });
+      return { ok: true, ringing: true };
     }
 
     /* ── the caller's half of the ring ──────────────────────────────────
