@@ -380,3 +380,10 @@ details.qa p{color:var(--muted-foreground);margin:0 0 16px}
 @media (prefers-reduced-motion:reduce){
   .btn,.card,.chip,.nav-item{transition:none !important}
 }
+
+/* ── sidebar status dots ──
+   The green "running" (and "starting") dots are gone; a feature that is
+   down still shows its red dot, because that one is information. */
+.nav-item .dot[data-state='running'],
+.nav-item .dot[data-state='starting'],
+.nav-item .dot:not([data-state]){display:none !important}
