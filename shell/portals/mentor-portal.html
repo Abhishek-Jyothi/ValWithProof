@@ -5232,7 +5232,7 @@ function StartWindowPicker({value,onPick,disabled,label}){
     </div>
   </div>;
 }
-function IncomingRingSheet({request,answering,onAnswer,onStart,onWithdraw,onHide,startMins,onPickStart}){
+function IncomingRingSheet({request,answering,onAnswer,onConfirmJoin,onStart,onWithdraw,onHide,startMins,onPickStart}){
   const confirmed=request.status==='accepted' && !request.startedAt;
   const [left,setLeft]=useState(Math.max(0,instantDeadline(request)-Date.now()));
 
@@ -5299,8 +5299,6 @@ function IncomingRingSheet({request,answering,onAnswer,onStart,onWithdraw,onHide
             <small>{confirmed?'left to start':'left to answer'}</small>
           </span>
         </div>
-        {!confirmed && <StartWindowPicker value={startMins} onPick={onPickStart} disabled={busy}
-                                          label={'When can you start? '+first+' is told straight away'}/>}
         {!confirmed && <div className="ringsheet-nda">
           Confirming signs the Mentor Confidentiality Agreement for {first}.
         </div>}
@@ -5312,7 +5310,7 @@ function IncomingRingSheet({request,answering,onAnswer,onStart,onWithdraw,onHide
                 </button>
                 <button className="btn p" style={{flex:1.5}}
                         onClick={()=>onStart(request)} disabled={busy}>
-                  {busy?'Starting…':'Start meeting'}
+                  {busy?'Opening Google Meet…':'Start meeting'}
                 </button>
               </>
             : <>
@@ -5320,8 +5318,8 @@ function IncomingRingSheet({request,answering,onAnswer,onStart,onWithdraw,onHide
                   Decline
                 </button>
                 <button className="btn p" style={{flex:1.5}}
-                        onClick={()=>onAnswer(request,'confirm',startMins)} disabled={busy}>
-                  {busy?'Confirming…':'Confirm · start in '+startMins+' min'}
+                        onClick={()=>onConfirmJoin(request)} disabled={busy}>
+                  {busy?'Opening Google Meet…':'Confirm & join Google Meet'}
                 </button>
               </>}
         </div>
@@ -6005,12 +6003,16 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      opened inside the click (so no popup blocker stops it), the gateway
      starts the meeting, and /join hands back the room's one Meet URL — the
      same URL the founder is sent to. */
-  const startMeeting=async(r)=>{
-    setAnswering(r.id);
+  const openMeetTab=()=>{
     let tab=null;
     try{ tab=window.open('','_blank'); if(tab){ tab.opener=null;
       tab.document.title='Opening Google Meet…';
       tab.document.body.innerHTML='<p style="font:15px system-ui,sans-serif;padding:32px;color:#525252">Opening Google Meet…</p>'; } }catch{}
+    return tab;
+  };
+  const startMeeting=async(r,preTab)=>{
+    setAnswering(r.id);
+    const tab=preTab||openMeetTab();
     try{
       const res=await fetch('/api/instant/'+encodeURIComponent(r.id)+'/start',{method:'POST'});
       const out=await res.json().catch(()=>({}));
@@ -6029,6 +6031,34 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     }catch(e){
       try{ tab&&tab.close() }catch{}
       notify('Could not start the meeting — '+e.message);
+      setAnswering(null);
+    }
+  };
+
+  /* Confirm is the mentor's "yes, now": it confirms, starts the meeting and
+     opens Google Meet's own "Ready to join?" screen in one press. The founder
+     gets Join meeting at the same moment and lands in the same Meet room. */
+  const confirmAndJoin=async(r)=>{
+    setAnswering(r.id);
+    const tab=openMeetTab();
+    try{
+      const res=await fetch('/api/instant/'+encodeURIComponent(r.id)+'/confirm',{
+        method:'POST',credentials:'same-origin',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({startMins:DEFAULT_START_MINS}),
+      });
+      const out=await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error(out.detail||out.error||('gateway answered '+res.status));
+      const row=out.request||{};
+      if(row.status!=='accepted'){
+        setRequests(list=>list.filter(x=>x.id!==r.id));
+        throw new Error(row.status==='expired'?'the request had already expired':'that request was already '+(row.status||'answered'));
+      }
+      upsertRequest(row);
+      return startMeeting({...r,...row},tab);
+    }catch(e){
+      try{ tab&&tab.close() }catch{}
+      notify('Could not confirm — '+e.message);
       setAnswering(null);
     }
   };
@@ -6426,8 +6456,6 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           {/* The same question the sheet asks, asked here too — this strip is
               what a second caller waits in, and a request should not have to
               be brought back to full screen to be answered. */}
-          {!confirmed && left>0 && <StartWindowPicker value={pickFor(r.id)}
-            disabled={answering===r.id} onPick={mins=>pickStart(r.id,mins)}/>}
         </div>
         {confirmed
           ? <>
@@ -6442,9 +6470,9 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
               <button className="arrive-no" onClick={()=>answer(r,'decline')} disabled={answering===r.id}>
                 Decline
               </button>
-              <button className="arrive-go" onClick={()=>answer(r,'confirm',pickFor(r.id))}
+              <button className="arrive-go" onClick={()=>confirmAndJoin(r)}
                       disabled={answering===r.id}>
-                {answering===r.id?'Confirming…':'Confirm · '+pickFor(r.id)+' min'}
+                {answering===r.id?'Opening Meet…':'Confirm & join Meet'}
               </button>
             </>}
       </div>;
@@ -6459,7 +6487,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       const r=open.filter(x=>x.status==='accepted')
           .sort((a,b)=>instantDeadline(a)-instantDeadline(b))[0]
         || open.sort((a,b)=>instantDeadline(a)-instantDeadline(b))[0];
-      return r ? <IncomingRingSheet request={r} answering={answering} onAnswer={answer}
+      return r ? <IncomingRingSheet request={r} answering={answering} onAnswer={answer} onConfirmJoin={confirmAndJoin}
         onStart={startMeeting} onWithdraw={withdrawMeeting}
         startMins={pickFor(r.id)} onPickStart={mins=>pickStart(r.id,mins)}
         onHide={()=>setRingsHidden(s=>new Set(s).add(r.id))}/> : null;
