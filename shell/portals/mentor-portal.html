@@ -2649,6 +2649,13 @@ function profileMissing(me){
     ? !(Array.isArray(me.expertise)&&me.expertise.length)
     : !String(me[k]||'').trim()).map(x=>x[1]);
 }
+/* Any bookable hour from now on? `avail` is keyed by UTC date with UTC hours. */
+function hasFutureHours(me){
+  const now=Date.now();
+  return Object.entries(me.avail||{}).some(([d,hs])=>Array.isArray(hs)&&hs.some(h=>
+    Date.parse(d+'T00:00:00Z')+Number(h)*3600000>now));
+}
+
 function MentorProfileGate({me,patchMentor,notify,children}){
   /* First sign-in only: the gateway stamps onboarding:'required' when an
      account is created (email, Google, LinkedIn, phone or by an admin).
@@ -6179,6 +6186,16 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         for every founder and every session.
         <div style={{marginTop:10}}>
           <button className="btn sm p" onClick={()=>setTab('setup')}>Add your meeting link</button>
+        </div></div></div>}
+
+    {/* No open hours ahead — founders have nothing to book. Same fact the
+        bell reminds them of once a day (gateway: availability-missing). */}
+    {me.status!=='rejected' && !hasFutureHours(me) && tab!=='sched' && <div className="banner warn avail-warn" style={{marginTop:14}}>
+      <span>!</span>
+      <div><b>You have no availability set.</b> Founders can only book times you have opened, so right
+        now nobody can schedule a session with you. Open a few hours in the coming days.
+        <div style={{marginTop:10}}>
+          <button className="btn sm p" onClick={()=>setTab('sched')}>Set your availability</button>
         </div></div></div>}
 
     {/* A founder is asking for a session, right now.

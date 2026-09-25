@@ -96,6 +96,8 @@ export const KINDS = {
   message: { ring: false, icon: 'message', title: 'New message' },
   /* A comment under an idea — from a mentor who read it, or the founder's reply. */
   'idea-comment': { ring: false, icon: 'message', title: 'New comment' },
+  /* A verified mentor with no open hours ahead: founders cannot book them. */
+  'availability-missing': { ring: false, icon: 'calendar', title: 'Set your availability' },
   /* An administrator acted on this account. Quiet, because the person is
      either already locked out — in which case the bell is not how they find
      out — or has just been let back in and will see it when they return. */

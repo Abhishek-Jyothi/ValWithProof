@@ -7936,6 +7936,42 @@ try {
   log.warn(`  [SECURITY] could not read NDA signatures — ${err.message}`);
 }
 
+/* ── "you have no availability" ─────────────────────────────────────────
+   Once a day, every verified mentor who has no bookable hour ahead of them is
+   told so in the bell — founders can only book hours a mentor has opened, so
+   an empty calendar is a mentor nobody can schedule. The dedupe key carries
+   the date, so it is one reminder a day, not one per sweep, and it stops the
+   day they open hours. Mentors still finishing first sign-in are skipped:
+   they have not reached the console yet. */
+function hasFutureHours(m, now = Date.now()) {
+  return Object.entries(m?.avail ?? {}).some(([d, hs]) => Array.isArray(hs)
+    && hs.some((h) => Date.parse(`${d}T00:00:00Z`) + Number(h) * 3600_000 > now));
+}
+const availNotified = new Set();      // `${mentorId}:${day}` already told this process
+async function sweepAvailability(now = Date.now()) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  for (const m of mentors) {
+    if (m.status !== 'active' || m.onboarding === 'required' || hasFutureHours(m, now)) continue;
+    const key = `${m.id}:${day}`;
+    if (availNotified.has(key)) continue;
+    availNotified.add(key);
+    await notify({
+      role: 'mentor', sub: m.id, kind: 'availability-missing',
+      title: 'Set your availability',
+      body: 'You have no open hours coming up, so founders cannot book a session with you. '
+        + 'Open a few hours under Availability.',
+      href: '/mentor', meta: { reason: 'no-future-hours' },
+      dedupeKey: `avail-missing:${m.id}:${day}`,
+    });
+  }
+}
+{
+  const runAvail = () => sweepAvailability().catch((err) =>
+    console.log(`  !! availability reminder sweep failed: ${err.message}`));
+  setTimeout(runAvail, 30_000).unref();
+  setInterval(runAvail, 60 * 60_000).unref();
+}
+
 startReminders({
   mentorById: (id) => mentors.find((m) => m.id === id) ?? null,
   /* The sweep stores its own notifications — it has to, so a console that was
