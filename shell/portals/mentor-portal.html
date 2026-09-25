@@ -5425,6 +5425,45 @@ function SessionWaitSheet({ring,onRingAgain,onClose}){
   </div>;
 }
 
+/* ── the founder is calling the mentor into a booked session ──────────── */
+function IncomingSessionSheet({ring,onJoin,onLater,onExpire}){
+  const [now,setNow]=useState(Date.now());
+  useEffect(()=>{ const t=setInterval(()=>setNow(Date.now()),500); return ()=>clearInterval(t) },[]);
+  const left=Math.max(0,ring.ringUntil-now);
+  useEffect(()=>{ if(left<=0) onExpire() },[left<=0]);
+  if(left<=0) return null;
+  const mmss=ms=>{const t=Math.round(ms/1000); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+  const name=ring.founderName||'A founder', first=name.split(' ')[0];
+  const initials=name.trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase()||'·';
+  return <div className="ringwrap" role="dialog" aria-modal="true" aria-label={name+' is waiting to start your session'}>
+    <div className="ringsheet">
+      <div className="ringsheet-top">
+        <div className="ringsheet-brand"><span className="mark">V</span><b>ValWithProof</b><i/><span>Scheduled session</span></div>
+        <div className="ringsheet-who">
+          <span className="ringsheet-face">{initials}</span>
+          <div className="ringsheet-whotext">
+            <div className="ringsheet-name">{name}</div>
+            <div className="ringsheet-what">is ready to start your session</div>
+          </div>
+        </div>
+      </div>
+      <div className="ringsheet-body">
+        {ring.topic && <div className="ringsheet-goal">{ring.topic}</div>}
+        <div className="ringsheet-step" role="status"><b>{first} pressed Join now.</b> Join and your Google Meet opens — {first} is let straight in.</div>
+        <div className="ringsheet-meta">
+          <span className="ringsheet-note">{ring.sessionMins||45} min · booked session</span>
+          <span className="ringsheet-clockwrap">
+            <span className={'ringsheet-clock'+(left<30000?' urgent':'')}>{mmss(left)}</span><small>left to answer</small></span>
+        </div>
+        <div className="ringsheet-act">
+          <button className="btn" onClick={onLater}>Later</button>
+          <button className="btn p" style={{flex:1.5}} onClick={onJoin}>Join Google Meet ↗</button>
+        </div>
+      </div>
+    </div>
+  </div>;
+}
+
 function ReportSheet({against,context,notify,onClose}){
   const [cats,setCats]=useState([]);
   const [category,setCategory]=useState('');
@@ -6008,6 +6047,25 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
   const [requests,setRequests]=useState([]);
   const [answering,setAnswering]=useState(null);
   const [sring,setSring]=useState(null);   // the scheduled-session ring on screen
+  const [inRing,setInRing]=useState(null); // a founder calling this mentor into a session
+  useEffect(()=>{
+    let es, dead=false;
+    fetch('/api/session-ring/mine',{cache:'no-store'}).then(r=>r.ok?r.json():null)
+      .then(d=>{ if(!dead&&d&&d.ring) setInRing(d.ring) }).catch(()=>{});
+    try{ es=new EventSource('/api/live') }catch{ return }
+    es.addEventListener('session-ring',ev=>{
+      let r=null; try{ r=JSON.parse(ev.data) }catch{ return }
+      if(!r) return;
+      if(r.from==='founder'&&r.status==='ringing') setInRing(r);
+      else if(r.from!=='founder') setSring(x=>x&&x.bookingId===r.bookingId?r:x);
+    });
+    return ()=>{ dead=true; try{es.close()}catch{} };
+  },[]);
+  const answerIn=async(r,answer)=>{
+    setInRing(null);
+    try{ await fetch('/api/session-ring/'+encodeURIComponent(r.bookingId)+'/answer',{method:'POST',credentials:'same-origin',
+      headers:{'content-type':'application/json'},body:JSON.stringify({answer})}) }catch{}
+  };
   /* Join Google Meet on a booked session: the <a> opens Meet itself (inside
      the click), this rings the founder and puts up "Waiting for …". */
   const ringFounder=async b=>{
@@ -6599,6 +6657,11 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       </div>;
     })}
 
+    {inRing && <IncomingSessionSheet ring={inRing}
+       onJoin={()=>{ const w=window.open(inRing.meetUrl,'_blank'); if(w){ try{w.opener=null}catch{} } else location.href=inRing.meetUrl;
+                     answerIn(inRing,'joined') }}
+       onLater={()=>{ answerIn(inRing,'later'); notify((inRing.founderName||'The founder').split(' ')[0]+' has been told you will join shortly') }}
+       onExpire={()=>setInRing(null)}/>}
     {sring && <SessionWaitSheet ring={sring} onClose={()=>setSring(null)}
        onRingAgain={()=>ringFounder({id:sring.bookingId})}/>}
 

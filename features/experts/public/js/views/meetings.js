@@ -8,6 +8,7 @@ import { portrait } from '../portrait.js';
 import { atOffset, dateLabel, empty, mentorTag } from '../format.js';
 import { toast, openModal, closeModal } from '../ui.js';
 import { navigate, onLeave } from '../router.js';
+import * as callLayer from '../ring.js';
 
 /* ── how long they have been waiting ───────────────────────────────────────
    A pending booking said "Awaiting confirmation" and nothing else, which is
@@ -381,6 +382,18 @@ export function meetingsView(root, opts) {
      selectable. The link is the mentor's own Meet room from their Session
      setup; the camera and microphone are chosen inside Google Meet itself,
      which is where the call happens. */
+  /* Join now: ring the mentor, wait for them, then straight into Google Meet. */
+  async function callMentor(b) {
+    try {
+      const res = await fetch(`/api/session-ring/${encodeURIComponent(b.id)}`, { method: 'POST', credentials: 'same-origin' });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ring) throw new Error(out.detail || out.error || `gateway answered ${res.status}`);
+      callLayer.showSessionCalling(out.ring, { onRingAgain: () => callMentor(b) });
+    } catch (err) {
+      toast(`Could not call your mentor — ${err.message}`);
+    }
+  }
+
   function preJoin(list) {
     const b = list.find((x) => x.id === joinPick) ?? list[0];
     const m = mentorById(b.mentorId);
@@ -424,8 +437,7 @@ export function meetingsView(root, opts) {
       el('p.pj-when', when),
       status ? el('p.pj-status', { class: now ? 'live' : '' }, now ? el('i') : null, status) : null,
       b.meetUrl
-        ? el('a.pj-join', { href: b.meetUrl, target: '_blank', rel: 'noopener noreferrer',
-            class: now ? 'now' : '' }, 'Join now')
+        ? el('button.pj-join', { type: 'button', class: now ? 'now' : '', onclick: () => callMentor(b) }, 'Join now')
         : el('button.pj-join', { disabled: true }, 'Waiting for the link'),
       b.meetUrl
         ? el('div.pj-other',

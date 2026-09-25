@@ -281,6 +281,85 @@ function sessionCard(ring, handlers) {
         el('button.ring-yes', { type: 'button', onclick: () => { const h = handlers; hide(); h?.onJoin?.(ring); } }, 'Join meeting'))));
 }
 
+/* ── the founder CALLING the mentor into a scheduled session ───────────
+   Join meeting → "Join now". Rings the mentor, says "Waiting for <mentor>…",
+   and opens Google Meet the moment the mentor joins. Polls the ring every
+   2s; the mentor's answer also arrives on the live stream. */
+let calling = null;
+export function showSessionCalling(ring, { onRingAgain } = {}) {
+  if (!ring?.id) return;
+  stopCalling();
+  const l = ensureLayer();
+  let r = ring;
+  const who = r.mentorName || 'Your mentor';
+  const first = String(who).split(' ')[0];
+  const node = el('div.ringcard');
+  const openMeet = () => {
+    const w = window.open(r.meetUrl, '_blank');
+    if (w) { try { w.opener = null; } catch { /* fine */ } return true; }
+    try { window.top.location.href = r.meetUrl; } catch { window.location.href = r.meetUrl; }
+    return false;
+  };
+  const paint = () => {
+    const status = r.status === 'ringing' && Date.now() > r.ringUntil ? 'missed' : r.status;
+    const what = { ringing: 'is being called into your session', joined: 'joined the meeting',
+      later: 'is on their way', missed: 'has not answered yet' }[status] || '';
+    const left = Math.max(0, (r.ringUntil ?? 0) - Date.now());
+    clear(node);
+    node.append(
+      el('div.ring-top',
+        el('div.ring-brand', el('span.mark', 'V'), el('b', 'ValWithProof'), el('i'), el('span', 'Scheduled session')),
+        el('div.ring-who',
+          el('span.ring-face', { style: status === 'ringing' ? '' : 'animation:none' }, initialsOf(who)),
+          el('div.ring-whotext', el('div.ring-name', who), el('div.ring-what', what)))),
+      el('div.ring-body',
+        r.topic ? el('p.ring-goal', r.topic) : null,
+        status === 'ringing'
+          ? el('div.ring-waiting', { role: 'status', style: 'margin-bottom:16px' },
+              el('span.ring-dots', el('i'), el('i'), el('i')), el('span', `Waiting for ${first} to join…`))
+          : status === 'joined'
+            ? el('div.ring-status.go', { role: 'status' }, el('b', `${first} joined.`), ' Opening Google Meet…')
+            : status === 'later'
+              ? el('div.ring-status', { role: 'status' }, el('b', `${first} is on their way.`), ' They pressed Later.')
+              : el('div.ring-status', { role: 'status' }, el('b', 'No answer yet.'), ` ${first} may be away — ring again or go in and wait.`),
+        el('div.ring-meta',
+          el('span.ring-money', `${Number(r.sessionMins) || 45} min · Google Meet opens as soon as ${first} joins`),
+          status === 'ringing'
+            ? el('span.ring-left', el('span.ring-clock', { class: left < 30000 ? 'urgent' : '' }, mmss(left)), el('small', 'ringing'))
+            : null),
+        el('div.ring-act',
+          el('button.ring-no', { type: 'button', onclick: () => stopCalling() }, status === 'joined' ? 'Close' : 'Hide'),
+          (status === 'missed' || status === 'later')
+            ? el('button.ring-yes', { type: 'button', onclick: () => { stopCalling(); onRingAgain?.(r); } }, `Ring ${first} again`)
+            : el('button.ring-yes', { type: 'button', onclick: () => { openMeet(); stopCalling(); } }, 'Open Google Meet ↗'))));
+    if (status === 'joined' && !calling?.opening) {
+      calling.opening = setTimeout(() => { openMeet(); stopCalling(); }, 1200);
+    }
+  };
+  hide();
+  mount(l, node);
+  l.hidden = false;
+  document.body.classList.add('ringing');
+  calling = { node, opening: null, tick: null, poll: null, set: (x) => { if (x && x.bookingId === r.bookingId) { r = x; paint(); } } };
+  paint();
+  calling.tick = setInterval(paint, 500);
+  calling.poll = setInterval(async () => {
+    try {
+      const res = await fetch(`/api/session-ring/${encodeURIComponent(r.bookingId)}`, { credentials: 'same-origin', cache: 'no-store' });
+      const out = await res.json();
+      if (out?.ring) calling?.set(out.ring);
+    } catch { /* next tick */ }
+  }, 2000);
+}
+export function updateSessionCalling(ring) { calling?.set(ring); }
+function stopCalling() {
+  if (!calling) return;
+  clearInterval(calling.tick); clearInterval(calling.poll); clearTimeout(calling.opening);
+  calling = null;
+  if (layer) { layer.hidden = true; clear(layer); }
+  document.body.classList.remove('ringing');
+}
+
 /** Ring the founder into a scheduled session. Idempotent per ring id. */
 export function showSession(ring, handlers) {
   if (!ring?.id || (ring.ringUntil ?? 0) <= Date.now()) return;

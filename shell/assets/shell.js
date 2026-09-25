@@ -342,7 +342,7 @@ function wireSessionRing() {
   };
 
   function offer(r) {
-    if (!r || r.status !== 'ringing' || r.ringUntil <= Date.now()) return;
+    if (!r || r.from === 'founder' || r.status !== 'ringing' || r.ringUntil <= Date.now()) return;
     if (shown && shown.id === r.id) return;
     close();
     const who = r.mentorName || 'Your mentor';

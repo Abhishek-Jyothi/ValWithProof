@@ -367,6 +367,7 @@ export function mountBell(host, {
     es.addEventListener('session-ring', (e) => {
       let r = null;
       try { r = JSON.parse(e.data); } catch { return; }
+      if (r?.from === 'founder') { callLayer.updateSessionCalling(r); return; }
       if (r?.status === 'ringing') { offerSession(r); ring(); }
     });
     /* ── news about something THIS founder asked for ─────────────────────

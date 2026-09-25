@@ -6384,9 +6384,11 @@ const server = createServer(async (req, res) => {
   /* ── scheduled session ring (see sessionRings) ─────────────────────── */
   if (path === '/api/session-ring/mine' && req.method === 'GET') {
     const s = sessionFromReq(req);
-    if (s?.role !== 'founder') return json(res, s ? 403 : 401, { error: 'founders only' });
-    const ring = [...sessionRings.values()].map(liveRing)
-      .find((r) => r.founderId === s.sub && r.status === 'ringing') ?? null;
+    if (s?.role !== 'founder' && s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'sign in' });
+    /* The ring THIS person is being called by, if any. */
+    const ring = [...sessionRings.values()].map(liveRing).find((r) => r.status === 'ringing'
+      && (s.role === 'founder' ? r.from !== 'founder' && r.founderId === s.sub
+                               : r.from === 'founder' && r.mentorId === s.sub)) ?? null;
     return json(res, 200, { ring });
   }
   if (/^\/api\/session-ring\/[^/]+(\/answer)?$/.test(path)) {
@@ -6403,37 +6405,59 @@ const server = createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && !answering) {
-      if (s.role !== 'mentor') return json(res, 403, { error: 'mentors only' });
-      const rows = await expertsBookingsFor(s.sub);
+      /* Either side can ring the other into a confirmed session: the mentor
+         from "Join Google Meet", the founder from Join meeting → "Join now". */
+      if (s.role !== 'mentor' && s.role !== 'founder') return json(res, 403, { error: 'sign in' });
+      let mentorId = s.role === 'mentor' ? s.sub : '';
+      if (s.role === 'founder') {
+        const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
+        try {
+          const all = port ? await (await fetch(`http://127.0.0.1:${port}/api/bookings`, { signal: AbortSignal.timeout(5000) })).json() : [];
+          mentorId = (Array.isArray(all) ? all : []).find((x) => x.id === bookingId)?.mentorId || '';
+        } catch { mentorId = ''; }
+      }
+      const rows = mentorId ? await expertsBookingsFor(mentorId) : [];
       const b = rows.find((x) => x.id === bookingId);
-      if (!b) return json(res, 404, { error: 'unknown booking' });
+      if (!b || (s.role === 'founder' && b.founderId !== s.sub)) return json(res, 404, { error: 'unknown booking' });
       if (b.status !== 'confirmed') return json(res, 409, { error: 'not_confirmed', detail: 'Only a confirmed session can be started.' });
-      const mentor = mentors.find((m) => m.id === s.sub);
+      const mentor = mentors.find((m) => m.id === mentorId);
       const meetUrl = mentor?.meetLink || '';
-      if (!meetUrl) return json(res, 409, { error: 'no_meet_link', detail: 'Add your Google Meet link in Session setup first.' });
+      if (!meetUrl) {
+        return json(res, 409, { error: 'no_meet_link', detail: s.role === 'mentor'
+          ? 'Add your Google Meet link in Session setup first.'
+          : 'Your mentor has not added a Google Meet link yet.' });
+      }
       const now = Date.now();
       const ring = {
-        id: `sr_${bookingId}`, bookingId,
+        id: `sr_${bookingId}_${now.toString(36)}`, bookingId, from: s.role,
         founderId: b.founderId, founderName: b.founderName || '',
-        mentorId: s.sub, mentorName: mentor.name || '',
+        mentorId, mentorName: mentor.name || '',
         topic: b.topic || '', sessionMins: Number(mentor.sessionMins) || 45,
         meetUrl, startedAt: now, ringUntil: now + SESSION_RING_MS, status: 'ringing', answeredAt: 0,
       };
       sessionRings.set(bookingId, ring);
-      publish('session-ring', ring, (c) => c.role === 'founder' && c.sub === ring.founderId);
+      publish('session-ring', ring, (c) => (s.role === 'mentor'
+        ? c.role === 'founder' && c.sub === ring.founderId
+        : c.role === 'mentor' && c.sub === ring.mentorId));
       return json(res, 200, { ring });
     }
 
     if (req.method === 'POST' && answering) {
       const ring = liveRing(sessionRings.get(bookingId));
       if (!ring) return json(res, 404, { error: 'no ring' });
-      if (s.role !== 'founder' || ring.founderId !== s.sub) return json(res, 403, { error: 'not yours' });
+      /* Only the person being called answers. */
+      const callee = ring.from === 'founder'
+        ? s.role === 'mentor' && ring.mentorId === s.sub
+        : s.role === 'founder' && ring.founderId === s.sub;
+      if (!callee) return json(res, 403, { error: 'not yours' });
       let body = {};
       try { body = await readBody(req); } catch { body = {}; }
       const answer = body?.answer === 'later' ? 'later' : 'joined';
       ring.status = answer;
       ring.answeredAt = Date.now();
-      publish('session-ring', ring, (c) => c.role === 'mentor' && c.sub === ring.mentorId);
+      publish('session-ring', ring, (c) => (ring.from === 'founder'
+        ? c.role === 'founder' && c.sub === ring.founderId
+        : c.role === 'mentor' && c.sub === ring.mentorId));
       return json(res, 200, { ring });
     }
     return json(res, 405, { error: 'method not allowed' });
