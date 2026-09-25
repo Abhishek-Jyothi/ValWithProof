@@ -466,6 +466,7 @@ input,select,textarea{font:inherit;color:inherit}
 .tabs button{display:inline-flex;align-items:center;gap:9px}
 @media(min-width:1001px){ body:not(.mrail-off) .console .tabs button{gap:11px} }
 
+a.btn{text-decoration:none}
 /* next session card at the top of the console */
 .nextmt{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:14px;
   padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--th-surface,#fff);
@@ -5474,7 +5475,11 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     return ()=>{dead=true} },[me.id,tab==='payout']);
   const mine=bookings.filter(b=>b.mentorId===me.id);
   const reqs=mine.filter(b=>b.status==='pending');
-  const conf=mine.filter(b=>['confirmed','rescheduled'].includes(b.status));
+  /* Confirmed = sessions the mentor has ACCEPTED, nothing else. A time the
+     mentor proposed and the founder has not yet taken is `rescheduled` — it
+     waits under Requests (see "Waiting on the founder" there). */
+  const conf=mine.filter(b=>b.status==='confirmed');
+  const proposedByMe=mine.filter(b=>b.status==='rescheduled');
   const done=mine.filter(b=>b.status==='done');
   const [penalties,setPenalties]=useState([]);
   const [editing,setEditing]=useState(false);
@@ -6516,6 +6521,19 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       name:reporting.founderName||'this founder'}} context={{bookingId:reporting.id}}
       notify={notify} onClose={()=>setReporting(null)}/>}
 
+    {tab==='requests' && proposedByMe.length>0 && <div className="card" style={{marginBottom:14}}>
+      <div style={{padding:'12px 16px 4px',fontSize:12.5,fontWeight:600,color:'var(--muted)'}}>
+        Waiting on the founder — you proposed another time</div>
+      {proposedByMe.map(b=>{const d=new Date(b.date+'T00:00:00Z'); const th=fmtH(b.utcHour,me.tzOff);
+        const who=b.founderName||'A founder';
+        return <div className="item" key={b.id}>
+          <Av n={who} c="#000000"/>
+          <div className="grow"><div className="ttl">{who} · {b.topic}</div>
+            <div className="meta">Proposed {DNAME[d.getUTCDay()]} {d.getUTCDate()} {['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]} · <b>{th.t}</b> your time</div></div>
+          <span className="tkbadge pending">Awaiting founder</span>
+        </div>;})}
+    </div>}
+
     {tab==='requests' && <div className="card">
       {!reqs.length && <div className="empty"><Ico n="down" size={28}/>No pending requests.</div>}
       {reqs.map(b=>{
@@ -6785,13 +6803,13 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           is refunded and offered replacement mentors immediately. Declining <i>before</i> you confirm is free.</div></div>
       <div className="card">
         {!conf.length && <div className="empty"><Ico n="calendar" size={28}/>Nothing confirmed.</div>}
-        {conf.map(b=>{const d=new Date(b.date+'T00:00:00Z');
+        {conf.map(b=>{const d=new Date(b.date+'T00:00:00Z'); const who=b.sample?FOUNDER.name:(b.founderName||'A founder');
           const th=fmtH(b.utcHour,me.tzOff),fo=fmtH(b.utcHour,FOUNDER.tzOff);
           const fee=Math.round(priceOf(b)*CANCEL_COMMISSION);
           return <div className="item" key={b.id}>
-            <Av n={FOUNDER.name} c="#000000"/>
-            <div className="grow"><div className="ttl">{FOUNDER.name} · {b.topic}</div>
-              <div className="meta">{DNAME[d.getUTCDay()]} {d.getUTCDate()} Aug · <b>{th.t}</b> yours · {fo.t} theirs</div>
+            <Av n={who} c="#000000"/>
+            <div className="grow"><div className="ttl">{who} · {b.topic}</div>
+              <div className="meta">{DNAME[d.getUTCDay()]} {d.getUTCDate()} {['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]} · <b>{th.t}</b> yours · {fo.t} theirs</div>
               <div className="row wrap" style={{gap:6,marginTop:6}}>
                 <span className="tag g">Video</span>
                 <span className="tag">{me.sessionMins||45} min</span>
@@ -6807,7 +6825,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
                 const filled=st&&(st.name||st.oneLiner||st.traction||st.asks);
                 const docs=mt?mt.files.filter(f=>f.by==='founder'):[];
                 if(!filled&&!docs.length) return <div className="help" style={{marginTop:8}}>
-                  {FOUNDER.name} has not filled in their startup details yet — they appear here as soon
+                  {who} has not filled in their startup details yet — they appear here as soon
                   as they do.</div>;
                 return <div style={{marginTop:9,background:'var(--g50)',padding:'11px 13px',
                   borderRadius:10,border:'1px solid var(--line2)'}}>
@@ -6826,13 +6844,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
               })()}
             </div>
             <div style={{display:'flex',flexDirection:'column',gap:6}}>
-              {/* Two doors, and they lead to different places. "Open workspace"
-                  is this product's room — the founder's brief, the chat, the
-                  files, and where you write up recommendations afterwards.
-                  "Google Meet" is the call itself, on Google's page, in your
-                  own room. Meet cannot be embedded, so they are two tabs. */}
-              <button className="btn p sm" onClick={()=>joinMeeting(b)}>
-                {overFor(b) ? 'Notes & files' : 'Open workspace'}</button>
+              
               {/* Three states, and the ended one comes first. A meeting that
                   is over has no Join button on either side — the gateway has
                   already stopped handing the URL out, and offering a dead
@@ -6841,14 +6853,11 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
               {overFor(b)
                 ? <span className="tag" title="The link closed when this meeting ended">✓ Meeting ended</span>
                 : me.meetLink
-                  ? <a className="btn sm" href={me.meetLink} target="_blank" rel="noopener noreferrer">
-                      Google Meet ↗</a>
+                  ? <a className="btn sm p" href={me.meetLink} target="_blank" rel="noopener noreferrer">
+                      Join Google Meet ↗</a>
                   : <button className="btn sm" style={{borderColor:'#ffffff',background:'var(--warn-soft)',color:'var(--th-ink,#000000)'}}
                       title="Founders have no Join button until you add one"
                       onClick={()=>setTab('setup')}>Add your Meet link</button>}
-              {/* The founder's way in. One room, two links — the same record,
-                  entered as the other role. */}
-              <button className="btn sm" onClick={()=>copyFounderLink(b)}>Copy founder link</button>
             </div>
             <button className="btn sm dg" title={`Costs you ${inr(fee)}`} onClick={()=>cancelConfirmed(b)}>
               Cancel (−{inr(fee)})</button>
