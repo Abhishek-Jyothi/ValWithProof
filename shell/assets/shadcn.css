@@ -428,3 +428,45 @@ body.rail-collapsed .nav-item:focus-visible::after{opacity:1;transform:translate
 body.rail-collapsed .rail{overflow:visible;z-index:30}
 @media (max-width:1000px){ body.rail-collapsed .nav-item::after{display:none} }
 @media (prefers-reduced-motion:reduce){ .nav-ico,body.rail-collapsed .nav-item::after{transition:none} }
+
+/* ══ sidebar feature icons, v2 — a colour per feature ═══════════════════════
+   Soft grey tiles, each feature's icon in its own hue so the list can be
+   scanned by colour; the current feature is a solid navy tile with a white
+   icon. Same tiles in the collapsed rail. */
+.nav-item[data-route="mentors"]{--ic:#1E3A6E;--ic2:#1E3A6E}
+.nav-item[data-route="home"]   {--ic:#1877F2;--ic2:#93C5FD}
+.nav-item[data-route="reports"]{--ic:#15935B;--ic2:#15935B}
+.nav-item[data-route="experts"]{--ic:#4F3FC2;--ic2:#9C8EEA}
+.nav-item[data-route="apis"]   {--ic:#F2780C;--ic2:#F2780C}
+.nav-item[data-route="pitch"]  {--ic:#E5484D;--ic2:#E5484D}
+:root[data-theme="dark"] .nav-item[data-route="mentors"]{--ic:#9DB6E8;--ic2:#9DB6E8}
+:root[data-theme="dark"] .nav-item[data-route="home"]   {--ic:#4C9AFF;--ic2:#A9CCFF}
+:root[data-theme="dark"] .nav-item[data-route="reports"]{--ic:#3CCB8A;--ic2:#3CCB8A}
+:root[data-theme="dark"] .nav-item[data-route="experts"]{--ic:#8F80F5;--ic2:#C4BAFB}
+:root[data-theme="dark"] .nav-item[data-route="apis"]   {--ic:#FF9A3D;--ic2:#FF9A3D}
+:root[data-theme="dark"] .nav-item[data-route="pitch"]  {--ic:#FF6B70;--ic2:#FF6B70}
+
+#nav .nav-ico{
+  width:38px;height:38px;border-radius:11px;border:0;box-shadow:none;
+  background:#F2F4F7;color:var(--ic,var(--muted-foreground));
+  transition:background-color .15s ease,color .15s ease,transform .15s ease,box-shadow .15s ease;
+}
+#nav .nav-ico svg{width:20px !important;height:20px !important;color:var(--ic,currentColor) !important}
+#nav .nav-ico .i2{fill:var(--ic2,currentColor)}
+#nav .nav-item:hover .nav-ico{background:#E8EBF0;color:var(--ic);transform:translateY(-1px)}
+#nav .nav-item[aria-current='page'] .nav-ico{
+  background:#1E2F55;color:#fff;box-shadow:0 4px 12px -4px rgba(30,47,85,.55);
+}
+#nav .nav-item[aria-current='page'] .nav-ico svg{color:#fff !important}
+#nav .nav-item[aria-current='page'] .nav-ico .i2{fill:rgba(255,255,255,.62)}
+#nav .nav-name{font-weight:500;color:var(--foreground);letter-spacing:-.005em}
+#nav .nav-item[aria-current='page'] .nav-name{font-weight:600}
+:root[data-theme="dark"] #nav .nav-ico{background:rgba(255,255,255,.07)}
+:root[data-theme="dark"] #nav .nav-item:hover .nav-ico{background:rgba(255,255,255,.12)}
+:root[data-theme="dark"] #nav .nav-item[aria-current='page'] .nav-ico{background:#2B4A8B;box-shadow:0 4px 14px -4px rgba(43,74,139,.7)}
+body.rail-collapsed #nav .nav-ico{width:42px;height:42px}
+body.rail-collapsed #nav .nav-item:hover .nav-ico{background:#E8EBF0}
+:root[data-theme="dark"] body.rail-collapsed #nav .nav-item:hover .nav-ico{background:rgba(255,255,255,.12)}
+body.rail-collapsed #nav .nav-item[aria-current='page'] .nav-ico{background:#1E2F55}
+:root[data-theme="dark"] body.rail-collapsed #nav .nav-item[aria-current='page'] .nav-ico{background:#2B4A8B}
+@media (prefers-reduced-motion:reduce){ #nav .nav-ico{transition:none} #nav .nav-item:hover .nav-ico{transform:none} }
