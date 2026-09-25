@@ -1131,3 +1131,23 @@ iframe.feature { background: transparent; }
 @media (max-width: 620px) {
   #home .hero, #home .jy, #home .ideas { padding-left: 16px; padding-right: 16px; }
 }
+
+/* ── comments under an idea (founder side) ── */
+.idea-row .cm{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.idea-row .cm-empty{margin:0;font-size:13px;color:var(--text-3)}
+.idea-row .cm-row{display:flex;gap:10px;align-items:flex-start}
+.idea-row .cm-av{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;object-fit:cover;
+  background:var(--text);color:var(--bg-page);font-size:11px;font-weight:600}
+.idea-row .cm-b{flex:1;min-width:0;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 11px}
+.idea-row .cm-row.f .cm-b{background:var(--surface)}
+.idea-row .cm-h{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px}
+.idea-row .cm-h b{font-weight:600}
+.idea-row .cm-role{font-size:11px;color:var(--text-3);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.idea-row .cm-t{font-size:11.5px;color:var(--text-3)}
+.idea-row .cm-del{margin-left:auto;border:0;background:none;color:var(--text-3);font:inherit;font-size:11.5px;cursor:pointer}
+.idea-row .cm-del:hover{color:var(--down)}
+.idea-row .cm-b p{margin:4px 0 0;font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.idea-row .cm-new{display:flex;gap:8px;align-items:flex-end}
+.idea-row .cm-in{flex:1;min-height:40px;resize:vertical;padding:8px 11px;font:inherit;font-size:13.5px;
+  border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--text)}
+.idea-row .cm-send{padding:8px 14px}

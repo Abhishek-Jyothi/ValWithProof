@@ -346,3 +346,67 @@ export async function withdrawOffer(offerId, mentorId) {
     return { value: { ...store, offers }, out: next };
   });
 }
+
+/* ══════════════════════════════════════════════════════════ comments ══════
+   A conversation under an idea, between its founder and the mentors who have
+   read it.
+
+   Who can read and write is decided by the ROUTE (server.js), because it is
+   the route that knows about sessions and signatures: the founder who owns the
+   idea, and a mentor who has confirmed the NDA for it while it is open. This
+   module only keeps the rows.
+
+   Plain text, capped, newest last — it is read top to bottom like a thread. */
+const COMMENTS = 'idea_comments';
+const COMMENTS_FALLBACK = { comments: [] };
+export const COMMENT_MAX = 1000;
+
+export async function commentsFor(ideaId) {
+  const store = await readJson(COMMENTS, COMMENTS_FALLBACK);
+  return store.comments.filter((c) => c.ideaId === ideaId).sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/** Comment counts for many ideas in one read: Map ideaId → number. */
+export async function commentCounts(ideaIds) {
+  const want = new Set(ideaIds);
+  const store = await readJson(COMMENTS, COMMENTS_FALLBACK);
+  const out = new Map();
+  for (const c of store.comments) if (want.has(c.ideaId)) out.set(c.ideaId, (out.get(c.ideaId) ?? 0) + 1);
+  return out;
+}
+
+export async function addComment({ ideaId, founderId, authorRole, authorId, authorName, text }) {
+  const body = String(text ?? '').replace(/\r\n/g, '\n').trim().slice(0, COMMENT_MAX);
+  if (!body) { const e = new Error('write something first'); e.code = 'EMPTY'; throw e; }
+  const row = {
+    id: mkid('cm'),
+    ideaId,
+    founderId,
+    authorRole: authorRole === 'mentor' ? 'mentor' : 'founder',
+    authorId,
+    authorName: String(authorName ?? '').slice(0, 80) || (authorRole === 'mentor' ? 'A mentor' : 'The founder'),
+    text: body,
+    createdAt: Date.now(),
+  };
+  return mutate(COMMENTS, COMMENTS_FALLBACK, (store) => ({
+    value: { ...store, comments: [...store.comments, row].slice(-20000) },
+    out: row,
+  }));
+}
+
+/** The author takes their own comment back. */
+export async function removeComment(commentId, authorRole, authorId) {
+  return mutate(COMMENTS, COMMENTS_FALLBACK, (store) => {
+    const row = store.comments.find((c) => c.id === commentId && c.authorRole === authorRole && c.authorId === authorId);
+    if (!row) return { value: undefined, out: null };
+    return { value: { ...store, comments: store.comments.filter((c) => c.id !== row.id) }, out: row };
+  });
+}
+
+/** Comments on every idea a founder owns go too when an idea is deleted. */
+export async function removeCommentsForIdea(ideaId) {
+  return mutate(COMMENTS, COMMENTS_FALLBACK, (store) => ({
+    value: { ...store, comments: store.comments.filter((c) => c.ideaId !== ideaId) },
+    out: true,
+  }));
+}

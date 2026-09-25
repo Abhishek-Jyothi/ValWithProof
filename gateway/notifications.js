@@ -94,6 +94,8 @@ export const KINDS = {
   'meeting-joined': { ring: true, icon: 'video', title: 'They have joined' },
   'meeting-left': { ring: false, icon: 'video', title: 'Left the meeting' },
   message: { ring: false, icon: 'message', title: 'New message' },
+  /* A comment under an idea — from a mentor who read it, or the founder's reply. */
+  'idea-comment': { ring: false, icon: 'message', title: 'New comment' },
   /* An administrator acted on this account. Quiet, because the person is
      either already locked out — in which case the bell is not how they find
      out — or has just been let back in and will see it when they return. */

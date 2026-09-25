@@ -1119,6 +1119,50 @@ tr:last-child td{border-bottom:0}
 .ndalock-ic{flex:none;font-size:15px}
 .ndaok{margin-top:7px;font-size:11px;font-weight:600;color:var(--g700)}
 .ideacard-x.ndalocked{color:var(--muted);font-style:italic;-webkit-line-clamp:unset}
+/* founder profile + comments on an idea card */
+.fp-open{display:flex;align-items:flex-start;gap:12px;flex:1;min-width:0;border:0;background:none;padding:0;
+  text-align:left;cursor:pointer;font:inherit;color:inherit;border-radius:10px}
+.fp-open .ttl,.fp-open .meta{display:block}
+.fp-open:hover .ttl{text-decoration:underline;text-underline-offset:3px}
+.cm-bar{display:flex;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.cm-toggle{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;border-radius:8px;
+  background:transparent;color:var(--ink2);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.cm-toggle:hover:not(:disabled){background:var(--g50);color:var(--ink)}
+.cm-toggle:disabled{opacity:.5;cursor:not-allowed}
+.cm-chev{font-size:10px;color:var(--muted)}
+.cm{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.cm-row{display:flex;gap:10px;align-items:flex-start}
+.cm-row .avatar{width:30px;height:30px;font-size:11px;flex:none}
+.cm-b{flex:1;min-width:0;background:var(--g50);border:1px solid var(--line2);border-radius:10px;padding:8px 11px}
+.cm-row.f .cm-b{background:var(--th-surface,#fff);border-color:var(--line)}
+.cm-h{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px}
+.cm-h b{font-weight:600}
+.cm-role{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.cm-t{font-size:11.5px;color:var(--muted)}
+.cm-del{margin-left:auto;border:0;background:none;color:var(--muted);font:inherit;font-size:11.5px;cursor:pointer}
+.cm-del:hover{color:var(--danger)}
+.cm-b p{margin:4px 0 0;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word}
+.cm-new{display:flex;gap:8px;align-items:flex-end}
+.cm-new textarea{flex:1;resize:vertical;min-height:40px;font-size:13.5px}
+.fp-scrim{z-index:95}
+.fpd .avatar{width:48px;height:48px}
+.fpd-facts div:last-child:nth-child(odd){grid-column:span 2}
+.fpd-one{margin:0;font-size:15px;line-height:1.55;font-weight:500}
+.fp-link{font-size:13px;font-weight:500;color:var(--ink)}
+.fpd-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fpd-facts div{background:var(--th-surface,#fff);padding:9px 12px;display:flex;flex-direction:column;gap:2px}
+.fpd-facts span{font-size:11.5px;color:var(--muted)}
+.fpd-facts b{font-size:13.5px;font-weight:500}
+.fpd-h{margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--muted);text-transform:none}
+.fpd-p{margin:0;font-size:13.5px;line-height:1.6;color:var(--ink2);white-space:pre-wrap}
+.fpd-ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.fpd-idea{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;
+  padding:10px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:10px;background:var(--th-surface,#fff);
+  font:inherit;color:inherit;cursor:pointer}
+.fpd-idea:hover{background:var(--g50)}
+.fpd-idea b{font-size:13.5px;font-weight:600}
+.fpd-idea span{font-size:12px;color:var(--muted)}
 .ringsheet-nda{margin:14px 0 0;font-size:12.5px;line-height:1.5;color:var(--g700);font-weight:500}
 /* ── what the founder already established ─────────────────────────────────
    The validation behind an idea, on the card, once the NDA for that idea is
@@ -4095,12 +4139,122 @@ function ProofBlock({p}){
   </div>;
 }
 
+/* ── a founder's profile, from an idea card ───────────────────────────────
+   Everything on it came from the browse route's publicProfile() — the same
+   object a mentor sees on a confirmed booking, which carries no email and no
+   phone. Their other open ideas are the ones already on this page. */
+function FounderSheet({f,ideas,onClose,onOpenIdea}){
+  useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose()};
+    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
+  const facts=[['Company',f.company],['Role',f.role],['Stage',f.stage],['Market',f.market],
+    ['Team size',f.teamSize],['Funding',f.funding],['Revenue',f.revenue],['Location',f.location],
+    ['Languages',Array.isArray(f.languages)?f.languages.join(', '):f.languages]].filter(x=>x[1]);
+  const list=v=>Array.isArray(v)?v.filter(Boolean):(v?String(v).split(/,\s*/).filter(Boolean):[]);
+  const link=u=>{if(!u)return null;const h=/^https?:\/\//i.test(u)?u:'https://'+u;
+    return <a href={h} target="_blank" rel="noopener noreferrer" className="fp-link">{u.replace(/^https?:\/\//i,'')} ↗</a>};
+  /* Portalled to <body>: the console's own layout makes a stacking context
+     that the sticky top bar sits above, and a sheet has to cover both. */
+  return ReactDOM.createPortal(<div className="scrim fp-scrim" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
+    <aside className="drawer fpd" role="dialog" aria-modal="true" aria-label={(f.name||'Founder')+' — profile'}>
+      <div className="dhead">
+        <Av n={f.name} c="#000000" src={f.photo||undefined}/>
+        <div style={{flex:1,minWidth:0}}>
+          <div className="ttl" style={{fontSize:17}}>{f.name||'A founder'}</div>
+          <div className="meta">{[f.role,f.company].filter(Boolean).join(' · ')||'Founder'}</div>
+        </div>
+        <button className="x" onClick={onClose} aria-label="Close">✕</button>
+      </div>
+      <div className="dbody">
+        {f.oneLiner && <p className="fpd-one">{f.oneLiner}</p>}
+        {(f.website||f.linkedin) && <div className="row wrap" style={{gap:14}}>{link(f.website)}{link(f.linkedin)}</div>}
+        {facts.length>0 && <div className="fpd-facts">
+          {facts.map(([k,v])=><div key={k}><span>{k}</span><b>{String(v)}</b></div>)}</div>}
+        {f.about && <section><h4 className="fpd-h">About</h4><p className="fpd-p">{f.about}</p></section>}
+        {list(f.domains).length>0 && <section><h4 className="fpd-h">Domains</h4>
+          <div className="row wrap" style={{gap:6}}>{list(f.domains).map(d=><span className="tag" key={d}>{d}</span>)}</div></section>}
+        {list(f.challenges).length>0 && <section><h4 className="fpd-h">Stuck on</h4>
+          <ul className="fpd-ul">{list(f.challenges).map(d=><li key={d}>{d}</li>)}</ul></section>}
+        {f.askingFor && <section><h4 className="fpd-h">Looking for</h4><p className="fpd-p">{f.askingFor}</p></section>}
+        <section><h4 className="fpd-h">Open ideas ({ideas.length})</h4>
+          {ideas.map(i=><button key={i.id} className="fpd-idea" onClick={()=>onOpenIdea(i)}>
+            <b>{i.title}</b><span>{i.comments?i.comments+' comment'+(i.comments===1?'':'s'):'No comments yet'}</span></button>)}
+        </section>
+        {typeof f.completeness==='number' && <p className="help" style={{margin:0}}>Profile {f.completeness}% complete</p>}
+      </div>
+    </aside>
+  </div>, document.body);
+}
+
+/* ── comments under an idea ───────────────────────────────────────────────
+   One thread per idea, read by its founder and every mentor who confirmed the
+   NDA for it. Loaded when opened; a new one arrives on the live stream. */
+function IdeaComments({idea,me,notify,onCount}){
+  const [list,setList]=useState(null);
+  const [text,setText]=useState('');
+  const [busy,setBusy]=useState(false);
+  const url='/api/ideas/'+encodeURIComponent(idea.id)+'/comments';
+  const load=async()=>{
+    try{const r=await fetch(url,{cache:'no-store',credentials:'same-origin'});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.detail||d.error||('the server answered '+r.status));
+      setList(d.comments||[]); onCount&&onCount((d.comments||[]).length);
+    }catch(e){ setList([]); notify('Could not load comments — '+e.message) }
+  };
+  useEffect(()=>{load()},[idea.id]);
+  useEffect(()=>{
+    let es; try{ es=new EventSource('/api/live') }catch{ return }
+    const on=ev=>{try{const m=JSON.parse(ev.data); if(m&&m.ideaId===idea.id) load()}catch{}};
+    es.addEventListener('idea-comment',on);
+    return ()=>{try{es.close()}catch{}};
+  },[idea.id]);
+  const send=async()=>{
+    const t=text.trim(); if(!t) return;
+    setBusy(true);
+    try{const r=await fetch(url,{method:'POST',credentials:'same-origin',
+        headers:{'content-type':'application/json'},body:JSON.stringify({text:t})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.detail||d.error||('the server answered '+r.status));
+      setText(''); setList(l=>{const n=[...(l||[]),d.comment]; onCount&&onCount(n.length); return n});
+    }catch(e){ notify(e.message) } finally{ setBusy(false) }
+  };
+  const del=async(c)=>{
+    try{await fetch(url+'?id='+encodeURIComponent(c.id),{method:'DELETE',credentials:'same-origin'});
+      setList(l=>{const n=(l||[]).filter(x=>x.id!==c.id); onCount&&onCount(n.length); return n});
+    }catch(e){ notify(e.message) }
+  };
+  const ago=ms=>{const m=Math.floor((Date.now()-ms)/60000);
+    if(m<1)return 'just now'; if(m<60)return m+'m'; const h=Math.floor(m/60); if(h<24)return h+'h';
+    return new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
+  return <div className="cm">
+    {list===null && <p className="help" style={{margin:0}}>Loading comments…</p>}
+    {list&&list.length===0 && <p className="help" style={{margin:0}}>No comments yet. Start the conversation — the founder is told.</p>}
+    {list&&list.map(c=><div className={'cm-row'+(c.authorRole==='founder'?' f':'')} key={c.id}>
+      <Av n={c.authorName} c="#000000" src={c.photo||undefined}/>
+      <div className="cm-b">
+        <div className="cm-h"><b>{c.authorName}</b>
+          <span className="cm-role">{c.authorRole==='founder'?'Founder':'Mentor'}</span>
+          <span className="cm-t">{ago(c.createdAt)}</span>
+          {c.mine && <button className="cm-del" onClick={()=>del(c)}>Delete</button>}</div>
+        <p>{c.text}</p>
+      </div>
+    </div>)}
+    <div className="cm-new">
+      <textarea className="inp" rows={2} maxLength={1000} placeholder="Add a comment…" value={text}
+        onChange={e=>setText(e.target.value)}
+        onKeyDown={e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}}}/>
+      <button className="btn p sm" disabled={busy||!text.trim()} onClick={send}>{busy?'Posting…':'Comment'}</button>
+    </div>
+  </div>;
+}
+
 function BrowseIdeas({me,notify}){
   const [rows,setRows]=useState(null);
   const [err,setErr]=useState('');
   const [seen,setSeen]=useState({});     // ideaId -> expanded
   const [notes,setNotes]=useState({});   // ideaId -> the line that goes with an offer
   const [busy,setBusy]=useState('');
+  const [profile,setProfile]=useState(null);  // founderId whose profile is open
+  const [talk,setTalk]=useState({});          // ideaId -> comments open
 
   const load=async()=>{
     try{
@@ -4207,13 +4361,16 @@ function BrowseIdeas({me,notify}){
         const f=r.founder||{};
         const mine=r.myOffer&&r.myOffer.status==='open'?r.myOffer:null;
         const answered=r.myOffer&&r.myOffer.status!=='open'?r.myOffer:null;
-        return <div className="card pad ideacard" key={r.id}>
+        return <div className="card pad ideacard" key={r.id} id={'idea-'+r.id}>
           <div className="row" style={{alignItems:'flex-start',gap:12}}>
-            <Av n={f.name} c="#000000" src={f.photo||undefined}/>
-            <div style={{flex:1,minWidth:0}}>
-              <div className="ttl">{f.name||'A founder'}</div>
-              <div className="meta">{[f.company,f.role,f.stage].filter(Boolean).join(' · ')||'Founder'}</div>
-            </div>
+            <button className="fp-open" onClick={()=>setProfile(r.founderId)}
+              title={'View '+(f.name||'the founder')+'\u2019s profile'}>
+              <Av n={f.name} c="#000000" src={f.photo||undefined}/>
+              <span style={{flex:1,minWidth:0}}>
+                <span className="ttl">{f.name||'A founder'}</span>
+                <span className="meta">{[f.company,f.role,f.stage].filter(Boolean).join(' · ')||'Founder'}</span>
+              </span>
+            </button>
             <span className="tag">{when(r.updatedAt)}</span>
           </div>
 
@@ -4250,9 +4407,31 @@ function BrowseIdeas({me,notify}){
             placeholder="Optional — one line on why you can help with this"
             maxLength={280} value={notes[r.id]||''}
             onChange={e=>setNotes(n=>({...n,[r.id]:e.target.value}))}/>}
+
+          <div className="cm-bar">
+            <button className="cm-toggle" disabled={r.locked}
+              title={r.locked?'Read the idea first — comments open with the NDA':''}
+              onClick={()=>setTalk(t=>({...t,[r.id]:!t[r.id]}))}>
+              <Ico n="message" size={15}/>
+              {r.comments?r.comments+' comment'+(r.comments===1?'':'s'):'Comment'}
+              <span className="cm-chev" aria-hidden="true">{talk[r.id]?'▴':'▾'}</span>
+            </button>
+            <button className="cm-toggle" onClick={()=>setProfile(r.founderId)}>View profile</button>
+          </div>
+          {talk[r.id] && !r.locked && <IdeaComments idea={r} me={me} notify={notify}
+            onCount={n=>setRows(list=>list.map(x=>x.id===r.id?{...x,comments:n}:x))}/>}
         </div>;
       })}
     </div>}
+
+    {profile && rows && (()=>{
+      const theirs=rows.filter(x=>x.founderId===profile);
+      const f=(theirs[0]&&theirs[0].founder)||{};
+      return <FounderSheet f={f} ideas={theirs} onClose={()=>setProfile(null)}
+        onOpenIdea={i=>{ setProfile(null);
+          const el=document.getElementById('idea-'+i.id);
+          if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); }}/>;
+    })()}
   </>;
 }
 

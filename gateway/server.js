@@ -2667,6 +2667,18 @@ async function startInstantMeeting(req, res) {
  * happened, and a booking that succeeded must not be reported as failed
  * because the bell could not be rung.
  */
+/* A comment as a reader sees it: the author's current face, and whether it
+   is theirs (so the console can offer Delete on their own and nobody else's). */
+function decorateComment(c, who) {
+  let photo = '';
+  if (c.authorRole === 'mentor') photo = mentors.find((m) => m.id === c.authorId)?.photo || '';
+  return {
+    id: c.id, ideaId: c.ideaId, authorRole: c.authorRole, authorName: c.authorName,
+    photo, text: c.text, createdAt: c.createdAt,
+    mine: Boolean(who && c.authorRole === who.role && c.authorId === who.id),
+  };
+}
+
 async function notify(spec) {
   try {
     const row = await notifications.push(spec);
@@ -3946,8 +3958,9 @@ const server = createServer(async (req, res) => {
        can compare two ideas, and "scored, planned, nothing since" is the
        thing they are comparing. */
     const progress = await journey.progressFor(s.sub).catch(() => ({}));
+    const counts = await ideas.commentCounts(rows.map((r) => r.id)).catch(() => new Map());
     return json(res, 200, {
-      ideas: rows.map((r) => ({ ...ideas.mine(r), ran: progress[r.id] ?? 0 })),
+      ideas: rows.map((r) => ({ ...ideas.mine(r), ran: progress[r.id] ?? 0, comments: counts.get(r.id) ?? 0 })),
       /* Attached here rather than fetched separately: an offer is only ever
          read in the context of the idea it was made about. */
       offers: offers.filter((o) => o.status === 'open' || Date.now() - (o.answeredAt ?? 0) < 7 * 86400000),
@@ -3977,6 +3990,7 @@ const server = createServer(async (req, res) => {
     const ran = await journey.manyFor(
       rows.map((r) => ({ ideaId: r.id, founderId: r.founderId, text: r.text })),
     ).catch(() => new Map());
+    const commentCounts = await ideas.commentCounts(rows.map((r) => r.id)).catch(() => new Map());
     const mineOffers = await ideas.offersForMentor(s.sub);
     const byIdea = new Map(mineOffers.filter((o) => o.status !== 'withdrawn').map((o) => [o.ideaId, o]));
     const out = [];
@@ -4003,6 +4017,7 @@ const server = createServer(async (req, res) => {
         /* So the console can show "Offered" instead of a second button that
            would make the same offer again. */
         myOffer: byIdea.get(r.id) ?? null,
+        comments: commentCounts.get(r.id) ?? 0,
       });
     }
     return json(res, 200, { ideas: out });
@@ -4111,7 +4126,83 @@ const server = createServer(async (req, res) => {
          idea a founder has deleted must not leave its results behind in a
          second file nobody thinks to look in. */
       await journey.removeForIdea(s.sub, ideaId).catch(() => { /* best effort */ });
+      await ideas.removeCommentsForIdea(ideaId).catch(() => { /* best effort */ });
       return json(res, 200, { ok: true });
+    }
+
+    /* ── comments on an idea ────────────────────────────────────────────
+       The founder who owns it, and mentors who have confirmed the NDA for it
+       while it is open. Everyone in that set reads the same thread. A
+       mentor's comment tells the founder; a founder's reply tells every
+       mentor who has commented. */
+    if (action === 'comments' && (req.method === 'GET' || req.method === 'POST' || req.method === 'DELETE')) {
+      const row = await ideas.get(ideaId);
+      if (!row) return json(res, 404, { error: 'unknown idea' });
+      let who = null;
+      if (s.role === 'founder') {
+        if (row.founderId !== s.sub) return json(res, 404, { error: 'unknown idea' });
+        const acct = founderById(s.sub);
+        who = { role: 'founder', id: s.sub, name: acct?.name ?? 'The founder' };
+      } else if (s.role === 'mentor') {
+        if (row.open !== true) return json(res, 404, { error: 'unknown idea' });
+        const blockedC = mentorBlocked(s.sub);
+        if (blockedC) return json(res, blockedC.status, blockedC.body);
+        if (await ndaGate(res, s.sub, security.ideaScope(row.id))) return;
+        const mentor = mentors.find((m) => m.id === s.sub);
+        who = { role: 'mentor', id: s.sub, name: mentor?.name ?? 'A mentor' };
+      } else {
+        return json(res, 403, { error: 'founders and mentors only' });
+      }
+
+      if (req.method === 'POST') {
+        let body = {};
+        try { body = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+        let c;
+        try {
+          c = await ideas.addComment({
+            ideaId: row.id, founderId: row.founderId,
+            authorRole: who.role, authorId: who.id, authorName: who.name, text: body?.text,
+          });
+        } catch (err) {
+          return json(res, 400, { error: err.code === 'EMPTY' ? 'empty' : 'bad_request', detail: err.message });
+        }
+        const title = ideas.titleOf(row.text);
+        if (who.role === 'mentor') {
+          await notify({
+            role: 'founder', sub: row.founderId, kind: 'idea-comment',
+            title: `${who.name} commented on "${title}"`,
+            body: c.text.slice(0, 160), href: '/app', meta: { ideaId: row.id, commentId: c.id },
+            dedupeKey: `comment:${c.id}`,
+          });
+        } else {
+          const thread = await ideas.commentsFor(row.id);
+          const mentorIds = [...new Set(thread.filter((x) => x.authorRole === 'mentor').map((x) => x.authorId))];
+          for (const mid of mentorIds) {
+            await notify({
+              role: 'mentor', sub: mid, kind: 'idea-comment',
+              title: `${who.name} replied on "${title}"`,
+              body: c.text.slice(0, 160), href: '/mentor', meta: { ideaId: row.id, commentId: c.id },
+              dedupeKey: `comment:${c.id}:${mid}`,
+            });
+          }
+        }
+        /* The id only, never the text: the stream reaches every connected
+           mentor, and the text is behind the NDA. Each reader refetches
+           through the gated GET above. */
+        publish('idea-comment', { ideaId: row.id },
+          (x) => (x.role === 'founder' && x.sub === row.founderId) || x.role === 'mentor');
+        return json(res, 201, { comment: decorateComment(c, who) });
+      }
+
+      if (req.method === 'DELETE') {
+        const cid = url.searchParams.get('id');
+        const gone = cid ? await ideas.removeComment(cid, who.role, who.id) : null;
+        if (!gone) return json(res, 404, { error: 'unknown comment' });
+        return json(res, 200, { ok: true });
+      }
+
+      const list = await ideas.commentsFor(row.id);
+      return json(res, 200, { comments: list.map((c) => decorateComment(c, who)) });
     }
 
     /* A mentor opened it. Counted once per mentor — see recordView(). */

@@ -152,6 +152,56 @@ async function saveIdea(text) {
 let ideaRows = [];
 let ideaOffers = [];
 const expanded = new Set();
+/* Comments under each idea: which threads are open, and what each one holds.
+   Loaded when opened, refreshed when a comment arrives on the live stream. */
+const talkOpen = new Set();
+const talk = new Map();
+const attr = (v) => escape(v).replace(/"/g, '&quot;');
+const ago = (ms) => {
+  const m = Math.floor((Date.now() - ms) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + 'm';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + 'h';
+  return new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+};
+const initials = (n) => String(n || '·').trim().split(/\s+/).filter(Boolean)
+  .map((w) => Array.from(w)[0]).slice(0, 2).join('').toUpperCase() || '·';
+
+async function loadTalk(id) {
+  try {
+    const r = await fetch('/api/ideas/' + encodeURIComponent(id) + '/comments',
+      { cache: 'no-store', credentials: 'same-origin' });
+    const d = await r.json().catch(() => ({}));
+    talk.set(id, r.ok ? (d.comments || []) : []);
+    const row = ideaRows.find((x) => x.id === id);
+    if (row && r.ok) row.comments = (d.comments || []).length;
+  } catch { talk.set(id, []); }
+  paintIdeas();
+}
+
+function talkBlock(r) {
+  const list = talk.get(r.id);
+  const body = list === undefined
+    ? '<p class="cm-empty">Loading comments…</p>'
+    : list.length === 0
+      ? '<p class="cm-empty">' + (r.open
+        ? 'No comments yet. Mentors who read this idea can comment here, and you can reply.'
+        : 'Open this idea to mentors and those who read it can comment here.') + '</p>'
+      : list.map((c) => '<div class="cm-row' + (c.authorRole === 'founder' ? ' f' : '') + '">'
+        + (c.photo
+          ? '<img class="cm-av" src="' + attr(c.photo) + '" alt="">'
+          : '<span class="cm-av">' + escape(initials(c.authorName)) + '</span>')
+        + '<div class="cm-b"><div class="cm-h"><b>' + escape(c.authorName) + '</b>'
+        + '<span class="cm-role">' + (c.authorRole === 'founder' ? 'You' : 'Mentor') + '</span>'
+        + '<span class="cm-t">' + escape(ago(c.createdAt)) + '</span>'
+        + (c.mine ? '<button class="cm-del" data-act="cm-del" data-cid="' + attr(c.id) + '" type="button">Delete</button>' : '')
+        + '</div><p>' + escape(c.text) + '</p></div></div>').join('');
+  return '<div class="cm">' + body
+    + '<div class="cm-new"><textarea class="cm-in" rows="2" maxlength="1000" placeholder="'
+    + (list && list.some((c) => c.authorRole === 'mentor') ? 'Reply to the mentors…' : 'Add a comment…')
+    + '"></textarea><button class="btn btn-primary cm-send" data-act="cm-send" type="button">Comment</button></div></div>';
+}
 
 const relative = (ms) => {
   const d = Math.floor((Date.now() - ms) / 86400000);
@@ -220,6 +270,8 @@ function paintIdeas() {
          compared, which is the whole reason the history exists. */
       + (r.ran ? '<span class="idea-ran">' + r.ran + ' of 2 run</span>' : '')
       + '<span class="idea-acts">'
+      + '<button class="idea-mini" data-act="talk" type="button" aria-expanded="' + talkOpen.has(r.id) + '">'
+      + (r.comments ? r.comments + ' comment' + (r.comments === 1 ? '' : 's') : 'Comments') + '</button>'
       + '<button class="idea-mini" data-act="expand" type="button">'
       + (expanded.has(r.id) ? 'Less' : 'Read it') + '</button>'
       + '<button class="idea-mini" data-act="use" type="button">Work on this</button>'
@@ -227,8 +279,27 @@ function paintIdeas() {
       + '</span></div>'
       + live.map((o) => offerRow(o, false)).join('')
       + taken.map((o) => offerRow(o, true)).join('')
+      + (talkOpen.has(r.id) ? talkBlock(r) : '')
       + '</article>';
   }).join('');
+}
+
+/* A comment arriving while the founder is typing a reply must not wipe the
+   draft, so live updates only reload a thread whose box is empty. */
+function wireTalkLive() {
+  let es;
+  try { es = new EventSource('/api/live'); } catch { return; }
+  es.addEventListener('idea-comment', (ev) => {
+    let m = null;
+    try { m = JSON.parse(ev.data); } catch { return; }
+    const id = m?.ideaId;
+    if (!id) return;
+    const row = ideaRows.find((x) => x.id === id);
+    if (!row) return;
+    const draft = document.querySelector('.idea-row[data-id="' + CSS.escape(id) + '"] .cm-in')?.value;
+    if (talkOpen.has(id) && !draft) loadTalk(id);
+    else if (!talkOpen.has(id)) loadIdeas();
+  });
 }
 
 /* One listener for the whole list. The rows are replaced on every repaint, so
@@ -243,6 +314,36 @@ function wireIdeaList() {
     if (!id) return;
     const act = btn.dataset.act;
 
+    if (act === 'talk') {
+      if (talkOpen.has(id)) talkOpen.delete(id);
+      else { talkOpen.add(id); loadTalk(id); }
+      paintIdeas();
+      return;
+    }
+    if (act === 'cm-send') {
+      const box = btn.closest('.cm')?.querySelector('.cm-in');
+      const text = (box?.value || '').trim();
+      if (!text) { box?.focus(); return; }
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/ideas/' + encodeURIComponent(id) + '/comments', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }),
+        });
+        if (r.ok) { await loadTalk(id); return; }
+      } catch { /* fall through */ }
+      btn.disabled = false;
+      return;
+    }
+    if (act === 'cm-del') {
+      const cid = btn.dataset.cid;
+      try {
+        await fetch('/api/ideas/' + encodeURIComponent(id) + '/comments?id=' + encodeURIComponent(cid),
+          { method: 'DELETE', credentials: 'same-origin' });
+      } catch { /* the reload tells the truth */ }
+      loadTalk(id);
+      return;
+    }
     if (act === 'expand') {
       if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
       paintIdeas();
@@ -687,6 +788,14 @@ window.addEventListener('keydown', (e) => {
   }
   describeRail();
   wireIdeaList();
+  wireTalkLive();
+  /* Ctrl/Cmd+Enter posts a comment, as it runs an idea in the box above. */
+  el.ideaList?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.classList?.contains('cm-in')) {
+      e.preventDefault();
+      e.target.closest('.cm')?.querySelector('[data-act="cm-send"]')?.click();
+    }
+  });
   loadIdeas();
   route(location.pathname + location.hash, { push: false });
 
