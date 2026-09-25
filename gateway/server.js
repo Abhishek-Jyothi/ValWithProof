@@ -1635,19 +1635,6 @@ function withClosure(pub, c = OPEN_CLOSURE) {
  * Checked BEFORE any payment is claimed, because charging twice for one
  * conversation is the version of this bug that costs somebody money.
  */
-/* "Already in one" means a meeting that has actually started and is still
-   inside its own length (plus a little grace). Both people now go straight
-   to Google Meet and nobody comes back to press End, so a room left 'live'
-   from yesterday — or a booking still 'scheduled' for next week — must not
-   swallow a fresh "Request instant meeting". */
-const ACTIVE_GRACE_MS = 15 * 60_000;
-const activeMeetingBetween = (founderId, mentorId) => meetings.find((m) =>
-  m.founderId === founderId
-  && m.mentorId === mentorId
-  && m.status === 'live'
-  && Number(m.startedAt) > 0
-  && Date.now() < Number(m.startedAt) + (Number(m.durationMin) || 45) * 60_000 + ACTIVE_GRACE_MS
-  && joinUrlFor(m));
 
 /**
  * An instant request as the two consoles see it.
@@ -2440,33 +2427,14 @@ async function startInstantMeeting(req, res) {
      everything below it either charges somebody or rings somebody. */
   if (sameHuman(mentor.id, s.sub)) return selfRing(res);
 
-  /* ── already in one? ──────────────────────────────────────────────────
-     Before availability, before price, before anything: are these two
-     already in a meeting? If they are, this press of the button is the same
-     intention as the last one and the answer is the room they are in.
-
-     First, because everything below it has a cost. Availability would refuse
-     a mentor who is busy — busy WITH THIS FOUNDER, in the very meeting being
-     asked about. Payment would take a second ticket for one conversation.
-     Both of those are wrong answers reached by asking the right questions in
-     the wrong order. */
-  const already = activeMeetingBetween(s.sub, mentor.id);
-  if (already) {
-    return json(res, 200, {
-      success: true,
-      replayed: true,
-      request: null,
-      meeting: {
-        id: already.id,
-        mentorId: already.mentorId,
-        founderId: already.founderId,
-        googleMeetUrl: already.googleMeetUrl,
-        joinUrl: joinUrlFor(already),
-        videoState: 'ready',
-        status: already.status,
-      },
-    });
-  }
+  /* ── every press rings the mentor ─────────────────────────────────────
+     There used to be an "already in one?" short-cut here that answered a
+     press with the room the pair were last in. Both people now go straight
+     to Google Meet and nobody comes back to end the room, so that short-cut
+     skipped the mentor entirely. Each "Request instant meeting" is a new
+     ring: founder waits → mentor confirms → founder gets Join meeting. An
+     open, unanswered request is still replayed below, so a double press does
+     not ring (or charge) twice. */
 
   /* ── already asked? ──────────────────────────────────────────────────
      A request these two still have open — waiting for the confirm, or
