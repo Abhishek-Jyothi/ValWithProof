@@ -6120,8 +6120,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           {paid && !b.sample && <div className="banner" style={{marginTop:9,marginBottom:0}}>
             <span>✓</span>
             <div><b>Paid and waiting.</b> {who.split(' ')[0]} has already paid {inr(totalOf(b))} for this
-              session. Accepting a time books it and opens the room. Declining costs you nothing and
-              refunds them in full.</div>
+              session. Accept one of the times they offered, or propose another time that suits you
+              both — accepting books it and opens the room.</div>
           </div>}
 
           {b.briefLocked && !b.sample
@@ -6129,7 +6129,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
                 <span className="ndalock-ic" aria-hidden="true"><Ico n="lock" size={15}/></span>
                 <div className="grow"><b>Brief protected by NDA.</b> Confirm the Mentor Confidentiality
                   Agreement for {who.split(' ')[0]} to read what they wrote and answer. {who.split(' ')[0]} can
-                  see when you did. Declining needs nothing.</div>
+                  see when you did.</div>
                 <button className="btn sm p" disabled={ndaBusy===b.id} onClick={()=>unlockBrief(b)}>
                   {ndaBusy===b.id?'Confirming…':'Confirm NDA & read'}</button>
               </div>
@@ -6139,7 +6139,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
                   confirmed {new Date(b.nda.signedAt).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</div>}
               </div>}
           <div style={{marginTop:10,fontSize:11.5,fontWeight:700,color:'var(--ink2)'}}>
-            Pick one to confirm — the founder is told immediately:</div>
+            Accept a time — the founder is told immediately. If none of them work, propose another:</div>
           <div className="row wrap" style={{marginTop:6}}>
             {b.options.map((o,i)=>{const d=new Date(o.date+'T00:00:00Z');
               const th=fmtH(o.utcHour,me.tzOff),fo=fmtH(o.utcHour,b.sample?FOUNDER.tzOff:(b.founderTzOff??FOUNDER.tzOff));
@@ -6149,7 +6149,6 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           </div>
           <div className="row" style={{marginTop:10}}>
             <button className="btn sm" disabled={b.briefLocked&&!b.sample} onClick={()=>propose(b)}>Propose another time</button>
-            <button className="btn sm dg" onClick={()=>decline(b)}>Decline (no penalty)</button>
             <div style={{flex:1}}/>
             {!b.sample && b.founderId && <button className="btn sm q" onClick={()=>setReporting(b)}
               title="Report this founder to ValWithProof">Report</button>}
