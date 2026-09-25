@@ -37,6 +37,8 @@ const TABS = [
      live in My meetings. See views/meetings.js. */
   ['requests', 'Requests', '/requests'],
   ['meetings', 'My meetings', '/meetings'],
+  /* Accepted sessions with the mentor's Meet link, beside My meetings. */
+  ['join', 'Join meeting', '/join'],
   ['messages', 'Messages', '/messages'],
   /* Last, and a section rather than a settings page, because it is the one
      thing here that decides whether a mentor can reach you at all — see
@@ -100,6 +102,7 @@ async function boot() {
     '/mentor/:id': 'mentor',
     '/meetings': 'meetings',
     '/requests': 'requests',
+    '/join': 'join',
     '/browse': 'browse',
     /* The product sidebar's "Browse mentors": the catalog and nothing else —
        no mode switch, no tab row. See catalog-only in app.css. */
@@ -123,6 +126,7 @@ function render(name, params) {
       case 'catalog':  return void browseView(view);
       case 'meetings': return void meetingsView(view, { mode: 'meetings' });
       case 'requests': return void meetingsView(view, { mode: 'requests' });
+      case 'join':     return void meetingsView(view, { mode: 'join' });
       case 'messages': return void messagesView(view, params.mentorId);
       case 'session':  return void sessionView(view);
       case 'pitch':    return void pitchView(view);
@@ -231,12 +235,20 @@ function paintChrome() {
   const active = (path.startsWith('/mentor') || seg === '/browse' || seg === '/catalog') ? '/match' : seg;
   const live = state.bookings.filter(b => b.status === 'confirmed').length;
   const waiting = state.bookings.filter(b => b.status === 'pending' || b.status === 'rescheduled').length;
+  /* A session inside its join window (10 min before start → end). */
+  const joinNow = state.bookings.some((b) => {
+    if (b.status !== 'confirmed' || !b.meetUrl || !/^\d{4}-\d{2}-\d{2}$/.test(b.date ?? '')) return false;
+    const start = Date.parse(`${b.date}T00:00:00Z`) + Number(b.utcHour) * 3600_000;
+    const now = Date.now();
+    return now >= start - 10 * 60_000 && now <= start + 60 * 60_000;
+  });
   const unread = unreadCount();
 
   mount($('#tabs'), TABS.map(([key, label, href]) => {
     const badge =
       key === 'requests' && waiting ? el('span.count', { title: `${waiting} waiting on a mentor` }, waiting)
       : key === 'meetings' && live ? el('span.count', live)
+      : key === 'join' && joinNow ? el('span.count', { title: 'A session is starting or live' }, 'Live')
       : key === 'messages' && unread ? el('span.count', unread)
       /* Not a count — there is nothing to count. A dot, because an unfinished
          setup is one fact and "1" beside it would read as one notification. */

@@ -233,8 +233,29 @@ export function meetingsView(root, opts) {
       return sa - sb;
     });
   const past = state.bookings.filter(b => ['done', 'cancelled', 'declined'].includes(b.status));
+  /* Join meeting: accepted sessions that have not finished, soonest first. */
+  const joinable = viewMode === 'join'
+    ? state.bookings
+        .filter(b => b.status === 'confirmed' && b.ended !== true
+          && phaseOf(b, Number(mentorById(b.mentorId)?.sessionMins) || 45).key !== 'missed')
+        .slice()
+        .sort((a, b) => (startMs(a) ?? Infinity) - (startMs(b) ?? Infinity))
+    : [];
 
-  if (requests) {
+  if (viewMode === 'join') {
+    mount(root,
+      el('h1', 'Join meeting'),
+      el('p.sub', 'Sessions a mentor has accepted, with the link to their Google Meet room. ',
+        'The link appears as soon as the mentor has added it in their Session setup.'),
+      joinable.length
+        ? joinTable(joinable)
+        : el('div.card', { style: { marginBottom: '16px' } },
+          el('div.empty', icon('video', 28), 'No accepted sessions to join yet.',
+            el('div', { style: { marginTop: '12px' } },
+              state.bookings.some(isRequest)
+                ? el('button.btn', { onclick: () => navigate('/requests') }, 'See pending requests')
+                : el('button.btn.p', { onclick: () => navigate('/match') }, 'Find a mentor')))));
+  } else if (requests) {
     mount(root,
       el('h1', 'Requests'),
       el('p.sub', 'Every session you have asked for, and where it stands. ',
@@ -293,7 +314,7 @@ export function meetingsView(root, opts) {
      a minute within the hour, a minute otherwise, and nothing at all when
      there is nothing live to age. */
   stopTicking();
-  const rate = repaintRate(live);
+  const rate = repaintRate(viewMode === 'join' ? joinable : live);
   if (rate) {
     tick = setTimeout(() => meetingsView(root), rate);
     onLeave(stopTicking);
@@ -352,6 +373,47 @@ export function meetingsView(root, opts) {
         el('span', { role: 'columnheader' }, 'Time'),
         el('span', { 'aria-hidden': 'true' })),
       rows.map(requestRow));
+  }
+
+  /* ── the Join meeting list ──────────────────────────────────────────────
+     Mentor · time · meeting link. The link is the mentor's own Google Meet
+     room from their Session setup; the gateway hands it over once the
+     mentor has accepted and takes it away after the session. */
+  function joinTable(list) {
+    return el('div.rq.jm', { role: 'table', 'aria-label': 'Accepted sessions' },
+      el('div.rq-head', { role: 'row' },
+        el('span', { role: 'columnheader' }, 'Mentor'),
+        el('span', { role: 'columnheader' }, 'Time'),
+        el('span', { role: 'columnheader' }, 'Meeting link')),
+      list.map(joinRow));
+  }
+
+  function joinRow(b) {
+    const m = mentorById(b.mentorId);
+    const f = slotFacts(b, m);
+    const p = phaseOf(b, f.mins);
+    const now = p.key === 'imminent' || p.key === 'live';
+    const when = f.start === null ? '—' : `${dateLabel(f.day ?? b.date)} · ${f.mine.t} – ${f.mineEnd.t}`;
+    const sub = p.key === 'live' ? 'Happening now'
+      : p.key === 'imminent' ? `Starts ${inWords(p.until ?? 0)}`
+      : p.key === 'ended' ? 'Just finished'
+      : p.key === 'scheduled' && p.until != null ? `Starts ${inWords(p.until)}`
+      : 'Your time';
+    const link = b.meetUrl
+      ? el('span.jm-link',
+          el(now ? 'a.btn.sm.p' : 'a.btn.sm', {
+            href: b.meetUrl, target: '_blank', rel: 'noopener noreferrer',
+            title: 'Opens Google Meet in a new tab',
+          }, icon('video', 14), now ? 'Join now ↗' : 'Join meeting ↗'),
+          el('em', b.meetUrl.replace(/^https?:\/\//, '')))
+      : el('span.jm-link', el('em.jm-wait', 'The mentor has not added their Meet link yet — it appears here when they do.'));
+    return el('div.rq-item', { class: now ? 'now' : '' },
+      el('div.rq-row', { role: 'row' },
+        el('span.rq-who', { role: 'cell' },
+          m ? portrait(m, { size: 36, round: true }) : el('span.rq-av', icon('user', 18)),
+          el('span.rq-name', el('b', m?.name ?? 'Mentor'), el('em', b.topic || m?.occupation || ''))),
+        el('span.rq-when', { role: 'cell' }, el('b', when), el('em', sub)),
+        el('span', { role: 'cell' }, link)));
   }
 
   function requestStatus(b) {
