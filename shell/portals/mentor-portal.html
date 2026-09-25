@@ -6001,8 +6001,16 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     }finally{ setAnswering(null); }
   };
 
+  /* Start = straight into Google Meet. No workspace in between: the tab is
+     opened inside the click (so no popup blocker stops it), the gateway
+     starts the meeting, and /join hands back the room's one Meet URL — the
+     same URL the founder is sent to. */
   const startMeeting=async(r)=>{
     setAnswering(r.id);
+    let tab=null;
+    try{ tab=window.open('','_blank'); if(tab){ tab.opener=null;
+      tab.document.title='Opening Google Meet…';
+      tab.document.body.innerHTML='<p style="font:15px system-ui,sans-serif;padding:32px;color:#525252">Opening Google Meet…</p>'; } }catch{}
     try{
       const res=await fetch('/api/instant/'+encodeURIComponent(r.id)+'/start',{method:'POST'});
       const out=await res.json().catch(()=>({}));
@@ -6011,8 +6019,15 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         throw new Error(out.detail||out.error||('gateway answered '+res.status));
       }
       setRequests(list=>list.filter(x=>x.id!==r.id));
-      location.href='/meeting?id='+encodeURIComponent(out.meetingId||r.meetingId)+'&role=mentor&home=/mentor';
+      const id=out.meetingId||r.meetingId;
+      const jr=await fetch('/api/meetings/'+encodeURIComponent(id)+'/join',{method:'POST',credentials:'same-origin'});
+      const jo=await jr.json().catch(()=>({}));
+      const url=jo.meeting&&jo.meeting.joinUrl;
+      if(!jr.ok||!url) throw new Error(jo.detail||'no Google Meet link on this meeting yet');
+      if(tab&&!tab.closed) tab.location.href=url; else location.href=url;
+      setAnswering(null);
     }catch(e){
+      try{ tab&&tab.close() }catch{}
       notify('Could not start the meeting — '+e.message);
       setAnswering(null);
     }

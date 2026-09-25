@@ -62,17 +62,49 @@ import * as callLayer from './ring.js';
 const first = (name) => String(name || 'They').split(' ')[0];
 
 /**
- * Into the room, from inside the Experts frame or on its own. The URL comes
- * from the request's meeting id; the gateway decides who may open it.
+ * A blank tab opened inside the click, so a popup blocker lets it through;
+ * `openMeet` points it at Google Meet once the gateway has answered.
  */
-export function joinRoom(meetingId) {
-  const url = `/meeting?id=${encodeURIComponent(meetingId)}&role=founder&home=/app`;
-  if (window.top === window.self) { window.location.href = url; return; }
+export function preopenTab() {
   try {
-    window.top.location.href = url;
-  } catch {
-    window.open(url, '_blank', 'noopener');
+    const w = window.open('', '_blank');
+    if (w) {
+      try {
+        w.opener = null;
+        w.document.title = 'Opening Google Meet…';
+        w.document.body.innerHTML = '<p style="font:15px system-ui,sans-serif;padding:32px;color:#525252">Opening Google Meet…</p>';
+      } catch { /* cross-origin already — fine */ }
+    }
+    return w;
+  } catch { return null; }
+}
+
+/**
+ * Straight into Google Meet — no workspace in between. /join checks this
+ * account belongs on the meeting, records the arrival and returns the room's
+ * one Meet URL (the same one the mentor is sent to).
+ */
+export async function openMeet(meetingId, tab = preopenTab()) {
+  try {
+    const res = await fetch(`/api/meetings/${encodeURIComponent(meetingId)}/join`, {
+      method: 'POST', credentials: 'same-origin',
+    });
+    const out = await res.json().catch(() => ({}));
+    const url = out?.meeting?.joinUrl;
+    if (!res.ok || !url) throw new Error(out.detail || 'no Google Meet link on this meeting yet');
+    if (tab && !tab.closed) tab.location.href = url;
+    else { try { window.top.location.href = url; } catch { window.location.href = url; } }
+    return true;
+  } catch (err) {
+    try { tab?.close(); } catch { /* already gone */ }
+    toast(`Could not open Google Meet — ${err.message}`);
+    return false;
   }
+}
+
+/** Kept for callers that still say "room": it now means Google Meet. */
+export function joinRoom(meetingId, tab) {
+  return openMeet(meetingId, tab);
 }
 
 /**

@@ -41,7 +41,7 @@ import { el, svg, mount, clear } from './dom.js';
    module imported under the same name would resolve to it and every call
    here would be a TypeError at the one moment it matters. */
 import * as callLayer from './ring.js';
-import { followOutgoing } from './call.js';
+import { followOutgoing, openMeet, preopenTab } from './call.js';
 import { toast } from './ui.js';
 
 
@@ -60,14 +60,9 @@ import { toast } from './ui.js';
    allowed. The catch is for the one case where it is not (a parent we do not
    own), and there a new tab is the honest fallback: the room opens either
    way, which is the promise. */
-function enterRoom(meetingId, role) {
-  const url = `/meeting?id=${encodeURIComponent(meetingId)}&role=${role}&home=/app`;
-  if (window.top === window.self) { window.location.href = url; return; }
-  try {
-    window.top.location.href = url;
-  } catch {
-    window.open(url, '_blank', 'noopener');
-  }
+function enterRoom(meetingId, _role, tab) {
+  /* Google Meet directly — the workspace no longer opens on join. */
+  return openMeet(meetingId, tab);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -562,15 +557,17 @@ export function mountBell(host, {
   async function answer(r, how) {
     busy = r.id;
     paint();
+    const tab = how === 'accept' ? preopenTab() : null;
     try {
       const out = await post(`/api/instant/${encodeURIComponent(r.id)}/${how}`);
       invites = invites.filter((x) => x.id !== r.id);
       callLayer.hide(r.id);
       if (how === 'accept' && out.meetingId) {
         const role = r.initiator === 'mentor' ? 'founder' : 'mentor';
-        enterRoom(out.meetingId, role);
+        enterRoom(out.meetingId, role, tab);
         return;
       }
+      try { tab?.close(); } catch { /* nothing to open */ }
       /* The panel stays open. Declining one invitation is not a reason to
          close the list — there may be another one behind it, and closing was
          also hiding the repaint, so the card that had just been declined was
@@ -578,6 +575,7 @@ export function mountBell(host, {
          caught up. */
       toast('Declined — they have been told.');
     } catch (err) {
+      try { tab?.close(); } catch { /* already gone */ }
       /* The answer did not land — the window closed, or the network went. The
          card comes down either way: leaving a live-looking Join button over a
          request the server has already refused is worse than saying so. */
