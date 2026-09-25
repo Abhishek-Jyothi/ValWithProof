@@ -238,7 +238,7 @@ export function meetingsView(root, opts) {
     mount(root,
       el('h1', 'Requests'),
       el('p.sub', 'Every session you have asked for, and where it stands. ',
-        'Accepted sessions also appear in My meetings; a declined request is refunded in full. ',
+        'Accepted sessions also appear in My meetings; a rejected request is refunded in full. ',
         'Open a row for the details.'),
       live.length
         ? requestTable(live)
@@ -358,7 +358,11 @@ export function meetingsView(root, opts) {
     switch (b.status) {
       case 'confirmed':   return { key: 'ok', label: 'Accepted' };
       case 'rescheduled': return { key: 'new', label: 'New time proposed' };
-      case 'declined':    return { key: 'no', label: 'Declined · refunded' };
+      /* The mentor said no → Rejected. The founder pulled it back, or turned
+         down a time the mentor proposed → Withdrawn. Refunded in full either way. */
+      case 'declined':    return b.declinedBy === 'founder'
+        ? { key: 'off', label: 'Withdrawn · refunded' }
+        : { key: 'no', label: 'Rejected · refunded' };
       default:            return { key: 'wait', label: 'Pending' };
     }
   }
@@ -374,6 +378,8 @@ export function meetingsView(root, opts) {
       ? `Sent ${waitedFor(b.createdAt) ?? 'recently'}`
       : b.status === 'rescheduled' ? 'Proposed by the mentor'
       : b.status === 'confirmed' ? 'Your time'
+      : b.status === 'declined' && b.declinedBy !== 'founder' ? 'The mentor could not take it'
+      : b.status === 'declined' ? 'You withdrew it'
       : '';
 
     const toggle = () => {

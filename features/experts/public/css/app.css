@@ -2296,3 +2296,6 @@ body.catalog-only nav.app{display:none}
   .rq-who{grid-area:who}.rq-st{grid-area:st;padding-left:48px}.rq-when{grid-area:when;padding-left:48px}.rq-chev{grid-area:chev}
 }
 @media (prefers-reduced-motion:reduce){.rq-chev{transition:none}}
+.rq-badge.off{color:var(--muted)}
+.rq-badge.off i{background:var(--muted)}
+.rq-item:has(.rq-badge.no) .rq-when b,.rq-item:has(.rq-badge.off) .rq-when b{text-decoration:line-through;color:var(--muted)}
