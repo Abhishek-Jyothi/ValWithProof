@@ -430,20 +430,36 @@ input,select,textarea{font:inherit;color:inherit}
   body:not(.mrail-off) .console>.tabwrap::before{content:'Console';display:block;padding:0 12px 8px;font-size:11.5px;font-weight:600;
     letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 
-  /* rail closed: the sections become the strip across the top of the page */
-  body.mrail-off .topbar-in{gap:10px}
+  /* rail closed: a slim column of icons, one per section, each naming itself
+     on hover. The page gets the width back; the sections stay one click away. */
+  body.mrail-off:has(.console){--rail-sm:68px}
+  body.mrail-off:has(.console) .app{padding-left:calc(var(--rail-sm) + 28px);padding-right:28px}
+  body.mrail-off:has(.console) .topbar-in{padding-left:calc(var(--rail-sm) + 20px);padding-right:28px;gap:10px}
+  body.mrail-off:has(.console) .topbar::before{content:'';position:absolute;left:0;top:0;bottom:-1px;width:var(--rail-sm);
+    background:var(--sidebar,#FAFAFA);border-right:1px solid var(--line)}
   body.mrail-off .console{display:block}
-  body.mrail-off .console>.tabwrap{position:relative;top:auto;margin-bottom:22px}
-  body.mrail-off .console .tabs{flex-direction:row;gap:22px;overflow-x:auto;border-right:0;padding-right:0;
-    border-bottom:1px solid var(--line)}
-  body.mrail-off .console .tabs button{display:inline-flex;width:auto;padding:10px 0 12px;border-radius:0;white-space:nowrap;
-    background:none!important;border-bottom:2px solid transparent;margin-bottom:-1px}
-  body.mrail-off .console .tabs button.on{border-bottom-color:var(--ink);color:var(--ink)}
-  body.mrail-off .console .tabs .count{margin-left:6px}
+  body.mrail-off .console>.tabwrap{position:fixed;left:0;top:0;bottom:0;width:var(--rail-sm);z-index:39;margin:0;
+    background:var(--sidebar,#FAFAFA);border-right:1px solid var(--line);padding:78px 10px 24px;overflow:visible}
+  body.mrail-off .console .tabs{flex-direction:column;align-items:center;gap:4px;border:0;padding:0;overflow:visible;
+    -webkit-mask-image:none;mask-image:none}
+  body.mrail-off .console .tabs button{position:relative;justify-content:center;width:44px;height:40px;padding:0;
+    border-radius:9px;border:0;font-size:0;gap:0;color:var(--ink2);background:none}
+  body.mrail-off .console .tabs button .navico{width:19px;height:19px}
+  body.mrail-off .console .tabs button:hover{background:var(--g50)}
+  body.mrail-off .console .tabs button.on{background:var(--g100,#F5F5F5);color:var(--ink)}
+  body.mrail-off .console .tabs .count{position:absolute;top:3px;right:2px;margin:0;min-width:16px;height:16px;padding:0 4px;
+    font-size:10px;line-height:16px;border-radius:999px}
+  body.mrail-off .console .tabs button::after{content:attr(data-label);position:absolute;left:calc(100% + 12px);top:50%;
+    transform:translate(-4px,-50%);opacity:0;pointer-events:none;white-space:nowrap;z-index:60;
+    padding:5px 10px;border-radius:8px;font-size:12px;font-weight:500;background:var(--ink,#0A0A0A);color:var(--th-on-strong,#fff);
+    box-shadow:0 4px 12px rgba(0,0,0,.18);transition:opacity .12s ease,transform .12s ease}
+  body.mrail-off .console .tabs button:hover::after,
+  body.mrail-off .console .tabs button:focus-visible::after{opacity:1;transform:translate(0,-50%)}
+  body.mrail-off .console .tabnav{display:none}
 }
 :root[data-theme="dark"] body:has(.console) .topbar::before,
 :root[data-theme="dark"] .console>.tabwrap{background:#0A0A0A}
-:root[data-theme="dark"] body.mrail-off .console>.tabwrap{background:transparent}
+:root[data-theme="dark"] body.mrail-off .console>.tabwrap{background:#0A0A0A}
 
 .navico{flex:none;color:var(--muted);transition:color .15s ease}
 .tabs button:hover .navico,.tabs button.on .navico{color:var(--ink)}
@@ -6468,21 +6484,21 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           bell and, for an instant request, a card that takes the screen. This
           is the only tab a mentor comes here to CHOOSE, so it is the one the
           console opens on. */}
-      <button className={tab==='browse'?'on':''} onClick={()=>setTab('browse')}>
+      <button className={tab==='browse'?'on':''} data-label="Browse founder ideas" aria-label="Browse founder ideas" onClick={()=>setTab('browse')}>
         <NavIco n="browse"/>Browse founder ideas</button>
-      <button className={tab==='requests'?'on':''} onClick={()=>setTab('requests')}>
+      <button className={tab==='requests'?'on':''} data-label="Requests" aria-label="Requests" onClick={()=>setTab('requests')}>
         <NavIco n="requests"/>Requests{reqs.length>0 && <span className="count red">{reqs.length}</span>}</button>
-      <button className={tab==='inbox'?'on':''} onClick={()=>setTab('inbox')}>
+      <button className={tab==='inbox'?'on':''} data-label="Inbox" aria-label="Inbox" onClick={()=>setTab('inbox')}>
         <NavIco n="inbox"/>Inbox{unread>0 && <span className="count red">{unread}</span>}</button>
-      <button className={tab==='sched'?'on':''} onClick={()=>setTab('sched')}><NavIco n="sched"/>Availability</button>
-      <button className={tab==='upc'?'on':''} onClick={()=>setTab('upc')}>
+      <button className={tab==='sched'?'on':''} data-label="Availability" aria-label="Availability" onClick={()=>setTab('sched')}><NavIco n="sched"/>Availability</button>
+      <button className={tab==='upc'?'on':''} data-label="Confirmed" aria-label="Confirmed" onClick={()=>setTab('upc')}>
         <NavIco n="upc"/>Confirmed{conf.length>0 && <span className="count">{conf.length}</span>}</button>
-      <button className={tab==='hist'?'on':''} onClick={()=>setTab('hist')}>
+      <button className={tab==='hist'?'on':''} data-label="History" aria-label="History" onClick={()=>setTab('hist')}>
         <NavIco n="hist"/>History{meetings.length>0 && <span className="count">{meetings.length}</span>}</button>
-      <button className={tab==='setup'?'on':''} onClick={()=>setTab('setup')}><NavIco n="setup"/>Session setup</button>
-      <button className={tab==='earn'?'on':''} onClick={()=>setTab('earn')}><NavIco n="earn"/>Earnings</button>
-      <button className={tab==='payout'?'on':''} onClick={()=>setTab('payout')}><NavIco n="payout"/>Payment setup</button>
-      <button className={tab==='prof'?'on':''} onClick={()=>setTab('prof')}><NavIco n="prof"/>Profile & credentials</button>
+      <button className={tab==='setup'?'on':''} data-label="Session setup" aria-label="Session setup" onClick={()=>setTab('setup')}><NavIco n="setup"/>Session setup</button>
+      <button className={tab==='earn'?'on':''} data-label="Earnings" aria-label="Earnings" onClick={()=>setTab('earn')}><NavIco n="earn"/>Earnings</button>
+      <button className={tab==='payout'?'on':''} data-label="Payment setup" aria-label="Payment setup" onClick={()=>setTab('payout')}><NavIco n="payout"/>Payment setup</button>
+      <button className={tab==='prof'?'on':''} data-label="Profile & credentials" aria-label="Profile & credentials" onClick={()=>setTab('prof')}><NavIco n="prof"/>Profile & credentials</button>
     </TabStrip>
 
     <div className="console-main">
