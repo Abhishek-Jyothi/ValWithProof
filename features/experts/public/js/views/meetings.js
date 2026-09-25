@@ -210,6 +210,8 @@ const isRequest = (b) => b.status === 'pending' || b.status === 'rescheduled';
 /* Rows the founder has opened on the Requests list, kept across the view's
    own repaints (tick, live stream) so a row does not snap shut under them. */
 const openRows = new Set();
+/* The session shown on the Join meeting screen when there is more than one. */
+let joinPick = null;
 
 export function meetingsView(root, opts) {
   if (opts?.mode) viewMode = opts.mode;
@@ -243,18 +245,15 @@ export function meetingsView(root, opts) {
     : [];
 
   if (viewMode === 'join') {
-    mount(root,
-      el('h1', 'Join meeting'),
-      el('p.sub', 'Sessions a mentor has accepted, with the link to their Google Meet room. ',
-        'The link appears as soon as the mentor has added it in their Session setup.'),
-      joinable.length
-        ? joinTable(joinable)
-        : el('div.card', { style: { marginBottom: '16px' } },
-          el('div.empty', icon('video', 28), 'No accepted sessions to join yet.',
-            el('div', { style: { marginTop: '12px' } },
-              state.bookings.some(isRequest)
-                ? el('button.btn', { onclick: () => navigate('/requests') }, 'See pending requests')
-                : el('button.btn.p', { onclick: () => navigate('/match') }, 'Find a mentor')))));
+    mount(root, joinable.length
+      ? preJoin(joinable)
+      : el('div.pj-empty',
+          el('div.pj-empty-ico', icon('video', 28)),
+          el('h2', 'No meeting to join yet'),
+          el('p', 'When a mentor accepts one of your requests, the session and its Google Meet link appear here.'),
+          state.bookings.some(isRequest)
+            ? el('button.btn', { onclick: () => navigate('/requests') }, 'See pending requests')
+            : el('button.btn.p', { onclick: () => navigate('/match') }, 'Find a mentor')));
   } else if (requests) {
     mount(root,
       el('h1', 'Requests'),
@@ -375,45 +374,84 @@ export function meetingsView(root, opts) {
       rows.map(requestRow));
   }
 
-  /* ── the Join meeting list ──────────────────────────────────────────────
-     Mentor · time · meeting link. The link is the mentor's own Google Meet
-     room from their Session setup; the gateway hands it over once the
-     mentor has accepted and takes it away after the session. */
-  function joinTable(list) {
-    return el('div.rq.jm', { role: 'table', 'aria-label': 'Accepted sessions' },
-      el('div.rq-head', { role: 'row' },
-        el('span', { role: 'columnheader' }, 'Mentor'),
-        el('span', { role: 'columnheader' }, 'Time'),
-        el('span', { role: 'columnheader' }, 'Meeting link')),
-      list.map(joinRow));
-  }
-
-  function joinRow(b) {
+  /* ── Join meeting: a Google Meet–style "ready to join" screen ───────────
+     Left, a dark preview tile with the founder's own initials, the way Meet
+     shows you before you enter. Right, "Ready to join?", who is hosting,
+     when, and one big Join now. Below, any other accepted sessions, each
+     selectable. The link is the mentor's own Meet room from their Session
+     setup; the camera and microphone are chosen inside Google Meet itself,
+     which is where the call happens. */
+  function preJoin(list) {
+    const b = list.find((x) => x.id === joinPick) ?? list[0];
     const m = mentorById(b.mentorId);
     const f = slotFacts(b, m);
     const p = phaseOf(b, f.mins);
     const now = p.key === 'imminent' || p.key === 'live';
-    const when = f.start === null ? '—' : `${dateLabel(f.day ?? b.date)} · ${f.mine.t} – ${f.mineEnd.t}`;
-    const sub = p.key === 'live' ? 'Happening now'
+    const first = (m?.name ?? 'Your mentor').split(' ')[0];
+    const me = account?.name || 'You';
+    const ini = me.trim().split(/\s+/).filter(Boolean).map((w) => Array.from(w)[0]).slice(0, 2).join('').toUpperCase() || '·';
+    const when = f.start === null ? '' : `${dateLabel(f.day ?? b.date)} · ${f.mine.t} – ${f.mineEnd.t}`;
+    const status = p.key === 'live' ? `${first} should be in the room now`
       : p.key === 'imminent' ? `Starts ${inWords(p.until ?? 0)}`
-      : p.key === 'ended' ? 'Just finished'
+      : p.key === 'ended' ? 'Running over — you can still join'
       : p.key === 'scheduled' && p.until != null ? `Starts ${inWords(p.until)}`
-      : 'Your time';
-    const link = b.meetUrl
-      ? el('span.jm-link',
-          el(now ? 'a.btn.sm.p' : 'a.btn.sm', {
-            href: b.meetUrl, target: '_blank', rel: 'noopener noreferrer',
-            title: 'Opens Google Meet in a new tab',
-          }, icon('video', 14), now ? 'Join now ↗' : 'Join meeting ↗'),
-          el('em', b.meetUrl.replace(/^https?:\/\//, '')))
-      : el('span.jm-link', el('em.jm-wait', 'The mentor has not added their Meet link yet — it appears here when they do.'));
-    return el('div.rq-item', { class: now ? 'now' : '' },
-      el('div.rq-row', { role: 'row' },
-        el('span.rq-who', { role: 'cell' },
-          m ? portrait(m, { size: 36, round: true }) : el('span.rq-av', icon('user', 18)),
-          el('span.rq-name', el('b', m?.name ?? 'Mentor'), el('em', b.topic || m?.occupation || ''))),
-        el('span.rq-when', { role: 'cell' }, el('b', when), el('em', sub)),
-        el('span', { role: 'cell' }, link)));
+      : '';
+    const code = b.meetUrl ? b.meetUrl.replace(/^https?:\/\//, '') : null;
+
+    const copyLink = async () => {
+      try { await navigator.clipboard.writeText(b.meetUrl); toast('Meeting link copied'); }
+      catch { toast(b.meetUrl); }
+    };
+    const open = () => window.open(b.meetUrl, '_blank', 'noopener,noreferrer');
+
+    const tile = el('div.pj-tile',
+      el('div.pj-av', ini),
+      el('span.pj-me', me),
+      el('span.pj-note', 'Camera and microphone are chosen in Google Meet'),
+      el('div.pj-ctrls',
+        el('button.pj-ctrl', { type: 'button', title: 'Copy meeting link', 'aria-label': 'Copy meeting link',
+          disabled: !b.meetUrl, onclick: copyLink }, icon('copy', 20)),
+        el('button.pj-ctrl.pj-go', { type: 'button', title: 'Open in Google Meet', 'aria-label': 'Open in Google Meet',
+          disabled: !b.meetUrl, onclick: open }, icon('video', 20)),
+        el('button.pj-ctrl', { type: 'button', title: 'Meeting details in My meetings', 'aria-label': 'Meeting details',
+          onclick: () => navigate('/meetings') }, icon('calendar', 20))));
+
+    const side = el('div.pj-side',
+      el('h2.pj-h', b.meetUrl ? 'Ready to join?' : 'Almost ready'),
+      el('div.pj-host',
+        m ? portrait(m, { size: 28, round: true }) : null,
+        el('span', el('b', m?.name ?? 'Your mentor'), ' is hosting this session')),
+      el('p.pj-when', when),
+      status ? el('p.pj-status', { class: now ? 'live' : '' }, now ? el('i') : null, status) : null,
+      b.meetUrl
+        ? el('a.pj-join', { href: b.meetUrl, target: '_blank', rel: 'noopener noreferrer',
+            class: now ? 'now' : '' }, 'Join now')
+        : el('button.pj-join', { disabled: true }, 'Waiting for the link'),
+      b.meetUrl
+        ? el('div.pj-other',
+            el('span', 'Other ways to join'),
+            el('button', { type: 'button', onclick: copyLink }, icon('copy', 14), 'Copy link'),
+            el('a', { href: b.meetUrl, target: '_blank', rel: 'noopener noreferrer' }, icon('ext', 14), code))
+        : el('p.pj-wait', `${first} has not added their Google Meet link in Session setup yet. It appears here the moment they do.`),
+      b.topic ? el('p.pj-topic', el('span', 'Topic'), b.topic) : null);
+
+    const others = list.length > 1
+      ? el('div.pj-list',
+          el('h3', 'Your accepted sessions'),
+          list.map((x) => {
+            const mx = mentorById(x.mentorId);
+            const fx = slotFacts(x, mx);
+            const on = x.id === b.id;
+            return el('button.pj-row', { type: 'button', class: on ? 'on' : '',
+              onclick: () => { joinPick = x.id; meetingsView(root); } },
+              mx ? portrait(mx, { size: 32, round: true }) : el('span.rq-av', icon('user', 16)),
+              el('span.pj-row-t', el('b', mx?.name ?? 'Mentor'), el('em', x.topic || '')),
+              el('span.pj-row-w', fx.start === null ? '—' : `${dateLabel(fx.day ?? x.date)} · ${fx.mine.t}`),
+              el('span.pj-row-l', x.meetUrl ? 'Link ready' : 'No link yet'));
+          }))
+      : null;
+
+    return el('div.pj', el('div.pj-main', tile, side), others);
   }
 
   function requestStatus(b) {

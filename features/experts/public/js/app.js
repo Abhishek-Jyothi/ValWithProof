@@ -259,4 +259,9 @@ function paintChrome() {
       onclick: () => navigate(href)
     }, label, badge);
   }));
+  /* On a phone the tab row scrolls sideways; keep the current tab in view. */
+  const onTab = $('#tabs button.on');
+  if (onTab && onTab.parentElement.scrollWidth > onTab.parentElement.clientWidth) {
+    onTab.parentElement.scrollLeft = onTab.offsetLeft - (onTab.parentElement.clientWidth - onTab.offsetWidth) / 2;
+  }
 }
