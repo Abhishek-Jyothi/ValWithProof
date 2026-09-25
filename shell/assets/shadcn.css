@@ -381,9 +381,85 @@ details.qa p{color:var(--muted-foreground);margin:0 0 16px}
   .btn,.card,.chip,.nav-item{transition:none !important}
 }
 
-/* ── sidebar status dots ──
-   The green "running" (and "starting") dots are gone; a feature that is
-   down still shows its red dot, because that one is information. */
-.nav-item .dot[data-state='running'],
-.nav-item .dot[data-state='starting'],
-.nav-item .dot:not([data-state]){display:none !important}
+
+/* ══ "How it works" feature diagrams (assets/flows.js) ═════════════════════
+   A shadcn card holding a left-to-right flow: numbered steps joined by
+   arrows, each tagged with who acts. Scrolls sideways when the pane is too
+   narrow for every step, so a step is never squeezed below reading width. */
+.vflow{
+  flex:none;margin:16px 24px 0;
+  background:var(--card);color:var(--card-foreground);
+  border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--shadow-sm);
+}
+#home .vflow{margin:0 32px 8px}
+@media (max-width:620px){.vflow{margin:12px 12px 0}#home .vflow{margin:0 16px 8px}}
+
+.vf-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 12px 20px}
+.vf-hl{display:flex;align-items:center;gap:10px;min-width:0}
+.vf-hl h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vf-badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:var(--r-md);
+  background:var(--secondary);color:var(--secondary-foreground);font-size:12px;font-weight:500;white-space:nowrap}
+.vf-toggle{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:var(--r-md);
+  font-size:13px;font-weight:500;color:var(--muted-foreground);transition:background-color .15s ease,color .15s ease}
+.vf-toggle:hover{background:var(--accent-bg);color:var(--foreground)}
+.vf-toggle svg{transition:transform .2s ease}
+.vflow.is-collapsed .vf-toggle svg{transform:rotate(180deg)}
+.vflow.is-collapsed .vf-body{display:none}
+
+.vf-body{padding:0 20px 16px;border-top:1px solid var(--border)}
+.vf-lede{margin:12px 0 16px;font-size:13.5px;line-height:1.55;color:var(--muted-foreground);max-width:80ch}
+
+.vf-steps{
+  list-style:none;margin:0;padding:8px 0 4px;
+  display:grid;grid-template-columns:repeat(var(--n),minmax(160px,1fr));gap:16px;
+  overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;
+}
+.vf-step{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;scroll-snap-align:start}
+
+/* the node + the arrow to the next one */
+.vf-top{position:relative;display:flex;align-items:center;height:36px}
+.vf-ico{position:relative;z-index:1;width:36px;height:36px;flex:none;display:grid;place-items:center;
+  border-radius:var(--r-md);border:1px solid var(--border);background:var(--background);color:var(--foreground);
+  box-shadow:var(--shadow-xs)}
+.vf-n{position:absolute;left:26px;top:-6px;z-index:2;min-width:18px;height:18px;padding:0 5px;border-radius:999px;
+  display:grid;place-items:center;font-size:11px;font-weight:600;font-family:var(--mono);
+  background:var(--primary);color:var(--primary-foreground);border:2px solid var(--card)}
+.vf-step:not(:last-child) .vf-top::after{
+  content:'';position:absolute;left:44px;right:-12px;top:50%;height:0;
+  border-top:1.5px dashed var(--line-strong);
+}
+.vf-step:not(:last-child) .vf-top::before{
+  content:'';position:absolute;right:-12px;top:50%;width:7px;height:7px;margin-top:-4px;
+  border-top:1.5px solid var(--line-strong);border-right:1.5px solid var(--line-strong);transform:rotate(45deg);
+}
+
+/* who acts */
+.vf-who{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;color:var(--muted-foreground);margin-top:4px}
+.vf-who::before{content:'';width:7px;height:7px;border-radius:50%;flex:none}
+[data-who='you'] .vf-who::before,.vf-key [data-who='you'] i{background:var(--primary)}
+[data-who='engine'] .vf-who::before,.vf-key [data-who='engine'] i{background:var(--teal)}
+[data-who='mentor'] .vf-who::before,[data-who='both'] .vf-who::before,.vf-key [data-who='mentor'] i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--foreground)}
+[data-who='investor'] .vf-who::before,.vf-key [data-who='investor'] i{background:var(--muted-foreground)}
+.vf-step[data-who='engine'] .vf-ico{border-color:color-mix(in srgb,var(--teal) 55%,var(--border));
+  background:color-mix(in srgb,var(--teal) 8%,var(--background))}
+
+.vf-t{margin:0;font-size:14px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.vf-d{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted-foreground)}
+.vf-alt{display:inline-flex;align-items:flex-start;gap:6px;margin:2px 0 0;padding:4px 8px;border-radius:var(--r-md);
+  border:1px dashed var(--line-strong);font-size:12px;line-height:1.4;color:var(--text-2);align-self:flex-start}
+.vf-alt svg{flex:none;margin-top:2px}
+
+/* a step where several engines run side by side */
+.vf-par{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.vf-pi{display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--background)}
+.vf-pico{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:6px;background:var(--muted-bg)}
+.vf-pi b{display:block;font-size:12.5px;font-weight:600;line-height:1.3}
+.vf-pi em{display:block;font-style:normal;font-size:11.5px;color:var(--muted-foreground);line-height:1.35}
+
+.vf-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);
+  font-size:12px;color:var(--muted-foreground)}
+.vf-key span{display:inline-flex;align-items:center;gap:6px}
+.vf-key i{width:7px;height:7px;border-radius:50%;display:inline-block}
+
+@media (prefers-reduced-motion:reduce){.vf-toggle svg{transition:none}}
+@media print{.vflow{display:none}}
