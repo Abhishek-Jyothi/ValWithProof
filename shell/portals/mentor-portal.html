@@ -634,6 +634,14 @@ h3{font-size:13px;margin:0 0 8px}
 .ringsheet-step{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--g50);
   border:1px solid var(--g100);color:var(--g700);font-size:13px;line-height:1.5}
 .ringsheet-act{display:flex;gap:8px;margin-top:24px;align-items:center}
+.swait{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:12px;border-radius:10px;
+  background:var(--g50);border:1px solid var(--g100);color:var(--ink);font-size:14px;font-weight:500}
+.swait-dots{display:inline-flex;gap:4px}
+.swait-dots i{width:6px;height:6px;border-radius:50%;background:#16B8B0;animation:swdot 1.2s ease-in-out infinite}
+.swait-dots i:nth-child(2){animation-delay:.15s}.swait-dots i:nth-child(3){animation-delay:.3s}
+@keyframes swdot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.ringsheet-step.warn{background:#FEF3F2;border-color:#FECDCA;color:#B42318}
+@media (prefers-reduced-motion:reduce){.swait-dots i{animation:none}}
 @media (prefers-reduced-motion:reduce){
   .ringsheet,.ringsheet-face{animation:none}
 }
@@ -5335,6 +5343,57 @@ function IncomingRingSheet({request,answering,onAnswer,onConfirmJoin,onStart,onW
 /* ── reporting misuse ────────────────────────────────────────────────────
    The mentor's half of the same queue a founder reports into. Goes to
    ValWithProof administrators only; the person reported is not told who. */
+/* ── "Waiting for <founder>…" ─────────────────────────────────────────────
+   Shown after the mentor presses Join Google Meet on a booked session. Their
+   Meet is already open in another tab; this rings the founder and says what
+   happened: joined, on their way, or no answer (ring again). */
+function SessionWaitSheet({ring,onRingAgain,onClose}){
+  const [now,setNow]=useState(Date.now());
+  useEffect(()=>{ const t=setInterval(()=>setNow(Date.now()),500); return ()=>clearInterval(t) },[]);
+  const status=ring.status==='ringing'&&now>ring.ringUntil?'missed':ring.status;
+  useEffect(()=>{ if(status==='joined'){ const t=setTimeout(onClose,4000); return ()=>clearTimeout(t) } },[status]);
+  const left=Math.max(0,ring.ringUntil-now);
+  const mmss=ms=>{const t=Math.round(ms/1000); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+  const name=ring.founderName||'The founder', first=name.split(' ')[0];
+  const initials=name.trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase()||'·';
+  const what={ringing:'is being called into your session',joined:'joined the meeting',
+    later:'is on their way',missed:'has not answered yet'}[status]||'';
+  return <div className="ringwrap" role="dialog" aria-modal="true" aria-label={'Waiting for '+name}>
+    <div className="ringsheet">
+      <div className="ringsheet-top">
+        <div className="ringsheet-brand"><span className="mark">V</span><b>ValWithProof</b><i/><span>Scheduled session</span></div>
+        <div className="ringsheet-who">
+          <span className="ringsheet-face" style={status==='ringing'?null:{animation:'none'}}>{initials}</span>
+          <div className="ringsheet-whotext">
+            <div className="ringsheet-name">{name}</div>
+            <div className="ringsheet-what">{what}</div>
+          </div>
+        </div>
+      </div>
+      <div className="ringsheet-body">
+        {ring.topic && <div className="ringsheet-goal">{ring.topic}</div>}
+        {status==='ringing' && <div className="swait" role="status">
+          <span className="swait-dots"><i/><i/><i/></span>Waiting for {first} to join…</div>}
+        {status==='joined' && <div className="ringsheet-step" role="status"><b>{first} joined.</b> See you in Google Meet.</div>}
+        {status==='later' && <div className="ringsheet-step" role="status"><b>{first} is on their way.</b> They pressed Later — stay in the room.</div>}
+        {status==='missed' && <div className="ringsheet-step warn" role="status"><b>No answer yet.</b> {first} may be away from ValWithProof — ring again or wait in the room.</div>}
+        <div className="ringsheet-meta">
+          <span className="ringsheet-note">{ring.sessionMins||45} min · your Google Meet is open in another tab</span>
+          {status==='ringing' && <span className="ringsheet-clockwrap">
+            <span className={'ringsheet-clock'+(left<30000?' urgent':'')}>{mmss(left)}</span><small>ringing</small></span>}
+        </div>
+        <div className="ringsheet-act">
+          <button className="btn" onClick={onClose}>{status==='joined'?'Close':'Hide'}</button>
+          {(status==='missed'||status==='later')
+            ? <button className="btn p" style={{flex:1.5}} onClick={onRingAgain}>Ring {first} again</button>
+            : <a className="btn p" style={{flex:1.5,textDecoration:'none',textAlign:'center'}} href={ring.meetUrl}
+                 target="_blank" rel="noopener noreferrer">Open Google Meet ↗</a>}
+        </div>
+      </div>
+    </div>
+  </div>;
+}
+
 function ReportSheet({against,context,notify,onClose}){
   const [cats,setCats]=useState([]);
   const [category,setCategory]=useState('');
@@ -5917,6 +5976,27 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      is exactly the browser behaviour we want. */
   const [requests,setRequests]=useState([]);
   const [answering,setAnswering]=useState(null);
+  const [sring,setSring]=useState(null);   // the scheduled-session ring on screen
+  /* Join Google Meet on a booked session: the <a> opens Meet itself (inside
+     the click), this rings the founder and puts up "Waiting for …". */
+  const ringFounder=async b=>{
+    try{
+      const r=await fetch('/api/session-ring/'+encodeURIComponent(b.id),{method:'POST',credentials:'same-origin'});
+      const out=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(out.detail||out.error||('gateway answered '+r.status));
+      setSring(out.ring);
+    }catch(e){ notify('Could not ring the founder — '+e.message) }
+  };
+  useEffect(()=>{
+    if(!sring||sring.status==='joined') return;
+    const t=setInterval(async()=>{
+      try{
+        const r=await fetch('/api/session-ring/'+encodeURIComponent(sring.bookingId),{cache:'no-store'});
+        const out=await r.json(); if(out.ring) setSring(x=>x&&x.bookingId===out.ring.bookingId?out.ring:x);
+      }catch{}
+    },2000);
+    return ()=>clearInterval(t);
+  },[sring&&sring.bookingId,sring&&sring.status,sring&&sring.startedAt]);
   /* Rings this mentor has pressed Hide on. Ids, not a boolean: hiding one
      request must not hide the next person who calls. */
   const [ringsHidden,setRingsHidden]=useState(()=>new Set());
@@ -6389,8 +6469,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         </div>
         <div className="nextmt-r">
           {me.meetLink && <a className={'btn '+(live||soon?'p':'')} href={me.meetLink} target="_blank"
-            rel="noopener noreferrer">{live||soon?'Join now ↗':'Join Google Meet ↗'}</a>}
-          <button className="btn" onClick={()=>joinMeeting(b)}>Open workspace</button>
+            rel="noopener noreferrer" onClick={()=>ringFounder(b)}>{live||soon?'Join now ↗':'Join Google Meet ↗'}</a>}
           {next.length>1 && <button className="btn gh" onClick={()=>setTab('upc')}>
             +{next.length-1} more</button>}
         </div>
@@ -6477,6 +6556,9 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
             </>}
       </div>;
     })}
+
+    {sring && <SessionWaitSheet ring={sring} onClose={()=>setSring(null)}
+       onRingAgain={()=>ringFounder({id:sring.bookingId})}/>}
 
     {/* The oldest open request also takes the screen. A confirmed one comes
         first — somebody is already waiting on the Start — then whoever has
@@ -6905,7 +6987,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
               {overFor(b)
                 ? <span className="tag" title="The link closed when this meeting ended">✓ Meeting ended</span>
                 : me.meetLink
-                  ? <a className="btn sm p" href={me.meetLink} target="_blank" rel="noopener noreferrer">
+                  ? <a className="btn sm p" href={me.meetLink} target="_blank" rel="noopener noreferrer"
+                       onClick={()=>ringFounder(b)}>
                       Join Google Meet ↗</a>
                   : <button className="btn sm" style={{borderColor:'#ffffff',background:'var(--warn-soft)',color:'var(--th-ink,#000000)'}}
                       title="Founders have no Join button until you add one"

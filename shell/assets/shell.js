@@ -284,6 +284,120 @@ function paintIdeas() {
   }).join('');
 }
 
+/* ── a mentor calling the founder into a SCHEDULED session ────────────────
+   Lives in the shell, not in the Experts frame, so it rings on every page of
+   the founder app. Same look as the instant-session card. */
+function wireSessionRing() {
+  const css = document.createElement('style');
+  css.textContent = `
+  .sr-wrap{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:16px;
+    background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+  .sr-card{width:100%;max-width:392px;border-radius:16px;overflow:hidden;background:var(--card,#fff);
+    color:var(--card-foreground,#0a0a0a);border:1px solid var(--border,#e5e5e5);box-shadow:0 24px 60px rgba(0,0,0,.3);
+    animation:srpop .2s cubic-bezier(.2,.9,.3,1.2);font-family:inherit}
+  @keyframes srpop{from{transform:translateY(10px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+  .sr-top{background:linear-gradient(140deg,#000 0%,#000 60%,#0f5f5b 100%);color:#fff;padding:16px 24px 24px}
+  .sr-brand{display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+  .sr-brand .mk{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#16B8B0;font-weight:700;letter-spacing:0}
+  .sr-brand b{font-weight:500}.sr-brand i{width:1px;height:11px;background:rgba(255,255,255,.3)}.sr-brand span{color:#16B8B0}
+  .sr-who{display:flex;gap:12px;align-items:center}
+  .sr-face{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;
+    background:#16B8B0;color:#000;flex:none;animation:srpulse 1.6s ease-in-out infinite}
+  @keyframes srpulse{0%,100%{box-shadow:0 0 0 0 rgba(22,184,176,.5)}70%{box-shadow:0 0 0 12px rgba(22,184,176,0)}}
+  .sr-name{font-size:18px;font-weight:600;letter-spacing:-.015em}
+  .sr-what{font-size:14px;color:rgba(255,255,255,.74);margin-top:4px}
+  .sr-body{padding:24px}
+  .sr-goal{margin:0 0 14px;padding:12px;border-radius:10px;background:rgba(0,0,0,.045);border:1px solid var(--border,#e5e5e5);font-size:14px;line-height:1.5}
+  :root[data-theme="dark"] .sr-goal{background:rgba(255,255,255,.06)}
+  .sr-status{padding:10px 12px;border-radius:10px;background:#0a0a0a;color:#fff;font-size:14px;line-height:1.45}
+  :root[data-theme="dark"] .sr-status{background:#fafafa;color:#0a0a0a}
+  .sr-meta{display:flex;justify-content:space-between;align-items:flex-end;margin-top:16px;font-size:13px;color:var(--muted-foreground,#737373)}
+  .sr-clock{font-size:24px;font-weight:700;color:var(--foreground,#0a0a0a);font-variant-numeric:tabular-nums;display:block;text-align:right}
+  .sr-clock.urgent{color:#dc2626}.sr-meta small{display:block;text-align:right;font-size:11px}
+  .sr-act{display:flex;gap:8px;margin-top:22px}
+  .sr-act button{flex:1;height:44px;border-radius:10px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;
+    border:1px solid var(--border,#e5e5e5);background:var(--background,#fff);color:var(--foreground,#0a0a0a)}
+  .sr-act .sr-yes{flex:1.5;background:#0a0a0a;color:#fff;border-color:#0a0a0a;box-shadow:0 0 0 3px rgba(22,184,176,.35)}
+  :root[data-theme="dark"] .sr-act .sr-yes{background:#fafafa;color:#0a0a0a;border-color:#fafafa}
+  .sr-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2001;max-width:calc(100vw - 32px);
+    padding:10px 16px;border-radius:10px;background:#0a0a0a;color:#fff;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  @media (prefers-reduced-motion:reduce){.sr-card,.sr-face{animation:none}}`;
+  document.head.append(css);
+
+  let shown = null, timer = null;
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  const close = () => { clearInterval(timer); timer = null; shown?.node.remove(); shown = null; };
+  const tell = (r, answer) => fetch('/api/session-ring/' + encodeURIComponent(r.bookingId) + '/answer', {
+    method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ answer }),
+  }).catch(() => {});
+  const say = (msg) => {
+    const t = document.createElement('div');
+    t.className = 'sr-toast';
+    t.setAttribute('role', 'status');
+    t.textContent = msg;
+    document.body.append(t);
+    setTimeout(() => t.remove(), 5000);
+  };
+
+  function offer(r) {
+    if (!r || r.status !== 'ringing' || r.ringUntil <= Date.now()) return;
+    if (shown && shown.id === r.id) return;
+    close();
+    const who = r.mentorName || 'Your mentor';
+    const first = who.split(' ')[0];
+    const ini = who.trim().split(/\s+/).slice(0, 2).map((w) => [...w][0]).join('').toUpperCase();
+    const node = document.createElement('div');
+    node.className = 'sr-wrap';
+    node.setAttribute('role', 'dialog');
+    node.setAttribute('aria-modal', 'true');
+    node.setAttribute('aria-label', who + ' is calling you into your session');
+    node.innerHTML = '<div class="sr-card"><div class="sr-top">'
+      + '<div class="sr-brand"><span class="mk">V</span><b>ValWithProof</b><i></i><span>Scheduled session</span></div>'
+      + '<div class="sr-who"><span class="sr-face">' + esc(ini) + '</span><div><div class="sr-name">' + esc(who) + '</div>'
+      + '<div class="sr-what">is calling you into your session</div></div></div></div>'
+      + '<div class="sr-body">' + (r.topic ? '<div class="sr-goal">' + esc(r.topic) + '</div>' : '')
+      + '<div class="sr-status" role="status"><b>Started</b> — ' + esc(first) + ' is waiting in Google Meet</div>'
+      + '<div class="sr-meta"><span>' + (Number(r.sessionMins) || 45) + ' min · booked session</span>'
+      + '<span><span class="sr-clock">' + mmss(r.ringUntil - Date.now()) + '</span><small>ringing</small></span></div>'
+      + '<div class="sr-act"><button type="button" class="sr-no">Later</button><button type="button" class="sr-yes">Join meeting</button></div>'
+      + '</div></div>';
+    document.body.append(node);
+    shown = { id: r.id, node };
+    node.querySelector('.sr-yes').addEventListener('click', () => {
+      /* Straight into Google Meet, inside the click. */
+      const w = window.open(r.meetUrl, '_blank');
+      if (w) { try { w.opener = null; } catch { /* fine */ } } else { window.location.href = r.meetUrl; }
+      tell(r, 'joined');
+      close();
+    });
+    node.querySelector('.sr-no').addEventListener('click', () => {
+      tell(r, 'later');
+      close();
+      say(first + ' has been told you are on your way.');
+    });
+    node.querySelector('.sr-yes').focus();
+    const clock = node.querySelector('.sr-clock');
+    timer = setInterval(() => {
+      const left = r.ringUntil - Date.now();
+      clock.textContent = mmss(left);
+      clock.classList.toggle('urgent', left < 30000);
+      if (left <= 0) { close(); say('Missed the call from ' + first + ' — the Meet link is under Experts → Join meeting.'); }
+    }, 500);
+  }
+
+  fetch('/api/session-ring/mine', { credentials: 'same-origin', cache: 'no-store' })
+    .then((x) => (x.ok ? x.json() : null)).then((d) => d?.ring && offer(d.ring)).catch(() => {});
+  let es;
+  try { es = new EventSource('/api/live'); } catch { return; }
+  es.addEventListener('session-ring', (ev) => {
+    let r = null;
+    try { r = JSON.parse(ev.data); } catch { return; }
+    offer(r);
+  });
+}
+
 /* A comment arriving while the founder is typing a reply must not wipe the
    draft, so live updates only reload a thread whose box is empty. */
 function wireTalkLive() {
@@ -789,6 +903,7 @@ window.addEventListener('keydown', (e) => {
   describeRail();
   wireIdeaList();
   wireTalkLive();
+  wireSessionRing();
   /* Ctrl/Cmd+Enter posts a comment, as it runs an idea in the box above. */
   el.ideaList?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.classList?.contains('cm-in')) {

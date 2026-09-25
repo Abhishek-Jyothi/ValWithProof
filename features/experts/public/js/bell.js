@@ -288,6 +288,7 @@ export function mountBell(host, {
          than from the stream, and it must take the screen the same way — the
          whole point is that a ring is not something you have to go looking
          for. Idempotent: offerCall does nothing if that call is already up. */
+      getJSON('/api/session-ring/mine').then((d) => { if (d?.ring) offerSession(d.ring); }).catch(() => {});
       if (invites.length) offerCall(invites[0]);
       /* And the other direction: a request this founder made that is still
          waiting for a confirm, or confirmed and waiting for the start, comes
@@ -362,6 +363,12 @@ export function mountBell(host, {
       paint();
     };
     es.addEventListener('instant-cancelled', drop);
+    /* A mentor pressed "Join Google Meet" on a booked session. */
+    es.addEventListener('session-ring', (e) => {
+      let r = null;
+      try { r = JSON.parse(e.data); } catch { return; }
+      if (r?.status === 'ringing') { offerSession(r); ring(); }
+    });
     /* ── news about something THIS founder asked for ─────────────────────
        `instant-update` is published to the ASKER, so one arriving here means
        this founder made the request and it has moved on:
@@ -553,6 +560,30 @@ export function mountBell(host, {
   }
 
   /* ── answering an instant request ───────────────────────────────────── */
+
+  function offerSession(r) {
+    /* Inside the founder app the shell rings (on every page); the frame only
+       rings when Experts is opened on its own. */
+    if (window.top !== window.self) return;
+    if (!r?.id || callLayer.showing(r.id)) return;
+    const tell = (answer) => fetch(`/api/session-ring/${encodeURIComponent(r.bookingId)}/answer`, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answer }),
+    }).catch(() => {});
+    callLayer.showSession(r, {
+      onJoin: (x) => {
+        /* Straight into Google Meet, inside the click so no popup blocker stops it. */
+        /* No 'noopener' in the features string: with it window.open returns
+           null even on success and the fallback below would fire too. */
+        const w = window.open(x.meetUrl, '_blank');
+        if (w) { try { w.opener = null; } catch { /* cross-origin */ } }
+        else { try { window.top.location.href = x.meetUrl; } catch { window.location.href = x.meetUrl; } }
+        tell('joined');
+      },
+      onLater: () => { tell('later'); toast('We told them you are on your way — the Meet link is in Join meeting.'); },
+      onMissed: () => toast('Missed the call — your Meet link is in Join meeting.'),
+    });
+  }
 
   async function answer(r, how) {
     busy = r.id;

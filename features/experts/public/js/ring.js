@@ -60,6 +60,7 @@ export function phaseOf(r) {
 
 /* The clock a card is counting down to, or null when nothing is. */
 function deadlineOf(kind, r) {
+  if (kind === 'session') return r.ringUntil ?? 0;
   if (kind !== 'outgoing') return r.expiresAt ?? 0;
   const phase = phaseOf(r);
   if (phase === 'waiting') return r.expiresAt ?? 0;
@@ -250,6 +251,48 @@ function card(kind, request, handlers) {
         onclick: () => hide(),
       }, 'Hide')
       : null);
+}
+
+/* ── a SCHEDULED session ringing ───────────────────────────────────────
+   The mentor pressed "Join Google Meet" on a booked session and is in the
+   room. Same card, same clock, its own words: Join meeting opens Meet. */
+function sessionCard(ring, handlers) {
+  const who = ring.mentorName || 'Your mentor';
+  const first = String(who).split(' ')[0];
+  const mins = Number(ring.sessionMins) || 45;
+  const clock = el('span.ring-clock', mmss((ring.ringUntil ?? 0) - Date.now()));
+  return el('div.ringcard',
+    el('div.ring-top',
+      el('div.ring-brand', el('span.mark', 'V'), el('b', 'ValWithProof'), el('i'), el('span', 'Scheduled session')),
+      el('div.ring-who',
+        el('span.ring-face', initialsOf(who)),
+        el('div.ring-whotext',
+          el('div.ring-name', who),
+          el('div.ring-what', 'is calling you into your session')))),
+    el('div.ring-body',
+      ring.topic ? el('p.ring-goal', ring.topic) : null,
+      el('div.ring-status.go', { role: 'status' }, el('b', 'Started'),
+        ` — ${first} is waiting in Google Meet`),
+      el('div.ring-meta',
+        el('span.ring-money', `${mins} min · booked session`),
+        el('span.ring-left', clock, el('small', 'ringing'))),
+      el('div.ring-act',
+        el('button.ring-no', { type: 'button', onclick: () => { const h = handlers; hide(); h?.onLater?.(ring); } }, 'Later'),
+        el('button.ring-yes', { type: 'button', onclick: () => { const h = handlers; hide(); h?.onJoin?.(ring); } }, 'Join meeting'))));
+}
+
+/** Ring the founder into a scheduled session. Idempotent per ring id. */
+export function showSession(ring, handlers) {
+  if (!ring?.id || (ring.ringUntil ?? 0) <= Date.now()) return;
+  if (showing(ring.id)) return;
+  const l = ensureLayer();
+  const node = sessionCard(ring, handlers);
+  current = { kind: 'session', request: ring, handlers: { onExpire: handlers?.onMissed }, node };
+  mount(l, node);
+  l.hidden = false;
+  document.body.classList.add('ringing');
+  node.querySelector('.ring-yes')?.focus?.();
+  retick();
 }
 
 function show(kind, request, handlers) {

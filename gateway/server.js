@@ -1966,6 +1966,18 @@ async function bookedSlotNow(founderId, mentorId, now = Date.now()) {
  * the room id and the founder who actually booked, where the ownership ledger
  * knows it.
  */
+/* ══ ringing a founder into a SCHEDULED session ════════════════════════════
+   The mentor presses "Join Google Meet" on a confirmed booking: their Meet
+   opens, the founder's portal rings with a Join button and a clock, and the
+   mentor sees "Waiting for <founder>…" until the founder answers. In memory
+   on purpose — a ring is two minutes long and means nothing after a restart. */
+const SESSION_RING_MS = 2 * 60_000;
+const sessionRings = new Map();            // bookingId -> ring
+const liveRing = (r) => {
+  if (r && r.status === 'ringing' && Date.now() > r.ringUntil) r.status = 'missed';
+  return r ?? null;
+};
+
 async function expertsBookingsFor(mentorId) {
   const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
   if (!port) return [];
@@ -6369,6 +6381,64 @@ const server = createServer(async (req, res) => {
      a console. The console does not know the feature exists. The gateway is
      the only thing that talks to both, so the join happens here.
      ══════════════════════════════════════════════════════════════════════ */
+  /* ── scheduled session ring (see sessionRings) ─────────────────────── */
+  if (path === '/api/session-ring/mine' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'founder') return json(res, s ? 403 : 401, { error: 'founders only' });
+    const ring = [...sessionRings.values()].map(liveRing)
+      .find((r) => r.founderId === s.sub && r.status === 'ringing') ?? null;
+    return json(res, 200, { ring });
+  }
+  if (/^\/api\/session-ring\/[^/]+(\/answer)?$/.test(path)) {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in' });
+    const parts = path.split('/');
+    const bookingId = decodeURIComponent(parts[3]);
+    const answering = parts[4] === 'answer';
+
+    if (req.method === 'GET' && !answering) {
+      const ring = liveRing(sessionRings.get(bookingId));
+      if (ring && ring.mentorId !== s.sub && ring.founderId !== s.sub) return json(res, 403, { error: 'not yours' });
+      return json(res, 200, { ring });
+    }
+
+    if (req.method === 'POST' && !answering) {
+      if (s.role !== 'mentor') return json(res, 403, { error: 'mentors only' });
+      const rows = await expertsBookingsFor(s.sub);
+      const b = rows.find((x) => x.id === bookingId);
+      if (!b) return json(res, 404, { error: 'unknown booking' });
+      if (b.status !== 'confirmed') return json(res, 409, { error: 'not_confirmed', detail: 'Only a confirmed session can be started.' });
+      const mentor = mentors.find((m) => m.id === s.sub);
+      const meetUrl = mentor?.meetLink || '';
+      if (!meetUrl) return json(res, 409, { error: 'no_meet_link', detail: 'Add your Google Meet link in Session setup first.' });
+      const now = Date.now();
+      const ring = {
+        id: `sr_${bookingId}`, bookingId,
+        founderId: b.founderId, founderName: b.founderName || '',
+        mentorId: s.sub, mentorName: mentor.name || '',
+        topic: b.topic || '', sessionMins: Number(mentor.sessionMins) || 45,
+        meetUrl, startedAt: now, ringUntil: now + SESSION_RING_MS, status: 'ringing', answeredAt: 0,
+      };
+      sessionRings.set(bookingId, ring);
+      publish('session-ring', ring, (c) => c.role === 'founder' && c.sub === ring.founderId);
+      return json(res, 200, { ring });
+    }
+
+    if (req.method === 'POST' && answering) {
+      const ring = liveRing(sessionRings.get(bookingId));
+      if (!ring) return json(res, 404, { error: 'no ring' });
+      if (s.role !== 'founder' || ring.founderId !== s.sub) return json(res, 403, { error: 'not yours' });
+      let body = {};
+      try { body = await readBody(req); } catch { body = {}; }
+      const answer = body?.answer === 'later' ? 'later' : 'joined';
+      ring.status = answer;
+      ring.answeredAt = Date.now();
+      publish('session-ring', ring, (c) => c.role === 'mentor' && c.sub === ring.mentorId);
+      return json(res, 200, { ring });
+    }
+    return json(res, 405, { error: 'method not allowed' });
+  }
+
   if (path === '/api/mentor/bookings' && req.method === 'GET') {
     const s = sessionFromReq(req);
     if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
