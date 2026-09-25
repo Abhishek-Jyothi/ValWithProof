@@ -370,7 +370,7 @@ export async function mentorView(root, id) {
           el('button.btn', { onclick: () => navigate(`/messages/${m.id}`) },
             `Message ${m.name.split(' ')[0]}`),
           m.linkedin
-            ? el('a.btn.sm', { href: m.linkedin, target: '_blank', rel: 'noopener noreferrer' }, 'LinkedIn ↗')
+            ? el('a.btn.sm.btn-li', { href: m.linkedin, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${m.name} on LinkedIn (opens in a new tab)` }, 'LinkedIn ↗')
             : null)));
   }
 

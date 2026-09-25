@@ -2376,3 +2376,13 @@ body.catalog-only nav.app{display:none}
   .pj-row-w{display:none}
 }
 @media (prefers-reduced-motion:reduce){.pj-status i{animation:none}}
+
+/* LinkedIn profile link — LinkedIn's own blue, so it reads as "their LinkedIn"
+   at a glance on both the dark profile hero and light surfaces. */
+.btn.btn-li,.btn.btn-li:visited,.hero-acts .btn.btn-li:not(.p){
+  background:#0A66C2;border-color:#0A66C2;color:#fff;
+  box-shadow:0 1px 2px rgba(10,102,194,.35);
+}
+.btn.btn-li:hover,.hero-acts .btn.btn-li:not(.p):hover{background:#004182;border-color:#004182;color:#fff}
+.btn.btn-li:active,.hero-acts .btn.btn-li:not(.p):active{background:#00305F;border-color:#00305F}
+.btn.btn-li:focus-visible{outline:2px solid #70B5F9;outline-offset:2px}
