@@ -114,6 +114,12 @@ async function boot() {
 
 function render(name, params) {
   window.scrollTo(0, 0);
+  /* The page just changed: let its blocks rise in once (motion.css). */
+  view.classList.remove('vw-enter');
+  void view.offsetWidth;
+  view.classList.add('vw-enter');
+  clearTimeout(render.t);
+  render.t = setTimeout(() => view.classList.remove('vw-enter'), 900);
   document.body.classList.toggle('catalog-only', name === 'catalog' || name === 'browse');
   paintChrome();
   try {

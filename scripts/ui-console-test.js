@@ -557,17 +557,16 @@ async function main() {
     ok('ONLY NOW IS THERE A JOIN BUTTON', sawJoin);
     await noWizard();
 
+    /* Join goes straight to Google Meet in a new tab; the app stays put. */
+    const meetPop = fctx.waitForEvent('page', { timeout: 10000 }).catch(() => null);
     await join.click();
-    await page.waitForURL(/\/meeting\?/, { timeout: 25000 }).catch(() => {});
-    await sleep(1200);
-    ok('JOIN OPENS THE MEETING ROOM', /\/meeting\?/.test(page.url()), page.url());
-    ok('  as the TOP document, not inside the feature pane',
-      !page.frames().some((f) => f.url().includes('/f/experts')),
-      page.frames().map((f) => f.url()).join(' | '));
-    ok('  knowing which side the founder is on', /role=founder/.test(page.url()), page.url());
-    ok('  and how to get back', /home=%2Fapp|home=\/app/.test(page.url()), page.url());
-    const meetingId = (await go.json()).meetingId;
-    ok('  into the meeting the mentor started', page.url().includes(encodeURIComponent(meetingId)), page.url());
+    const fMeetTab = await meetPop;
+    let fMeetUrl = fMeetTab ? fMeetTab.url() : '';
+    for (let i = 0; fMeetTab && i < 20 && !/meet\.google\.com|chrome-error/.test(fMeetUrl); i++) { await sleep(250); fMeetUrl = fMeetTab.url(); }
+    ok('JOIN OPENS GOOGLE MEET IN A NEW TAB', Boolean(fMeetTab), fMeetUrl);
+    ok('  and never the workspace', !/\/meeting\?/.test(page.url()), page.url());
+    ok('  the founder app stays open behind it', /\/app\/experts/.test(page.url()), page.url());
+    if (fMeetTab) await fMeetTab.close().catch(() => {});
 
     /* Mentors no longer ring founders. */
     const inv = await mctx.request.post(`${BASE}/api/instant/invite`, {
@@ -577,6 +576,7 @@ async function main() {
 
     /* ══ 6 · the mentor console: Confirm, then Start ══════════════════════ */
     console.log('\n  The mentor console\n  ─────────────────────────────────────────────');
+    const meetingId = (await go.json()).meetingId;
     await mctx.request.post(`${BASE}/api/meetings/${encodeURIComponent(meetingId)}/end`);
     const mp = await mctx.newPage();
     const merr = [];
@@ -620,59 +620,32 @@ async function main() {
       /left to answer/.test(sheetText) && !/left to confirm/.test(sheetText),
       sheetText.replace(/\s+/g, ' ').slice(0, 200));
 
-    /* The mentor's half of the handshake: yes, and WHEN. */
-    const win = sheet.locator('.startwin-opt');
-    ok('  ASKING WHEN THEY CAN START', /When can you start/i.test(sheetText));
-    ok('  with 2, 5 and 10 minutes to choose from', await win.count() === 3
-      && (await win.allInnerTexts()).join(' ').replace(/\s+/g, ' ') === '2 min 5 min 10 min',
-      (await win.allInnerTexts()).join(' | '));
-    ok('  five preselected, so a mentor who just presses Confirm promises something sane',
-      await sheet.locator('.startwin-opt.on[data-mins="5"]').count() === 1);
-    ok('  and Confirm says what it is about to promise',
-      await sheet.locator('button', { hasText: /^Confirm · start in 5 min$/ }).count() === 1,
+    /* One press: confirm, start, and straight into Google Meet — no "when
+       can you start" picker and no separate Start step any more. */
+    ok('  NO START-WINDOW PICKER', await sheet.locator('.startwin-opt').count() === 0);
+    ok('  one button that confirms and joins',
+      await sheet.locator('button', { hasText: /^Confirm & join Google Meet$/ }).count() === 1,
       (await sheet.locator('.ringsheet-act button').allInnerTexts()).join(' | '));
     ok('  with Decline beside it', await sheet.locator('button', { hasText: /^Decline$/ }).count() === 1);
-    ok('  and no Start before the confirm', await sheet.locator('button', { hasText: 'Start meeting' }).count() === 0);
     ok('the strip lists it too', await mp.locator('.arrive[data-phase="waiting"]').count() === 1);
     ok('  and can be answered there without going back to full screen',
-      await mp.locator('.arrive .startwin-opt').count() === 3);
+      await mp.locator('.arrive button', { hasText: /Confirm & join Meet/ }).count() === 1);
 
-    /* Pick ten, and the promise on the button follows the pick. */
-    await sheet.locator('.startwin-opt[data-mins="10"]').click();
-    ok('PICKING TEN CHANGES THE PROMISE',
-      await sheet.locator('button', { hasText: /^Confirm · start in 10 min$/ }).count() === 1,
-      (await sheet.locator('.ringsheet-act button').allInnerTexts()).join(' | '));
-    ok('  and the strip underneath agrees — one answer, drawn twice',
-      await mp.locator('.arrive .startwin-opt.on[data-mins="10"]').count() === 1);
-
-    await sheet.locator('button', { hasText: /^Confirm · start in 10 min$/ }).click();
-    const startBtn = sheet.locator('button', { hasText: 'Start meeting' });
-    const sawStart = await startBtn.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false);
-    ok('CONFIRMING TURNS THE SHEET INTO START MEETING', sawStart);
-    const confirmedText = await sheet.innerText().catch(() => '');
-    ok('  saying it is confirmed', /Confirmed/.test(confirmedText));
-    ok('  reading back the ten minutes they promised', /You said\s+10 min/.test(confirmedText),
-      confirmedText.replace(/\s+/g, ' ').slice(0, 220));
-    ok('  and the question is not asked twice', await sheet.locator('.startwin-opt').count() === 0);
-    ok('  with a start clock', /left to start/.test(confirmedText));
-    ok('  and a way to back out', await sheet.locator('button', { hasText: /Can.t make it/ }).count() === 1);
-    ok('the strip shows it confirmed', await mp.locator('.arrive[data-phase="confirmed"]').count() === 1);
-    const fState = await (await fctx.request.get(`${BASE}/api/instant/mine`)).json();
-    ok('the founder is waiting on the start',
-      (fState.requests ?? []).some((r) => r.status === 'accepted' && !r.startedAt), JSON.stringify(fState).slice(0, 160));
-    ok('  on the clock the mentor named, not a default',
-      (fState.requests ?? []).some((r) => r.status === 'accepted' && r.startMins === 10),
-      JSON.stringify((fState.requests ?? []).map((r) => r.startMins)));
-
-    const popup = mctx.waitForEvent('page', { timeout: 8000 }).catch(() => null);
-    await startBtn.click();
-    await mp.waitForURL(/\/meeting\?/, { timeout: 20000 }).catch(() => {});
-    ok('START MEETING TAKES THE MENTOR INTO THE ROOM', /\/meeting\?.*role=mentor/.test(mp.url()), mp.url());
+    const popup = mctx.waitForEvent('page', { timeout: 10000 }).catch(() => null);
+    await sheet.locator('button', { hasText: /^Confirm & join Google Meet$/ }).click();
+    const meetTab = await popup;
+    let meetUrl = '';
+    if (meetTab) {
+      meetUrl = meetTab.url();
+      for (let i = 0; i < 20 && !/meet\.google\.com|chrome-error/.test(meetUrl); i++) { await sleep(250); meetUrl = meetTab.url(); }
+    }
+    ok('CONFIRM OPENS GOOGLE MEET IN A NEW TAB', Boolean(meetTab), meetUrl);
+    ok('  and the console stays where it is — no workspace', /\/mentor/.test(mp.url()) && !/\/meeting\?/.test(mp.url()), mp.url());
+    await sleep(800);
     const fAfter = await (await fctx.request.get(`${BASE}/api/instant/mine`)).json();
     ok('  and the founder can now join', (fAfter.requests ?? []).some((r) => r.startedAt && r.meet?.url),
       JSON.stringify(fAfter).slice(0, 160));
-    const extra = await popup;
-    if (extra) await extra.close().catch(() => {});
+    if (meetTab) await meetTab.close().catch(() => {});
     ok('nothing threw in the console', merr.length === 0, merr.slice(0, 3).join(' | '));
 
     ok('nothing threw in the page', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));

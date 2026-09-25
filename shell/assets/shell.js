@@ -783,6 +783,16 @@ function seeThrough() {
   } catch { /* not ours to touch */ }
 }
 
+/* Play the page's entrance once (motion.css) — on navigation only. */
+function enter(node) {
+  if (!node) return;
+  node.classList.remove('vw-enter');
+  void node.offsetWidth;
+  node.classList.add('vw-enter');
+  clearTimeout(enter.t);
+  enter.t = setTimeout(() => node.classList.remove('vw-enter'), 900);
+}
+
 function route(path, { push = true } = {}) {
   const match = /^\/app\/([\w-]+)/.exec(path);
   const view = match ? VIEWS[match[1]] ?? null : null;
@@ -807,6 +817,7 @@ function route(path, { push = true } = {}) {
   el.topfeature.hidden = !id;
   document.body.classList.toggle('framed', Boolean(id));
 
+  enter(id ? el.wrap : el.home);
   if (!id) {
     el.home.hidden = false;
     el.wrap.hidden = true;
