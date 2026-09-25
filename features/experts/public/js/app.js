@@ -39,12 +39,9 @@ const TABS = [
   ['meetings', 'My meetings', '/meetings'],
   /* Accepted sessions with the mentor's Meet link, beside My meetings. */
   ['join', 'Join meeting', '/join'],
-  ['messages', 'Messages', '/messages'],
-  /* Last, and a section rather than a settings page, because it is the one
-     thing here that decides whether a mentor can reach you at all — see
-     views/session.js. A founder who has not done it is told so on the tab
-     itself; the dot comes off the moment there is a link. */
-  ['session', 'Session setup', '/session']
+  ['messages', 'Messages', '/messages']
+  /* Session setup is no longer a founder tab. /session still resolves, so an
+     old bookmark lands somewhere, but nothing in the founder app links to it. */
 ];
 
 /* `embed=1` means the product shell is already drawing a header above this
@@ -252,7 +249,6 @@ function paintChrome() {
       : key === 'messages' && unread ? el('span.count', unread)
       /* Not a count — there is nothing to count. A dot, because an unfinished
          setup is one fact and "1" beside it would read as one notification. */
-      : key === 'session' && !state.meetLink ? el('span.count.dot', { title: 'No meeting room set yet' }, '!')
       : null;
     return el('button', {
       class: active === href ? 'on' : '',
