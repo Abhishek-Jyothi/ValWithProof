@@ -5478,7 +5478,16 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
   /* Confirmed = sessions the mentor has ACCEPTED, nothing else. A time the
      mentor proposed and the founder has not yet taken is `rescheduled` — it
      waits under Requests (see "Waiting on the founder" there). */
-  const conf=mine.filter(b=>b.status==='confirmed');
+  /* …and only while they are still ACTIVE: upcoming, or running (with the
+     same 45-minute overrun window the rest of the product allows). A session
+     that has ended belongs in History, not here. */
+  const confActive=b=>{
+    if(b.ended===true) return false;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(b.date||'')) return true;
+    const st=Date.parse(b.date+'T00:00:00Z')+Number(b.utcHour)*3600000;
+    return Date.now() < st+((Number(me.sessionMins)||45)+45)*60000;
+  };
+  const conf=mine.filter(b=>b.status==='confirmed'&&confActive(b));
   const proposedByMe=mine.filter(b=>b.status==='rescheduled');
   const done=mine.filter(b=>b.status==='done');
   const [penalties,setPenalties]=useState([]);
@@ -6802,8 +6811,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           commission is deducted from your earnings, your public cancellation count rises, and the founder
           is refunded and offered replacement mentors immediately. Declining <i>before</i> you confirm is free.</div></div>
       <div className="card">
-        {!conf.length && <div className="empty"><Ico n="calendar" size={28}/>Nothing confirmed.</div>}
-        {conf.map(b=>{const d=new Date(b.date+'T00:00:00Z'); const who=b.sample?FOUNDER.name:(b.founderName||'A founder');
+        {!conf.filter(b=>!overFor(b)).length && <div className="empty"><Ico n="calendar" size={28}/>No active confirmed sessions. Past ones are under History.</div>}
+        {conf.filter(b=>!overFor(b)).map(b=>{const d=new Date(b.date+'T00:00:00Z'); const who=b.sample?FOUNDER.name:(b.founderName||'A founder');
           const th=fmtH(b.utcHour,me.tzOff),fo=fmtH(b.utcHour,FOUNDER.tzOff);
           const fee=Math.round(priceOf(b)*CANCEL_COMMISSION);
           return <div className="item" key={b.id}>
