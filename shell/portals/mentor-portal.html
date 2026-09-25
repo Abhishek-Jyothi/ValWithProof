@@ -2542,7 +2542,13 @@ function MentorSetupGate({me,patchMentor,notify,children}){
   /* Required now (Sept 2026): a mentor cannot open the console until there
      is a Meet link, because a mentor can only attend meetings once session
      setup is done. There is no "later". */
-  const [open,setOpen]=useState(()=>!me.meetLink);
+  const [open,setOpen]=useState(()=>me.onboarding==='required' && !me.meetLink);
+  /* Both steps done → onboarding is finished, on the record, so it never
+     shows again on any device. */
+  useEffect(()=>{
+    if(me.onboarding==='required' && !open && me.meetLink && !profileMissing(me).length)
+      patchMentor(me.id,{onboarding:'done'});
+  },[open,me.onboarding,me.meetLink]);
 
   /* The fee as the applicant was shown it — same source as the application
      form, deliberately, so the first two screens of this product do not
@@ -2644,8 +2650,12 @@ function profileMissing(me){
     : !String(me[k]||'').trim()).map(x=>x[1]);
 }
 function MentorProfileGate({me,patchMentor,notify,children}){
+  /* First sign-in only: the gateway stamps onboarding:'required' when an
+     account is created (email, Google, LinkedIn, phone or by an admin).
+     Mentors who existed before, and anyone who has finished, pass straight
+     through. */
   const missing=profileMissing(me);
-  if(!missing.length) return children;
+  if(me.onboarding!=='required' || !missing.length) return children;
   return <div className="setup" role="dialog" aria-modal="true" aria-label="Complete your profile">
     <div className="setup-in">
       <div className="setup-head">

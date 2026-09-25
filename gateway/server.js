@@ -757,6 +757,13 @@ function shapeMentor(raw, prev = {}) {
     bio: text(s.bio, 1000),
     wins: arr(s.wins, 12, 300),
     avail: shapeAvail(s.avail),
+    /* First-sign-in onboarding (profile, then session setup). 'required' is
+       stamped only when an account is CREATED — by registration, by Google /
+       LinkedIn / phone / email sign-in, or by an administrator — so mentors
+       who existed before are never sent through it. The mentor console turns
+       it to 'done' once both steps are finished; a record with no value
+       (every older one) counts as done. */
+    onboarding: ['required', 'done'].includes(s.onboarding) ? s.onboarding : '',
   };
 }
 
@@ -4595,6 +4602,7 @@ const server = createServer(async (req, res) => {
     const mentor = shapeMentor({
       ...raw, id: undefined, status: 'pending',
       idVerified: false, linkedinVerified: false, companyVerified: false, revenueVerified: false,
+      onboarding: 'required',
     });
     mentors.push(mentor);
     saveMentors();
@@ -4774,6 +4782,7 @@ const server = createServer(async (req, res) => {
     const mentor = shapeMentor({
       ...raw,
       id: undefined,
+      onboarding: 'required',
       status: 'pending',
       idVerified: false,
       linkedinVerified: false,
@@ -4829,6 +4838,9 @@ const server = createServer(async (req, res) => {
       });
     }
     let revoked = [];
+    /* A mentor may finish their own onboarding, never restart or skip past a
+       value an administrator set otherwise. */
+    if (!isAdmin && incoming.onboarding !== undefined && incoming.onboarding !== 'done') delete incoming.onboarding;
     if (!isAdmin) {
       /* Everything a non-administrator is not allowed to assert about itself.
          shapeMentor merges over the previous record, so dropping these keys
@@ -5533,6 +5545,7 @@ const server = createServer(async (req, res) => {
       } else if (role === 'mentor') {
         if (mentors.length >= MAX_MENTORS) return json(res, 507, { error: 'registry is full' });
         const mentor = shapeMentor({
+          onboarding: 'required',
           name: displayName,
           email: who.unverifiedEmail,
           phone: who.unverifiedPhone,
@@ -6049,6 +6062,7 @@ const server = createServer(async (req, res) => {
         const mentor = shapeMentor({
           ...raw, id: undefined, status: 'pending',
           idVerified: false, linkedinVerified: false, companyVerified: false, revenueVerified: false,
+          onboarding: 'required',
         });
         mentors.push(mentor);
         saveMentors();
