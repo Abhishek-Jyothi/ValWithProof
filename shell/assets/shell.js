@@ -390,7 +390,7 @@ function describeRail() {
        collapsing the sidebar left five blank boxes with no way to tell them
        apart. Leaving it a direct child of the row also aligns the
        description with the label instead of indenting it under the glyph. */
-    const icon = a.querySelector(':scope > svg');
+    const icon = a.querySelector(':scope > .nav-ico, :scope > svg');
 
     const top = document.createElement('span');
     top.className = 'nav-top';
