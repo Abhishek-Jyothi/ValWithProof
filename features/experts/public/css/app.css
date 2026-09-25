@@ -2256,3 +2256,43 @@ svg.ico { display: block; flex: none; }
 
 /* The sidebar's Browse mentors page — the catalog only. */
 body.catalog-only nav.app{display:none}
+
+/* ── Requests: one row per request — mentor, status, time ─────────────────
+   A table in the shadcn sense: header row, hairline between rows, the whole
+   row clickable to open the full booking card underneath. */
+.rq{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:16px}
+.rq-head,.rq-row{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.2fr) minmax(0,1.4fr) 28px;
+  align-items:center;gap:16px;padding:0 16px}
+.rq-head{height:40px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:500;color:var(--muted)}
+.rq-item + .rq-item{border-top:1px solid var(--line)}
+.rq-row{width:100%;min-height:64px;padding-top:10px;padding-bottom:10px;border:0;background:transparent;
+  text-align:left;cursor:pointer;color:var(--ink);font:inherit;transition:background-color .15s ease}
+.rq-row:hover{background:var(--well)}
+.rq-item.open .rq-row{background:var(--well)}
+.rq-who{display:flex;align-items:center;gap:12px;min-width:0}
+.rq-who .pf{flex:none}
+.rq-av{width:36px;height:36px;flex:none;border-radius:999px;display:grid;place-items:center;background:var(--well);color:var(--muted);border:1px solid var(--line)}
+.rq-name,.rq-when{display:flex;flex-direction:column;min-width:0;gap:2px}
+.rq-name b,.rq-when b{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rq-name em,.rq-when em{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rq-badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:8px;
+  border:1px solid var(--line);font-size:12.5px;font-weight:500;white-space:nowrap;background:var(--panel)}
+.rq-badge i{width:7px;height:7px;border-radius:50%;flex:none}
+.rq-badge.wait i{box-shadow:inset 0 0 0 1.5px var(--muted);background:transparent}
+.rq-badge.new{border-color:rgba(22,184,176,.55)}
+.rq-badge.new i{background:#16B8B0}
+.rq-badge.ok{background:var(--g600);border-color:var(--g600);color:var(--th-on-strong,#fff)}
+.rq-badge.ok i{background:#16B8B0}
+.rq-badge.no{color:var(--danger);border-color:rgba(220,38,38,.3)}
+.rq-badge.no i{background:var(--danger)}
+.rq-chev{display:grid;place-items:center;color:var(--muted);transition:transform .2s ease}
+.rq-item.open .rq-chev{transform:rotate(180deg)}
+.rq-detail{border-top:1px solid var(--line);padding:4px 4px 0}
+.rq-detail > .item{border:0}
+@media (max-width:720px){
+  .rq-head{display:none}
+  .rq-row{grid-template-columns:minmax(0,1fr) 20px;grid-template-areas:'who chev' 'st st' 'when when';row-gap:8px}
+  .rq-who{grid-area:who}.rq-st{grid-area:st;padding-left:48px}.rq-when{grid-area:when;padding-left:48px}.rq-chev{grid-area:chev}
+}
+@media (prefers-reduced-motion:reduce){.rq-chev{transition:none}}

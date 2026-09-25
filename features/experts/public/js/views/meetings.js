@@ -207,6 +207,9 @@ function subscribeToDecisions(root) {
    tick, the live stream, every button) without being told which tab it is. */
 let viewMode = 'meetings';
 const isRequest = (b) => b.status === 'pending' || b.status === 'rescheduled';
+/* Rows the founder has opened on the Requests list, kept across the view's
+   own repaints (tick, live stream) so a row does not snap shut under them. */
+const openRows = new Set();
 
 export function meetingsView(root, opts) {
   if (opts?.mode) viewMode = opts.mode;
@@ -217,7 +220,9 @@ export function meetingsView(root, opts) {
      in. A page whose top card is next week's meeting while today's is third
      is a page you have to read rather than glance at. */
   const live = state.bookings
-    .filter(b => (requests ? isRequest(b) : b.status === 'confirmed'))
+    .filter(b => (requests
+      ? isRequest(b) || b.status === 'confirmed' || b.status === 'declined'
+      : b.status === 'confirmed'))
     .slice()
     .sort((a, b) => {
       const sa = startMs(a);
@@ -232,13 +237,13 @@ export function meetingsView(root, opts) {
   if (requests) {
     mount(root,
       el('h1', 'Requests'),
-      el('p.sub', 'Sessions you have asked for that a mentor has not confirmed yet. ',
-        'Once a mentor accepts, the session moves to My meetings. ',
-        'A request that is declined is refunded in full.'),
-      el('div.card', { style: { marginBottom: '16px' } },
-        live.length
-          ? live.map(card)
-          : el('div.empty', icon('calendar', 28), 'No pending requests.',
+      el('p.sub', 'Every session you have asked for, and where it stands. ',
+        'Accepted sessions also appear in My meetings; a declined request is refunded in full. ',
+        'Open a row for the details.'),
+      live.length
+        ? requestTable(live)
+        : el('div.card', { style: { marginBottom: '16px' } },
+          el('div.empty', icon('calendar', 28), 'No requests yet.',
               el('div', { style: { marginTop: '12px' } },
                 el('button.btn.p', { onclick: () => navigate('/match') }, 'Find a mentor')))));
   } else mount(root,
@@ -329,6 +334,69 @@ export function meetingsView(root, opts) {
       if (want !== null && (fastest === null || want < fastest)) fastest = want;
     }
     return fastest;
+  }
+
+  /* ── the Requests list ─────────────────────────────────────────────────
+     One row per request: who, where it stands, and when. Waiting ones first
+     (they are the ones that may need you), then the rest newest first. A row
+     opens into the full booking card — offered times, receipt, withdraw,
+     accept a proposed time — so nothing the card could do is lost. */
+  function requestTable(list) {
+    const rank = (b) => (b.status === 'rescheduled' ? 0 : b.status === 'pending' ? 1 : 2);
+    const rows = list.slice().sort((a, b) =>
+      rank(a) - rank(b) || String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
+    return el('div.rq', { role: 'table', 'aria-label': 'Your session requests' },
+      el('div.rq-head', { role: 'row' },
+        el('span', { role: 'columnheader' }, 'Mentor'),
+        el('span', { role: 'columnheader' }, 'Status'),
+        el('span', { role: 'columnheader' }, 'Time'),
+        el('span', { 'aria-hidden': 'true' })),
+      rows.map(requestRow));
+  }
+
+  function requestStatus(b) {
+    switch (b.status) {
+      case 'confirmed':   return { key: 'ok', label: 'Accepted' };
+      case 'rescheduled': return { key: 'new', label: 'New time proposed' };
+      case 'declined':    return { key: 'no', label: 'Declined · refunded' };
+      default:            return { key: 'wait', label: 'Pending' };
+    }
+  }
+
+  function requestRow(b) {
+    const m = mentorById(b.mentorId);
+    const f = slotFacts(b, m);
+    const st = requestStatus(b);
+    const isOpen = openRows.has(b.id);
+    const more = b.status === 'pending' && (b.options?.length ?? 0) > 1 ? ` +${b.options.length - 1} more` : '';
+    const when = f.start === null ? '—' : `${dateLabel(f.day ?? b.date)} · ${f.mine.t}`;
+    const sub = b.status === 'pending'
+      ? `Sent ${waitedFor(b.createdAt) ?? 'recently'}`
+      : b.status === 'rescheduled' ? 'Proposed by the mentor'
+      : b.status === 'confirmed' ? 'Your time'
+      : '';
+
+    const toggle = () => {
+      if (openRows.has(b.id)) openRows.delete(b.id); else openRows.add(b.id);
+      meetingsView(root);
+    };
+
+    return el('div.rq-item', { class: isOpen ? 'open' : '' },
+      el('button.rq-row', {
+        type: 'button', role: 'row', 'aria-expanded': isOpen ? 'true' : 'false',
+        title: isOpen ? 'Hide details' : 'Show details', onclick: toggle,
+      },
+        el('span.rq-who', { role: 'cell' },
+          m ? portrait(m, { size: 36, round: true }) : el('span.rq-av', icon('user', 18)),
+          el('span.rq-name',
+            el('b', m?.name ?? 'Mentor'),
+            el('em', b.topic || m?.occupation || ''))),
+        el('span.rq-st', { role: 'cell' }, el(`span.rq-badge.${st.key}`, el('i'), st.label)),
+        el('span.rq-when', { role: 'cell' },
+          el('b', when + more),
+          sub ? el('em', sub) : null),
+        el('span.rq-chev', { 'aria-hidden': 'true' }, icon('chevron', 16))),
+      isOpen ? el('div.rq-detail', card(b)) : null);
   }
 
   function card(b) {
