@@ -85,7 +85,7 @@ import * as investors from './investors.js';
 import * as supabase from './supabase.js';
 import { startReminders } from './reminders.js';
 import { enabled as stateSyncEnabled, flush as flushState, mirror as mirrorState, schedulePush } from './state-sync.js';
-import { cancelBooking, markScheduled } from './money/experts.js';
+import { cancelBooking, markScheduled, payoutDetails } from './money/experts.js';
 import * as settlement from './money/settlement.js';
 import * as security from './security.js';
 
@@ -7948,8 +7948,27 @@ function hasFutureHours(m, now = Date.now()) {
     && hs.some((h) => Date.parse(`${d}T00:00:00Z`) + Number(h) * 3600_000 > now));
 }
 const availNotified = new Set();      // `${mentorId}:${day}` already told this process
+const payoutNotified = new Set();
 async function sweepAvailability(now = Date.now()) {
   const day = new Date(now).toISOString().slice(0, 10);
+  /* Payment setup: once a day, a verified mentor with nowhere to send their
+     share (no UPI id under manual payouts) is reminded. Under Razorpay Route
+     the account lives elsewhere, and `legacy` says so — skipped then. */
+  for (const m of mentors) {
+    if (m.status !== 'active' || m.onboarding === 'required') continue;
+    const key = `${m.id}:${day}`;
+    if (payoutNotified.has(key)) continue;
+    const d = await payoutDetails(m.id).catch(() => null);
+    if (!d || d.legacy || d.configured) continue;
+    payoutNotified.add(key);
+    await notify({
+      role: 'mentor', sub: m.id, kind: 'payout-missing',
+      title: 'Finish your payment setup',
+      body: 'Add the UPI ID your share of paid sessions is sent to — until then there is nowhere to pay you.',
+      href: '/mentor', meta: { reason: 'no-payout-details' },
+      dedupeKey: `payout-missing:${m.id}:${day}`,
+    });
+  }
   for (const m of mentors) {
     if (m.status !== 'active' || m.onboarding === 'required' || hasFutureHours(m, now)) continue;
     const key = `${m.id}:${day}`;

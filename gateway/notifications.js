@@ -98,6 +98,8 @@ export const KINDS = {
   'idea-comment': { ring: false, icon: 'message', title: 'New comment' },
   /* A verified mentor with no open hours ahead: founders cannot book them. */
   'availability-missing': { ring: false, icon: 'calendar', title: 'Set your availability' },
+  /* A verified mentor with nowhere to send their share of paid sessions. */
+  'payout-missing': { ring: false, icon: 'lock', title: 'Finish your payment setup' },
   /* An administrator acted on this account. Quiet, because the person is
      either already locked out — in which case the bell is not how they find
      out — or has just been let back in and will see it when they return. */

@@ -404,24 +404,67 @@ input,select,textarea{font:inherit;color:inherit}
    the founder app. The top bar's left end is painted as the rail's head so
    the two read as one column; the page content moves right of it. Below
    1000px nothing changes: the sections are the scrolling strip again. */
+.mrail-toggle{display:none}
 @media(min-width:1001px){
   body:has(.console){--rail:252px}
-  body:has(.console) .app{padding-left:calc(var(--rail) + 28px);padding-right:28px}
-  body:has(.console) .topbar-in{padding-left:calc(var(--rail) + 28px);padding-right:28px}
-  body:has(.console) .topbar::before{content:'';position:absolute;left:0;top:0;bottom:-1px;width:var(--rail);
+  body:has(.console) .mrail-toggle{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:8px;
+    border:0;background:transparent;color:var(--muted);cursor:pointer;flex:none;
+    transition:background-color .15s ease,color .15s ease}
+  body:has(.console) .mrail-toggle:hover{background:var(--g50);color:var(--ink)}
+  body:has(.console) .mrail-toggle:focus-visible{outline:2px solid #16B8B0;outline-offset:2px}
+
+  /* rail open */
+  body:not(.mrail-off):has(.console) .app{padding-left:calc(var(--rail) + 28px);padding-right:28px}
+  body:not(.mrail-off):has(.console) .topbar-in{padding-left:calc(var(--rail) + 28px);padding-right:28px}
+  body:not(.mrail-off):has(.console) .topbar::before{content:'';position:absolute;left:0;top:0;bottom:-1px;width:var(--rail);
     background:var(--sidebar,#FAFAFA);border-right:1px solid var(--line)}
-  body:has(.console) .topbar .logo{position:absolute;left:22px;top:50%;transform:translateY(-50%);z-index:1}
-  .console{display:block}
-  .console>.tabwrap{position:fixed;left:0;top:0;bottom:0;width:var(--rail);z-index:39;margin:0;
+  body:not(.mrail-off):has(.console) .topbar .logo{position:absolute;left:22px;top:50%;transform:translateY(-50%);z-index:1}
+  body:not(.mrail-off):has(.console) .mrail-toggle{position:absolute;left:calc(var(--rail) - 42px);top:50%;
+    transform:translateY(-50%);z-index:1}
+  body:not(.mrail-off) .console{display:block}
+  body:not(.mrail-off) .console>.tabwrap{position:fixed;left:0;top:0;bottom:0;width:var(--rail);z-index:39;margin:0;
     background:var(--sidebar,#FAFAFA);border-right:1px solid var(--line);padding:78px 12px 24px;overflow-y:auto}
-  .console .tabs{border-right:0;padding-right:0;gap:2px}
-  .console .tabs button{padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;color:var(--ink2)}
-  .console .tabs button.on{background:var(--g100,#F5F5F5);color:var(--ink)}
-  .console>.tabwrap::before{content:'Console';display:block;padding:0 12px 8px;font-size:11.5px;font-weight:600;
+  body:not(.mrail-off) .console .tabs{border-right:0;padding-right:0;gap:2px}
+  body:not(.mrail-off) .console .tabs button{padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;color:var(--ink2)}
+  body:not(.mrail-off) .console .tabs button.on{background:var(--g100,#F5F5F5);color:var(--ink)}
+  body:not(.mrail-off) .console>.tabwrap::before{content:'Console';display:block;padding:0 12px 8px;font-size:11.5px;font-weight:600;
     letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+
+  /* rail closed: the sections become the strip across the top of the page */
+  body.mrail-off .topbar-in{gap:10px}
+  body.mrail-off .console{display:block}
+  body.mrail-off .console>.tabwrap{position:relative;top:auto;margin-bottom:22px}
+  body.mrail-off .console .tabs{flex-direction:row;gap:22px;overflow-x:auto;border-right:0;padding-right:0;
+    border-bottom:1px solid var(--line)}
+  body.mrail-off .console .tabs button{display:inline-flex;width:auto;padding:10px 0 12px;border-radius:0;white-space:nowrap;
+    background:none!important;border-bottom:2px solid transparent;margin-bottom:-1px}
+  body.mrail-off .console .tabs button.on{border-bottom-color:var(--ink);color:var(--ink)}
+  body.mrail-off .console .tabs .count{margin-left:6px}
 }
 :root[data-theme="dark"] body:has(.console) .topbar::before,
 :root[data-theme="dark"] .console>.tabwrap{background:#0A0A0A}
+:root[data-theme="dark"] body.mrail-off .console>.tabwrap{background:transparent}
+
+/* next session card at the top of the console */
+.nextmt{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:14px;
+  padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--th-surface,#fff);
+  box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.nextmt.now{border-color:#16B8B0;box-shadow:0 0 0 3px rgba(22,184,176,.18)}
+.nextmt-l{display:flex;flex-direction:column;gap:3px;min-width:0}
+.nextmt-eye{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--muted)}
+.nextmt.now .nextmt-eye{color:var(--ink)}
+.nextmt-eye i{width:8px;height:8px;border-radius:50%;background:#16B8B0;animation:nm-pulse 1.6s ease-out infinite}
+@keyframes nm-pulse{0%{box-shadow:0 0 0 0 rgba(22,184,176,.6)}100%{box-shadow:0 0 0 9px rgba(22,184,176,0)}}
+.nextmt-who{font-size:16px;line-height:1.35}
+.nextmt-who b{font-weight:600}
+.nextmt-when{font-size:13.5px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.nextmt-cd{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--g50);border:1px solid var(--line)}
+.nextmt-link{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.nextmt-link.warn{font-family:inherit;color:var(--danger)}
+.nextmt-r{display:flex;gap:8px;flex-wrap:wrap}
+.nextmt-r a.btn{text-decoration:none}
+@media (prefers-reduced-motion:reduce){.nextmt-eye i{animation:none}}
 
 /* the profile step's list of what is still missing */
 .pg-need{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;padding:10px 12px;
@@ -2325,10 +2368,26 @@ function App(){
     return ()=>clearInterval(t);
   },[me&&me.id,me&&me.status]);
 
+  const [railOff,setRailOff]=useState(()=>{try{return localStorage.getItem('vwp.mentor.rail')==='off'}catch(e){return false}});
+  useEffect(()=>{ document.body.classList.toggle('mrail-off',railOff);
+    try{ localStorage.setItem('vwp.mentor.rail',railOff?'off':'on') }catch(e){} },[railOff]);
+  const toggleRail=()=>setRailOff(v=>!v);
+  useEffect(()=>{ const k=e=>{ if((e.ctrlKey||e.metaKey)&&(e.key==='b'||e.key==='B')){ e.preventDefault(); toggleRail() } };
+    window.addEventListener('keydown',k); return ()=>window.removeEventListener('keydown',k) },[]);
+
   return <>
     <div className="topbar"><div className="topbar-in">
       <div className="logo"><img className="mark" src="/assets/logo.svg" alt="" aria-hidden="true"/>
         <span>ValWithProof<small>MENTOR PORTAL</small></span></div>
+      {/* Opens and closes the left sidebar (laptop only). Remembered on this
+          device. When closed, the sections become the strip across the top. */}
+      <button className="mrail-toggle" type="button" onClick={toggleRail}
+        title={railOff?'Show sidebar':'Hide sidebar'} aria-label={railOff?'Show sidebar':'Hide sidebar'}
+        aria-pressed={!railOff}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"
+          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/></svg>
+      </button>
       <div className="spacer"/>
       {/* Everything belonging to "you", in one place.
 
@@ -5362,6 +5421,14 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      different answers to "is this mentor reachable" is how one screen ends up
      congratulating a mentor the other is still waiting on. */
   const needsSetup=!me.meetLink;
+  /* Payment setup: where this mentor's share is sent. Asked of the gateway
+     once and again whenever they leave the Payment setup tab. null = unknown. */
+  const [payoutOk,setPayoutOk]=useState(null);
+  useEffect(()=>{ let dead=false;
+    fetch('/api/payout/setup',{cache:'no-store',credentials:'same-origin'})
+      .then(r=>r.ok?r.json():null).then(d=>{ if(!dead&&d) { const p=d.payout||{}; setPayoutOk(p.legacy?null:Boolean(p.configured)) } })
+      .catch(()=>{});
+    return ()=>{dead=true} },[me.id,tab==='payout']);
   const mine=bookings.filter(b=>b.mentorId===me.id);
   const reqs=mine.filter(b=>b.status==='pending');
   const conf=mine.filter(b=>['confirmed','rescheduled'].includes(b.status));
@@ -6186,6 +6253,55 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         for every founder and every session.
         <div style={{marginTop:10}}>
           <button className="btn sm p" onClick={()=>setTab('setup')}>Add your meeting link</button>
+        </div></div></div>}
+
+    {/* ── the next session, with its link and time ─────────────────────── */}
+    {(()=>{
+      const MIN=60000;
+      const startOf=b=>/^\d{4}-\d{2}-\d{2}$/.test(b.date||'')?Date.parse(b.date+'T00:00:00Z')+Number(b.utcHour)*3600000:null;
+      const mins=Number(me.sessionMins)||45;
+      const next=mine.filter(b=>b.status==='confirmed'&&!overFor(b))
+        .map(b=>({b,st:startOf(b)})).filter(x=>x.st!==null&&x.st+(mins+45)*MIN>now)
+        .sort((a,c)=>a.st-c.st);
+      if(!next.length) return null;
+      const {b,st}=next[0];
+      const live=now>=st&&now<st+mins*MIN, soon=!live&&st-now<=10*MIN&&st>now, over=now>=st+mins*MIN;
+      const loc=new Date(st+(Number(me.tzOff)||5.5)*3600000);
+      const hh=loc.getUTCHours(),mm=loc.getUTCMinutes();
+      const t=(h,m)=>((h%12)||12)+':'+String(m).padStart(2,'0')+' '+(h>=12?'PM':'AM');
+      const endLoc=new Date(loc.getTime()+mins*MIN);
+      const day=DNAME[loc.getUTCDay()]+' '+loc.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][loc.getUTCMonth()];
+      const left=st-now, dd=Math.floor(left/86400000), hrs=Math.floor(left/3600000), m=Math.ceil(left/MIN);
+      const when=live?'Happening now':over?'Running over — still open':soon?'Starts in '+m+' min'
+        :dd>=1?'In '+dd+' day'+(dd>1?'s':''):hrs>=1?'In '+hrs+' hour'+(hrs>1?'s':''):'Starts in '+m+' min';
+      const who=b.founderName||'A founder';
+      return <div className={'nextmt'+(live||soon?' now':'')}>
+        <div className="nextmt-l">
+          <span className="nextmt-eye">{live?<><i/>Live now</>:'Next session'}</span>
+          <div className="nextmt-who"><b>{who}</b>{b.topic?<> · {b.topic}</>:null}</div>
+          <div className="nextmt-when">{day} · {t(hh,mm)} – {t(endLoc.getUTCHours(),endLoc.getUTCMinutes())} your time
+            <span className="nextmt-cd">{when}</span></div>
+          {me.meetLink
+            ? <div className="nextmt-link">{me.meetLink.replace(/^https?:\/\//,'')}</div>
+            : <div className="nextmt-link warn">No Meet link yet — add it in Session setup.</div>}
+        </div>
+        <div className="nextmt-r">
+          {me.meetLink && <a className={'btn '+(live||soon?'p':'')} href={me.meetLink} target="_blank"
+            rel="noopener noreferrer">{live||soon?'Join now ↗':'Join Google Meet ↗'}</a>}
+          <button className="btn" onClick={()=>joinMeeting(b)}>Open workspace</button>
+          {next.length>1 && <button className="btn gh" onClick={()=>setTab('upc')}>
+            +{next.length-1} more</button>}
+        </div>
+      </div>;
+    })()}
+
+    {/* Payment setup — where the mentor's share of paid sessions is sent. */}
+    {me.status==='active' && payoutOk===false && tab!=='payout' && <div className="banner warn pay-warn" style={{marginTop:14}}>
+      <span>!</span>
+      <div><b>Payment setup is not done.</b> Add the UPI ID your share of paid sessions is sent to —
+        until then there is nowhere to pay you.
+        <div style={{marginTop:10}}>
+          <button className="btn sm p" onClick={()=>setTab('payout')}>Set up payments</button>
         </div></div></div>}
 
     {/* No open hours ahead — founders have nothing to book. Same fact the
