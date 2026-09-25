@@ -167,3 +167,53 @@
   .jy-body, .jy-acts { margin-left: 0; }
   .jy-acts .jy-mini { flex: 1; text-align: center; }
 }
+
+/* ══ the journey in one box ═════════════════════════════════════════════════
+   Header, headline score, next step and the steps all sit inside a single
+   card. Inside it the steps are rows on a timeline — numbered dots joined by
+   a line — rather than a stack of separate cards. */
+.jy-box{
+  background:var(--card,var(--surface));color:var(--card-foreground,var(--text));
+  border:1px solid var(--border,var(--line));border-radius:16px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px -12px rgba(0,0,0,.08);
+  padding:22px 24px 8px;
+}
+.jy-box .jy-hd{padding-bottom:16px;margin:0 0 16px;border-bottom:1px solid var(--border,var(--line))}
+.jy-box .jy-proof{border-radius:12px}
+.jy-box .jy-next{border-radius:12px}
+
+.jy-box .jy-steps{gap:0}
+.jy-box .jy-card,
+.jy-box .jy-card[data-state]{
+  position:relative;border:0;border-radius:0;background:transparent;box-shadow:none;
+  padding:18px 0 18px;border-top:1px solid var(--border,var(--line));
+}
+.jy-box .jy-card:first-child{border-top:0;padding-top:6px}
+.jy-box .jy-card[data-state="off"]{background:transparent;opacity:.8}
+/* the timeline: a line from each dot down to the next */
+.jy-box .jy-card:not(:last-child)::after{
+  content:'';position:absolute;left:13px;top:46px;bottom:-6px;width:2px;border-radius:2px;
+  background:var(--border,var(--line));
+}
+.jy-box .jy-card:first-child:not(:last-child)::after{top:34px}
+.jy-box .jy-card[data-state="done"]:not(:last-child)::after{background:var(--foreground,#0a0a0a);opacity:.85}
+.jy-box .jy-num{position:relative;z-index:1;width:28px;height:28px;font-size:12.5px;
+  background:var(--card,var(--surface));border:1.5px solid var(--border,var(--line))}
+.jy-box .jy-card[data-state="done"] .jy-num{background:var(--foreground,#0a0a0a);color:var(--background,#fff);border-color:var(--foreground,#0a0a0a)}
+.jy-box .jy-card[data-state="running"] .jy-num{border-color:#16B8B0;color:#0E8F89}
+.jy-box .jy-hd-txt h3{font-size:15.5px}
+/* results sit in a soft well under the step title */
+.jy-box .jy-body{margin:12px 0 0 42px;padding:14px 16px;border-radius:12px;
+  background:rgba(0,0,0,.025);border:1px solid var(--border,var(--line))}
+:root[data-theme="dark"] .jy-box .jy-body{background:rgba(255,255,255,.035)}
+.jy-box .jy-body > :last-child{margin-bottom:0}
+.jy-box .jy-facts{gap:10px 28px}
+.jy-box .jy-fact b{font-size:17px}
+.jy-box .jy-acts{margin:12px 0 0 42px}
+.jy-box .jy-state{text-transform:lowercase}
+.jy-box .jy-state::first-letter{text-transform:uppercase}
+@media (max-width:620px){
+  .jy-box{padding:16px 16px 4px;border-radius:14px}
+  .jy-box .jy-body,.jy-box .jy-acts{margin-left:0}
+  .jy-box .jy-card::after{display:none}
+}

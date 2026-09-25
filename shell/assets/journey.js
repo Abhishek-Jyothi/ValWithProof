@@ -246,7 +246,7 @@ function paint() {
   const anyRunnable = steps.some((s) => s.runnable && s.status !== 'running' && s.status !== 'done');
   const running = (view.running ?? []).length > 0;
 
-  el.innerHTML = `
+  el.innerHTML = `<div class="jy-box">
     <div class="jy-hd">
       <div class="jy-hd-l">
         <h2>Your validation</h2>
@@ -267,7 +267,7 @@ function paint() {
       <div class="jy-next-t"><b>Next — ${esc(view.next.label)}</b><span>${esc(view.next.why ?? '')}</span></div>
       <button class="jy-mini go" data-next="${esc(view.next.id)}">Do it</button>
     </div>` : ''}
-    <ol class="jy-steps">${steps.map(card).join('')}</ol>`;
+    <ol class="jy-steps">${steps.map(card).join('')}</ol></div>`;
 }
 
 /* ── talking to the gateway ─────────────────────────────────────────────── */
