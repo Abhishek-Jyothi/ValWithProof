@@ -196,14 +196,28 @@ function subscribeToDecisions(root) {
   onLeave(closeWire);
 }
 
-export function meetingsView(root) {
+/* Two tabs are drawn by this one view.
+
+   Requests  — what the founder has asked for and is still waiting on: sent
+               and unanswered (`pending`), or answered with a different time
+               the founder has not agreed to yet (`rescheduled`).
+   My meetings — what is actually booked (`confirmed`), and the past.
+
+   The mode is remembered because this view re-enters itself (the repaint
+   tick, the live stream, every button) without being told which tab it is. */
+let viewMode = 'meetings';
+const isRequest = (b) => b.status === 'pending' || b.status === 'rescheduled';
+
+export function meetingsView(root, opts) {
+  if (opts?.mode) viewMode = opts.mode;
+  const requests = viewMode === 'requests';
   const account = state.account;
   /* Soonest first, and a booking with an agreed time outranks one still
      waiting for an answer whatever order the server happened to return them
      in. A page whose top card is next week's meeting while today's is third
      is a page you have to read rather than glance at. */
   const live = state.bookings
-    .filter(b => ['pending', 'confirmed', 'rescheduled'].includes(b.status))
+    .filter(b => (requests ? isRequest(b) : b.status === 'confirmed'))
     .slice()
     .sort((a, b) => {
       const sa = startMs(a);
@@ -215,7 +229,19 @@ export function meetingsView(root) {
     });
   const past = state.bookings.filter(b => ['done', 'cancelled', 'declined'].includes(b.status));
 
-  mount(root,
+  if (requests) {
+    mount(root,
+      el('h1', 'Requests'),
+      el('p.sub', 'Sessions you have asked for that a mentor has not confirmed yet. ',
+        'Once a mentor accepts, the session moves to My meetings. ',
+        'A request that is declined is refunded in full.'),
+      el('div.card', { style: { marginBottom: '16px' } },
+        live.length
+          ? live.map(card)
+          : el('div.empty', icon('calendar', 28), 'No pending requests.',
+              el('div', { style: { marginTop: '12px' } },
+                el('button.btn.p', { onclick: () => navigate('/match') }, 'Find a mentor')))));
+  } else mount(root,
     el('h1', 'My meetings'),
     el('p.sub', 'Every meeting gets its own Google Meet room, created the moment you send the request. ',
       'The room opens once the mentor confirms a slot.'),
@@ -223,8 +249,11 @@ export function meetingsView(root) {
       live.length
         ? live.map(card)
         : el('div.empty', icon('calendar', 28), 'Nothing scheduled.',
-            el('div', { style: { marginTop: '12px' } },
-              el('button.btn.p', { onclick: () => navigate('/match') }, 'Find a mentor')))),
+            state.bookings.some(isRequest)
+              ? el('div', { style: { marginTop: '12px' } },
+                  el('button.btn', { onclick: () => navigate('/requests') }, 'See pending requests'))
+              : el('div', { style: { marginTop: '12px' } },
+                  el('button.btn.p', { onclick: () => navigate('/match') }, 'Find a mentor')))),
     past.length ? el('div',
       el('h3', { style: { marginTop: '20px' } }, 'Past'),
       el('div.card', past.map(pastCard))) : null);

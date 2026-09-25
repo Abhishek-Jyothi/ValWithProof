@@ -1823,7 +1823,7 @@ export async function mentorView(root, id) {
         : `Request sent to ${m.name}`);
       sheetOpen = false;
       sheetBody = null;
-      navigate('/meetings');
+      navigate('/requests');
     } catch (err) {
       /* `detail` first. An error body carries a machine token in `error` and
          the sentence for a person in `detail`, and showing the token — which

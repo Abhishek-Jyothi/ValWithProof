@@ -32,6 +32,10 @@ const TABS = [
      is no longer offered a second time here. /browse still resolves — to the
      same catalog — so old links keep working. */
   ['match', 'Find a mentor', '/match'],
+  /* Beside Find a mentor because it is the next step after it: sessions the
+     founder has asked for that no mentor has confirmed yet. Confirmed ones
+     live in My meetings. See views/meetings.js. */
+  ['requests', 'Requests', '/requests'],
   ['meetings', 'My meetings', '/meetings'],
   ['messages', 'Messages', '/messages'],
   /* Last, and a section rather than a settings page, because it is the one
@@ -95,6 +99,7 @@ async function boot() {
     '/match': 'match',
     '/mentor/:id': 'mentor',
     '/meetings': 'meetings',
+    '/requests': 'requests',
     '/browse': 'browse',
     /* The product sidebar's "Browse mentors": the catalog and nothing else —
        no mode switch, no tab row. See catalog-only in app.css. */
@@ -116,7 +121,8 @@ function render(name, params) {
       case 'mentor':   return void mentorView(view, params.id);
       case 'browse':
       case 'catalog':  return void browseView(view);
-      case 'meetings': return void meetingsView(view);
+      case 'meetings': return void meetingsView(view, { mode: 'meetings' });
+      case 'requests': return void meetingsView(view, { mode: 'requests' });
       case 'messages': return void messagesView(view, params.mentorId);
       case 'session':  return void sessionView(view);
       case 'pitch':    return void pitchView(view);
@@ -223,12 +229,14 @@ function paintChrome() {
   const path = currentPath();
   const seg = `/${path.split('/')[1]}`;
   const active = (path.startsWith('/mentor') || seg === '/browse' || seg === '/catalog') ? '/match' : seg;
-  const live = liveBookings().length;
+  const live = state.bookings.filter(b => b.status === 'confirmed').length;
+  const waiting = state.bookings.filter(b => b.status === 'pending' || b.status === 'rescheduled').length;
   const unread = unreadCount();
 
   mount($('#tabs'), TABS.map(([key, label, href]) => {
     const badge =
-      key === 'meetings' && live ? el('span.count', live)
+      key === 'requests' && waiting ? el('span.count', { title: `${waiting} waiting on a mentor` }, waiting)
+      : key === 'meetings' && live ? el('span.count', live)
       : key === 'messages' && unread ? el('span.count', unread)
       /* Not a count — there is nothing to count. A dot, because an unfinished
          setup is one fact and "1" beside it would read as one notification. */

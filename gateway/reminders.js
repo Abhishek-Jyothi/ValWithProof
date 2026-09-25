@@ -783,7 +783,7 @@ function bellFor(kind, { b, mentor, founder, ownerId }) {
         role: 'founder', sub: ownerId, kind: 'booking-requested',
         title: `Request sent to ${mentorName}`,
         body: `${topic} · ${n === 1 ? 'one time' : `${n} times`} offered — waiting on them`,
-        href: '/app/meetings', meta: { bookingId: b.id }, dedupeKey: key,
+        href: '/app/requests', meta: { bookingId: b.id }, dedupeKey: key,
       });
     }
     return out;
