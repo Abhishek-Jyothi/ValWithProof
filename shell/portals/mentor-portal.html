@@ -466,6 +466,72 @@ input,select,textarea{font:inherit;color:inherit}
 .tabs button{display:inline-flex;align-items:center;gap:9px}
 @media(min-width:1001px){ body:not(.mrail-off) .console .tabs button{gap:11px} }
 
+/* ── console sections: motion ───────────────────────────────────────────────
+   The sections slide in one after another when the console opens, the
+   current one's icon settles with a small pop, and every icon has its own
+   hover motion that says what the section is: the bulb glows, the tray
+   drops, the chat bubble wiggles, the clock hand turns, the tick draws, the
+   history arrow winds back, the camera blinks, the trend draws, the wallet
+   shakes, the badge turns. Everything stops under prefers-reduced-motion. */
+.console .tabs button{animation:mt-in .42s cubic-bezier(.2,.8,.2,1) both}
+.console .tabs button:nth-child(1){animation-delay:.02s}.console .tabs button:nth-child(2){animation-delay:.05s}
+.console .tabs button:nth-child(3){animation-delay:.08s}.console .tabs button:nth-child(4){animation-delay:.11s}
+.console .tabs button:nth-child(5){animation-delay:.14s}.console .tabs button:nth-child(6){animation-delay:.17s}
+.console .tabs button:nth-child(7){animation-delay:.20s}.console .tabs button:nth-child(8){animation-delay:.23s}
+.console .tabs button:nth-child(9){animation-delay:.26s}.console .tabs button:nth-child(10){animation-delay:.29s}
+@keyframes mt-in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+
+.navico{overflow:visible;transition:color .15s ease,transform .25s cubic-bezier(.2,.9,.3,1.4)}
+.navico *{transform-box:fill-box;transform-origin:center}
+.tabs button:hover .navico,.tabs button:focus-visible .navico{transform:scale(1.12)}
+.tabs button:active .navico{transform:scale(.92)}
+.tabs button.on .navico{animation:mt-pop .45s cubic-bezier(.2,.9,.3,1.5) both}
+@keyframes mt-pop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.console .tabs .count{animation:mt-badge .5s cubic-bezier(.2,.9,.3,1.6) .35s both}
+@keyframes mt-badge{from{transform:scale(0)}to{transform:scale(1)}}
+
+/* bulb — glows */
+.tabs button:hover .ni-browse{animation:mt-glow 1.2s ease-in-out infinite}
+@keyframes mt-glow{0%,100%{filter:drop-shadow(0 0 0 rgba(22,184,176,0))}50%{filter:drop-shadow(0 0 4px rgba(22,184,176,.9))}}
+.tabs button:hover .ni-browse path:first-child{animation:mt-rise 1.2s ease-in-out infinite}
+@keyframes mt-rise{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+/* tray — drops something in */
+.tabs button:hover .ni-requests polyline{animation:mt-drop .9s ease-in-out infinite}
+@keyframes mt-drop{0%,100%{transform:translateY(0)}40%{transform:translateY(2px)}}
+/* chat — wiggles */
+.tabs button:hover .ni-inbox{animation:mt-wig .7s ease-in-out infinite}
+@keyframes mt-wig{0%,100%{transform:scale(1.12) rotate(0)}25%{transform:scale(1.12) rotate(-8deg)}75%{transform:scale(1.12) rotate(8deg)}}
+/* calendar clock — hand turns */
+.ni-sched path:nth-of-type(5){transform-origin:0% 100%}
+.tabs button:hover .ni-sched path:nth-of-type(5){animation:mt-spin 1.4s linear infinite}
+@keyframes mt-spin{to{transform:rotate(360deg)}}
+/* confirmed — tick draws */
+.ni-upc path:last-child,.ni-prof path:last-child{stroke-dasharray:10;stroke-dashoffset:0}
+.tabs button:hover .ni-upc path:last-child,.tabs button:hover .ni-prof path:last-child{animation:mt-draw 1.1s ease-in-out infinite}
+@keyframes mt-draw{0%{stroke-dashoffset:10}50%,100%{stroke-dashoffset:0}}
+/* history — winds back */
+.tabs button:hover .ni-hist{animation:mt-back 1.2s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes mt-back{0%{transform:scale(1.12) rotate(0)}70%,100%{transform:scale(1.12) rotate(-360deg)}}
+/* video — camera blinks */
+.tabs button:hover .ni-setup rect{animation:mt-blink 1s ease-in-out infinite}
+@keyframes mt-blink{0%,100%{opacity:1}50%{opacity:.35}}
+.tabs button:hover .ni-setup path{animation:mt-nudge 1s ease-in-out infinite}
+@keyframes mt-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(1.5px)}}
+/* earnings — trend draws */
+.ni-earn polyline{stroke-dasharray:30;stroke-dashoffset:0}
+.tabs button:hover .ni-earn polyline{animation:mt-trend 1.3s ease-in-out infinite}
+@keyframes mt-trend{0%{stroke-dashoffset:30}55%,100%{stroke-dashoffset:0}}
+/* wallet — shakes */
+.tabs button:hover .ni-payout{animation:mt-shake .6s ease-in-out infinite}
+@keyframes mt-shake{0%,100%{transform:scale(1.12) translateX(0)}25%{transform:scale(1.12) translateX(-1.5px)}75%{transform:scale(1.12) translateX(1.5px)}}
+/* badge — turns */
+.tabs button:hover .ni-prof path:first-child{animation:mt-spin 3s linear infinite}
+
+@media (prefers-reduced-motion:reduce){
+  .console .tabs button,.console .tabs .count,.navico,.navico *,.tabs button.on .navico{animation:none !important;transition:none !important}
+  .tabs button:hover .navico{transform:none}
+}
+
 a.btn{text-decoration:none}
 /* next session card at the top of the console — date tile · details · one action */
 .nextmt{display:flex;align-items:center;gap:18px;margin-top:14px;padding:16px 18px;
@@ -1364,7 +1430,7 @@ const NAV_ICONS={
   prof:'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
 };
 function NavIco({n}){
-  return <svg className="navico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  return <svg className={'navico ni-'+n} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
     dangerouslySetInnerHTML={{__html:NAV_ICONS[n]||''}}/>;
 }
