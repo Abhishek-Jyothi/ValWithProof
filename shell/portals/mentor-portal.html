@@ -5351,7 +5351,14 @@ function SessionWaitSheet({ring,onRingAgain,onClose}){
   const [now,setNow]=useState(Date.now());
   useEffect(()=>{ const t=setInterval(()=>setNow(Date.now()),500); return ()=>clearInterval(t) },[]);
   const status=ring.status==='ringing'&&now>ring.ringUntil?'missed':ring.status;
-  useEffect(()=>{ if(status==='joined'){ const t=setTimeout(onClose,4000); return ()=>clearTimeout(t) } },[status]);
+  /* The founder answered: straight into Google Meet. A new tab if the
+     browser allows one without a click, otherwise this tab goes there. */
+  useEffect(()=>{ if(status!=='joined') return;
+    const t=setTimeout(()=>{
+      const w=window.open(ring.meetUrl,'_blank');
+      if(w){ try{ w.opener=null }catch{} onClose() } else location.href=ring.meetUrl;
+    },1200);
+    return ()=>clearTimeout(t) },[status]);
   const left=Math.max(0,ring.ringUntil-now);
   const mmss=ms=>{const t=Math.round(ms/1000); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
   const name=ring.founderName||'The founder', first=name.split(' ')[0];
@@ -5374,11 +5381,11 @@ function SessionWaitSheet({ring,onRingAgain,onClose}){
         {ring.topic && <div className="ringsheet-goal">{ring.topic}</div>}
         {status==='ringing' && <div className="swait" role="status">
           <span className="swait-dots"><i/><i/><i/></span>Waiting for {first} to join…</div>}
-        {status==='joined' && <div className="ringsheet-step" role="status"><b>{first} joined.</b> See you in Google Meet.</div>}
+        {status==='joined' && <div className="ringsheet-step" role="status"><b>{first} joined.</b> Opening Google Meet…</div>}
         {status==='later' && <div className="ringsheet-step" role="status"><b>{first} is on their way.</b> They pressed Later — stay in the room.</div>}
         {status==='missed' && <div className="ringsheet-step warn" role="status"><b>No answer yet.</b> {first} may be away from ValWithProof — ring again or wait in the room.</div>}
         <div className="ringsheet-meta">
-          <span className="ringsheet-note">{ring.sessionMins||45} min · your Google Meet is open in another tab</span>
+          <span className="ringsheet-note">{ring.sessionMins||45} min · Google Meet opens as soon as {first} joins</span>
           {status==='ringing' && <span className="ringsheet-clockwrap">
             <span className={'ringsheet-clock'+(left<30000?' urgent':'')}>{mmss(left)}</span><small>ringing</small></span>}
         </div>
@@ -6468,8 +6475,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
             : <div className="nextmt-link warn">No Meet link yet — add it in Session setup.</div>}
         </div>
         <div className="nextmt-r">
-          {me.meetLink && <a className={'btn '+(live||soon?'p':'')} href={me.meetLink} target="_blank"
-            rel="noopener noreferrer" onClick={()=>ringFounder(b)}>{live||soon?'Join now ↗':'Join Google Meet ↗'}</a>}
+          {me.meetLink && <button className={'btn '+(live||soon?'p':'')}
+            onClick={()=>ringFounder(b)}>{live||soon?'Join now ↗':'Join Google Meet ↗'}</button>}
           {next.length>1 && <button className="btn gh" onClick={()=>setTab('upc')}>
             +{next.length-1} more</button>}
         </div>
@@ -6987,9 +6994,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
               {overFor(b)
                 ? <span className="tag" title="The link closed when this meeting ended">✓ Meeting ended</span>
                 : me.meetLink
-                  ? <a className="btn sm p" href={me.meetLink} target="_blank" rel="noopener noreferrer"
-                       onClick={()=>ringFounder(b)}>
-                      Join Google Meet ↗</a>
+                  ? <button className="btn sm p" onClick={()=>ringFounder(b)}>
+                      Join Google Meet ↗</button>
                   : <button className="btn sm" style={{borderColor:'#ffffff',background:'var(--warn-soft)',color:'var(--th-ink,#000000)'}}
                       title="Founders have no Join button until you add one"
                       onClick={()=>setTab('setup')}>Add your Meet link</button>}
