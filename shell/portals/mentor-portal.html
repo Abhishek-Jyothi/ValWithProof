@@ -445,6 +445,11 @@ input,select,textarea{font:inherit;color:inherit}
 :root[data-theme="dark"] .console>.tabwrap{background:#0A0A0A}
 :root[data-theme="dark"] body.mrail-off .console>.tabwrap{background:transparent}
 
+.navico{flex:none;color:var(--muted);transition:color .15s ease}
+.tabs button:hover .navico,.tabs button.on .navico{color:var(--ink)}
+.tabs button{display:inline-flex;align-items:center;gap:9px}
+@media(min-width:1001px){ body:not(.mrail-off) .console .tabs button{gap:11px} }
+
 /* next session card at the top of the console */
 .nextmt{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:14px;
   padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--th-surface,#fff);
@@ -1293,6 +1298,28 @@ const {useState,useMemo,useRef,useEffect,Fragment} = React;
    already does.
 
    Nothing here knows what the tabs are. It takes children. */
+/* ── one icon per console section ──────────────────────────────────────────
+   Lucide-style line icons, one drawing per destination so no two sections
+   look alike: ideas, incoming requests, messages, open hours, confirmed
+   sessions, past sessions, the video room, earnings, payouts, credentials. */
+const NAV_ICONS={
+  browse:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  requests:'<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  inbox:'<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>',
+  sched:'<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M17.5 17.5 16 16.3V14"/><circle cx="16" cy="16" r="6"/>',
+  upc:'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+  hist:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  setup:'<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  earn:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+  payout:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  prof:'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
+};
+function NavIco({n}){
+  return <svg className="navico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+    dangerouslySetInnerHTML={{__html:NAV_ICONS[n]||''}}/>;
+}
+
 function TabStrip({children}){
   const ref = useRef(null);
   const [edges, setEdges] = useState({l:false, r:false});
@@ -6442,20 +6469,20 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           is the only tab a mentor comes here to CHOOSE, so it is the one the
           console opens on. */}
       <button className={tab==='browse'?'on':''} onClick={()=>setTab('browse')}>
-        Browse founder ideas</button>
+        <NavIco n="browse"/>Browse founder ideas</button>
       <button className={tab==='requests'?'on':''} onClick={()=>setTab('requests')}>
-        Requests{reqs.length>0 && <span className="count red">{reqs.length}</span>}</button>
+        <NavIco n="requests"/>Requests{reqs.length>0 && <span className="count red">{reqs.length}</span>}</button>
       <button className={tab==='inbox'?'on':''} onClick={()=>setTab('inbox')}>
-        Inbox{unread>0 && <span className="count red">{unread}</span>}</button>
-      <button className={tab==='sched'?'on':''} onClick={()=>setTab('sched')}>Availability</button>
+        <NavIco n="inbox"/>Inbox{unread>0 && <span className="count red">{unread}</span>}</button>
+      <button className={tab==='sched'?'on':''} onClick={()=>setTab('sched')}><NavIco n="sched"/>Availability</button>
       <button className={tab==='upc'?'on':''} onClick={()=>setTab('upc')}>
-        Confirmed{conf.length>0 && <span className="count">{conf.length}</span>}</button>
+        <NavIco n="upc"/>Confirmed{conf.length>0 && <span className="count">{conf.length}</span>}</button>
       <button className={tab==='hist'?'on':''} onClick={()=>setTab('hist')}>
-        History{meetings.length>0 && <span className="count">{meetings.length}</span>}</button>
-      <button className={tab==='setup'?'on':''} onClick={()=>setTab('setup')}>Session setup</button>
-      <button className={tab==='earn'?'on':''} onClick={()=>setTab('earn')}>Earnings</button>
-      <button className={tab==='payout'?'on':''} onClick={()=>setTab('payout')}>Payment setup</button>
-      <button className={tab==='prof'?'on':''} onClick={()=>setTab('prof')}>Profile & credentials</button>
+        <NavIco n="hist"/>History{meetings.length>0 && <span className="count">{meetings.length}</span>}</button>
+      <button className={tab==='setup'?'on':''} onClick={()=>setTab('setup')}><NavIco n="setup"/>Session setup</button>
+      <button className={tab==='earn'?'on':''} onClick={()=>setTab('earn')}><NavIco n="earn"/>Earnings</button>
+      <button className={tab==='payout'?'on':''} onClick={()=>setTab('payout')}><NavIco n="payout"/>Payment setup</button>
+      <button className={tab==='prof'?'on':''} onClick={()=>setTab('prof')}><NavIco n="prof"/>Profile & credentials</button>
     </TabStrip>
 
     <div className="console-main">
