@@ -940,8 +940,28 @@ window.addEventListener('keydown', (e) => {
      nothing else. */
   if (readSession()?.role === 'founder') mountJourney();
 
+  /* Fast while a feature is still coming up, so its dot turns green the
+     moment it can; slow once everything has settled, and not at all while
+     the tab is in the background. This was a flat 2.5 s for every open tab,
+     forever — each one a round trip to the gateway across an ocean on a
+     0.15-CPU instance, competing with the requests a founder was waiting on. */
+  const settled = () => MODULES.every((m) => {
+    const st = moduleState(m.id).state;
+    return st === 'running' || st === 'off';
+  });
+  let pollTimer = null;
+  const schedule = () => {
+    clearTimeout(pollTimer);
+    if (document.hidden) return;
+    pollTimer = setTimeout(async () => { await poll(); schedule(); }, settled() ? 30000 : 2500);
+  };
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) { clearTimeout(pollTimer); return; }
+    await poll();
+    schedule();
+  });
   await poll();
-  setInterval(poll, 2500);
+  schedule();
 })();
 
 /* The profile panel finishing with "Find my mentors" is a navigation, and

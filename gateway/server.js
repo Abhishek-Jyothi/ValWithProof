@@ -45,6 +45,7 @@ import log, { installCrashHandlers } from './log.js';
 import { createServer, request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { randomBytes } from 'node:crypto';
+import { brotliCompressSync, gzipSync, constants as zlibConstants } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize, sep } from 'node:path';
@@ -186,14 +187,43 @@ const TYPES = {
   '.woff2': 'font/woff2',
 };
 
+/* ── compression ──────────────────────────────────────────────────────────
+   The gateway runs on a 0.15-CPU instance an ocean away from most of its
+   users, so bytes on the wire are the expensive part of every response. Text
+   over 1 KB goes out as brotli (or gzip for older clients); the static files
+   are compressed once per deploy and kept, so the CPU is spent a single time.
+   Small bodies are sent as-is — below ~1 KB the headers cost more than the
+   saving. */
+const COMPRESSIBLE = /^(text\/|application\/(json|javascript|xml)|image\/svg)/;
+function pickEncoding(res) {
+  const ae = String(res.req?.headers?.['accept-encoding'] || '');
+  if (/\bbr\b/.test(ae)) return 'br';
+  if (/\bgzip\b/.test(ae)) return 'gzip';
+  return null;
+}
+function encode(buf, enc) {
+  return enc === 'br'
+    ? brotliCompressSync(buf, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 5 } })
+    : gzipSync(buf, { level: 6 });
+}
+/* path|mtime|encoding → compressed bytes. Bounded, because a portal is a few
+   hundred KB and there are only a few dozen static files in the image. */
+const staticCache = new Map();
+const STATIC_CACHE_MAX = 200;
+
 function json(res, status, body) {
-  const payload = JSON.stringify(body);
-  res.writeHead(status, {
+  const payload = Buffer.from(JSON.stringify(body));
+  const headers = {
     'content-type': 'application/json; charset=utf-8',
-    'content-length': Buffer.byteLength(payload),
     'cache-control': 'no-store',
-  });
-  res.end(payload);
+    vary: 'Accept-Encoding',
+  };
+  const enc = payload.length > 1024 ? pickEncoding(res) : null;
+  const out = enc ? encode(payload, enc) : payload;
+  if (enc) headers['content-encoding'] = enc;
+  headers['content-length'] = out.length;
+  res.writeHead(status, headers);
+  res.end(out);
 }
 
 function sendHtml(res, status, html) {
@@ -255,13 +285,27 @@ const connectResultPage = (ok, note) => `<!doctype html><meta charset="utf-8">
 
 async function sendFile(res, path, { store = 'no-cache' } = {}) {
   try {
-    const buf = await readFile(path);
-    res.writeHead(200, {
-      'content-type': TYPES[extname(path).toLowerCase()] || 'application/octet-stream',
-      'content-length': buf.length,
-      'cache-control': store,
-    });
-    res.end(buf);
+    const type = TYPES[extname(path).toLowerCase()] || 'application/octet-stream';
+    const want = COMPRESSIBLE.test(type) ? pickEncoding(res) : null;
+    let entry;   // { bytes, enc }
+    if (want) {
+      const { mtimeMs, size } = statSync(path);
+      const key = `${path}|${mtimeMs}|${size}|${want}`;
+      entry = staticCache.get(key);
+      if (!entry) {
+        const raw = await readFile(path);
+        entry = raw.length > 1024 ? { bytes: encode(raw, want), enc: want } : { bytes: raw, enc: null };
+        if (staticCache.size >= STATIC_CACHE_MAX) staticCache.delete(staticCache.keys().next().value);
+        staticCache.set(key, entry);
+      }
+    } else {
+      entry = { bytes: await readFile(path), enc: null };
+    }
+    const headers = { 'content-type': type, 'cache-control': store, vary: 'Accept-Encoding' };
+    if (entry.enc) headers['content-encoding'] = entry.enc;
+    headers['content-length'] = entry.bytes.length;
+    res.writeHead(200, headers);
+    res.end(entry.bytes);
     return true;
   } catch {
     return false;

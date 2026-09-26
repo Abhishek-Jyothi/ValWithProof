@@ -253,12 +253,24 @@ async function probe(entry) {
   if (entry.status === 'running') entry.status = 'starting';
 }
 
-export function watch(intervalMs = 3000) {
-  const tick = () => Promise.allSettled([...table.values()].map(probe));
+/* Probe fast while anything is still coming up, slowly once everything is.
+   Every probe is real work on the other end — the Experts health check
+   used to spawn a Python process, the APIs server logs each one — and on a
+   0.15-CPU instance a 3-second heartbeat was a steady tax on every founder's
+   request. A service that stops answering is still noticed within
+   `settledMs`, and a request that fails through the proxy is noticed at once. */
+export function watch(intervalMs = 3000, settledMs = 30_000) {
+  let timer = null;
+  let stopped = false;
+  const allSettled = () => [...table.values()].every((e) => e.ready || e.status === 'off' || e.spec.remote || !e.child);
+  const tick = async () => {
+    await Promise.allSettled([...table.values()].map(probe));
+    if (stopped) return;
+    timer = setTimeout(tick, allSettled() ? settledMs : intervalMs);
+    timer.unref?.();
+  };
   tick();
-  const timer = setInterval(tick, intervalMs);
-  timer.unref?.();
-  return () => clearInterval(timer);
+  return () => { stopped = true; clearTimeout(timer); };
 }
 
 /* -------------------------------------------------------------- reading --- */

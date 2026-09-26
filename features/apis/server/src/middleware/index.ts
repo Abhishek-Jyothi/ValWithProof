@@ -126,6 +126,10 @@ export const requestLogger: RequestHandler = (req, res, next) => {
   res.on('finish', () => {
     const ms = Date.now() - started;
     const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info';
+    /* The gateway's supervisor asks /health on a timer. A healthy answer to
+       that is not an event — it was a line every three seconds, all day,
+       burying the requests that matter in the deploy log. */
+    if (level === 'info' && req.path === '/health') return;
     logger[level]({ status: res.statusCode, ms }, `${req.method} ${req.originalUrl}`);
   });
   next();

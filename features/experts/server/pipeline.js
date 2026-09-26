@@ -111,9 +111,40 @@ function pythonFault(stderr) {
   return lines[lines.length - 1].trim().slice(0, 500);
 }
 
-export const analyze = brief => call({ op: 'analyze', brief });
+/* ── memo ──────────────────────────────────────────────────────────────────
+   The pipeline is a pure function of its input — json, os, re and sys, no
+   clock, no randomness — so the same payload always gives the same answer.
+   Starting a Python interpreter is the slowest thing this server does, and
+   on a small hosted instance it is most of a second; asking the same question
+   twice (a re-render, a back button, two tabs) should not pay for it twice.
+   Concurrent identical calls share one process, too. Failures are not kept. */
+const MEMO_MAX = 200;
+const MEMO_TTL_MS = 10 * 60_000;
+const memo = new Map();   // payload JSON → { at, promise }
+
+function cached(payload, ttl = MEMO_TTL_MS) {
+  const key = JSON.stringify(payload);
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < ttl) {
+    memo.delete(key); memo.set(key, hit);          // LRU: refresh position
+    return hit.promise.then(fresh);
+  }
+  const promise = call(payload);
+  memo.set(key, { at: Date.now(), promise });
+  if (memo.size > MEMO_MAX) memo.delete(memo.keys().next().value);
+  promise.catch(() => { if (memo.get(key)?.promise === promise) memo.delete(key); });
+  return promise.then(fresh);
+}
+/* Callers decorate what they get back (routes.js folds mentor records into
+   `ranked`), so each one receives its own copy, never the memo's. */
+const fresh = r => structuredClone(r);
+
+export const analyze = brief => cached({ op: 'analyze', brief });
 export const rankMentors = (brief, mentors, window, limit) =>
-  call({ op: 'rank', brief, mentors, window, limit });
+  cached({ op: 'rank', brief, mentors, window, limit });
 export const match = (brief, mentors, window, limit) =>
-  call({ op: 'match', brief, mentors, window, limit });
-export const health = () => call({ op: 'health' });
+  cached({ op: 'match', brief, mentors, window, limit });
+/* /api/health is what the gateway's supervisor polls. The interpreter's
+   version does not change while the process lives, so one real check every
+   five minutes is plenty — it used to spawn Python on every probe. */
+export const health = () => cached({ op: 'health' }, 5 * 60_000);

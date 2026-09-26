@@ -147,7 +147,13 @@ export async function serveStatic(req, res, pathname) {
     'content-type': type,
     'content-length': info.size,
     etag,
-    'cache-control': immutable ? 'public, max-age=0, must-revalidate' : 'no-cache'
+    /* The founder UI is ~25 unbundled ES modules, discovered one import at
+       a time. With max-age=0 every one of them was a round trip to the
+       gateway on every visit — India to Oregon and back, in a waterfall —
+       before Experts could paint. Five minutes fresh, then served from cache
+       while it revalidates in the background; index.html stays no-cache, so
+       a deploy is picked up on the next visit after that window. */
+    'cache-control': immutable ? 'public, max-age=300, stale-while-revalidate=86400' : 'no-cache'
   });
 
   if (req.method === 'HEAD') return res.end(), true;
