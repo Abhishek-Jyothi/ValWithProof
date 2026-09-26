@@ -20,6 +20,7 @@
     "build": "node scripts/build.js --check",
     "build:clean": "node scripts/build.js --clean",
     "preflight": "node scripts/preflight.js",
+    "seo:ping": "node scripts/indexnow.js",
     "deploy:check": "node scripts/build.js --check && node scripts/preflight.js --prod",
     "start:prod": "node scripts/build.js --check && NODE_ENV=production node gateway/server.js",
     "test:join": "node scripts/test-join-alert.js --boot",

@@ -371,7 +371,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c]);
  * mentor agree to different things, and two pages would mean two URLs to keep
  * alive and one of them always out of date.
  */
-export function renderPolicyPage({ title, docs, intro = '' }) {
+export function renderPolicyPage({ title, docs, intro = '', path = '' }) {
   const sections = docs.map((doc) => `
       <section class="doc">
         <h2>${esc(doc.title)}</h2>
@@ -388,6 +388,7 @@ export function renderPolicyPage({ title, docs, intro = '' }) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · ${esc(OPERATOR.platform)}</title>
 <meta name="description" content="${esc(title)} for ${esc(OPERATOR.platform)}, ${esc(OPERATOR.site)}.">
+${path ? `<link rel="canonical" href="${esc(OPERATOR.site + path)}">` : ''}
 <link rel="icon" href="/favicon.png">
 <style>
 :root{--ink:#0A0A0A;--ink2:#404040;--muted:#737373;--line:#E5E5E5;--brand:#171717;
@@ -456,6 +457,7 @@ ${sections}
 /** The two pages the product publishes. */
 export const termsPage = () => renderPolicyPage({
   title: 'Terms & Conditions',
+  path: '/terms',
   docs: [FOUNDER_TERMS, MENTOR_TERMS, MENTOR_NDA],
   intro: 'Founders and mentors agree to different things, so both sets of terms are on this page, '
     + 'followed by the confidentiality agreement every mentor signs before reading a founder’s idea. '
@@ -465,5 +467,6 @@ export const termsPage = () => renderPolicyPage({
 
 export const privacyPage = () => renderPolicyPage({
   title: 'Privacy Policy',
+  path: '/privacy',
   docs: [PRIVACY_POLICY],
 });

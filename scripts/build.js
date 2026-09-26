@@ -42,6 +42,7 @@ import { fileURLToPath } from 'node:url';
 /* Content only — policies.js imports nothing, so pulling the terms in here
    does not drag a storage driver into the build. */
 import { termsPage, privacyPage } from '../gateway/policies.js';
+import { SITE, INDEXNOW_KEY } from './seo-config.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHELL = join(ROOT, 'shell');
@@ -180,8 +181,20 @@ function writePolicyPages() {
  * four public pages are the whole crawlable surface.
  */
 const PUBLIC_PAGES = ['/', '/sign-in', '/terms', '/privacy'];
-const PRIVATE_PATHS = ['/app', '/founder', '/mentor', '/admin', '/investor', '/intros',
-  '/meeting', '/f/', '/go/', '/api/'];
+/* SITE is the www host (see seo-config.js): Vercel 308-redirects the apex to
+   www, and Google does not index a URL that redirects — so the canonical,
+   sitemap and robots all name www. */
+/* Never crawled at all: server routes and machinery, plus the raw file paths
+   the clean URLs are rewritten to (/ is /portals/home.html underneath). */
+const PRIVATE_PATHS = ['/app', '/f/', '/go/', '/api/', '/portals/', '/index.html'];
+/* Crawlable but marked noindex in the page itself. A robots.txt Disallow
+   stops the crawler reading the page, so it never sees the noindex — and a
+   disallowed URL that is linked from the home page can still be listed as a
+   bare link. Letting it be read is what keeps it out. */
+const NOINDEX_PAGES = ['/founder', '/mentor', '/admin', '/investor', '/intros', '/meeting'];
+
+/* IndexNow's key file (Bing, Yandex, Seznam, Naver) is written below;
+   `npm run seo:ping` announces the sitemap's pages after a deploy. */
 
 function writeCrawlerFiles() {
   const robots = [
@@ -189,11 +202,11 @@ function writeCrawlerFiles() {
     ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`),
     'Allow: /',
     '',
-    'Sitemap: https://valwithproof.com/sitemap.xml',
+    `Sitemap: ${SITE}/sitemap.xml`,
     '',
   ].join('\n');
   writeFileSync(join(DIST, 'robots.txt'), robots);
-  say(`${'robots.txt'.padEnd(24)} written  ${kb(robots.length)}  · ${PRIVATE_PATHS.length} paths kept out of the index`);
+  say(`${'robots.txt'.padEnd(24)} written  ${kb(robots.length)}  · ${PRIVATE_PATHS.length} paths blocked, ${NOINDEX_PAGES.length} marked noindex in-page`);
 
   /* No lastmod. A date that is really "whenever this was last deployed" tells
      a crawler the terms changed every time a button moved, and one that is
@@ -201,12 +214,30 @@ function writeCrawlerFiles() {
   const sitemap = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...PUBLIC_PAGES.map((p) => `  <url><loc>https://valwithproof.com${p}</loc></url>`),
+    ...PUBLIC_PAGES.map((p) => `  <url><loc>${SITE}${p}</loc></url>`),
     '</urlset>',
     '',
   ].join('\n');
   writeFileSync(join(DIST, 'sitemap.xml'), sitemap);
   say(`${'sitemap.xml'.padEnd(24)} written  ${kb(sitemap.length)}  · ${PUBLIC_PAGES.length} public pages`);
+
+  writeFileSync(join(DIST, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
+}
+
+/* Search Console / Bing Webmaster ownership, from the build environment
+   (Vercel → Settings → Environment Variables). Only the home page carries
+   them; that is the page both tools check. Unset means nothing is added. */
+function injectVerification() {
+  const tags = [
+    ['google-site-verification', process.env.GOOGLE_SITE_VERIFICATION],
+    ['msvalidate.01', process.env.BING_SITE_VERIFICATION],
+  ].filter(([, v]) => v && /^[\w-]+$/.test(v.trim()))
+    .map(([name, v]) => `<meta name="${name}" content="${v.trim()}">`);
+  if (!tags.length) return;
+  const file = join(DIST, 'portals', 'home.html');
+  const page = readFileSync(file, 'utf8');
+  writeFileSync(file, page.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n${tags.join('\n')}`));
+  say(`${'home.html'.padEnd(24)} + ${tags.length} ownership verification tag(s)`);
 }
 
 /** Everything under shell/ that is not a portal is copied as-is. */
@@ -280,6 +311,7 @@ function main() {
     say(`${file.padEnd(24)} compiled  ${kb(result.before)} → ${kb(result.after)}  `
       + `· drops ${kb(result.saved)} of compiler from every page load`);
   }
+  injectVerification();
 
   console.log('  ─────────────────────────────────────────────');
   say(`${compiled} portal${compiled === 1 ? '' : 's'} compiled into dist/`);
