@@ -2562,3 +2562,10 @@ body.catalog-only nav.app{display:none}
   .mcx-photo{width:96px}
   .mcx-foot .mcx-msg{flex:0 0 46px !important}
 }
+/* Two across. auto-fill sizes its track count from the track's MAXIMUM when
+   that is definite, so a 640px cap fitted only one 640px column into a
+   ~1130px pane. The tracks flex again (1fr) from a 460px minimum, and the cap
+   lives on the card instead — two cards per row on a laptop, three on a wide
+   monitor, and a lone mentor still stops at 640px. */
+.mc-grid:has(> .mcx){grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));justify-content:stretch}
+.mc.mcx{max-width:640px;width:100%}
