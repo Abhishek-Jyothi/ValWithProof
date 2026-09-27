@@ -1174,6 +1174,13 @@ tr:last-child td{border-bottom:0}
 .ifx > .ico{position:absolute;left:14px;top:15px;z-index:1;color:var(--muted);pointer-events:none;display:flex}
 .ifx > svg{position:absolute;left:14px;top:15px;width:18px;height:18px;z-index:1;color:var(--muted);pointer-events:none}
 .ifx .inp{padding-left:44px !important}
+.apw-oauth{display:flex;flex-direction:column;gap:10px;margin:6px 0 18px}
+.apw-ob{min-height:50px !important;width:100%;justify-content:center;gap:12px;font-size:15.5px !important;font-weight:600;border-radius:12px !important;
+  background:var(--panel);border:1px solid var(--line)}
+.apw-ob:hover:not(:disabled){border-color:rgba(22,184,176,.55);box-shadow:0 4px 14px -6px rgba(0,0,0,.18)}
+.apw-or{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:12px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--muted)}
+.apw-or::before,.apw-or::after{content:'';flex:1;height:1px;background:var(--line)}
 .apw-go{min-height:52px !important;font-size:16px !important;border-radius:12px !important;gap:10px}
 .apw-card .chip{min-height:36px;font-size:13.5px}
 
@@ -3310,7 +3317,7 @@ function MentorTermsGate({me,children}){
 
    Rendered only when the gateway says Supabase is configured AND the
    specific provider is on. An install with neither shows nothing at all. */
-function SupabaseWays({role,onIn,onError}){
+function SupabaseWays({role,onIn,onError,variant,noRedirect}){
   const [cfg,setCfg]=useState(null);
   const [busy,setBusy]=useState('');
   const [phone,setPhone]=useState('');
@@ -3323,7 +3330,8 @@ function SupabaseWays({role,onIn,onError}){
     /* The far side of an OAuth redirect — Google or LinkedIn, the same code
        either way — checked before the config, because this page load is the
        second half of a sign-in that already happened. */
-    window.VWPSupabase.completeRedirect(role).then(out=>{
+    /* Only one instance on a page may finish a redirect — see `noRedirect`. */
+    if(!noRedirect) window.VWPSupabase.completeRedirect(role).then(out=>{
       if(!out) return;
       if(out.ok) return onIn(out);
       onError(out.error);
@@ -3361,6 +3369,31 @@ function SupabaseWays({role,onIn,onError}){
       onIn(out);
     });
   };
+
+  /* The application form's own doors: full-width "Continue with …" buttons
+     above the email fields, with an "or apply with email" rule under them. */
+  if(variant==='apply'){
+    if(!p.google&&!p.linkedin) return null;
+    return <div className="apw-oauth">
+      {p.google && <button type="button" className="btn apw-ob" disabled={Boolean(busy)} onClick={leaveFor('google')}>
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.2-.4-4.7H24v8.9h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"/>
+          <path fill="#34A853" d="M24 46c6 0 11-2 14.5-5.2l-7.1-5.5a13.6 13.6 0 0 1-20.3-7.1H3.8v5.7A22 22 0 0 0 24 46z"/>
+          <path fill="#FBBC05" d="M11.1 28.2a13.2 13.2 0 0 1 0-8.4v-5.7H3.8a22 22 0 0 0 0 19.8l7.3-5.7z"/>
+          <path fill="#EA4335" d="M24 9.9c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3A21.1 21.1 0 0 0 24 2 22 22 0 0 0 3.8 14.1l7.3 5.7A13.1 13.1 0 0 1 24 9.9z"/>
+        </svg>
+        {busy==='google'?'Taking you to Google…':'Continue with Google'}</button>}
+      {p.linkedin && <button type="button" className="btn apw-ob" disabled={Boolean(busy)} onClick={leaveFor('linkedin')}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="2.5" y="7" width="19" height="13" rx="2"/>
+          <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/>
+          <path d="M2.5 12h19"/>
+        </svg>
+        {busy==='linkedin'?'Taking you to LinkedIn…':'Continue with LinkedIn'}</button>}
+      <div className="apw-or"><span>or apply with email</span></div>
+    </div>;
+  }
 
   return <div style={{marginTop:14,paddingTop:14,borderTop:'1px solid var(--line)'}}>
     <div className="help" style={{marginBottom:9,fontWeight:700,letterSpacing:.5,
@@ -3477,6 +3510,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
   /* The sign-in card starts folded — most people on this page are applying —
      and opens by itself whenever it has something to say. */
   const [backOpen,setBackOpen]=useState(false);
+  const [oauthErr,setOauthErr]=useState('');
 
   /* ── forgot password ──────────────────────────────────────────────────
      `sent` holds what the gateway said. It is the same sentence whether or
@@ -3602,6 +3636,16 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
         <h2 className="apw-h2"><span className="apw-si"><Ico n="user" size={20}/></span>Account & contact</h2>
         <p className="help" style={{marginBottom:13}}>These are your login credentials and how founders'
           meeting alerts reach you.</p>
+        {/* Google or LinkedIn creates the same pending mentor application the
+            form below does; the console then walks the new mentor through
+            their profile and session setup. This instance is the one that
+            finishes an OAuth redirect when the provider sends them back. */}
+        <SupabaseWays role="mentor" variant="apply" onError={setOauthErr}
+          onIn={(out)=>{
+            const m = out && out.data && out.data.mentor;
+            if(m) adoptMentor(m); else location.reload();
+          }}/>
+        {oauthErr && <div className="help" style={{color:'var(--danger)',margin:'-6px 0 12px',fontWeight:600}}>{oauthErr}</div>}
         <label className="f">Full name</label>
         <div className="ifx"><Ico n="user" size={18}/>
           <input className="inp" value={f.name} onChange={e=>set('name',e.target.value)} placeholder="Enter your full name" autoComplete="name"/></div>
@@ -3741,7 +3785,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
       </div>
       {backErr && <div className="help" style={{color:'var(--danger)',marginTop:8,fontWeight:600}}>{backErr}</div>}
 
-      <SupabaseWays role="mentor" onError={setBackErr}
+      <SupabaseWays role="mentor" noRedirect={step===1} onError={setBackErr}
         onIn={(out)=>{
           /* The same landing the password path uses: adopt whatever the
              gateway handed back and let the console decide what to paint.

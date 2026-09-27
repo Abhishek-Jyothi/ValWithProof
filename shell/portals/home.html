@@ -420,6 +420,10 @@ body{background:var(--background);color:var(--foreground);font-size:14px;line-he
    The public catalog: the same profile-card layout the founder app uses,
    fed by /api/public/mentors (verified mentors, display fields only). */
 .lm-h{margin-bottom:22px}
+#mentors[hidden]{display:none}
+#mentors{scroll-margin-top:84px;animation:lm-in .35s ease both}
+@keyframes lm-in{from{opacity:0;transform:translateY(8px)}}
+.lm-close{margin-top:14px}
 .lm-bar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
 .lm-bar input,.lm-bar select{height:46px;border:1px solid var(--border);border-radius:12px;background:var(--background);
   color:var(--foreground);font:inherit;font-size:15px;padding:0 14px}
@@ -582,12 +586,13 @@ body{background:var(--background);color:var(--foreground);font-size:14px;line-he
 
   <!-- product showcase: what a founder sees, drawn with the product's own
        components. Illustrative — the idea and figures are an example. -->
-  <section class="sec" id="mentors">
+  <section class="sec" id="mentors" hidden>
     <div class="wrap">
       <div class="sec-h lm-h">
         <span class="badge s">Browse mentors</span>
         <h2>Verified operators, ready to pressure-test your idea.</h2>
         <p>Every mentor here passed an identity check. They set their own price — you see it before you book.</p>
+        <button class="b b-o b-sm lm-close" type="button" id="lmClose">Hide mentors</button>
       </div>
       <div class="lm-bar">
         <input id="lmQ" type="search" placeholder="Search name, company or advisory area…" aria-label="Search mentors">
@@ -925,7 +930,25 @@ document.querySelectorAll('img.ph').forEach(function (img) {
     grid.innerHTML = list.length ? list.map(card).join('')
       : '<div class="lm-empty">' + (all.length ? 'No mentor matches that search.' : 'New mentors are being verified. Sign in to be the first to book one.') + '</div>';
   }
-  fetch('/api/public/mentors', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : { mentors: [] }; })
+  /* The catalog is not part of the page until somebody asks for it: the
+     "Browse mentors" link in the header or the Browse Mentors card opens it,
+     loads the list the first time, and scrolls to it. #mentors in the URL
+     opens it on arrival. */
+  var sec = document.getElementById('mentors'), loaded = false;
+  function open(e) {
+    if (e) e.preventDefault();
+    sec.hidden = false;
+    if (!loaded) { loaded = true; load(); }
+    if (location.hash !== '#mentors') history.replaceState(null, '', '#mentors');
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.querySelectorAll('a[href="#mentors"]').forEach(function (a) { a.addEventListener('click', open); });
+  document.getElementById('lmClose').addEventListener('click', function () {
+    sec.hidden = true; history.replaceState(null, '', location.pathname + location.search);
+    var t = document.querySelector('.h3-feats'); if (t) t.scrollIntoView({ block: 'center' });
+  });
+  if (location.hash === '#mentors') setTimeout(open, 0);
+  function load() { fetch('/api/public/mentors', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : { mentors: [] }; })
     .catch(function () { return { mentors: [] }; })
     .then(function (d) {
       all = (d && d.mentors) || [];
@@ -933,7 +956,7 @@ document.querySelectorAll('img.ph').forEach(function (img) {
       var areas = {}; all.forEach(function (m) { (m.expertise || []).forEach(function (e) { areas[e] = 1; }); });
       Object.keys(areas).sort().forEach(function (e) { var o = document.createElement('option'); o.value = e; o.textContent = e; area.appendChild(o); });
       paint();
-    });
+    }); }
   q.addEventListener('input', paint); area.addEventListener('change', paint);
 })();
 </script>
