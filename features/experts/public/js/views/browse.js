@@ -112,7 +112,7 @@ export function browseView(root) {
           : null),
 
       list.length
-        ? catalogGrid(list.map(card), { cols: 3 })
+        ? catalogGrid(list.map(card), { cols: 2 })
         : all.length
           ? empty('search', 'No mentor matches those filters.', 'Clear one and try again.')
           : empty('user', 'No verified mentors yet.',

@@ -171,6 +171,10 @@ export async function mentorView(root, id) {
   const arrivedInstant = state.wantInstant === m.id;
   let meetKind = arrivedInstant ? 'instant' : 'scheduled';
   if (arrivedInstant) state.wantInstant = null;
+  /* The catalog card's "Book a Session" lands here and opens the booking
+     sheet straight away, the way "Start now" opens it on Instant. */
+  const arrivedToBook = !arrivedInstant && state.wantBook === m.id;
+  if (state.wantBook) state.wantBook = null;
   let topic = m.expertise?.[0] ?? 'Advisory';
   let goal = state.brief?.idea ?? '';
 
@@ -227,6 +231,7 @@ export async function mentorView(root, id) {
 
   render();
   if (arrivedInstant) openBookSheet('instant');
+  else if (arrivedToBook) openBookSheet();
 
   fetch(`/api/security/trust/${encodeURIComponent(m.id)}`,
     { cache: 'no-store', credentials: 'same-origin' })
@@ -715,6 +720,7 @@ export async function mentorView(root, id) {
           navigate('/catalog');
         } }, 'Browse all mentors →')),
       catalogGrid(picks.map(({ x, shared, score }) => catalogCard(x, {
+        compact: true,
         shared: score > 0 ? shared : null,
         onInstant: (y) => { state.wantInstant = y.id; navigate(`/mentor/${y.id}`); },
       })), { cols: 3 }));

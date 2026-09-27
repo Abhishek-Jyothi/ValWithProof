@@ -2386,3 +2386,126 @@ body.catalog-only nav.app{display:none}
 .btn.btn-li:hover,.hero-acts .btn.btn-li:not(.p):hover{background:#004182;border-color:#004182;color:#fff}
 .btn.btn-li:active,.hero-acts .btn.btn-li:not(.p):active{background:#00305F;border-color:#00305F}
 .btn.btn-li:focus-visible{outline:2px solid #70B5F9;outline-offset:2px}
+
+/* ══ mentor catalog card — profile-card layout (Sept 2026) ════════════════
+   js/catalog.js catalogCard(). Portrait + quote on the left, identity and
+   stats on the right, areas of expertise as an icon grid, two wide actions.
+   Stacks on its own width (container query), not the viewport's, so it
+   reads the same in the two-up directory and the one-up phone column. */
+.mc.mcx{container-type:inline-size;gap:0;padding:28px;border-radius:22px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -18px rgba(0,0,0,.18)}
+.mcx-rank{position:absolute;top:0;left:28px;background:var(--ink);color:var(--th-on-strong,#fff);
+  font-size:var(--t-eyebrow);font-weight:var(--w-fig);letter-spacing:var(--tr-eyebrow,.06em);
+  text-transform:uppercase;padding:5px 12px;border-radius:0 0 10px 10px}
+.mcx-main{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:28px;align-items:start}
+.mcx-left{display:flex;flex-direction:column;gap:16px;min-width:0}
+.mcx-photo{aspect-ratio:11/12;border-radius:18px;overflow:hidden;background:var(--well)}
+.mcx-photo .pf{width:100% !important;height:100% !important;border-radius:0;display:flex}
+.mcx-photo img.pf{object-fit:cover}
+.mcx-photo .pf-ini{font-size:clamp(40px,11cqi,76px) !important;line-height:1 !important}
+
+.mcx-quote{margin:0;background:rgba(22,184,176,.07);border:1px solid rgba(22,184,176,.16);
+  border-radius:16px;padding:18px 20px}
+.mcx-qmark{display:block;color:rgba(22,184,176,.75);margin-bottom:6px}
+.mcx-quote p{margin:0;font-size:17px;font-style:italic;line-height:1.5;color:var(--ink2);
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.mcx-pricebox{display:flex;flex-direction:column;gap:2px}
+.mcx-pl{font-size:var(--t-eyebrow);font-weight:var(--w-fig);text-transform:uppercase;
+  letter-spacing:.08em;color:var(--muted)}
+.mcx-pricebox b{font-size:28px;font-weight:var(--w-fig);color:var(--ink);
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.15}
+.mcx-ps{font-size:var(--t-sm);color:var(--muted)}
+
+.mcx-right{min-width:0;display:flex;flex-direction:column}
+.mcx-toprow{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-height:34px}
+.mcx-avail{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-sm);font-weight:var(--w-ui);
+  color:var(--ink);background:rgba(22,184,176,.10);border:1px solid rgba(22,184,176,.35);
+  border-radius:var(--r-pill);padding:6px 14px;white-space:nowrap}
+.mcx-dot{width:9px;height:9px;border-radius:50%;background:var(--teal);flex:none}
+.mcx-avail.now .mcx-dot{box-shadow:0 0 0 0 rgba(22,184,176,.55);animation:mcx-pulse 1.8s infinite}
+@keyframes mcx-pulse{70%{box-shadow:0 0 0 7px rgba(22,184,176,0)}100%{box-shadow:0 0 0 0 rgba(22,184,176,0)}}
+.mcx-toprow .mc-fit{width:54px;height:54px}
+
+.mcx-name{margin:10px 0 0;font-size:clamp(26px,6.2cqi,40px);font-weight:800;letter-spacing:-.03em;
+  line-height:1.08;color:var(--ink);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mcx-name .mc-ver{font-size:12px;letter-spacing:0;padding:3px 9px 3px 7px}
+.mcx-title{margin-top:8px;font-size:clamp(17px,3.4cqi,22px);font-weight:var(--w-head);color:var(--ink2);
+  letter-spacing:-.01em}
+.mcx-career,.mcx-place{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;
+  margin-top:12px;font-size:var(--t-ui);color:var(--ink2)}
+.mcx-place{margin-top:10px}
+.mcx-place svg{color:var(--muted);flex:none}
+.mcx-sep{color:var(--line);color:rgba(var(--th-ink-rgb,0,0,0),.25)}
+
+.mcx-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:22px 0 4px}
+.mcx-stat{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:2px 8px}
+.mcx-stat + .mcx-stat{border-left:1px solid var(--line)}
+.mcx-stat-ic{color:var(--teal);display:flex}
+.mcx-stat b{font-size:clamp(22px,4.6cqi,30px);font-weight:800;color:var(--ink);letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;line-height:1.1}
+.mcx-stat span:last-child{font-size:var(--t-sm);color:var(--muted);line-height:1.3}
+
+.mcx-bio{margin:18px 0 0;font-size:var(--t-body);line-height:1.6;color:var(--ink2);
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+
+.mcx-areas{margin-top:26px}
+.mcx-areas h4{margin:0 0 14px;font-size:clamp(18px,3.4cqi,22px);font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.mcx-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mcx-chip{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 16px;border-radius:16px;
+  font-size:var(--t-ui);font-weight:var(--w-ui);color:var(--ink);border:1px solid transparent}
+.mcx-chip > span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcx-chip-ic{display:flex;flex:none}
+.mcx-chip.a1,.mcx-chip.a4{background:rgba(22,184,176,.09)}
+.mcx-chip.a1 .mcx-chip-ic,.mcx-chip.a4 .mcx-chip-ic,.mcx-chip.a3 .mcx-chip-ic{color:var(--teal)}
+.mcx-chip.a2,.mcx-chip.a5{background:var(--well)}
+.mcx-chip.a3,.mcx-chip.a6{background:rgba(22,184,176,.05);border-color:rgba(22,184,176,.14)}
+
+.mcx .cover,.mcx .mc-why{margin-top:18px}
+
+.mcx-foot{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;padding-top:24px;border-top:1px solid var(--line2)}
+.mcx-foot .btn{min-height:56px;border-radius:14px;font-size:17px;font-weight:var(--w-head);gap:10px;
+  padding:0 22px;white-space:nowrap}
+.mcx-book{flex:1.4 1 220px}
+.mcx-view{flex:1 1 160px;background:var(--panel)}
+.mcx-now{flex:0 1 auto}
+.mcx-msg{flex:0 0 56px;padding:0 !important}
+
+@container (max-width:620px){
+  .mc.mcx{padding:20px}
+  .mcx-main{grid-template-columns:120px minmax(0,1fr);gap:18px}
+  .mcx-left{display:contents}
+  .mcx-photo{grid-column:1;grid-row:1;aspect-ratio:1}
+  .mcx-right{grid-column:2;grid-row:1}
+  .mcx-quote{grid-column:1 / -1;grid-row:2}
+  .mcx-toprow{justify-content:flex-start}
+  .mcx-stats{grid-column:1 / -1}
+  .mcx-chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:420px){
+  .mcx-main{grid-template-columns:84px minmax(0,1fr)}
+  .mcx-chips{grid-template-columns:minmax(0,1fr)}
+  .mcx-foot .btn{flex:1 1 100%}
+  .mcx-msg{flex:1 1 100% !important}
+}
+@media (prefers-reduced-motion:reduce){ .mcx-avail.now .mcx-dot{animation:none} }
+/* Wide cards need wide columns: as many 560px+ columns as fit, else one. */
+.mc-grid:has(> .mcx){grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:24px}
+/* card refinements: chip labels wrap rather than clip; both actions same weight;
+   on a narrow card the identity column goes full width under the portrait. */
+.mcx-chip > span:last-child{white-space:normal;overflow:visible;line-height:1.3}
+.mcx-foot .btn.p,.mcx-foot .btn{font-weight:600 !important}
+@container (max-width:460px){
+  .mcx-main{grid-template-columns:minmax(0,1fr) !important;gap:16px}
+  .mcx-photo{width:112px;aspect-ratio:1;border-radius:16px}
+  .mcx-right,.mcx-quote,.mcx-photo{grid-column:1 !important;grid-row:auto !important}
+  .mcx-photo{order:1}.mcx-right{order:2}.mcx-quote{order:3}
+  .mcx-toprow{justify-content:space-between;order:-1}
+  .mcx-name{margin-top:6px}
+  .mcx-foot .btn{font-size:16px;padding:0 16px;white-space:normal}
+  .mcx-career,.mcx-place{flex-direction:column;align-items:flex-start;gap:4px}
+  .mcx-place{flex-direction:row;flex-wrap:wrap}
+  .mcx-career .mcx-sep{display:none}
+  .mcx-foot .btn{flex:1 1 100%}
+  .mcx-foot .mcx-view{flex:1 1 auto}
+  .mcx-foot .mcx-msg{flex:0 0 56px !important}
+}
