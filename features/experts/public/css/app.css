@@ -2509,3 +2509,56 @@ body.catalog-only nav.app{display:none}
   .mcx-foot .mcx-view{flex:1 1 auto}
   .mcx-foot .mcx-msg{flex:0 0 56px !important}
 }
+
+/* ── catalog card, right-sized (Sept 2026) ───────────────────────────────
+   With one or two mentors the auto-fill grid stretched a card across the
+   whole page, and the portrait (38% of the card) grew to 500px+. Columns now
+   stop at 640px and the portrait is a fixed 180px column, so a card is the
+   same size whether the directory holds one mentor or fifty. Type, stats and
+   buttons come down one step to match. */
+.mc-grid:has(> .mcx){grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),640px));
+  justify-content:start;gap:20px}
+.mc.mcx{padding:22px;border-radius:18px}
+.mcx-rank{left:22px}
+.mcx-main{grid-template-columns:180px minmax(0,1fr);gap:22px}
+.mcx-left{gap:12px}
+.mcx-photo{aspect-ratio:1;border-radius:14px}
+.mcx-photo .pf-ini{font-size:52px !important}
+.mcx-quote{padding:12px 14px;border-radius:12px}
+.mcx-qmark svg{width:18px;height:18px}
+.mcx-quote p{font-size:14px;-webkit-line-clamp:3}
+.mcx-pricebox b{font-size:22px}
+.mcx-ps{font-size:13px}
+.mcx-toprow{min-height:28px}
+.mcx-avail{font-size:12.5px;padding:4px 11px;gap:6px}
+.mcx-dot{width:7px;height:7px}
+.mcx-toprow .mc-fit{width:46px;height:46px}
+.mcx-name{margin-top:6px;font-size:26px}
+.mcx-title{margin-top:4px;font-size:16px}
+.mcx-career,.mcx-place{margin-top:8px;font-size:14px;gap:4px 10px}
+.mcx-place{margin-top:6px}
+.mcx-place svg{width:16px;height:16px}
+.mcx-stats{margin:16px 0 0}
+.mcx-stat-ic svg{width:18px;height:18px}
+.mcx-stat b{font-size:22px}
+.mcx-stat span:last-child{font-size:12.5px}
+.mcx-bio{margin-top:14px;font-size:14px;-webkit-line-clamp:3}
+.mcx-areas{margin-top:18px}
+.mcx-areas h4{font-size:16px;margin-bottom:10px}
+.mcx-chips{gap:8px}
+.mcx-chip{padding:8px 12px;gap:8px;font-size:13.5px;border-radius:12px}
+.mcx-chip-ic svg{width:18px;height:18px}
+.mcx .cover,.mcx .mc-why{margin-top:14px}
+.mcx-foot{margin-top:18px;padding-top:16px;gap:10px}
+.mcx-foot .btn{min-height:46px;font-size:15px;border-radius:12px;padding:0 18px;gap:8px}
+.mcx-foot .btn svg{width:18px;height:18px}
+.mcx-msg{flex:0 0 46px}
+@container (max-width:560px){
+  .mcx-main{grid-template-columns:120px minmax(0,1fr) !important}
+  .mcx-photo .pf-ini{font-size:40px !important}
+}
+@container (max-width:460px){
+  .mcx-main{grid-template-columns:minmax(0,1fr) !important}
+  .mcx-photo{width:96px}
+  .mcx-foot .mcx-msg{flex:0 0 46px !important}
+}
