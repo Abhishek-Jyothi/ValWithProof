@@ -4773,6 +4773,37 @@ const server = createServer(async (req, res) => {
   }
 
   /* ------------------------------------------------- the mentor registry */
+  if (path === '/api/public/mentors' && req.method === 'GET') {
+    /* The landing page's "Browse mentors" section. Public, so it is the
+       listing and nothing else: verified (active) mentors only, and only the
+       fields a founder sees on a catalog card. No email, phone, LinkedIn URL,
+       Meet link, revenue, payout details or anything an admin set privately. */
+    const pub = mentors
+      .filter((m) => m && m.status === 'active' && m.id && m.name)
+      .map((m) => ({
+        id: m.id,
+        name: m.name,
+        photo: typeof m.photo === 'string' ? m.photo : '',
+        occupation: m.occupation || '',
+        company: m.company || '',
+        years: Number(m.years) || 0,
+        band: m.band || '',
+        tz: m.tzLabel || '',
+        geos: Array.isArray(m.geos) ? m.geos.slice(0, 2) : [],
+        expertise: Array.isArray(m.expertise) ? m.expertise.slice(0, 6) : [],
+        domains: Array.isArray(m.domains) ? m.domains.slice(0, 3) : [],
+        bio: String(m.bio || '').slice(0, 400),
+        rating: Number(m.rating) || 0,
+        reviews: Number(m.reviews) || 0,
+        sessions: Number(m.sessions) || 0,
+        sessionMins: Number(m.sessionMins) || 45,
+        priceMode: m.priceMode === 'paid' ? 'paid' : 'free',
+        sessionPriceInr: m.priceMode === 'paid' ? Number(m.sessionPriceInr) || 0 : 0,
+        verified: [m.idVerified, m.linkedinVerified, m.companyVerified].filter(Boolean).length,
+      }));
+    return json(res, 200, { mentors: pub });
+  }
+
   if (path === '/api/mentors' && req.method === 'GET') {
     /* The whole list is every applicant's contact details. Admin-only. The
        founder-facing Experts app never reads this — it reads verified mentors

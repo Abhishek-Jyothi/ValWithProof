@@ -1058,6 +1058,147 @@ tr:last-child td{border-bottom:0}
 .step div{flex:1;height:4px;border-radius:2px;background:var(--line)}
 .step div.on{background:var(--g500)}
 
+/* ══ Profile & credentials (Sept 2026) ════════════════════════════════════ */
+.pf2{display:flex;flex-direction:column;gap:18px;max-width:1240px}
+.pf2-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.pf2-top h1{margin:0;font-size:28px;letter-spacing:-.02em}
+.pf2-top .help{margin:4px 0 0;font-size:14.5px}
+.pf2-meter{display:flex;flex-direction:column;gap:6px;min-width:220px;font-size:13px;color:var(--muted)}
+.pf2-meter i{display:block;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.pf2-meter b{display:block;height:100%;background:var(--teal);border-radius:99px}
+.pf2 .card{border-radius:16px}
+.pf2-hero{display:flex;align-items:center;gap:24px;padding:24px 26px}
+.pf2-photo{position:relative;flex:none;border:0;padding:0;background:none;cursor:pointer;border-radius:18px}
+.pf2-photo .avatar{width:120px !important;height:120px !important;border-radius:18px !important;font-size:40px}
+.pf2-photo img{border-radius:18px}
+.pf2-cam{position:absolute;right:-6px;bottom:-6px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.pf2-who{flex:1;min-width:0}
+.pf2-namerow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pf2-namerow h2{margin:0;font-size:28px;letter-spacing:-.025em}
+.pf2-tier{font-size:12.5px;font-weight:600;padding:4px 11px;border-radius:999px;background:rgba(22,184,176,.12);border:1px solid rgba(22,184,176,.3)}
+.pf2-role{margin-top:4px;font-size:16px;color:var(--ink2);font-weight:500}
+.pf2-line{margin:8px 0 0;font-size:14.5px;color:var(--muted);line-height:1.5}
+.pf2-meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:12px;font-size:14px;color:var(--ink2)}
+.pf2-meta > span{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.pf2-meta svg,.pf2-meta .ico{color:var(--muted);width:16px;height:16px;flex:none}
+.pf2-link a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px;display:inline-block;vertical-align:bottom}
+.pf2-chg{flex:none;align-self:flex-start;gap:8px}
+
+.pf2-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pf2-card{padding:20px 22px !important}
+.pf2-hd{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.pf2-hd h3{margin:0;font-size:17px;flex:1}
+.pf2-hdt{flex:1;min-width:0}
+.pf2-hdt h3{flex:none}
+.pf2-hdt .help{display:block;margin:2px 0 0;font-size:13px}
+.pf2-hi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--well);color:var(--ink)}
+.pf2-hi.ok{background:rgba(22,184,176,.12)}
+.pf2-hd .btn.sm{gap:6px}
+.pf2-count{font-size:12.5px;font-weight:600;color:var(--muted)}
+.pf2-kv{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 0;border-top:1px solid var(--line2);font-size:14px}
+.pf2-kv span{color:var(--muted);flex:none}
+.pf2-kv b{font-weight:600;color:var(--ink);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf2-chk{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line2);font-size:14.5px}
+.pf2-ci{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--muted);border:1.5px solid var(--line)}
+.pf2-ci.on{background:var(--teal);border-color:var(--teal);color:#000}
+.pf2-ck{flex:1}
+.pf2-pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--well);color:var(--muted)}
+.pf2-pill.on{background:rgba(22,184,176,.14);color:var(--ink)}
+.pf2-tierbox{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px 16px;border-radius:12px;
+  background:rgba(22,184,176,.07);border:1px solid rgba(22,184,176,.2)}
+.pf2-tierbox b{display:block;font-size:14.5px;margin-bottom:2px}
+.pf2-tierbox span{font-size:13px;color:var(--muted);line-height:1.5}
+.pf2-chips{display:flex;flex-wrap:wrap;gap:8px}
+.pf2-chip{font-size:13.5px;font-weight:500;padding:7px 14px;border-radius:999px;background:var(--well);border:1px solid var(--line2)}
+.pf2-chip:nth-child(odd){background:rgba(22,184,176,.09);border-color:rgba(22,184,176,.2)}
+.pf2-resume{font-size:14px;line-height:1.65;color:var(--ink2);white-space:pre-wrap;max-height:260px;overflow:auto}
+.pf2-prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pf2-prices > div{padding:12px 14px;border-radius:12px;background:var(--well)}
+.pf2-prices b{display:block;font-size:20px;letter-spacing:-.01em}
+.pf2-prices span{font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){
+  .pf2-grid{grid-template-columns:minmax(0,1fr)}
+  .pf2-hero{flex-wrap:wrap}
+  .pf2-chg{order:3}
+}
+@media (max-width:700px){
+  .pf2-hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:16px}
+  .pf2-who{grid-column:1 / -1;grid-row:2}
+  .pf2-chg{justify-self:end;align-self:end;order:0}
+}
+@media (max-width:560px){
+  .pf2-hero{padding:18px}
+  .pf2-photo .avatar{width:88px !important;height:88px !important}
+  .pf2-namerow h2{font-size:22px}
+  .pf2-prices{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ══ Apply as a mentor — two columns (Sept 2026) ══════════════════════════
+   Why to mentor here on the left, the three-step application on the right;
+   one column on a phone with the pitch shortened above the form. Section
+   heads carry an icon, step one's fields carry leading icons, and the
+   sign-in card sits folded under the form until it is wanted. */
+.apw{max-width:1240px;margin:28px auto 0;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,4vw,64px);align-items:start}
+.apw-hero{position:sticky;top:96px;padding-top:12px}
+.apw-pill{display:inline-flex;align-items:center;height:30px;padding:0 14px;border-radius:999px;font-size:12.5px;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;background:rgba(22,184,176,.12);border:1px solid rgba(22,184,176,.3);color:var(--ink)}
+.apw-h1{margin:20px 0 0;font-size:clamp(34px,4.4vw,56px);line-height:1.04;font-weight:800;letter-spacing:-.04em;color:var(--ink)}
+.apw-h1 .hl{background:linear-gradient(transparent 60%,rgba(22,184,176,.38) 60%,rgba(22,184,176,.38) 92%,transparent 92%);
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.apw-lead{margin:18px 0 0;font-size:18px;line-height:1.6;color:var(--muted);max-width:44ch}
+.apw-lead b{color:var(--ink)}
+.apw-perks{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-direction:column;gap:18px}
+.apw-perks li{display:flex;gap:16px;align-items:flex-start}
+.apw-pi{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.apw-perks li:nth-child(odd) .apw-pi{background:rgba(22,184,176,.10);border-color:rgba(22,184,176,.25)}
+.apw-perks b{display:block;font-size:16px;color:var(--ink);margin-bottom:2px}
+.apw-perks span:not(.apw-pi){font-size:14.5px;color:var(--muted);line-height:1.5}
+
+.apw-card{padding:32px 34px !important;border-radius:20px !important}
+.apw-steps{display:flex;align-items:center;gap:18px;margin-bottom:22px}
+.apw-steps .step{flex:1;margin:0;max-width:520px;gap:8px}
+.apw-steps .step div{height:5px;border-radius:3px}
+.apw-steps .step div.on{background:var(--ink)}
+.apw-steps > span{margin-left:auto;font-size:13.5px;color:var(--muted);white-space:nowrap}
+.apw-title{margin:0;font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.03em;color:var(--ink)}
+.apw-sub{margin:8px 0 24px !important;font-size:15px !important;max-width:56ch}
+.apw-h2{display:flex;align-items:center;gap:12px;font-size:18px !important;margin:0 0 6px !important;color:var(--ink)}
+.apw-si{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--well);color:var(--ink);flex:none}
+.apw-card .apw-h2 + .help{margin-left:50px;font-size:14px}
+.apw-card label.f{font-size:14px;font-weight:600;margin-top:4px}
+.apw-card .inp{min-height:48px;font-size:15px;border-radius:12px}
+.apw-card textarea.inp{min-height:110px}
+.ifx{position:relative}
+.ifx > .ico{position:absolute;left:14px;top:15px;z-index:1;color:var(--muted);pointer-events:none;display:flex}
+.ifx > svg{position:absolute;left:14px;top:15px;width:18px;height:18px;z-index:1;color:var(--muted);pointer-events:none}
+.ifx .inp{padding-left:44px !important}
+.apw-go{min-height:52px !important;font-size:16px !important;border-radius:12px !important;gap:10px}
+.apw-card .chip{min-height:36px;font-size:13.5px}
+
+.apw-back{border-radius:18px !important;padding:22px 26px !important}
+.apw-backhd{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+.apw-backhd h2{font-size:16px;margin:0 0 2px}
+.apw-backhd .help{margin:0}
+.apw-backhd + *{margin-top:14px}
+.apw-back .row .inp{min-height:44px}
+
+@media (max-width:980px){
+  .apw{grid-template-columns:minmax(0,1fr);gap:22px;margin-top:16px}
+  .apw-hero{position:static}
+  .apw-perks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:620px){
+  .apw-h1{font-size:30px}
+  .apw-lead{font-size:16px}
+  .apw-perks{grid-template-columns:minmax(0,1fr)}
+  .apw-perks li:nth-child(n+3){display:none}
+  .apw-card{padding:22px 18px !important}
+  .apw-card .apw-h2 + .help{margin-left:0}
+  .apw-back .row{flex-direction:column;align-items:stretch}
+}
+
 .fab{position:fixed;right:22px;bottom:22px;z-index:75;border:0;border-radius:999px;
   background:var(--g600);color:var(--th-on-strong,#fff);padding:12px 18px;font-size:13px;font-weight:700;
   box-shadow:0 8px 26px rgba(0, 0, 0,.36);display:flex;align-items:center;gap:8px}
@@ -3333,6 +3474,9 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
   const [backPw,setBackPw]=useState('');
   const [backErr,setBackErr]=useState('');
   const [backBusy,setBackBusy]=useState(false);
+  /* The sign-in card starts folded — most people on this page are applying —
+     and opens by itself whenever it has something to say. */
+  const [backOpen,setBackOpen]=useState(false);
 
   /* ── forgot password ──────────────────────────────────────────────────
      `sent` holds what the gateway said. It is the same sentence whether or
@@ -3401,6 +3545,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
     }
   };
 
+  const openBack = backOpen || rtDone || Boolean(rtErr) || Boolean(backErr) || Boolean(sent);
   /* Arriving on a reset link replaces the whole page. Showing a three-step
      application form underneath "choose a new password" would be asking two
      unrelated questions at once. */
@@ -3426,35 +3571,58 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
     </div>
   </div>;
 
-  return <div className="authwrap">
-    <div className="authhead"><img className="mk" src="/assets/logo.svg" alt="" aria-hidden="true"/>
-      <h1 style={{fontSize:20}}>Apply as a mentor</h1>
-      <p className="help">Verified operators only. We check identity, LinkedIn and company before you go live.</p></div>
+  return <div className="apw">
+    <aside className="apw-hero">
+      <span className="apw-pill">Mentor portal</span>
+      <h1 className="apw-h1">Share your experience.<br/><span className="hl">Help founders</span> build real solutions.</h1>
+      <p className="apw-lead">Join <b>ValWithProof</b> as a verified mentor and guide early-stage founders
+        with real-world expertise.</p>
+      <ul className="apw-perks">
+        <li><span className="apw-pi"><Ico n="message" size={22}/></span>
+          <div><b>Meaningful conversations</b><span>Speak with serious founders working on real ideas.</span></div></li>
+        <li><span className="apw-pi"><Ico n="calendar" size={22}/></span>
+          <div><b>Flexible</b><span>Mentor at your convenience — you choose your hours and session length.</span></div></li>
+        <li><span className="apw-pi"><Ico n="shield" size={22}/></span>
+          <div><b>Verified & trusted</b><span>We verify your identity, LinkedIn and company background.</span></div></li>
+        <li><span className="apw-pi"><Ico n="chart" size={22}/></span>
+          <div><b>Your price, your call</b><span>You set what a session costs; founders see it before they book.</span></div></li>
+      </ul>
+    </aside>
 
-    <div className="card pad">
-      <div className="step">{[1,2,3].map(i=><div key={i} className={step>=i?'on':''}/>)}</div>
+    <div className="apw-main">
+    <div className="card pad apw-card">
+      <div className="apw-steps">
+        <div className="step">{[1,2,3].map(i=><div key={i} className={step>=i?'on':''}/>)}</div>
+        <span>Step {step} of 3</span></div>
+      <h1 className="apw-title">Apply as a mentor</h1>
+      <p className="help apw-sub">Verified operators only. We check your identity, LinkedIn and company
+        before you go live.</p>
 
       {step===1 && <>
-        <h2>Account & contact</h2>
+        <h2 className="apw-h2"><span className="apw-si"><Ico n="user" size={20}/></span>Account & contact</h2>
         <p className="help" style={{marginBottom:13}}>These are your login credentials and how founders'
           meeting alerts reach you.</p>
         <label className="f">Full name</label>
-        <input className="inp" value={f.name} onChange={e=>set('name',e.target.value)} placeholder="Wei Lin Tan"/>
+        <div className="ifx"><Ico n="user" size={18}/>
+          <input className="inp" value={f.name} onChange={e=>set('name',e.target.value)} placeholder="Enter your full name" autoComplete="name"/></div>
         <div className="grid g2" style={{marginTop:12}}>
           <div><label className="f">Email (this is your login)</label>
-            <input className="inp" value={f.email} onChange={e=>set('email',e.target.value)} placeholder="you@company.com"/>
+            <div className="ifx"><Ico n="mail" size={18}/>
+              <input className="inp" type="email" value={f.email} onChange={e=>set('email',e.target.value)} placeholder="you@example.com" autoComplete="email"/></div>
             {f.email && !/\S+@\S+\.\S+/.test(f.email) && <div className="help" style={{color:'var(--danger)'}}>Enter a valid email.</div>}</div>
           <div><label className="f">Phone (SMS + reminder calls)</label>
-            <input className="inp" value={f.phone} onChange={e=>set('phone',e.target.value)} placeholder="+65 8123 4455"/></div>
+            <div className="ifx"><Ico d={['M21 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 1.1 4.2 2 2 0 0 1 3.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L7.1 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.8 2z']}/>
+              <input className="inp" type="tel" value={f.phone} onChange={e=>set('phone',e.target.value)} placeholder="+91 98765 43210" autoComplete="tel"/></div></div>
         </div>
         <div style={{marginTop:12}}><label className="f">Password</label>
+          <div className="ifx"><Ico n="lock" size={18}/>
           <PwInput className="inp" autoComplete="new-password" value={f.pw}
-            onChange={e=>set('pw',e.target.value)} placeholder="At least 6 characters"/></div>
-        <button className="btn p blk" style={{marginTop:16}} disabled={!okA} onClick={()=>setStep(2)}>Continue</button>
+            onChange={e=>set('pw',e.target.value)} placeholder="Create a password (at least 6 characters)"/></div></div>
+        <button className="btn p blk apw-go" style={{marginTop:20}} disabled={!okA} onClick={()=>setStep(2)}>Continue <span aria-hidden="true">→</span></button>
       </>}
 
       {step===2 && <>
-        <h2>Professional profile</h2>
+        <h2 className="apw-h2"><span className="apw-si"><Ico n="id" size={20}/></span>Professional profile</h2>
         <p className="help" style={{marginBottom:13}}>Experience and verified company revenue set your
           seniority tier — you cannot set that yourself. Your price you set yourself, below.</p>
         <div className="grid g2">
@@ -3516,11 +3684,11 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
         <div className="row" style={{marginTop:14}}>
           <button className="btn" onClick={()=>setStep(1)}>Back</button>
           <div style={{flex:1}}/>
-          <button className="btn p" disabled={!okB} onClick={()=>setStep(3)}>Continue</button></div>
+          <button className="btn p apw-go" disabled={!okB} onClick={()=>setStep(3)}>Continue <span aria-hidden="true">→</span></button></div>
       </>}
 
       {step===3 && <>
-        <h2>Expertise & verification</h2>
+        <h2 className="apw-h2"><span className="apw-si"><Ico n="shield" size={20}/></span>Expertise & verification</h2>
         <label className="f">Domains you have operated in</label>
         <div className="row wrap" style={{gap:6}}>{DOMAINS.map(d=>
           <button key={d} className={'chip '+(f.domains.includes(d)?'on':'')} onClick={()=>togArr('domains',d)}>{d}</button>)}</div>
@@ -3550,14 +3718,17 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
 
     {/* Applying twice is the most likely thing to go wrong now that
         applications outlive the tab they were made in. */}
-    <div className="card pad" style={{marginTop:14}}>
-      <h2 style={{fontSize:14,marginBottom:4}}>Already registered?</h2>
+    <div className="card pad apw-back" style={{marginTop:14}}>
+      <div className="apw-backhd">
+        <div><h2>Already registered?</h2>
+          <p className="help">Sign in with the email and password you registered with to reopen your console.</p></div>
+        {!openBack && <button className="btn" onClick={()=>setBackOpen(true)}>Sign in</button>}
+      </div>
+      {openBack && <>
       {rtDone && <div className="banner" style={{marginTop:0,marginBottom:10}}><span>✓</span>
         <div><b>Password changed.</b> Sign in with your new one.</div></div>}
       {!rtDone && rtErr && <div className="banner warn" style={{marginTop:0,marginBottom:10}}>
         <Ico n="warn" size={17}/><div>{rtErr}</div></div>}
-      <p className="help" style={{marginBottom:10}}>Sign in with the email and password you registered
-        with to reopen your console and see where your verification stands.</p>
       <div className="row" style={{gap:8}}>
         <input className="inp" style={{flex:1}} placeholder="you@company.com" value={backEmail}
           onChange={e=>{setBackEmail(e.target.value);setBackErr('')}}/>
@@ -3597,6 +3768,8 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
               font:'12px/1.5 ui-monospace,Menlo,monospace',color:'var(--ink2)',
               wordBreak:'break-all'}}>{sent.dev.link}</a></>}
         </div></div>}
+      </>}
+    </div>
     </div>
   </div>;
 }
@@ -7222,99 +7395,132 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     {tab==='prof' && editing && <ProfileEditor me={me} patchMentor={patchMentor}
       notify={notify} onDone={()=>setEditing(false)}/>}
 
-    {tab==='prof' && !editing && <div className="grid g2">
-      <div className="card pad" style={{gridColumn:'1 / -1'}}>
-        <div className="row" style={{alignItems:'center',gap:16}}>
-          <Av n={me.name} c={me.color} s={72} src={me.photo}/>
-          <div style={{flex:1,minWidth:0}}>
-            <h2 style={{marginBottom:2}}>{me.name}</h2>
-            <div className="help" style={{marginTop:0}}>
-              {me.photo
-                ? 'Founders see this photograph on your card, in search results and in the meeting room.'
-                : 'No photograph yet — your card shows your initials. A face is the first thing a founder uses to decide whether a stranger is a person.'}</div>
+    {tab==='prof' && !editing && (()=>{
+      /* ── Profile & credentials, as a profile page (Sept 2026) ─────────────
+         A header card that looks like what founders see — photo, name, tier,
+         role, one line about you, where you are, your LinkedIn — then the
+         account details and the verification checklist side by side, then
+         advisory scope, government ID, resume and price. Every "Edit" opens
+         the same ProfileEditor as before. */
+      const tierName=(t&&t.tier)||'Associate';
+      const checks=[['Government ID',me.idVerified],['LinkedIn profile',me.linkedinVerified],
+        ['Company & role',me.companyVerified],['Company revenue',me.revenueVerified]];
+      const done=checks.filter(c=>c[1]).length;
+      const firstLine=String(me.resume||'').split('\n')[0].slice(0,160);
+      const where=(me.geos||[])[0]||'';
+      const strength=[me.photo,me.linkedin,me.occupation,me.company,me.resume,(me.expertise||[]).length,
+        me.minPrice>0,me.idDoc].filter(Boolean).length;
+      const pct=Math.round(strength/8*100);
+      const Row=({k,v})=><div className="pf2-kv"><span>{k}</span><b>{v}</b></div>;
+      return <div className="pf2">
+        <div className="pf2-top">
+          <div><h1>My profile</h1>
+            <p className="help">Manage your profile, verification and mentoring details.</p></div>
+          <div className="pf2-meter" title={`${strength} of 8 profile items complete`}>
+            <span>Profile {pct}% complete</span>
+            <i><b style={{width:pct+'%'}}/></i></div>
+        </div>
+
+        <div className="card pf2-hero">
+          <button className="pf2-photo" onClick={()=>setEditing(true)} aria-label={me.photo?'Change photo':'Add a photo'}>
+            <Av n={me.name} c={me.color} s={120} src={me.photo}/>
+            <span className="pf2-cam"><Ico n="image" size={16}/></span></button>
+          <div className="pf2-who">
+            <div className="pf2-namerow"><h2>{me.name}</h2><span className="pf2-tier">{tierName} tier</span></div>
+            {me.occupation && <div className="pf2-role">{me.occupation}{/mentor/i.test(me.occupation)?'':' · Mentor'}</div>}
+            {firstLine && <p className="pf2-line">{firstLine}</p>}
+            <div className="pf2-meta">
+              {me.company && <span><Ico n="folder" size={16}/>{me.company}</span>}
+              {where && <span><Ico d={['M12 21s-6.6-5.8-6.6-11a6.6 6.6 0 0 1 13.2 0c0 5.2-6.6 11-6.6 11Z','M12 7.6a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8Z']}/>{where}</span>}
+              {me.linkedin && <span className="pf2-link"><Link v={me.linkedin}/></span>}
+            </div>
           </div>
-          <button className={'btn sm '+(me.photo?'':'p')} onClick={()=>setEditing(true)}>
+          <button className="btn pf2-chg" onClick={()=>setEditing(true)}><Ico n="image" size={16}/>
             {me.photo?'Change photo':'Add a photo'}</button>
         </div>
-      </div>
 
-      <div className="card pad">
-        <h2>Account credentials</h2>
-        <table style={{marginTop:10}}><tbody>
-          {[['Email (login)',<span>{me.email}</span>],['Phone',<span>{me.phone||'—'}</span>],
-            ['LinkedIn',<Link v={me.linkedin} fallback="Not provided"/>],
-            ['Website',<Link v={me.website}/>],
-            ['Occupation',<span>{me.occupation||'—'}</span>],['Company',<span>{me.company||'—'}</span>],
-            ['Experience band',<span>{me.band}</span>],['Company revenue',<span>{me.revenue}</span>]].map(([k,v])=>
-            <tr key={k}><td style={{color:'var(--muted)'}}>{k}</td><td className="tright"><b>{v}</b></td></tr>)}
-        </tbody></table>
-        <button className="btn blk" style={{marginTop:14}} onClick={()=>setEditing(true)}>Edit profile</button>
-      </div>
-      <div className="card pad">
-        <h2>Verification & tier</h2>
-        <div style={{marginTop:10}}>{[['Government ID',me.idVerified],['LinkedIn profile',me.linkedinVerified],
-          ['Company & role',me.companyVerified],['Company revenue',me.revenueVerified]].map(([k,v])=>
-          <div className="row" style={{padding:'8px 0',borderBottom:'1px solid var(--line2)'}} key={k}>
-            <span style={{color:v?'var(--g600)':'#C9CFD6',fontWeight:800}}>{v?'✓':'○'}</span>
-            <span style={{flex:1,fontSize:12.5}}>{k}</span>
-            <span className={'tag '+(v?'g':'w')}>{v?'Verified':'Pending'}</span></div>)}
-        </div>
-        <div className="banner" style={{marginTop:14}}><span>◆</span>
-          <div>{me.band} → <b>{BANDS.find(b=>b.k===me.band).tier}</b> base tier.
-            {bumped(me)
-              ? <> Verified {me.revenue} revenue moves you up to <b>{t.tier}</b>.</>
-              : REV_BUMP.includes(me.revenue)
-                ? <> Verify your revenue to move up to the next tier.</>
-                : <> The tier states your seniority to founders. It does not set your price — you do.</>}</div></div>
-        <h3 style={{marginTop:15}}>Advisory scope</h3>
-        <div className="row wrap" style={{gap:6}}>{me.expertise.map(e=><span className="tag g" key={e}>{e}</span>)}</div>
-        <div className="help" style={{marginTop:9}}>Technical requests are blocked platform-wide before they
-          reach you — 4 auto-rejected this month.</div>
-      </div>
-
-      {/* Updated in place rather than through patchMentor: the ID route has
-          already written the record, and `idDoc` and `idVerified` are two of
-          the fields a mentor's own PATCH is not allowed to assert — sending
-          them back would be a round trip that is correctly ignored. */}
-      <GovernmentId me={me} notify={notify}
-        onChange={d=>setMentors(ms=>ms.map(x=>x.id===me.id
-          ? {...x,idDoc:d.idDoc,idVerified:d.idVerified} : x))}/>
-
-      <div className="card pad" style={{gridColumn:'1 / -1'}}>
-        <div className="row"><h2 style={{flex:1}}>Professional resume</h2>
-          <button className="btn sm" onClick={()=>setEditing(true)}>Edit</button></div>
-        <div style={{marginTop:10,fontSize:13,lineHeight:1.6,color:'var(--ink2)',whiteSpace:'pre-wrap'}}>
-          {me.resume || <span style={{color:'var(--muted)'}}>No resume on file.</span>}</div>
-      </div>
-
-      <div className="card pad" style={{gridColumn:'1 / -1'}}>
-        <h2>Listed price range</h2>
-        <div className="grid g3" style={{marginTop:10}}>
-          <div className="stat" style={{padding:0}}>
-            <div className="n">{me.minPrice>0?money(me.minPrice,me.currency):'—'}</div>
-            <div className="l">Minimum per {me.sessionMins||45}-min session</div>
+        <div className="pf2-grid">
+          <div className="card pf2-card">
+            <div className="pf2-hd"><span className="pf2-hi"><Ico n="user" size={20}/></span>
+              <h3>Account details</h3>
+              <button className="btn sm" onClick={()=>setEditing(true)}><Ico n="note" size={15}/>Edit</button></div>
+            <Row k="Email (login)" v={me.email||'—'}/>
+            <Row k="Phone" v={me.phone||'—'}/>
+            <Row k="LinkedIn" v={<Link v={me.linkedin} fallback="Not provided"/>}/>
+            <Row k="Website" v={<Link v={me.website}/>}/>
+            <Row k="Occupation" v={me.occupation||'—'}/>
+            <Row k="Company" v={me.company||'—'}/>
+            <Row k="Experience" v={me.band||'—'}/>
+            <Row k="Company revenue" v={me.revenue||'—'}/>
           </div>
-          <div className="stat" style={{padding:0}}>
-            <div className="n">{me.maxPrice>0?money(me.maxPrice,me.currency):'—'}</div>
-            <div className="l">Maximum per {me.sessionMins||45}-min session</div>
-          </div>
-          <div className="stat" style={{padding:0}}>
-            <div className="n">{CUR(me.currency).s} {me.currency||'INR'}</div>
-            <div className="l">Listing currency</div>
+
+          <div className="card pf2-card">
+            <div className="pf2-hd"><span className="pf2-hi ok"><Ico n="shield" size={20}/></span>
+              <h3>Verification & tier</h3>
+              <span className="pf2-count">{done}/4 verified</span></div>
+            {checks.map(([k,v])=><div className="pf2-chk" key={k}>
+              <span className={'pf2-ci'+(v?' on':'')}>{v?<Ico n="check" size={15}/>:<Ico n="clock" size={16}/>}</span>
+              <span className="pf2-ck">{k}</span>
+              <span className={'pf2-pill'+(v?' on':'')}>{v?'Verified':'Pending'}</span></div>)}
+            <div className="pf2-tierbox"><Ico n="chart" size={18}/>
+              <div><b>{tierName} tier ({me.band})</b>
+                <span>{bumped(me)
+                  ? <>Verified {me.revenue} revenue moved you up a tier. </>
+                  : REV_BUMP.includes(me.revenue)
+                    ? <>Verify your revenue to move up to the next tier. </>
+                    : null}
+                  This tier states your seniority to founders. It does not set your price — you do.</span></div></div>
           </div>
         </div>
-        <div className="help" style={{marginTop:10}}>Founders see this range when browsing your profile.
-          {me.currency&&me.currency!=='INR'
-            ? <> It is a listing in {CUR(me.currency).n}s — the session itself is charged and paid out in
-                rupees, at the price you set under <b>Session setup</b>.</>
-            : (feeModel==='additive'
-              ? <> Whatever you charge, you keep all of it — the platform fee is added on top of your price
-                  at checkout, not deducted from it.</>
-              : <> A founder pays exactly what you charge; the {feePct}% platform fee comes out of that
-                  price rather than being added to it.</>)}</div>
-        <button className="btn sm" style={{marginTop:12}} onClick={()=>setEditing(true)}>Edit range</button>
-      </div>
-    </div>}
+
+        <div className="card pf2-card">
+          <div className="pf2-hd"><span className="pf2-hi"><Ico n="flag" size={20}/></span>
+            <div className="pf2-hdt"><h3>Advisory scope</h3>
+              <span className="help">The areas you mentor founders on. Technical requests are blocked platform-wide before they reach you.</span></div>
+            <button className="btn sm" onClick={()=>setEditing(true)}><Ico n="note" size={15}/>Edit</button></div>
+          <div className="pf2-chips">{(me.expertise||[]).length
+            ? me.expertise.map(e=><span className="pf2-chip" key={e}>{e}</span>)
+            : <span className="help">No advisory areas yet — add at least one so founders can find you.</span>}</div>
+        </div>
+
+        {/* Updated in place rather than through patchMentor: the ID route has
+            already written the record, and `idDoc` and `idVerified` are two of
+            the fields a mentor's own PATCH is not allowed to assert. */}
+        <GovernmentId me={me} notify={notify}
+          onChange={d=>setMentors(ms=>ms.map(x=>x.id===me.id
+            ? {...x,idDoc:d.idDoc,idVerified:d.idVerified} : x))}/>
+
+        <div className="pf2-grid">
+          <div className="card pf2-card">
+            <div className="pf2-hd"><span className="pf2-hi"><Ico n="doc" size={20}/></span>
+              <h3>Professional resume</h3>
+              <button className="btn sm" onClick={()=>setEditing(true)}><Ico n="note" size={15}/>Edit</button></div>
+            <div className="pf2-resume">
+              {me.resume || <span style={{color:'var(--muted)'}}>No resume on file.</span>}</div>
+          </div>
+
+          <div className="card pf2-card">
+            <div className="pf2-hd"><span className="pf2-hi"><Ico n="receipt" size={20}/></span>
+              <h3>Listed price range</h3>
+              <button className="btn sm" onClick={()=>setEditing(true)}><Ico n="note" size={15}/>Edit</button></div>
+            <div className="pf2-prices">
+              <div><b>{me.minPrice>0?money(me.minPrice,me.currency):'—'}</b><span>Minimum / {me.sessionMins||45} min</span></div>
+              <div><b>{me.maxPrice>0?money(me.maxPrice,me.currency):'—'}</b><span>Maximum / {me.sessionMins||45} min</span></div>
+              <div><b>{CUR(me.currency).s} {me.currency||'INR'}</b><span>Listing currency</span></div>
+            </div>
+            <div className="help" style={{marginTop:12}}>Founders see this range when browsing your profile.
+              {me.currency&&me.currency!=='INR'
+                ? <> It is a listing in {CUR(me.currency).n}s — the session itself is charged and paid out in
+                    rupees, at the price you set under <b>Session setup</b>.</>
+                : (feeModel==='additive'
+                  ? <> Whatever you charge, you keep all of it — the platform fee is added on top of your price
+                      at checkout, not deducted from it.</>
+                  : <> A founder pays exactly what you charge; the {feePct}% platform fee comes out of that
+                      price rather than being added to it.</>)}</div>
+          </div>
+        </div>
+      </div>;
+    })()}
     </div>{/* console-main */}
     </div>{/* console */}
   </>;

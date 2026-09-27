@@ -42,6 +42,58 @@ const paywallNote = (mentorId) => empty('lock', 'This mentor charges for their t
 let unsubscribe = null;
 let liveFor = null;
 
+/* Kept between paints of the inbox (see render()). */
+const ui = { q: '', filter: 'all', showPane: false };
+
+/* "11:42", "Yesterday", "Mon", "12 Sep" — a list scans by recency, and "29d
+   ago" says less than the date does. */
+function shortWhen(at) {
+  const d = new Date(at); if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  if (diff === 0) return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (diff === 1) return 'Yesterday';
+  if (diff < 7) return d.toLocaleDateString([], { weekday: 'short' });
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
+function dayLabel(at) {
+  const d = new Date(at); if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+}
+const clock = (at) => { const d = new Date(at); return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+
+/* The conversation as it should be READ: a day divider when the date
+   changes, a run of identical product notices ("Meeting requested ·
+   Advisory" seven times over) folded into one line with a count, and
+   consecutive messages from the same side drawn as one group. */
+function streamItems(msgs) {
+  const out = [];
+  let lastDay = '';
+  for (let i = 0; i < msgs.length; i++) {
+    const x = msgs[i];
+    const dl = x.at ? dayLabel(x.at) : '';
+    if (dl && dl !== lastDay) { out.push({ kind: 'day', label: dl }); lastDay = dl; }
+    if (x.from === 'system') {
+      const prev = out[out.length - 1];
+      if (prev && prev.kind === 'sys' && prev.text === x.text) { prev.n += 1; prev.at = x.at; continue; }
+      out.push({ kind: 'sys', text: x.text, n: 1, at: x.at });
+      continue;
+    }
+    const prev = out[out.length - 1];
+    const cont = prev && prev.kind === 'msg' && prev.x.from === x.from
+      && x.at && prev.x.at && (new Date(x.at) - new Date(prev.x.at)) < 5 * 60000;
+    if (prev && cont) prev.tail = false;
+    out.push({ kind: 'msg', x, cont: Boolean(cont), tail: true });
+  }
+  return out;
+}
+
 export function messagesView(root, mentorId) {
   const token = viewToken();
   /* Read off `state` on every paint — refresh() swaps in new arrays, so
@@ -120,42 +172,81 @@ export function messagesView(root, mentorId) {
 
   render();
 
+  /* ── inbox state that survives a repaint ──────────────────────────────
+     The search box and the All/Unread filter live outside render(), and the
+     list is painted into its own box, so typing in the search does not
+     rebuild (and blur) the field. `showPane` is the phone layout's one bit:
+     list or conversation, never both squeezed side by side. */
   function render() {
+    const unread = threads().reduce((n, t) => n + (t.unread || 0), 0);
     mount(root,
-      el('h1', 'Messages'),
-      el('p.sub', 'Direct conversations with your mentors — before the meeting to share context, ',
-        'after it to follow up. Full history, no message caps.'),
-      el('div.msgwrap', threadList(), pane()));
+      el('div.ib-head',
+        el('div',
+          el('h1', 'Inbox'),
+          el('p.sub', 'Your conversations with mentors — share context before a meeting, follow up after it.')),
+        unread ? el('span.ib-count', `${unread} unread`) : null),
+      el('div', { class: `ib${ui.showPane ? ' show-pane' : ''}` }, threadList(), pane()));
     scrollToEnd();
   }
 
   function threadList() {
-    return el('div.card.thlist', threads().map(t => {
+    const listBox = el('div.ib-list', { role: 'listbox', 'aria-label': 'Conversations' });
+    const search = el('input.ib-search', {
+      type: 'search', placeholder: 'Search conversations…', value: ui.q,
+      'aria-label': 'Search conversations',
+      oninput: (e) => { ui.q = e.target.value; paintList(); },
+    });
+    const tab = (key, label) => el('button', {
+      class: `ib-tab${ui.filter === key ? ' on' : ''}`,
+      onclick: () => { ui.filter = key; render(); },
+    }, label);
+
+    function paintList() {
+      const q = ui.q.trim().toLowerCase();
+      const rows = threads().filter((t) => {
+        if (ui.filter === 'unread' && !t.unread) return false;
+        if (!q) return true;
+        const m = mentorById(t.mentorId);
+        return [m?.name, t.withName, m?.company, m?.occupation, t.lastMessage?.text]
+          .filter(Boolean).some((v) => String(v).toLowerCase().includes(q));
+      });
+      mount(listBox, rows.length ? rows.map(row) : el('div.ib-none',
+        ui.filter === 'unread' && !q ? 'You are all caught up.' : 'No conversation matches.'));
+    }
+
+    function row(t) {
       const m = mentorById(t.mentorId);
       const last = t.lastMessage;
-      return el('button.thread', {
-        class: t.id === selected ? 'on' : '',
+      const name = m?.name ?? t.withName ?? 'Mentor';
+      const preview = last
+        ? `${last.from === 'founder' ? 'You: ' : ''}${last.text || ((last.files ?? []).length ? 'Sent an attachment' : '')}`
+        : 'No messages yet';
+      return el('button.ib-row', {
+        class: [t.id === selected ? 'on' : '', t.unread ? 'unread' : ''].filter(Boolean).join(' '),
+        role: 'option', 'aria-selected': String(t.id === selected),
         onclick: async () => {
           selected = t.id;
+          ui.showPane = true;
           if (t.unread) { await markRead(t.id); await refresh().catch(() => {}); }
           navigate(`/messages/${t.mentorId}`, { silent: true });
           render();
-        }
+        },
       },
-        m ? portrait(m, { size: 38, round: true }) : null,
-        el('div', { style: { flex: 1, minWidth: 0 } },
-          /* The mentor record when this app has one, and the name the gateway
-             put on the thread otherwise. A mentor who has been suspended
-             since the conversation started is gone from `state.mentors` — the
-             conversation is not, and it must not render as "Mentor". */
-          el('div.nm', m?.name ?? t.withName ?? 'Mentor'),
-          el('div.pv', last ? `${last.from === 'founder' ? 'You: ' : ''}${last.text}` : 'No messages yet')),
-        /* A closed conversation is still in the list and still readable —
-           what it is not is somewhere to write. Said on the row so the
-           founder knows before they click and start typing. */
-        t.closed ? el('span.thread-closed', { title: 'Closed when the session ended' }, icon('lock', 13)) : null,
-        t.unread ? el('span.unread', t.unread) : null);
-    }));
+        el('span.ib-av', m ? portrait(m, { size: 44, round: true }) : portrait({ name }, { size: 44, round: true })),
+        el('span.ib-rowmain',
+          el('span.ib-rowtop',
+            el('b.ib-nm', name),
+            last?.at ? el('span.ib-when', shortWhen(last.at)) : null),
+          el('span.ib-rowbot',
+            el('span.ib-pv', preview),
+            t.closed ? el('span.ib-lock', { title: 'Closed when the session ended' }, icon('lock', 13)) : null,
+            t.unread ? el('span.ib-badge', t.unread) : null)));
+    }
+
+    paintList();
+    return el('aside.card.ib-side',
+      el('div.ib-tools', search, el('div.ib-tabs', tab('all', 'All'), tab('unread', 'Unread'))),
+      listBox);
   }
 
   function pane() {
@@ -179,9 +270,12 @@ export function messagesView(root, mentorId) {
 
     const box = el('textarea', {
       placeholder: `Message ${(m?.name ?? thread.withName ?? 'your mentor').split(' ')[0]}…`,
+      rows: 1,
       onkeydown: e => {
         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
-      }
+      },
+      /* Grows with what is typed, up to about six lines, then scrolls. */
+      oninput: e => { const t = e.target; t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight, 150)}px`; },
     });
     const sendBtn = el('button.btn.p', { onclick: send }, 'Send');
 
@@ -266,10 +360,15 @@ export function messagesView(root, mentorId) {
 
     return el('div.card',
       el('div.panehd',
+        el('button.ib-back', { 'aria-label': 'Back to conversations',
+          onclick: () => { ui.showPane = false; render(); } }, '←'),
         m ? portrait(m, { size: 40, round: true }) : null,
         el('div', { style: { flex: 1, minWidth: 0 } },
           el('div.ttl', m?.name ?? thread.withName ?? 'Mentor'),
-          el('div.meta', m ? `${m.occupation} · ${m.tz}` : 'Conversation')),
+          el('div.meta', m ? [m.occupation, m.company, m.tz].filter(Boolean).join(' · ') : 'Conversation')),
+        closed ? el('span.ib-chip.off', 'Closed')
+          : live.some((b) => b.status === 'confirmed') ? el('span.ib-chip.ok', 'Session booked')
+          : live.length ? el('span.ib-chip', 'Awaiting confirmation') : null,
         m ? el('button.btn.sm', { onclick: () => navigate(`/mentor/${m.id}`) }, 'View profile') : null),
 
       /* The strip above the conversation. It offers whichever of the two links
@@ -290,7 +389,7 @@ export function messagesView(root, mentorId) {
           el('span.gmk', icon('video', 15)),
           el('div', { style: { flex: 1, minWidth: '150px' } },
             el('div', { style: { fontSize: '12.5px', fontWeight: 700 } }, b.topic),
-            el('div.meetlink', ended
+            el('div', { class: joinable ? 'meetlink' : 'ib-meetstate' }, ended
               ? 'This meeting has ended'
               : joinable
                 ? b.meetUrl.replace(/^https:\/\//, '')
@@ -302,20 +401,30 @@ export function messagesView(root, mentorId) {
             : null);
       })) : null,
 
-      el('div.stream', { id: 'stream' },
-        thread.msgs.length ? null : el('div.bub.sys', 'No messages yet — say hello.'),
+      el('div.stream.ib-stream', { id: 'stream' },
+        thread.msgs.length ? null : el('div.ib-hello',
+          el('span.ib-hello-ic', icon('message', 22)),
+          el('b', `Start the conversation with ${(m?.name ?? thread.withName ?? 'your mentor').split(' ')[0]}`),
+          el('span', 'Share your idea, what you want from the session, or a deck — they see it before you meet.')),
         /* `from` is a SIDE, not a person: 'founder' is me, 'mentor' is them,
-           'system' is the product. The old shape used me/them/sys and could
-           not say which side wrote a message once two accounts existed. */
-        thread.msgs.map(x => el('div', {
-          class: `bub ${x.from === 'system' ? 'sys' : x.from === 'founder' ? 'me' : 'them'}`
-            + (!x.text && (x.files ?? []).length ? ' filesonly' : '')
-        },
-          x.text,
-          (x.files ?? []).length
-            ? el('div', { class: `fchips ${x.from === 'founder' ? 'mine' : ''}` }, x.files.map(attachmentChip))
-            : null,
-          x.from !== 'system' ? el('div.stamp', timeAgo(x.at)) : null))),
+           'system' is the product. */
+        streamItems(thread.msgs).map((it) => {
+          if (it.kind === 'day') return el('div.ib-day', el('span', it.label));
+          if (it.kind === 'sys') return el('div.ib-sys',
+            el('span', it.text, it.n > 1 ? el('b.ib-times', ` ×${it.n}`) : null,
+              it.at ? el('i', ` · ${clock(it.at)}`) : null));
+          const x = it.x;
+          const mine = x.from === 'founder';
+          return el('div', {
+            class: `bub ${mine ? 'me' : 'them'}${it.cont ? ' cont' : ''}${it.tail ? ' tail' : ''}`
+              + (!x.text && (x.files ?? []).length ? ' filesonly' : ''),
+          },
+            x.text,
+            (x.files ?? []).length
+              ? el('div', { class: `fchips ${mine ? 'mine' : ''}` }, x.files.map(attachmentChip))
+              : null,
+            it.tail ? el('div.stamp', { title: x.at ? new Date(x.at).toLocaleString() : '' }, clock(x.at) || timeAgo(x.at)) : null);
+        })),
 
       closed ? null : tray,
       closed
@@ -331,7 +440,9 @@ export function messagesView(root, mentorId) {
                 : 'Everything here stays readable — booking another meeting opens it again.')),
             m ? el('button.btn.p', { onclick: () => navigate(`/mentor/${m.id}`) },
                   `Book ${m.name.split(' ')[0]} again`) : null)
-        : el('div.sendrow', clip, box, sendBtn));
+        : el('div.ib-compose',
+            el('div.sendrow', clip, box, sendBtn),
+            el('div.ib-hint', 'Enter to send · Shift + Enter for a new line')));
   }
 
   function scrollToEnd() {

@@ -415,6 +415,61 @@ body{background:var(--background);color:var(--foreground);font-size:14px;line-he
 .h3-ev li{white-space:normal;line-height:1.25}
 .h3-gauge{width:min(112px,100%)}
 @media (max-width:1320px) and (min-width:1101px){ .h3-body{grid-template-columns:minmax(0,1fr)} .h3-side{display:none} }
+
+/* ══ Browse mentors (landing) ═════════════════════════════════════════════
+   The public catalog: the same profile-card layout the founder app uses,
+   fed by /api/public/mentors (verified mentors, display fields only). */
+.lm-h{margin-bottom:22px}
+.lm-bar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.lm-bar input,.lm-bar select{height:46px;border:1px solid var(--border);border-radius:12px;background:var(--background);
+  color:var(--foreground);font:inherit;font-size:15px;padding:0 14px}
+.lm-bar input{flex:1 1 280px}
+.lm-bar select{flex:0 1 240px}
+.lm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:20px}
+.lm-skel{height:360px;border-radius:18px;border:1px solid var(--border);
+  background:linear-gradient(90deg,var(--muted-bg) 25%,color-mix(in srgb,var(--muted-bg) 50%,var(--background)) 50%,var(--muted-bg) 75%);
+  background-size:200% 100%;animation:lm-sh 1.4s infinite linear}
+@keyframes lm-sh{to{background-position:-200% 0}}
+.lm-empty{grid-column:1/-1;text-align:center;padding:40px 20px;border:1px dashed var(--border);border-radius:18px;color:var(--muted-foreground)}
+.lm-more{margin:24px 0 0;text-align:center}
+.lm-card{container-type:inline-size;display:flex;flex-direction:column;background:var(--card,var(--background));
+  border:1px solid var(--border);border-radius:18px;padding:22px;max-width:640px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -20px rgba(0,0,0,.2);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.lm-card:hover{transform:translateY(-2px);border-color:rgba(22,184,176,.45);box-shadow:0 18px 40px -24px rgba(0,0,0,.3)}
+.lm-main{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:start}
+.lm-ph{aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--muted-bg);display:grid;place-items:center;
+  font-size:44px;font-weight:800;color:#fff}
+.lm-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.lm-av{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;padding:4px 11px;border-radius:999px;
+  background:rgba(22,184,176,.10);border:1px solid rgba(22,184,176,.35)}
+.lm-av i{width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.lm-name{margin:8px 0 0;font-size:24px;font-weight:800;letter-spacing:-.025em;line-height:1.1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lm-ver{font-size:11.5px;font-weight:700;letter-spacing:0;padding:2px 8px;border-radius:999px;background:rgba(22,184,176,.16)}
+.lm-title{margin-top:4px;font-size:15.5px;font-weight:600;color:var(--muted-foreground)}
+.lm-meta{margin-top:8px;font-size:14px;color:var(--muted-foreground);display:flex;flex-wrap:wrap;gap:4px 10px}
+.lm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+.lm-st{text-align:center;padding:0 6px}
+.lm-st+.lm-st{border-left:1px solid var(--border)}
+.lm-st b{display:block;font-size:21px;font-weight:800;letter-spacing:-.02em}
+.lm-st span{font-size:12px;color:var(--muted-foreground)}
+.lm-bio{margin:14px 0 0;font-size:14px;line-height:1.55;color:var(--muted-foreground);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lm-areas{margin-top:16px}
+.lm-areas h4{margin:0 0 8px;font-size:15px}
+.lm-chips{display:flex;flex-wrap:wrap;gap:8px}
+.lm-chip{font-size:13px;font-weight:500;padding:6px 11px;border-radius:10px;background:var(--muted-bg)}
+.lm-chip:nth-child(odd){background:rgba(22,184,176,.10)}
+.lm-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:auto;padding-top:16px;border-top:1px solid var(--border);margin-top:18px}
+.lm-price{margin-right:auto}
+.lm-price b{font-size:20px;font-weight:800}
+.lm-price span{font-size:13px;color:var(--muted-foreground);margin-left:4px}
+.lm-foot .b{height:44px;padding:0 18px;border-radius:12px;font-size:15px}
+@container (max-width:460px){
+  .lm-main{grid-template-columns:minmax(0,1fr)}
+  .lm-ph{width:96px}
+  .lm-foot .b{flex:1 1 auto}
+}
+@media (prefers-reduced-motion:reduce){ .lm-card,.lm-skel{transition:none;animation:none} }
 </style>
 </head>
 <body>
@@ -428,7 +483,7 @@ body{background:var(--background);color:var(--foreground);font-size:14px;line-he
     <nav class="site-nav" aria-label="Sections">
       <a href="#product">Product</a>
       <a href="#features">Features</a>
-      <a href="#product">Experts</a>
+      <a href="#mentors">Browse mentors</a>
       <a href="#how">How it works</a>
       <a href="#faq">FAQ</a>
       <a href="#team">Team</a>
@@ -508,9 +563,9 @@ body{background:var(--background);color:var(--foreground);font-size:14px;line-he
       <span class="h3-ft"><b>Generate Reports</b><span>Get a detailed validation report with real data.</span></span>
       <span class="h3-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
-    <a class="h3-f" href="/sign-in">
+    <a class="h3-f" href="#mentors">
       <span class="h3-fi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.4" r="3.2"/><path d="M3.4 19.6c.6-3 2.8-4.8 5.6-4.8s5 1.8 5.6 4.8"/><circle cx="17" cy="9.4" r="2.4"/><path d="M16.4 14.8c2.2.2 3.8 1.8 4.2 4.4"/></svg></span>
-      <span class="h3-ft"><b>Browse Experts</b><span>Talk to verified industry mentors.</span></span>
+      <span class="h3-ft"><b>Browse Mentors</b><span>Talk to verified industry mentors.</span></span>
       <span class="h3-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
     <a class="h3-f" href="/sign-in">
@@ -527,6 +582,24 @@ body{background:var(--background);color:var(--foreground);font-size:14px;line-he
 
   <!-- product showcase: what a founder sees, drawn with the product's own
        components. Illustrative — the idea and figures are an example. -->
+  <section class="sec" id="mentors">
+    <div class="wrap">
+      <div class="sec-h lm-h">
+        <span class="badge s">Browse mentors</span>
+        <h2>Verified operators, ready to pressure-test your idea.</h2>
+        <p>Every mentor here passed an identity check. They set their own price — you see it before you book.</p>
+      </div>
+      <div class="lm-bar">
+        <input id="lmQ" type="search" placeholder="Search name, company or advisory area…" aria-label="Search mentors">
+        <select id="lmArea" aria-label="Advisory area"><option value="">Any advisory area</option></select>
+      </div>
+      <div class="lm-grid" id="lmGrid" aria-live="polite">
+        <div class="lm-skel"></div><div class="lm-skel"></div>
+      </div>
+      <p class="lm-more"><a class="b b-o" href="/sign-in">Sign in to see every mentor and book →</a></p>
+    </div>
+  </section>
+
   <section class="wrap" id="product" style="padding-bottom:clamp(48px,8vh,88px)">
     <div class="tabs2" role="tablist" aria-label="Product areas">
       <button role="tab" aria-selected="true" data-show="v-reports">Reports</button>
@@ -804,6 +877,65 @@ document.querySelectorAll('img.ph').forEach(function (img) {
     img.replaceWith(d);
   }, { once: true });
 });
+</script>
+<script>
+/* Browse mentors — public catalog on the landing page. */
+(function () {
+  var grid = document.getElementById('lmGrid'); if (!grid) return;
+  var q = document.getElementById('lmQ'), area = document.getElementById('lmArea');
+  var all = [];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function ini(n) { var w = String(n || '').trim().split(/\s+/); return ((w[0] || '')[0] || '' ) + (w.length > 1 ? (w[w.length - 1][0] || '') : ''); }
+  function price(m) { return m.priceMode === 'paid' && m.sessionPriceInr > 0 ? '₹' + Number(m.sessionPriceInr).toLocaleString('en-IN') : 'Free'; }
+  function card(m) {
+    var ph = m.photo && /^data:image\/|^https:\/\//.test(m.photo)
+      ? '<img src="' + esc(m.photo) + '" alt="" loading="lazy">'
+      : '<span style="background:#000;width:100%;height:100%;display:grid;place-items:center">' + esc(ini(m.name).toUpperCase()) + '</span>';
+    var exp = m.years ? m.years + '+ yrs experience' : (m.band ? m.band + ' experience' : '');
+    var meta = [m.company, exp].filter(Boolean).map(esc).join('<span aria-hidden="true">·</span>');
+    var loc = [(m.geos || [])[0], m.tz, 'Open to remote'].filter(Boolean).map(esc).join('<span aria-hidden="true">·</span>');
+    var rated = m.rating && m.reviews;
+    return '<article class="lm-card">' +
+      '<div class="lm-main"><div class="lm-ph">' + ph + '</div><div>' +
+        '<span class="lm-av"><i></i>Available for mentoring</span>' +
+        '<h3 class="lm-name">' + esc(m.name) + (m.verified ? '<span class="lm-ver" title="Checks verified: ID, LinkedIn, company">✓ ' + m.verified + '/3</span>' : '') + '</h3>' +
+        (m.occupation ? '<div class="lm-title">' + esc(m.occupation) + '</div>' : '') +
+        (meta ? '<div class="lm-meta">' + meta + '</div>' : '') +
+        '<div class="lm-meta">' + loc + '</div>' +
+        '<div class="lm-stats">' +
+          '<div class="lm-st"><b>' + (m.sessions || 0) + '</b><span>Meetings held</span></div>' +
+          '<div class="lm-st"><b>' + (m.years ? m.years + '+' : '—') + '</b><span>Years experience</span></div>' +
+          '<div class="lm-st"><b>' + (rated ? Number(m.rating).toFixed(1) : 'New') + '</b><span>' + (rated ? 'Rating (' + m.reviews + ')' : 'On ValWithProof') + '</span></div>' +
+        '</div>' +
+        (m.bio ? '<p class="lm-bio">' + esc(m.bio) + '</p>' : '') +
+      '</div></div>' +
+      ((m.expertise || []).length ? '<div class="lm-areas"><h4>Areas of expertise</h4><div class="lm-chips">' +
+        m.expertise.map(function (t) { return '<span class="lm-chip">' + esc(t) + '</span>'; }).join('') + '</div></div>' : '') +
+      '<div class="lm-foot"><div class="lm-price"><b>' + price(m) + '</b><span>/ ' + (m.sessionMins || 45) + ' min video</span></div>' +
+        '<a class="b b-o" href="/sign-in">View profile</a><a class="b b-p" href="/sign-in">Book a session</a></div>' +
+    '</article>';
+  }
+  function paint() {
+    var t = (q.value || '').trim().toLowerCase(), a = area.value;
+    var list = all.filter(function (m) {
+      if (a && (m.expertise || []).indexOf(a) < 0) return false;
+      if (!t) return true;
+      return [m.name, m.occupation, m.company].concat(m.expertise || [], m.domains || []).join(' ').toLowerCase().indexOf(t) >= 0;
+    });
+    grid.innerHTML = list.length ? list.map(card).join('')
+      : '<div class="lm-empty">' + (all.length ? 'No mentor matches that search.' : 'New mentors are being verified. Sign in to be the first to book one.') + '</div>';
+  }
+  fetch('/api/public/mentors', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : { mentors: [] }; })
+    .catch(function () { return { mentors: [] }; })
+    .then(function (d) {
+      all = (d && d.mentors) || [];
+      all.sort(function (x, y) { return (y.sessions || 0) - (x.sessions || 0) || (y.verified || 0) - (x.verified || 0); });
+      var areas = {}; all.forEach(function (m) { (m.expertise || []).forEach(function (e) { areas[e] = 1; }); });
+      Object.keys(areas).sort().forEach(function (e) { var o = document.createElement('option'); o.value = e; o.textContent = e; area.appendChild(o); });
+      paint();
+    });
+  q.addEventListener('input', paint); area.addEventListener('change', paint);
+})();
 </script>
 </body>
 </html>
