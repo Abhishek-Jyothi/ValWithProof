@@ -4036,6 +4036,13 @@ const server = createServer(async (req, res) => {
     const s = sessionFromReq(req);
     if (!s) return json(res, 401, { error: 'sign in' });
     const myRooms = () => meetings.filter((m) => m.founderId === s.sub);
+    /* The founder's details ride along with every founder answer: the page
+       opens on them, and the stages appear only once they are complete. */
+    const withDetails = async (view) => {
+      const details = tracker.detailsOf(founderById(s.sub)?.name, await founders.get(s.sub));
+      return { ...view, details, missingDetails: tracker.missingDetails(details), taxonomy: {
+        stages: founders.TAXONOMY.stages, sectors: founders.TAXONOMY.domains, teamSizes: founders.TAXONOMY.teamSizes } };
+    };
     const answer = async (fn) => {
       try { return await fn(); }
       catch (err) {
@@ -4046,13 +4053,17 @@ const server = createServer(async (req, res) => {
 
     if (path === '/api/tracker' && req.method === 'GET') {
       if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
-      return json(res, 200, tracker.founderView(await tracker.get(s.sub), myRooms()));
+      return json(res, 200, await withDetails(tracker.founderView(await tracker.get(s.sub), myRooms())));
     }
 
     if (path === '/api/tracker/start' && req.method === 'POST') {
       if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
+      const missing = tracker.missingDetails(tracker.detailsOf(founderById(s.sub)?.name, await founders.get(s.sub)));
+      if (missing.length) {
+        return json(res, 428, { error: 'details_required', detail: `Fill in your founder details first — ${missing.join(', ')}.`, missing });
+      }
       const t = await tracker.start(s.sub);
-      return json(res, 200, tracker.founderView(t, myRooms()));
+      return json(res, 200, await withDetails(tracker.founderView(t, myRooms())));
     }
 
     const stageRoute = /^\/api\/tracker\/stage\/([a-z]+)\/(meeting|proof)$/.exec(path);
@@ -4069,7 +4080,7 @@ const server = createServer(async (req, res) => {
         const room = myRooms().find((m) => m.id === String(raw?.meetingId ?? ''));
         return answer(async () => {
           const t = await tracker.linkMeeting(s.sub, key, room ?? null);
-          return json(res, 200, tracker.founderView(t, myRooms()));
+          return json(res, 200, await withDetails(tracker.founderView(t, myRooms())));
         });
       }
 
@@ -4095,7 +4106,7 @@ const server = createServer(async (req, res) => {
             dedupeKey: `tracker:${s.sub}:${key}`,
           });
         }
-        return json(res, 200, { ...tracker.founderView(out.tracker, myRooms()), completed: key, finished: out.finished });
+        return json(res, 200, { ...(await withDetails(tracker.founderView(out.tracker, myRooms()))), completed: key, finished: out.finished });
       });
     }
 
@@ -4103,10 +4114,10 @@ const server = createServer(async (req, res) => {
       if (s.role !== 'mentor') return json(res, 403, { error: 'mentors only' });
       const cache = new Map();
       return json(res, 200, await tracker.mentorView(s.sub, {
-        nameOf: (fid) => {
+        nameOf: async (fid) => {
           if (!cache.has(fid)) {
             const acct = founderById(fid);
-            cache.set(fid, acct ? { name: acct.name } : null);
+            cache.set(fid, acct ? tracker.detailsOf(acct.name, await founders.get(fid).catch(() => null)) : null);
           }
           return cache.get(fid);
         },

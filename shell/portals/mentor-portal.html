@@ -4820,8 +4820,9 @@ function FounderUpdates({notify}){
         <div className="row" style={{gap:12,alignItems:'center'}}>
           <Av n={f.name} c="#000000" src={f.photo||undefined}/>
           <div className="grow" style={{minWidth:0}}>
-            <div className="ttl">{f.name}</div>
-            <div className="meta">{f.finished?'All six stages complete':('Stage '+(f.stages.find(s=>s.status==='current')||{}).n+' of 6')} · {f.daysLeft} days left · started {when(f.startedAt)}</div>
+            <div className="ttl">{f.name}{f.company?<span style={{fontWeight:400,color:'var(--muted)'}}> · {f.company}</span>:null}</div>
+            {f.oneLiner && <div style={{fontSize:13,color:'var(--ink2)',margin:'2px 0'}}>{f.oneLiner}</div>}
+            <div className="meta">{[f.sector,f.location].filter(Boolean).join(' · ')}{(f.sector||f.location)?' · ':''}{f.finished?'All six stages complete':('Stage '+(f.stages.find(s=>s.status==='current')||{}).n+' of 6')} · {f.daysLeft} days left · started {when(f.startedAt)}</div>
           </div>
           <span className="tag">{f.done}/6</span>
         </div>

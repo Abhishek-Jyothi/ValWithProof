@@ -118,6 +118,16 @@ try {
   ok('no tracker yet, six stages described', r.status === 200 && r.data.tracker === null && r.data.stages?.length === 6, brief(r));
   ok('only attended meetings are offered', r.data.eligibleMeetings?.map((m) => m.id).sort().join() === 'mt_a,mt_b', brief(r));
   ok('a mentor cannot read a founder tracker route', (await call('m1', 'GET', '/api/tracker')).status === 403);
+  ok('the page opens on the founder details, with what is missing', Array.isArray(r.data.missingDetails)
+    && r.data.missingDetails.includes('your startup name') && r.data.details?.name === 'Tara Tracker', brief(r));
+  r = await call('f', 'POST', '/api/tracker/start');
+  ok('the stages do not open before the details are filled in', r.status === 428 && r.data.error === 'details_required', brief(r));
+  await call('f', 'PATCH', '/api/founder/profile', {
+    company: 'TrackCo', oneLiner: 'Stock and credit for kirana stores', stage: 'Idea / validating',
+    domains: ['Fintech & payments'], location: 'Hyderabad',
+  });
+  r = await call('f', 'GET', '/api/tracker');
+  ok('once saved, nothing is missing', r.data.missingDetails?.length === 0 && r.data.details?.sector === 'Fintech & payments', brief(r));
   r = await call('f', 'POST', '/api/tracker/start');
   ok('the 90 days start on stage 1', r.status === 200 && r.data.tracker?.current === 'idea' && r.data.tracker?.daysLeft === 90, brief(r));
   ok('each stage has a target date inside the 90 days', r.data.stages?.every((s) => s.targetAt > now && s.targetAt <= now + 91 * 24 * H));
@@ -156,6 +166,7 @@ try {
   const v1 = await call('m1', 'GET', '/api/tracker/mentor');
   const f1 = v1.data?.founders?.find((x) => x.founderId === fid);
   ok('Mira sees the founder she mentored', v1.status === 200 && f1?.name === 'Tara Tracker' && f1.done === 2, brief(v1));
+  ok("with the founder's details", f1?.company === 'TrackCo' && f1?.oneLiner === 'Stock and credit for kirana stores');
   ok('with stage 1 marked as hers, proof included', f1?.stages?.[0]?.isMine && f1.stages[0].proof?.files?.length === 2);
   ok("but not stage 2's proof", f1?.stages?.[1]?.isMine === false && f1.stages[1].proof === null && f1.stages[1].hasProof === true);
   ok('recent updates are listed, newest first', v1.data?.updates?.length >= 3 && v1.data.updates[0].at >= v1.data.updates.at(-1).at);

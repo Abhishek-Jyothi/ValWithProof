@@ -58,6 +58,45 @@ export const STAGES = [
 const KEYS = STAGES.map((s) => s.key);
 export const stageOf = (key) => STAGES.find((s) => s.key === key) ?? null;
 
+/* ── founder details ──────────────────────────────────────────────────
+   The tracker opens on the founder's details, and the stages only appear once
+   they are filled in. They are the founder's PROFILE fields (founders.js) —
+   one record, so the mentor reading a profile and the mentor reading a
+   tracker read the same thing — and these are the ones the tracker needs. */
+export const REQUIRED_DETAILS = [
+  ['name', 'your name'],
+  ['company', 'your startup name'],
+  ['oneLiner', 'what you are building'],
+  ['stage', 'your current stage'],
+  ['sector', 'your sector'],
+  ['location', 'your city'],
+];
+
+/** The tracker's view of a founder's details, from their account + profile. */
+export function detailsOf(name, profile) {
+  const p = profile ?? {};
+  return {
+    name: String(name ?? '').trim(),
+    company: p.company ?? '',
+    role: p.role ?? '',
+    oneLiner: p.oneLiner ?? '',
+    about: p.about ?? '',
+    stage: p.stage ?? '',
+    sector: (p.domains ?? [])[0] ?? '',
+    domains: p.domains ?? [],
+    teamSize: p.teamSize ?? '',
+    location: p.location ?? '',
+    website: p.website ?? '',
+    linkedin: p.linkedin ?? '',
+    photo: p.photo ?? '',
+  };
+}
+
+/** Which required details are still missing, as words for a sentence. */
+export function missingDetails(details) {
+  return REQUIRED_DETAILS.filter(([k]) => !String(details?.[k] ?? '').trim()).map(([, w]) => w);
+}
+
 /* Two weeks and a bit per stage, so the six add up to the ninety days. */
 const targetFor = (startedAt, i) => startedAt + Math.round(((i + 1) * DAYS) / STAGES.length) * DAY;
 
@@ -309,12 +348,15 @@ export async function mentorView(mentorId, { nameOf = () => null } = {}) {
     const mine = Object.values(t.stages ?? {}).some((s) => s?.meeting?.mentorId === mentorId);
     if (!mine) continue;
     const view = founderView(t, []);
-    const who = nameOf(fid) ?? {};
+    const who = (await nameOf(fid)) ?? {};
     founders.push({
       founderId: fid,
       name: who.name ?? 'A founder',
       company: who.company ?? '',
       photo: who.photo ?? '',
+      oneLiner: who.oneLiner ?? '',
+      sector: who.sector ?? '',
+      location: who.location ?? '',
       ...view.tracker,
       stages: view.stages.map((s) => {
         const isMine = s.meeting?.mentorId === mentorId;
