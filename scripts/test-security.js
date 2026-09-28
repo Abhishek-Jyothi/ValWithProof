@@ -169,6 +169,8 @@ async function run() {
     name: 'Nadia Sec', email: `nadia.${stamp}@example.test`, password: 'mentor-pass-1234',
     occupation: 'Operator', company: 'Northwind', band: '6-9 yrs', expertise: ['Growth'], domains: ['SaaS'],
     meetLink: MEET,
+    /* New mentors now start on Paid; this suite books the free path. */
+    priceMode: 'free', sessionPriceInr: 0,
   });
   ok('a mentor applies', reg.status === 201 || reg.status === 200, brief(reg));
   const mentorId = reg.data?.mentor?.id;
@@ -197,6 +199,11 @@ async function run() {
   ok('a pending mentor is refused Browse founder ideas', pendingBrowse.status === 403
     && pendingBrowse.data?.error === 'not_verified', brief(pendingBrowse));
 
+  const pendingFounders = await call('m', 'GET', '/api/founders/browse');
+  ok('a pending mentor is refused Browse founders', pendingFounders.status === 403, brief(pendingFounders));
+  const founderAsks = await call('f', 'GET', '/api/founders/browse');
+  ok('a founder cannot list founders', founderAsks.status === 403, brief(founderAsks));
+
   const act = await call('a', 'PATCH', `/api/mentors/${mentorId}`, { status: 'active', idVerified: true });
   ok('the administrator approves them', act.status === 200, brief(act));
   await call('m', 'PATCH', `/api/mentors/${mentorId}`, { avail, meetLink: MEET });
@@ -222,6 +229,22 @@ async function run() {
   ok('a malformed scope is refused', bad.status === 400, brief(bad));
   const notMine = await call('m', 'POST', '/api/security/nda/sign', { scope: 'room:mt-not-a-real-room' });
   ok('a room that is not theirs cannot be confirmed', notMine.status === 404, brief(notMine));
+
+  head('BROWSE FOUNDERS — who a verified mentor can find');
+  const fl = await call('m', 'GET', '/api/founders/browse');
+  const farah = fl.data?.founders?.find((x) => x.name === 'Farah Founder');
+  ok('the catalog answers a verified mentor', fl.status === 200 && Array.isArray(fl.data?.founders), brief(fl));
+  ok('a founder with an open idea is listed, with that idea', Boolean(farah) && farah.ideas?.some((i) => i.id === ideaId), brief(fl));
+  ok('a founder with no open idea and no dealings is not', !fl.data?.founders?.some((x) => x.name === 'Gopal Other'));
+  ok('no email or phone rides along', !JSON.stringify(fl.data ?? {}).includes('@example.test'));
+
+  head('PAID BY DEFAULT — a new mentor starts on Paid');
+  const fresh = await call('n', 'POST', '/api/auth/mentor/register', {
+    name: 'Neha New', email: `neha.${stamp}@example.test`, password: 'mentor-pass-1234',
+  });
+  ok('a new mentor with no price chosen is Paid at ₹2,000', fresh.data?.mentor?.priceMode === 'paid'
+    && fresh.data?.mentor?.sessionPriceInr === 2000, brief(fresh));
+  ok('one who chose Free stays Free', reg.data?.mentor?.priceMode === 'free');
 
   head('NDA — an idea opens under it');
   const browse = await call('m', 'GET', '/api/ideas/browse');

@@ -407,7 +407,7 @@ input,select,textarea{font:inherit;color:inherit}
    1000px nothing changes: the sections are the scrolling strip again. */
 .mrail-toggle{display:none}
 @media(min-width:1001px){
-  body:has(.console){--rail:252px}
+  body:has(.console){--rail:272px}
   body:has(.console) .mrail-toggle{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:8px;
     border:0;background:transparent;color:var(--muted);cursor:pointer;flex:none;
     transition:background-color .15s ease,color .15s ease}
@@ -426,14 +426,15 @@ input,select,textarea{font:inherit;color:inherit}
   body:not(.mrail-off) .console>.tabwrap{position:fixed;left:0;top:0;bottom:0;width:var(--rail);z-index:39;margin:0;
     background:var(--sidebar,#FAFAFA);border-right:1px solid var(--line);padding:78px 12px 24px;overflow-y:auto}
   body:not(.mrail-off) .console .tabs{border-right:0;padding-right:0;gap:2px}
-  body:not(.mrail-off) .console .tabs button{padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;color:var(--ink2)}
+  body:not(.mrail-off) .console .tabs button{padding:12px 14px;border-radius:10px;font-size:15.5px;font-weight:500;color:var(--ink2)}
+  body:not(.mrail-off) .console .tabs button .navico{width:21px;height:21px}
   body:not(.mrail-off) .console .tabs button.on{background:var(--g100,#F5F5F5);color:var(--ink)}
   body:not(.mrail-off) .console>.tabwrap::before{content:'Console';display:block;padding:0 12px 8px;font-size:11.5px;font-weight:600;
     letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 
   /* rail closed: a slim column of icons, one per section, each naming itself
      on hover. The page gets the width back; the sections stay one click away. */
-  body.mrail-off:has(.console){--rail-sm:68px}
+  body.mrail-off:has(.console){--rail-sm:84px}
   body.mrail-off:has(.console) .app{padding-left:calc(var(--rail-sm) + 28px);padding-right:28px}
   body.mrail-off:has(.console) .topbar-in{padding-left:calc(var(--rail-sm) + 20px);padding-right:28px;gap:10px}
   body.mrail-off:has(.console) .topbar::before{content:'';position:absolute;left:0;top:0;bottom:-1px;width:var(--rail-sm);
@@ -441,18 +442,18 @@ input,select,textarea{font:inherit;color:inherit}
   body.mrail-off .console{display:block}
   body.mrail-off .console>.tabwrap{position:fixed;left:0;top:0;bottom:0;width:var(--rail-sm);z-index:39;margin:0;
     background:var(--sidebar,#FAFAFA);border-right:1px solid var(--line);padding:78px 10px 24px;overflow:visible}
-  body.mrail-off .console .tabs{flex-direction:column;align-items:center;gap:4px;border:0;padding:0;overflow:visible;
+  body.mrail-off .console .tabs{flex-direction:column;align-items:center;gap:6px;border:0;padding:0;overflow:visible;
     -webkit-mask-image:none;mask-image:none}
-  body.mrail-off .console .tabs button{position:relative;justify-content:center;width:44px;height:40px;padding:0;
-    border-radius:9px;border:0;font-size:0;gap:0;color:var(--ink2);background:none}
-  body.mrail-off .console .tabs button .navico{width:19px;height:19px}
+  body.mrail-off .console .tabs button{position:relative;justify-content:center;width:56px;height:50px;padding:0;
+    border-radius:11px;border:0;font-size:0;gap:0;color:var(--ink2);background:none}
+  body.mrail-off .console .tabs button .navico{width:25px;height:25px}
   body.mrail-off .console .tabs button:hover{background:var(--g50)}
   body.mrail-off .console .tabs button.on{background:var(--g100,#F5F5F5);color:var(--ink)}
-  body.mrail-off .console .tabs .count{position:absolute;top:3px;right:2px;margin:0;min-width:16px;height:16px;padding:0 4px;
-    font-size:10px;line-height:16px;border-radius:999px}
+  body.mrail-off .console .tabs .count{position:absolute;top:3px;right:3px;margin:0;min-width:18px;height:18px;padding:0 5px;
+    font-size:11px;line-height:18px;border-radius:999px}
   body.mrail-off .console .tabs button::after{content:attr(data-label);position:absolute;left:calc(100% + 12px);top:50%;
     transform:translate(-4px,-50%);opacity:0;pointer-events:none;white-space:nowrap;z-index:60;
-    padding:5px 10px;border-radius:8px;font-size:12px;font-weight:500;background:var(--ink,#0A0A0A);color:var(--th-on-strong,#fff);
+    padding:6px 11px;border-radius:8px;font-size:13px;font-weight:500;background:var(--ink,#0A0A0A);color:var(--th-on-strong,#fff);
     box-shadow:0 4px 12px rgba(0,0,0,.18);transition:opacity .12s ease,transform .12s ease}
   body.mrail-off .console .tabs button:hover::after,
   body.mrail-off .console .tabs button:focus-visible::after{opacity:1;transform:translate(0,-50%)}
@@ -1577,6 +1578,7 @@ const NAV_ICONS={
   setup:'<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
   earn:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
   payout:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  founders:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   prof:'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
 };
 function NavIco({n}){
@@ -2948,14 +2950,14 @@ function MentorSetupGate({me,patchMentor,notify,children}){
 
         <div className="card pad">
           <h2>Session price</h2>
-          <p className="help" style={{marginBottom:13}}>Free is a real answer and the default — a
-            first session that costs nothing is how most mentors here get their first review.</p>
+          <p className="help" style={{marginBottom:13}}>Paid is the default — set what one session
+            with you costs. You can switch to Free any time.</p>
           <div className="row wrap" style={{gap:8}}>
-            <button className={'btn '+((me.priceMode||'free')==='free'?'p':'')}
-              onClick={()=>patchMentor(me.id,{priceMode:'free',sessionPriceInr:0})}>Free</button>
             <button className={'btn '+(me.priceMode==='paid'?'p':'')}
               onClick={()=>patchMentor(me.id,{priceMode:'paid',
                 sessionPriceInr:me.sessionPriceInr||me.minPrice||2000})}>Paid</button>
+            <button className={'btn '+(me.priceMode==='free'?'p':'')}
+              onClick={()=>patchMentor(me.id,{priceMode:'free',sessionPriceInr:0})}>Free</button>
           </div>
           {me.priceMode==='paid' && <>
             <label className="f" style={{marginTop:14}}>Price per session (₹)</label>
@@ -2968,7 +2970,7 @@ function MentorSetupGate({me,patchMentor,notify,children}){
                     out of it.</>
                 : <> — the {feePct}% platform fee comes out of the price you set.</>}</div></div>
           </>}
-          {(me.priceMode||'free')==='free' && <div className="banner"
+          {me.priceMode==='free' && <div className="banner"
             style={{marginTop:14,marginBottom:0}}><span>✓</span>
             <div>Sessions are <b>free</b>. Nothing is charged and nothing is held.</div></div>}
         </div>
@@ -4742,6 +4744,82 @@ function IdeaComments({idea,me,notify,onCount}){
       <button className="btn p sm" disabled={busy||!text.trim()} onClick={send}>{busy?'Posting…':'Comment'}</button>
     </div>
   </div>;
+}
+
+/* ── Browse founders ──────────────────────────────────────────────────────
+   The founders' catalog, for a mentor. Who is listed is decided by the gateway
+   (GET /api/founders/browse): founders who have opened an idea to mentors, and
+   founders this mentor already has a thread or booking with. Each card opens
+   the same FounderSheet the idea cards use; an idea in it jumps to that idea
+   in Browse founder ideas, where the NDA and the offer live. */
+function BrowseFounders({notify,onOpenIdea}){
+  const [rows,setRows]=useState(null);
+  const [err,setErr]=useState('');
+  const [q,setQ]=useState('');
+  const [open,setOpen]=useState(null);
+  const load=async()=>{
+    try{
+      const r=await fetch('/api/founders/browse',{cache:'no-store',credentials:'same-origin'});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.detail||d.error||('the server answered '+r.status));
+      setRows(d.founders||[]); setErr('');
+    }catch(e){ setRows(r=>r||[]); setErr(e.message) }
+  };
+  useEffect(()=>{ load() },[]);
+  const list=v=>Array.isArray(v)?v.filter(Boolean):(v?String(v).split(/,\s*/).filter(Boolean):[]);
+  const shown=useMemo(()=>{
+    const n=q.trim().toLowerCase();
+    if(!rows||!n) return rows||[];
+    return rows.filter(f=>[f.name,f.company,f.role,f.stage,f.market,f.location,f.oneLiner,...list(f.domains)]
+      .filter(Boolean).join(' ').toLowerCase().includes(n));
+  },[rows,q]);
+  const cur=open&&rows?rows.find(f=>f.id===open):null;
+
+  return <>
+    <div className="banner" style={{marginTop:0}}><span>◆</span>
+      <div>Founders who have opened an idea to mentors, and founders you are already talking to. Open a
+        profile to see what they are building and what they are stuck on — their ideas are in
+        <b> Browse founder ideas</b>.</div></div>
+    {err && <div className="banner warn" style={{marginTop:0}}><Ico n="warn" size={17}/><div>{err}</div></div>}
+
+    {rows!==null && rows.length>0 && <div className="row" style={{marginBottom:14}}>
+      <input className="inp" style={{maxWidth:360}} placeholder="Search by name, company, stage, domain…"
+        aria-label="Search founders" value={q} onChange={e=>setQ(e.target.value)}/>
+    </div>}
+
+    {rows===null && <div className="card pad"><p className="help" style={{margin:0}}>Loading…</p></div>}
+    {rows!==null && !err && rows.length===0 && <div className="card"><div className="empty"><Ico n="bolt" size={28}/>
+      No founders to show yet. A founder appears here once they open an idea to mentors or start a conversation with you.</div></div>}
+    {rows!==null && rows.length>0 && shown.length===0 && <div className="card"><div className="empty">No founder matches that search.</div></div>}
+
+    {shown.length>0 && <div className="ideagrid">
+      {shown.map(f=><div className="card pad ideacard fcard" key={f.id}>
+        <button className="fp-open" onClick={()=>setOpen(f.id)} title={'View '+(f.name||'the founder')+'’s profile'}>
+          <Av n={f.name} c="#000000" src={f.photo||undefined}/>
+          <span style={{flex:1,minWidth:0}}>
+            <span className="ttl">{f.name||'A founder'}</span>
+            <span className="meta">{[f.role,f.company].filter(Boolean).join(' · ')||'Founder'}</span>
+          </span>
+        </button>
+        <div className="row wrap" style={{gap:6,marginTop:10}}>
+          {f.stage && <span className="tag">{f.stage}</span>}
+          {f.location && <span className="tag">{f.location}</span>}
+          {f.known && <span className="tag g">You've worked with them</span>}
+        </div>
+        {f.oneLiner && <p className="help" style={{marginTop:10,fontSize:13.5,color:'var(--ink2)'}}>{f.oneLiner}</p>}
+        {list(f.domains).length>0 && <div className="row wrap" style={{gap:6,marginTop:8}}>
+          {list(f.domains).slice(0,4).map(d=><span className="tag" key={d}>{d}</span>)}</div>}
+        <div className="row" style={{marginTop:'auto',paddingTop:14,justifyContent:'space-between',gap:8}}>
+          <span className="help" style={{margin:0}}>{f.ideas.length
+            ? f.ideas.length+' open idea'+(f.ideas.length===1?'':'s') : 'No open ideas'}</span>
+          <button className="btn sm" onClick={()=>setOpen(f.id)}>View profile</button>
+        </div>
+      </div>)}
+    </div>}
+
+    {cur && <FounderSheet f={cur} ideas={cur.ideas} onClose={()=>setOpen(null)}
+      onOpenIdea={i=>{ setOpen(null); onOpenIdea(i.id) }}/>}
+  </>;
 }
 
 function BrowseIdeas({me,notify}){
@@ -7022,6 +7100,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           console opens on. */}
       <button className={tab==='browse'?'on':''} data-label="Browse founder ideas" aria-label="Browse founder ideas" onClick={()=>setTab('browse')}>
         <NavIco n="browse"/>Browse founder ideas</button>
+      <button className={tab==='founders'?'on':''} data-label="Browse founders" aria-label="Browse founders" onClick={()=>setTab('founders')}>
+        <NavIco n="founders"/>Browse founders</button>
       <button className={tab==='requests'?'on':''} data-label="Requests" aria-label="Requests" onClick={()=>setTab('requests')}>
         <NavIco n="requests"/>Requests{reqs.length>0 && <span className="count red">{reqs.length}</span>}</button>
       <button className={tab==='inbox'?'on':''} data-label="Inbox" aria-label="Inbox" onClick={()=>setTab('inbox')}>
@@ -7040,6 +7120,15 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     <div className="console-main">
 
     {tab==='browse' && <BrowseIdeas me={me} notify={notify}/>}
+
+    {tab==='founders' && <BrowseFounders notify={notify} onOpenIdea={id=>{
+      setTab('browse');
+      /* The ideas tab loads its cards after it mounts; look for this one for a
+         few seconds and bring it into view once it is there. */
+      let n=0; const t=setInterval(()=>{ const el=document.getElementById('idea-'+id);
+        if(el){ clearInterval(t); el.scrollIntoView({behavior:'smooth',block:'center'}) }
+        else if(++n>20) clearInterval(t) },250);
+    }}/>}
 
     {tab==='payout' && <PayoutSetup me={me} notify={notify}/>}
 
@@ -7158,13 +7247,13 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
       <div className="card pad">
         <h2>Session price</h2>
-        <p className="help" style={{marginBottom:13}}>Free is a real answer and the default — a first
-          session that costs nothing is how most mentors here get their first review.</p>
+        <p className="help" style={{marginBottom:13}}>Paid is the default — set what one session
+          with you costs. You can switch to Free any time.</p>
         <div className="row wrap" style={{gap:8}}>
-          <button className={'btn '+((me.priceMode||'free')==='free'?'p':'')}
-            onClick={()=>patchMentor(me.id,{priceMode:'free',sessionPriceInr:0})}>Free</button>
           <button className={'btn '+(me.priceMode==='paid'?'p':'')}
             onClick={()=>patchMentor(me.id,{priceMode:'paid',sessionPriceInr:me.sessionPriceInr||me.minPrice||2000})}>Paid</button>
+          <button className={'btn '+(me.priceMode==='free'?'p':'')}
+            onClick={()=>patchMentor(me.id,{priceMode:'free',sessionPriceInr:0})}>Free</button>
         </div>
         {me.priceMode==='paid' && <>
           <label className="f" style={{marginTop:14}}>Price per session (₹)</label>
@@ -7179,7 +7268,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
                   nothing on top of it. You keep <b>{inr(myKeep)}</b>; {inr(myTotal-myKeep)} of it is the
                   {' '}{feePct}% platform fee.</>}</div></div>
         </>}
-        {(me.priceMode||'free')==='free' && <div className="banner" style={{marginTop:14,marginBottom:0}}>
+        {me.priceMode==='free' && <div className="banner" style={{marginTop:14,marginBottom:0}}>
           <span>✓</span><div>Sessions are <b>free</b>. Nothing is charged and nothing is held.</div></div>}
       </div>
     </div></>}

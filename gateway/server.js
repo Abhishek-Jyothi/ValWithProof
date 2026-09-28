@@ -754,8 +754,17 @@ function shapeMentor(raw, prev = {}) {
        length outside the four the product offers is not a preference, it is a
        typo, so it falls back rather than being stored. */
     sessionMins: [15, 30, 45, 60].includes(Number(s.sessionMins)) ? Number(s.sessionMins) : 45,
-    priceMode: s.priceMode === 'paid' ? 'paid' : 'free',
-    sessionPriceInr: Math.max(0, Math.min(500000, num(s.sessionPriceInr))),
+    /* Paid is the default for a NEW mentor (Sept 2026): an account being
+       created (onboarding 'required') that has not chosen yet starts on Paid,
+       at the low end of the range they applied with, or ₹2,000. Existing
+       records always carry an explicit priceMode, so nobody who chose Free is
+       moved. */
+    priceMode: s.priceMode === 'paid' || s.priceMode === 'free' ? s.priceMode
+      : (s.onboarding === 'required' ? 'paid' : 'free'),
+    sessionPriceInr: Math.max(0, Math.min(500000,
+      (s.priceMode == null && s.onboarding === 'required')
+        ? (num(s.sessionPriceInr) || num(s.minPrice) || 2000)
+        : num(s.sessionPriceInr))),
     /* Where this mentor's sessions actually happen: their own Google Meet
        link. The mentor owns it, so the mentor is the host — they are already
        signed in, they can admit the founder, and nobody is waiting to be let
@@ -4590,6 +4599,60 @@ const server = createServer(async (req, res) => {
 
     const profile = await founders.save(s.sub, raw);
     return json(res, 200, { profile, completeness: founders.completeness(profile) });
+  }
+
+  /* ── Browse founders (mentor console) ─────────────────────────────────
+     A catalog of founders for a verified mentor. Who is in it is the whole
+     privacy decision, and it is the same line the rest of the product draws:
+     a founder profile is written for mentors, but "any mentor" is not
+     "public". So the catalog holds two kinds of founder and nobody else:
+
+       • a founder who has OPENED at least one idea to mentors — that switch
+         is their own "let mentors find me", and Browse founder ideas already
+         shows these people's names and profiles on every card;
+       • a founder this mentor is already dealing with — a thread or a
+         booking — whose profile /api/founders/:id already gives them.
+
+     A founder who has done neither stays invisible, exactly as before. What
+     each row carries is publicProfile(): no email, no phone. */
+  if (path === '/api/founders/browse' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
+    const blocked = mentorBlocked(s.sub);
+    if (blocked) return json(res, blocked.status, blocked.body);
+
+    const openIdeas = await ideas.browse({ limit: 200 });
+    const commentCounts = await ideas.commentCounts(openIdeas.map((r) => r.id)).catch(() => new Map());
+    const byFounder = new Map();
+    const add = (fid, why) => {
+      if (!fid) return null;
+      if (!byFounder.has(fid)) byFounder.set(fid, { ideas: [], why: new Set() });
+      const e = byFounder.get(fid); e.why.add(why); return e;
+    };
+    for (const r of openIdeas) {
+      const row = ideas.forMentor(r);
+      add(r.founderId, 'ideas').ideas.push({ id: row.id, title: row.title, updatedAt: row.updatedAt, comments: commentCounts.get(r.id) ?? 0 });
+    }
+    for (const t of chat.mine({ role: 'mentor', sub: s.sub })) add(t.founderId, 'thread');
+    for (const b of await listBookings({ mentorId: s.sub }).catch(() => [])) add(b.founderId, 'booking');
+
+    const out = [];
+    for (const [fid, e] of byFounder) {
+      const acct = founderById(fid);
+      if (!acct) continue;                       // a removed account stays removed
+      const profile = await founders.get(fid).catch(() => null);
+      const pub = founders.publicProfile(profile, { name: acct.name })
+        ?? { name: acct.name ?? 'A founder', photo: '', company: '', oneLiner: '' };
+      out.push({
+        id: fid,
+        ...pub,
+        ideas: e.ideas.sort((a, b) => b.updatedAt - a.updatedAt),
+        known: e.why.has('thread') || e.why.has('booking'),
+        lastActive: Math.max(pub.updatedAt ?? 0, ...e.ideas.map((i) => i.updatedAt ?? 0)),
+      });
+    }
+    out.sort((a, b) => (b.ideas.length > 0) - (a.ideas.length > 0) || b.lastActive - a.lastActive);
+    return json(res, 200, { founders: out });
   }
 
   /* Who am I talking to? Answered for the mentor on the other side of a

@@ -101,6 +101,8 @@ async function run() {
       name: 'Priya Raman', email: mEmail, password: 'mentor-pass-1234',
       role: 'Operator', company: 'Northwind', expertise: 'growth',
       meetLink: 'https://meet.google.com/abc-defg-hij',
+      /* New mentors now start on Paid; this suite is about the free path. */
+      priceMode: 'free', sessionPriceInr: 0,
     },
   });
   if (!ok('a mentor can apply', apply.status === 201 || apply.status === 200,

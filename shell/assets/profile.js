@@ -465,7 +465,7 @@ function nameField() {
   const value = esc(data.account?.name ?? '');
   return `<div class="fp-field">
     <label for="fp-name">Your name</label>
-    <input class="fp-in" id="fp-name" value="${value}" placeholder="Abhishek Jyothi">
+    <input class="fp-in" id="fp-name" value="${value}" placeholder="Enter your name">
   </div>`;
 }
 
