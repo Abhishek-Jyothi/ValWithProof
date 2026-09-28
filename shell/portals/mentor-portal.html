@@ -1547,6 +1547,73 @@ tr:last-child td{border-bottom:0}
 .proof-bit{font-size:11.5px;padding:2px 8px;border-radius:999px;
   background:var(--th-surface,#fff);border:1px solid rgba(var(--th-ink-rgb,0, 0, 0),.22);color:var(--ink2)}
 .ranbadge{font-size:11px;font-weight:700;color:var(--g700)}
+
+/* ══ ValWithProof theme for the mentor console (Sept 2026) ═══════════════
+   The same look as the founder app: neutral greys, black primary, teal only
+   as an accent; every section in the sidebar is an icon tile with a one-line
+   description, the current one a filled black tile; the founders-and-mentors
+   doodle artwork faintly behind the page; a translucent top bar. */
+:root{--ink2:#404040;--muted:#737373;--line:#E5E5E5;--line2:#F5F5F5;--g100:#F5F5F5;--g50:#FAFAFA}
+:root[data-theme="dark"]{--ink2:#D4D4D4;--muted:#A3A3A3}
+.navtile{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;
+  border:1px solid var(--line);background:var(--th-surface,#fff);color:var(--muted);
+  box-shadow:0 1px 2px rgba(0,0,0,.05);transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.navtile .navico{color:currentColor !important}
+.tabs button:hover .navtile{color:var(--ink);border-color:#D4D4D4}
+.tabs button.on .navtile{background:var(--ink);border-color:var(--ink);color:var(--th-on-strong,#fff);box-shadow:none}
+.tabs button.on .navtile .navico{color:var(--th-on-strong,#fff) !important}
+:root[data-theme="dark"] .navtile{background:#0A0A0A;border-color:#262626}
+:root[data-theme="dark"] .tabs button.on .navtile{background:#FAFAFA;border-color:#FAFAFA;color:#0A0A0A}
+:root[data-theme="dark"] .tabs button.on .navtile .navico{color:#0A0A0A !important}
+.nl{display:flex;flex-direction:column;min-width:0;text-align:left;line-height:1.25}
+.nn{white-space:nowrap}
+.ns{display:none}
+.railfoot{display:none}
+@media(min-width:1001px){
+  body:not(.mrail-off) .console .tabs button{padding:8px 10px !important;gap:12px !important;align-items:center}
+  body:not(.mrail-off) .console .tabs button .navico{width:18px;height:18px}
+  body:not(.mrail-off) .console .ns{display:block;font-size:12px;font-weight:400;color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;margin-top:2px}
+  body:not(.mrail-off) .console .nn{font-size:14.5px;font-weight:500}
+  body:not(.mrail-off) .console .tabs button.on{background:var(--g100,#F5F5F5)}
+  body:not(.mrail-off) .console .tabs button.on .nn{font-weight:600;color:var(--ink)}
+  body:not(.mrail-off) .console .tabs .count{margin-left:auto}
+  body:not(.mrail-off) .console>.tabwrap{display:flex;flex-direction:column}
+  body:not(.mrail-off) .console>.tabwrap::before{content:none}
+  body:not(.mrail-off) .console .railfoot{display:block;margin:auto 4px 0;padding:13px 14px;border:1px solid var(--line);
+    border-radius:12px;background:var(--th-surface,#fff);font-size:12px;line-height:1.5;color:var(--muted)}
+  body:not(.mrail-off) .console .railfoot b{display:block;color:var(--ink);font-size:13px;font-weight:600;margin-bottom:3px}
+  :root[data-theme="dark"] body:not(.mrail-off) .console .railfoot{background:#0A0A0A;border-color:#262626}
+  /* collapsed: the tiles are the navigation */
+  body.mrail-off .console .tabs button{background:none !important}
+  body.mrail-off .console .tabs button .navtile{width:46px;height:46px;border-radius:12px}
+  body.mrail-off .console .tabs button .navico{width:22px;height:22px}
+  body.mrail-off .console .tabs button:hover .navtile{background:var(--g100,#F5F5F5)}
+  :root[data-theme="dark"] body.mrail-off .console .tabs button:hover .navtile{background:#262626}
+  body.mrail-off .console .tabs button.on .navtile{background:var(--ink)}
+  :root[data-theme="dark"] body.mrail-off .console .tabs button.on .navtile{background:#FAFAFA}
+  body.mrail-off .console .nl{display:none}
+  /* the brand lockup at the head of the rail, sized like the founder app's */
+  body:not(.mrail-off):has(.console) .topbar .logo{font-size:17px}
+  body:not(.mrail-off):has(.console) .topbar .logo .mark{width:30px;height:30px}
+}
+/* the strip below 1000px keeps the tile, drops the description */
+@media(max-width:1000px){
+  .console .tabs button .navtile{width:26px;height:26px;border-radius:8px}
+  .console .tabs button .navico{width:15px;height:15px}
+}
+/* the doodle backdrop behind the console, washed down like the founder app */
+body:has(.console){background:linear-gradient(rgba(255,255,255,.94),rgba(255,255,255,.94)) fixed,
+  #FFFFFF url(/assets/bg/bg-light.webp) center / cover no-repeat fixed}
+:root[data-theme="dark"] body:has(.console){background:linear-gradient(rgba(10,10,10,.93),rgba(10,10,10,.93)) fixed,
+  #0A0A0A url(/assets/bg/bg-dark.webp) center / cover no-repeat fixed}
+body:has(.console) .topbar{background:color-mix(in srgb,var(--th-surface,#fff) 82%,transparent);backdrop-filter:blur(10px)}
+:root[data-theme="dark"] body:has(.console) .topbar{background:color-mix(in srgb,#0A0A0A 82%,transparent)}
+/* cards: one radius and one shadow, as in the founder app */
+body:has(.console) .card{border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px -1px rgba(0,0,0,.06)}
+body:has(.console) h1{letter-spacing:-.025em}
+:root[data-theme="dark"] .banner.warn{border-color:#262626}
+:root[data-theme="dark"] .banner{border-color:#262626}
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
      same in all five documents — keyboard focus, disabled and pressed
@@ -1601,12 +1668,12 @@ const NAV_ICONS={
   prof:'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
 };
 function NavIco({n}){
-  return <svg className={'navico ni-'+n} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  return <span className="navtile" aria-hidden="true"><svg className={'navico ni-'+n} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-    dangerouslySetInnerHTML={{__html:NAV_ICONS[n]||''}}/>;
+    dangerouslySetInnerHTML={{__html:NAV_ICONS[n]||''}}/></span>;
 }
 
-function TabStrip({children}){
+function TabStrip({children,foot=null}){
   const ref = useRef(null);
   const [edges, setEdges] = useState({l:false, r:false});
 
@@ -1702,6 +1769,7 @@ function TabStrip({children}){
     <div className="tabs" ref={ref}>{children}</div>
     <button type="button" className="tabnav r" aria-label="Scroll tabs right"
       tabIndex={-1} onClick={()=>slide(1)}>›</button>
+    {foot}
   </div>;
 }
 
@@ -7208,7 +7276,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         decision and TabStrip's arrows disappear on their own once there is no
         horizontal overflow to scroll. */}
     <div className="console">
-    <TabStrip>
+    <TabStrip foot={<div className="railfoot"><b>Your mentor console</b>
+      Meet founders on your own schedule. Your share of every paid session reaches your UPI within 48 hours.</div>}>
       {/* First, and the landing tab. Everything else in this console is an
           obligation somebody else created — a request to answer, a meeting to
           turn up to — and all of those announce themselves with a count, the
@@ -7216,24 +7285,24 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           is the only tab a mentor comes here to CHOOSE, so it is the one the
           console opens on. */}
       <button className={tab==='browse'?'on':''} data-label="Browse founder ideas" aria-label="Browse founder ideas" onClick={()=>setTab('browse')}>
-        <NavIco n="browse"/>Browse founder ideas</button>
+        <NavIco n="browse"/><span className="nl"><span className="nn">Browse founder ideas</span><span className="ns">Open ideas, under NDA</span></span></button>
       <button className={tab==='founders'?'on':''} data-label="Browse founders" aria-label="Browse founders" onClick={()=>setTab('founders')}>
-        <NavIco n="founders"/>Browse founders</button>
+        <NavIco n="founders"/><span className="nl"><span className="nn">Browse founders</span><span className="ns">Profiles and progress</span></span></button>
       <button className={tab==='updates'?'on':''} data-label="Founder updates" aria-label="Founder updates" onClick={()=>setTab('updates')}>
-        <NavIco n="updates"/>Founder updates</button>
+        <NavIco n="updates"/><span className="nl"><span className="nn">Founder updates</span><span className="ns">Their stage progress</span></span></button>
       <button className={tab==='requests'?'on':''} data-label="Requests" aria-label="Requests" onClick={()=>setTab('requests')}>
-        <NavIco n="requests"/>Requests{reqs.length>0 && <span className="count red">{reqs.length}</span>}</button>
+        <NavIco n="requests"/><span className="nl"><span className="nn">Requests</span><span className="ns">Bookings waiting on you</span></span>{reqs.length>0 && <span className="count red">{reqs.length}</span>}</button>
       <button className={tab==='inbox'?'on':''} data-label="Inbox" aria-label="Inbox" onClick={()=>setTab('inbox')}>
-        <NavIco n="inbox"/>Inbox{unread>0 && <span className="count red">{unread}</span>}</button>
-      <button className={tab==='sched'?'on':''} data-label="Availability" aria-label="Availability" onClick={()=>setTab('sched')}><NavIco n="sched"/>Availability</button>
+        <NavIco n="inbox"/><span className="nl"><span className="nn">Inbox</span><span className="ns">Messages with founders</span></span>{unread>0 && <span className="count red">{unread}</span>}</button>
+      <button className={tab==='sched'?'on':''} data-label="Availability" aria-label="Availability" onClick={()=>setTab('sched')}><NavIco n="sched"/><span className="nl"><span className="nn">Availability</span><span className="ns">Hours founders can book</span></span></button>
       <button className={tab==='upc'?'on':''} data-label="Confirmed" aria-label="Confirmed" onClick={()=>setTab('upc')}>
-        <NavIco n="upc"/>Confirmed{conf.length>0 && <span className="count">{conf.length}</span>}</button>
+        <NavIco n="upc"/><span className="nl"><span className="nn">Confirmed</span><span className="ns">Sessions coming up</span></span>{conf.length>0 && <span className="count">{conf.length}</span>}</button>
       <button className={tab==='hist'?'on':''} data-label="History" aria-label="History" onClick={()=>setTab('hist')}>
-        <NavIco n="hist"/>History{meetings.length>0 && <span className="count">{meetings.length}</span>}</button>
-      <button className={tab==='setup'?'on':''} data-label="Session setup" aria-label="Session setup" onClick={()=>setTab('setup')}><NavIco n="setup"/>Session setup</button>
-      <button className={tab==='earn'?'on':''} data-label="Earnings" aria-label="Earnings" onClick={()=>setTab('earn')}><NavIco n="earn"/>Earnings</button>
-      <button className={tab==='payout'?'on':''} data-label="Payment setup" aria-label="Payment setup" onClick={()=>setTab('payout')}><NavIco n="payout"/>Payment setup</button>
-      <button className={tab==='prof'?'on':''} data-label="Profile & credentials" aria-label="Profile & credentials" onClick={()=>setTab('prof')}><NavIco n="prof"/>Profile & credentials</button>
+        <NavIco n="hist"/><span className="nl"><span className="nn">History</span><span className="ns">Past sessions and notes</span></span>{meetings.length>0 && <span className="count">{meetings.length}</span>}</button>
+      <button className={tab==='setup'?'on':''} data-label="Session setup" aria-label="Session setup" onClick={()=>setTab('setup')}><NavIco n="setup"/><span className="nl"><span className="nn">Session setup</span><span className="ns">Meet link, length and price</span></span></button>
+      <button className={tab==='earn'?'on':''} data-label="Earnings" aria-label="Earnings" onClick={()=>setTab('earn')}><NavIco n="earn"/><span className="nl"><span className="nn">Earnings</span><span className="ns">What you have earned</span></span></button>
+      <button className={tab==='payout'?'on':''} data-label="Payment setup" aria-label="Payment setup" onClick={()=>setTab('payout')}><NavIco n="payout"/><span className="nl"><span className="nn">Payment setup</span><span className="ns">Your UPI for payouts</span></span></button>
+      <button className={tab==='prof'?'on':''} data-label="Profile & credentials" aria-label="Profile & credentials" onClick={()=>setTab('prof')}><NavIco n="prof"/><span className="nl"><span className="nn">Profile & credentials</span><span className="ns">Profile, ID, verification</span></span></button>
     </TabStrip>
 
     <div className="console-main">
