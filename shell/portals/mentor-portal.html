@@ -4684,6 +4684,13 @@ function FounderSheet({f,ideas,onClose,onOpenIdea}){
       </div>
       <div className="dbody">
         {f.oneLiner && <p className="fpd-one">{f.oneLiner}</p>}
+        {f.tracker&&f.tracker.started && <div className="fu-proof" style={{marginTop:0}}>
+          <div style={{fontSize:13,fontWeight:600}}>Success tracker · {f.tracker.finished?'all six stages complete'
+            :('Stage '+f.tracker.stageN+' of 6 — '+f.tracker.milestone)}</div>
+          <div className="fu-bar"><i style={{width:Math.round(f.tracker.done/6*100)+'%'}}/></div>
+          <p className="help" style={{margin:'6px 0 0'}}>{f.tracker.done}/6 stages done · {f.tracker.daysLeft} days left of 90
+            {f.tracker.overdue?' · behind target':''}</p>
+        </div>}
         {(f.website||f.linkedin) && <div className="row wrap" style={{gap:14}}>{link(f.website)}{link(f.linkedin)}</div>}
         {facts.length>0 && <div className="fpd-facts">
           {facts.map(([k,v])=><div key={k}><span>{k}</span><b>{String(v)}</b></div>)}</div>}
@@ -4912,6 +4919,7 @@ function BrowseFounders({notify,onOpenIdea}){
           {f.stage && <span className="tag">{f.stage}</span>}
           {f.location && <span className="tag">{f.location}</span>}
           {f.known && <span className="tag g">You've worked with them</span>}
+          {f.tracker&&f.tracker.started && <span className="tag" title="Founder Success Tracker">{f.tracker.finished?'Tracker complete':'Tracker · Stage '+f.tracker.stageN+'/6'}</span>}
         </div>
         {f.oneLiner && <p className="help" style={{marginTop:10,fontSize:13.5,color:'var(--ink2)'}}>{f.oneLiner}</p>}
         {list(f.domains).length>0 && <div className="row wrap" style={{gap:6,marginTop:8}}>

@@ -393,6 +393,8 @@ tr:last-child td{border-bottom:0}
 .signedin{display:flex;align-items:center;gap:10px}
 .signedin .who{font-size:11.5px;color:var(--muted);text-align:right;line-height:1.3}
 .signedin .who b{display:block;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums}
+/* On a phone the account id and label push the theme toggle onto a line of its own. */
+@media(max-width:520px){.signedin .who{display:none}}
 /* The brand badge is the real mark now, not a letter in a box. Keeping the
    size and radius from the rules above and letting the artwork fill it. */
 .mk,.mark,.rbrand .mk,.logo .mark{object-fit:contain;background:none!important;color:transparent}
@@ -466,13 +468,13 @@ tr:last-child td{border-bottom:0}
 /* Below the width where eleven names fit on one line, the strip scrolls and a
    mask on the right edge is what says there is more — the same answer `.tabs`
    uses a few rules above, rather than a second idea about the same problem. */
-@media(max-width:1180px){
+@media(max-width:1440px){
   .topnav{padding-right:26px;
     -webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);
     mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%)}
 }
 .topnav button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;
-  color:var(--ink2);padding:7px 13px;border-radius:9px;cursor:pointer;
+  color:var(--ink2);padding:7px 11px;border-radius:9px;cursor:pointer;
   display:inline-flex;align-items:center;gap:7px;transition:background .14s ease,color .14s ease}
 .topnav button:hover{background:var(--g50);color:var(--ink)}
 .topnav button.on{background:var(--g100);color:var(--g700)}
@@ -1012,6 +1014,8 @@ function App(){
           Money</button>
         <button className={section==='payouts'?'on':''} onClick={()=>setSection('payouts')}>
           Payouts</button>
+        <button className={section==='trackers'?'on':''} onClick={()=>setSection('trackers')}>
+          Trackers</button>
         <button className={section==='ledger'?'on':''} onClick={()=>setSection('ledger')}>
           Ledger{ledgerExceptions>0 && <span className="navcount red">{ledgerExceptions}</span>}</button>
         <button className={section==='meetings'?'on':''} onClick={()=>setSection('meetings')}>
@@ -1041,6 +1045,7 @@ function App(){
       {section==='investors' && <InvestorsConsole notify={notify} onAuthLost={authLost}/>}
       {section==='money' && <MoneyConsole notify={notify} onAuthLost={authLost}/>}
       {section==='payouts' && <PayoutsConsole notify={notify} onAuthLost={authLost} me={session.label&&session.label!=='Administrator'?session.label:''}/>}
+      {section==='trackers' && <TrackersConsole onAuthLost={authLost}/>}
       {section==='ledger' && <LedgerConsole notify={notify} onAuthLost={authLost}/>}
       {section==='meetings' && <MeetingsConsole onAuthLost={authLost}/>}
       {section==='pricing' && <PricingConsole notify={notify} onAuthLost={authLost}/>}
@@ -2992,6 +2997,93 @@ function PayoutsConsole({notify,onAuthLost,me}){
           +(out.failed&&out.failed.length?' · '+out.failed.length+' session(s) not recorded':''));
         load();
       }}/>}
+  </>;
+}
+
+/* ── Founder Success Tracker, for the team ───────────────────────────────
+   Every founder on the tracker: which of the six stages they are on, how many
+   of the ninety days are left, who mentored each stage, and the proofs (an
+   administrator may open any of them). Read-only — the founder moves a stage
+   by uploading its proof, and nothing here moves one for them. */
+function TrackersConsole({onAuthLost}){
+  const [data,setData]=useState(null);
+  const [err,setErr]=useState('');
+  const [tab,setTab]=useState('active');
+  const [q,setQ]=useState('');
+  const [open,setOpen]=useState(null);
+  const load=async()=>{
+    try{ setData(await adminGet('/api/tracker/admin')); setErr(''); }
+    catch(e){ if(e.auth) return onAuthLost(); setErr(e.message); }
+  };
+  useEffect(()=>{ load() },[]);
+  const all=(data&&data.trackers)||[];
+  const shown=useMemo(()=>{
+    const n=q.trim().toLowerCase();
+    return all.filter(t=>(tab==='active'?!t.finished:tab==='overdue'?t.overdue:tab==='finished'?t.finished:true)
+      &&(!n||[t.name,t.company,t.oneLiner].join(' ').toLowerCase().includes(n)));
+  },[data,tab,q]);
+  const d=t=>t?new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'';
+  const tot=data&&data.totals;
+  return <>
+    <h1>Success tracker</h1>
+    <p className="sub">Founders working through the six stages in three months — a meeting with a mentor and a
+      proof at every stage. Overdue founders are first: they are behind the target date for the stage they are on.</p>
+    {tot && <div className="grid g4" style={{marginBottom:18}}>
+      <div className="card stat"><div className="n">{tot.active}</div><div className="l">On the tracker</div><div className="d">not finished yet</div></div>
+      <div className="card stat"><div className={'n'+(tot.overdue?' dn':'')}>{tot.overdue}</div><div className="l">Behind target</div><div className="d">current stage overdue</div></div>
+      <div className="card stat"><div className="n up">{tot.finished}</div><div className="l">Finished</div><div className="d">all six stages</div></div>
+      <div className="card stat"><div className="n">{tot.proofs}</div><div className="l">Proofs uploaded</div><div className="d">across all founders</div></div>
+    </div>}
+    <div className="row wrap" style={{justifyContent:'space-between',gap:10,alignItems:'flex-end'}}>
+      <div className="tabs" style={{marginBottom:12,flex:'1 1 auto'}}>
+        {[['active','Active'],['overdue','Behind target'],['finished','Finished'],['all','Everyone']].map(([k,l])=>
+          <button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>{l}</button>)}
+      </div>
+      <input className="inp" style={{width:220,marginBottom:12}} placeholder="Search founder or startup" value={q}
+        onChange={e=>setQ(e.target.value)} aria-label="Search trackers"/>
+    </div>
+    <Panel busy={data===null} err={err} retry={load} icon="receipt"
+      empty={data&&!shown.length?(q?'Nobody matches that search.':'Nobody here yet. A founder appears once they start their tracker.'):null}>
+      <div className="card">
+        {shown.map(t=><div key={t.founderId} style={{borderBottom:'1px solid var(--line2)'}}>
+          <div className="item" style={{borderBottom:0,cursor:'pointer'}} onClick={()=>setOpen(o=>o===t.founderId?null:t.founderId)}>
+            <div className="grow" style={{minWidth:0}}>
+              <div className="row wrap" style={{gap:7}}>
+                <span className="ttl">{t.name}</span>
+                {t.company && <span className="meta" style={{margin:0}}>{t.company}</span>}
+                {t.finished ? <span className="tag g">complete</span>
+                  : <span className={'tag'+(t.overdue?' d':'')}>Stage {t.stageN} · {t.milestone}{t.overdue?' · overdue':''}</span>}
+              </div>
+              {t.oneLiner && <div className="meta">{t.oneLiner}</div>}
+              <div style={{height:5,borderRadius:99,background:'var(--g50)',overflow:'hidden',marginTop:8,maxWidth:360}}>
+                <i style={{display:'block',height:'100%',width:Math.round(t.done/6*100)+'%',background:'var(--g900,#000)'}}/></div>
+            </div>
+            <div style={{textAlign:'right',minWidth:110}}>
+              <div style={{fontWeight:800,fontSize:16}}>{t.done}/6</div>
+              <div className="help" style={{marginTop:1}}>{t.finished?'finished':t.daysLeft+' days left'}</div>
+              <div className="help">started {d(t.startedAt)}</div>
+            </div>
+          </div>
+          {open===t.founderId && <div style={{padding:'0 16px 16px'}}>
+            {t.stages.map(s=><div key={s.key} className="row" style={{gap:12,alignItems:'flex-start',padding:'10px 0',borderTop:'1px dashed var(--line)'}}>
+              <span className={'tag'+(s.status==='completed'?' g':s.overdue?' d':'')} style={{minWidth:22,textAlign:'center'}}>{s.n}</span>
+              <div className="grow" style={{minWidth:0}}>
+                <div style={{fontSize:13.5,fontWeight:600}}>{s.milestone} <span className="meta" style={{fontWeight:400}}>· {s.mentorRole}</span></div>
+                <div className="meta">{s.status==='completed'?'Completed '+d(s.completedAt):s.status==='current'?'Current · target '+d(s.targetAt):'Locked · target '+d(s.targetAt)}
+                  {s.mentorName?' · mentor: '+s.mentorName:''}</div>
+                {s.proof && <div style={{marginTop:6,fontSize:13}}>
+                  {s.proof.note && <div style={{whiteSpace:'pre-wrap'}}>{s.proof.note}</div>}
+                  {s.proof.link && <div>Link: <a href={s.proof.link} target="_blank" rel="noopener noreferrer" style={{color:'var(--ink)'}}>{s.proof.link.replace(/^https?:\/\//,'')} ↗</a></div>}
+                  {(s.proof.files||[]).length>0 && <div className="row wrap" style={{gap:6,marginTop:6}}>
+                    {s.proof.files.map(f=><a key={f.id} className="btn sm" target="_blank" rel="noopener"
+                      href={'/api/tracker/proof/'+encodeURIComponent(f.id)+(/^image\//.test(f.type)?'?inline=1':'')}>📎 {f.name}</a>)}</div>}
+                </div>}
+              </div>
+            </div>)}
+          </div>}
+        </div>)}
+      </div>
+    </Panel>
   </>;
 }
 

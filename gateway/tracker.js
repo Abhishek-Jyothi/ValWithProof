@@ -390,3 +390,47 @@ export async function mentorView(mentorId, { nameOf = () => null } = {}) {
   updates.sort((a, b) => b.at - a.at);
   return { founders, updates: updates.slice(0, 60) };
 }
+
+/* ── one line of progress, for every place outside the tracker page ─────
+   The founder's dashboard card, a mentor looking at a founder's profile, and
+   the admin console all want the same five facts and nothing else. */
+export function summary(t, now = Date.now()) {
+  if (!t) return { started: false };
+  const v = founderView(t, [], now);
+  const cur = v.stages.find((s) => s.status === 'current') ?? null;
+  return {
+    started: true,
+    startedAt: t.startedAt,
+    done: v.tracker.done,
+    finished: v.tracker.finished,
+    daysLeft: v.tracker.daysLeft,
+    stageN: cur?.n ?? null,
+    milestone: cur?.milestone ?? null,
+    overdue: Boolean(cur?.overdue),
+  };
+}
+
+/** Every tracker, for the admin console: progress, stage mentors, proofs. */
+export async function adminList(nameOf, now = Date.now()) {
+  const out = [];
+  for (const [fid, t] of Object.entries(await all())) {
+    const v = founderView(t, [], now);
+    const who = (await nameOf(fid)) ?? {};
+    out.push({
+      founderId: fid,
+      name: who.name || 'A founder',
+      company: who.company || '',
+      oneLiner: who.oneLiner || '',
+      ...summary(t, now),
+      endsAt: v.tracker.endsAt,
+      lastActivity: Math.max(t.startedAt, ...(t.events ?? []).map((e) => e.at)),
+      stages: v.stages.map((s) => ({
+        key: s.key, n: s.n, milestone: s.milestone, mentorRole: s.mentorRole, status: s.status,
+        overdue: s.overdue, targetAt: s.targetAt, completedAt: s.completedAt,
+        mentorName: s.meeting?.mentorName ?? null, mentorId: s.meeting?.mentorId ?? null,
+        proof: s.proof ?? null,
+      })),
+    });
+  }
+  return out.sort((a, b) => (b.overdue - a.overdue) || (b.lastActivity - a.lastActivity));
+}

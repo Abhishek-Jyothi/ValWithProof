@@ -329,3 +329,41 @@ export function showTracker(el) {
   }
   load();
 }
+
+/* ── the dashboard card ─────────────────────────────────────────────────
+   The tracker at a glance on the Idea dashboard, and the one next thing to
+   do on it — above all, a finished meeting waiting to be attached, which is
+   the moment right after a session ends when a founder is most likely to
+   forget. */
+export async function mountTrackerCard(el) {
+  if (!el) return;
+  let d;
+  try { d = await api('GET', '/api/tracker'); } catch { el.hidden = true; return; }
+  const t = d.tracker;
+  const go = '<a class="btn btn-primary" href="/app/tracker">';
+  let body;
+  if (!t) {
+    body = `<div class="tkc-l"><b>Founder Success Tracker</b>
+        <span>Six stages in three months — a mentor meeting and a proof at each one.</span></div>
+      ${go}Start the tracker</a>`;
+  } else {
+    const cur = d.stages.find((s) => s.status === 'current');
+    const pct = Math.round((t.done / 6) * 100);
+    let next = '';
+    if (t.finished) next = 'All six stages complete.';
+    else if (cur && !cur.meeting && d.eligibleMeetings?.length) {
+      const m = d.eligibleMeetings[0];
+      next = `Your meeting with <b>${esc(m.mentorName)}</b> is over — attach it to Stage ${cur.n}.`;
+    } else if (cur && cur.meeting) next = `Upload your proof for Stage ${cur.n} to move on.`;
+    else if (cur) next = `Next: meet a mentor for ${esc(cur.mentorRole.toLowerCase())}.`;
+    body = `<div class="tkc-l">
+        <b>Success tracker · ${t.finished ? 'complete' : `Stage ${cur?.n} of 6 — ${esc(cur?.milestone ?? '')}`}</b>
+        <span>${next} ${cur?.overdue ? '<em class="tkc-late">Behind target</em>' : ''}</span>
+        <div class="tkc-bar"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="tkc-r"><b>${t.done}/6</b><span>${t.daysLeft} days left</span></div>
+      ${go}${t.finished ? 'View' : 'Open tracker'}</a>`;
+  }
+  el.innerHTML = `<div class="tkc-in">${body}</div>`;
+  el.hidden = false;
+}

@@ -183,6 +183,16 @@ try {
   ok('the founder can open their own, an image inline', d.status === 200 && /inline/.test(d.headers.get('content-disposition')), `HTTP ${d.status}`);
   d = await call('m1', 'GET', '/api/tracker/proof/tpf_doesnotexist');
   ok('an unknown id is the same 404', d.status === 404);
+  head('THE TEAM — every tracker at a glance');
+  ok('a mentor cannot list every tracker', (await call('m1', 'GET', '/api/tracker/admin')).status === 403);
+  const al = await call('a', 'POST', '/api/auth/admin/login', { user: '000001', password: 'tracker-admin-pw-1' });
+  const at = await call('a', 'GET', '/api/tracker/admin');
+  const row = at.data?.trackers?.find((x) => x.founderId === fid);
+  ok('an administrator sees the founder, stage and proofs', al.status === 200 && row?.done === 2 && row?.stageN === 3
+    && row?.company === 'TrackCo' && row.stages[0].proof?.files?.length === 2 && at.data?.totals?.proofs === 2, brief(at));
+  d = await call('a', 'GET', `/api/tracker/proof/${proofIds[0]}`);
+  ok('and can open any proof', d.status === 200);
+
   const n = await call('m1', 'GET', '/api/notifications');
   ok('the stage mentor was notified', JSON.stringify(n.data).includes('completed stage 1'), brief(n));
 } catch (err) {

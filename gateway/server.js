@@ -4124,6 +4124,23 @@ const server = createServer(async (req, res) => {
       }));
     }
 
+    if (path === '/api/tracker/admin' && req.method === 'GET') {
+      if (s.role !== 'admin') return json(res, 403, { error: 'administrators only' });
+      const list = await tracker.adminList(async (fid) => {
+        const acct = founderById(fid);
+        return acct ? tracker.detailsOf(acct.name, await founders.get(fid).catch(() => null)) : null;
+      });
+      return json(res, 200, {
+        trackers: list,
+        totals: {
+          active: list.filter((t) => !t.finished).length,
+          finished: list.filter((t) => t.finished).length,
+          overdue: list.filter((t) => t.overdue).length,
+          proofs: list.reduce((n, t) => n + t.stages.filter((x) => x.proof).length, 0),
+        },
+      });
+    }
+
     const proofRoute = /^\/api\/tracker\/proof\/([a-z0-9_]+)$/.exec(path);
     if (proofRoute && req.method === 'GET') {
       const loc = await tracker.locateProof(proofRoute[1]);
@@ -4187,8 +4204,11 @@ const server = createServer(async (req, res) => {
         ran: ranCount(jr),
         proof: sig ? proofForMentor(jr) : null,
         nda: { scope: security.ideaScope(r.id), signed: Boolean(sig), signedAt: sig?.at ?? null },
-        founder: founders.publicProfile(profile, { name: acct?.name })
-          ?? { name: acct?.name ?? 'A founder', photo: '', company: '', oneLiner: '' },
+        founder: {
+          ...(founders.publicProfile(profile, { name: acct?.name })
+            ?? { name: acct?.name ?? 'A founder', photo: '', company: '', oneLiner: '' }),
+          tracker: tracker.summary(await tracker.get(r.founderId).catch(() => null)),
+        },
         /* So the console can show "Offered" instead of a second button that
            would make the same offer again. */
         myOffer: byIdea.get(r.id) ?? null,
@@ -4775,6 +4795,7 @@ const server = createServer(async (req, res) => {
         ...pub,
         ideas: e.ideas.sort((a, b) => b.updatedAt - a.updatedAt),
         known: e.why.has('thread') || e.why.has('booking'),
+        tracker: tracker.summary(await tracker.get(fid)),
         lastActive: Math.max(pub.updatedAt ?? 0, ...e.ideas.map((i) => i.updatedAt ?? 0)),
       });
     }

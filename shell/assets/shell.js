@@ -23,7 +23,7 @@
 
 import { mountProfileChip, offerProfileOnce } from './profile.js';
 import { mountJourney } from './journey.js';
-import { showTracker } from './tracker.js';
+import { showTracker, mountTrackerCard } from './tracker.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -850,6 +850,7 @@ function route(path, { push = true } = {}) {
     el.frame.removeAttribute('src');
     framedUrl = null;
     document.title = 'Idea dashboard — ValWithProof';
+    if (readSession()?.role === 'founder') mountTrackerCard(document.getElementById('trackerCard'));
     const hash = path.includes('#') ? path.slice(path.indexOf('#')) : '';
     if (hash && hash.length > 1) document.querySelector(hash)?.scrollIntoView();
     else el.view.scrollTop = 0;
@@ -964,7 +965,7 @@ window.addEventListener('keydown', (e) => {
      Founders only. The route is founders-only too, so mounting it for an
      administrator trying the shell would buy a 403 on every page load and
      nothing else. */
-  if (readSession()?.role === 'founder') mountJourney();
+  if (readSession()?.role === 'founder') { mountJourney(); mountTrackerCard(document.getElementById('trackerCard')); }
 
   /* Fast while a feature is still coming up, so its dot turns green the
      moment it can; slow once everything has settled, and not at all while
