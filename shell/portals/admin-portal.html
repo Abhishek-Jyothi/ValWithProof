@@ -41,6 +41,7 @@
      these portals are written this way. -->
 <script src="/vendor/react.min.js"></script>
 <script src="/vendor/react-dom.min.js"></script>
+<script src="/vendor/qrcode.min.js"></script>
 <script src="/vendor/babel.min.js" data-vwp-jsx-compiler></script>
 <!-- The typeface, loaded HERE as well as on the marketing page.
 
@@ -1009,6 +1010,8 @@ function App(){
           Investors{investorsWaiting>0 && <span className="navcount">{investorsWaiting}</span>}</button>
         <button className={section==='money'?'on':''} onClick={()=>setSection('money')}>
           Money</button>
+        <button className={section==='payouts'?'on':''} onClick={()=>setSection('payouts')}>
+          Payouts</button>
         <button className={section==='ledger'?'on':''} onClick={()=>setSection('ledger')}>
           Ledger{ledgerExceptions>0 && <span className="navcount red">{ledgerExceptions}</span>}</button>
         <button className={section==='meetings'?'on':''} onClick={()=>setSection('meetings')}>
@@ -1037,6 +1040,7 @@ function App(){
       {section==='founders' && <FoundersConsole notify={notify} onAuthLost={authLost}/>}
       {section==='investors' && <InvestorsConsole notify={notify} onAuthLost={authLost}/>}
       {section==='money' && <MoneyConsole notify={notify} onAuthLost={authLost}/>}
+      {section==='payouts' && <PayoutsConsole notify={notify} onAuthLost={authLost} me={session.label&&session.label!=='Administrator'?session.label:''}/>}
       {section==='ledger' && <LedgerConsole notify={notify} onAuthLost={authLost}/>}
       {section==='meetings' && <MeetingsConsole onAuthLost={authLost}/>}
       {section==='pricing' && <PricingConsole notify={notify} onAuthLost={authLost}/>}
@@ -1331,7 +1335,7 @@ function HomeConsole({notify,onAuthLost,go}){
     ['Investors to decide',w.investorsPending,'investors'],
     ['Support waiting',w.supportWaiting,'support'],
     ['Reports open',w.reportsOpen,'safety'],
-    ['Payouts due',w.payoutsDue,'money'],
+    ['Payouts due',w.payoutsDue,'payouts'],
     ['In a room now',w.liveNow,'meetings'],
   ].filter(([,n])=>Number(n)>0):[];
 
@@ -2743,6 +2747,251 @@ function MoneyConsole({notify,onAuthLost}){
         </div>)}
       </div>
     </Panel>
+  </>;
+}
+
+/* ── mentor payouts ──────────────────────────────────────────────────────
+   The manual-payout desk. One row per mentor rather than per session, because
+   that is how a team member pays: open GPay or PhonePe once, send a mentor
+   everything they are owed, write down the UTR once.
+
+   The pay sheet builds a standard UPI intent — upi://pay?pa=&pn=&am=&cu=INR —
+   and shows it as a QR code, so whoever is at the laptop scans it with their
+   phone and the mentor's UPI id and the exact amount are already filled in.
+   Nothing here moves money: the transfer happens in the UPI app, and this page
+   only RECORDS it, with a reference and the name of the person who sent it.
+   ───────────────────────────────────────────────────────────────────────── */
+
+function upiIntent({upiId,name,rupees,note}){
+  /* `@` stays literal in pa — a few UPI apps do not decode %40 there. */
+  const q=['pa='+encodeURIComponent(upiId).replace(/%40/g,'@'),'pn='+encodeURIComponent((name||'').slice(0,40)),
+    'am='+rupees,'cu=INR','tn='+encodeURIComponent((note||'').slice(0,50))];
+  return 'upi://pay?'+q.join('&');
+}
+
+function QrSvg({text,size=196}){
+  const svg=useMemo(()=>{
+    try{
+      if(typeof window.qrcode!=='function') return '';
+      const q=window.qrcode(0,'M'); q.addData(text); q.make();
+      return q.createSvgTag({cellSize:4,margin:2,scalable:true});
+    }catch(e){ return '' }
+  },[text]);
+  if(!svg) return <div className="help" style={{width:size,textAlign:'center'}}>QR code unavailable — use the UPI id.</div>;
+  return <div aria-label="UPI payment QR code" role="img"
+    style={{width:size,height:size,background:'#fff',borderRadius:10,padding:6,border:'1px solid var(--line)'}}
+    dangerouslySetInnerHTML={{__html:svg}}/>;
+}
+
+const PAID_BY_KEY='vwp.admin.paidBy';
+const rememberedPayer=()=>{ try{ return localStorage.getItem(PAID_BY_KEY)||'' }catch(e){ return '' } };
+const rememberPayer=v=>{ try{ localStorage.setItem(PAID_BY_KEY,v) }catch(e){} };
+const shortDate=t=>t?new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+
+function PaySheet({m,payee,me,onClose,onPaid,onAuthLost}){
+  const [pick,setPick]=useState(()=>new Set(m.due.map(d=>d.bookingId)));
+  const [ref,setRef]=useState('');
+  const [by,setBy]=useState(()=>rememberedPayer()||me||'');
+  const [sent,setSent]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [err,setErr]=useState('');
+  const chosen=m.due.filter(d=>pick.has(d.bookingId));
+  const totalPaise=chosen.reduce((t,d)=>t+d.mentorPaise,0);
+  const rupees=(totalPaise/100).toFixed(2);
+  const note=payee+' payout - '+chosen.length+' session'+(chosen.length===1?'':'s');
+  const link=m.upiId&&totalPaise>0?upiIntent({upiId:m.upiId,name:m.holderName||m.mentorName,rupees,note}):'';
+  const copy=(v,what)=>navigator.clipboard.writeText(v).then(()=>setErr(''),()=>{}).then(()=>setCopied(what));
+  const [copied,setCopied]=useState('');
+  useEffect(()=>{ if(!copied) return; const t=setTimeout(()=>setCopied(''),1400); return ()=>clearTimeout(t) },[copied]);
+  useEffect(()=>{ const k=e=>{ if(e.key==='Escape'&&!busy) onClose() }; window.addEventListener('keydown',k); return ()=>window.removeEventListener('keydown',k) },[busy]);
+
+  const toggle=id=>setPick(s=>{ const n=new Set(s); n.has(id)?n.delete(id):n.add(id); return n });
+  const can=chosen.length>0&&ref.trim()&&by.trim()&&sent&&!busy;
+
+  const record=async()=>{
+    setBusy(true); setErr('');
+    try{
+      const out=await adminSend('POST','/api/admin/payouts/mentor/'+encodeURIComponent(m.mentorId)+'/pay',
+        {reference:ref.trim(),paidBy:by.trim(),bookingIds:chosen.map(d=>d.bookingId),expectedPaise:totalPaise});
+      rememberPayer(by.trim());
+      onPaid(out);
+    }catch(e){ if(e.auth) return onAuthLost(); setErr(e.message) }
+    finally{ setBusy(false) }
+  };
+
+  return <div className="mwrap" onMouseDown={e=>{ if(e.target===e.currentTarget&&!busy) onClose() }}>
+    <div className="modal" role="dialog" aria-modal="true" aria-label={'Pay '+m.mentorName} style={{width:'min(620px,100%)'}}>
+      <div className="row" style={{justifyContent:'space-between',alignItems:'flex-start',gap:10}}>
+        <div>
+          <h2 style={{margin:'0 0 3px',fontSize:17}}>Pay {m.mentorName}</h2>
+          <p className="help" style={{margin:0}}>Send the money from your UPI app, then record it here.</p>
+        </div>
+        <button className="x" aria-label="Close" onClick={onClose} disabled={busy}>✕</button>
+      </div>
+
+      <div className="payflex" style={{display:'flex',gap:18,flexWrap:'wrap',margin:'16px 0 14px',alignItems:'center'}}>
+        {link ? <QrSvg text={link}/> : null}
+        <div style={{flex:'1 1 220px',minWidth:0}}>
+          <div className="help" style={{margin:0}}>Amount</div>
+          <div className="row" style={{gap:8,alignItems:'baseline'}}>
+            <div style={{fontSize:26,fontWeight:800,letterSpacing:'-.01em'}}>₹{Number(rupees).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:2})}</div>
+            <button className="btn sm" onClick={()=>copy(rupees,'amount')}>{copied==='amount'?'Copied':'Copy'}</button>
+          </div>
+          <div className="help" style={{margin:'10px 0 2px'}}>UPI id</div>
+          <div className="row" style={{gap:8}}>
+            <code style={{fontSize:13,background:'var(--g50)',padding:'4px 8px',borderRadius:6,wordBreak:'break-all'}}>{m.upiId}</code>
+            <button className="btn sm" onClick={()=>copy(m.upiId,'upi')}>{copied==='upi'?'Copied':'Copy'}</button>
+          </div>
+          {m.holderName && <div className="help" style={{margin:'6px 0 0'}}>Name on account: <b>{m.holderName}</b> — check your UPI app shows this name before you send.</div>}
+          {link && <a className="btn sm" href={link} style={{marginTop:10,display:'inline-flex'}}>Open in UPI app</a>}
+          <p className="help" style={{margin:'8px 0 0',fontSize:11}}>Scan the QR with GPay, PhonePe or Paytm — the UPI id and amount are filled in. "Open in UPI app" works on a phone.</p>
+        </div>
+      </div>
+
+      <div className="help" style={{margin:'0 0 6px',fontWeight:600}}>Sessions in this payment</div>
+      <div className="card" style={{marginBottom:14,maxHeight:170,overflow:'auto'}}>
+        {m.due.map(d=><label className="item" key={d.bookingId} style={{cursor:'pointer',gap:10}}>
+          <input type="checkbox" checked={pick.has(d.bookingId)} onChange={()=>toggle(d.bookingId)}/>
+          <div className="grow">
+            <div style={{fontSize:13}}>Session {shortDate(d.sessionAt)}</div>
+            <div className="meta" style={d.overdue?{color:'var(--danger)',fontWeight:700}:undefined}>
+              {d.dueAt?(d.overdue?'overdue — was due ':'due by ')+shortDate(d.dueAt):'no deadline recorded'} · {d.bookingId}</div>
+          </div>
+          <b style={{fontSize:13}}>{d.display.mentor}</b>
+        </label>)}
+      </div>
+
+      <div className="grid g2" style={{gap:10}}>
+        <div><label className="f" htmlFor="pyBy">Paid by (team member)</label>
+          <input id="pyBy" className="inp" value={by} maxLength={80} placeholder="Your name"
+            onChange={e=>setBy(e.target.value)}/></div>
+        <div><label className="f" htmlFor="pyRef">UPI transaction id / UTR</label>
+          <input id="pyRef" className="inp" value={ref} maxLength={120} placeholder="e.g. 427318905512"
+            onChange={e=>setRef(e.target.value)}/></div>
+      </div>
+      <label className="row" style={{gap:8,margin:'12px 0 4px',fontSize:13,cursor:'pointer'}}>
+        <input type="checkbox" checked={sent} onChange={e=>setSent(e.target.checked)}/>
+        I have sent {paise(totalPaise)} to {m.upiId} and it went through.
+      </label>
+      {err && <div className="banner warn" style={{margin:'10px 0 0'}}><Ico n="warn" size={17}/><div>{err}</div></div>}
+      <div className="row" style={{justifyContent:'flex-end',gap:8,marginTop:14}}>
+        <button className="btn" onClick={onClose} disabled={busy}>Cancel</button>
+        <button className="btn p" disabled={!can} onClick={record}
+          title={can?'':'Send the money, tick the box, and fill in your name and the reference'}>
+          {busy?'Recording…':'Record '+paise(totalPaise)+' as paid'}</button>
+      </div>
+    </div>
+  </div>;
+}
+
+function PayoutsConsole({notify,onAuthLost,me}){
+  const [data,setData]=useState(null);
+  const [err,setErr]=useState('');
+  const [tab,setTab]=useState('owed');
+  const [q,setQ]=useState('');
+  const [paying,setPaying]=useState(null);
+
+  const load=async()=>{
+    try{ setData(await adminGet('/api/admin/payouts/mentors')); setErr(''); }
+    catch(e){ if(e.auth) return onAuthLost(); setErr(e.message); }
+  };
+  useEffect(()=>{ load() },[]);
+  useEffect(()=>{ const t=setInterval(()=>{ if(!paying) load() },30000); return ()=>clearInterval(t) },[paying]);
+
+  const manual=!data||data.payoutMode!=='route';
+  const all=(data&&data.mentors)||[];
+  const owedList=all.filter(m=>m.owedPaise>0);
+  const shown=useMemo(()=>{
+    const needle=q.trim().toLowerCase();
+    return (tab==='owed'?owedList:all).filter(m=>!needle
+      ||m.mentorName.toLowerCase().includes(needle)||(m.mentorEmail||'').toLowerCase().includes(needle)
+      ||(m.upiId||'').toLowerCase().includes(needle));
+  },[data,tab,q]);
+  const t=data&&data.totals;
+
+  return <>
+    <h1>Mentor payouts</h1>
+    <p className="sub">Who the team owes, and where to send it. Mentors add their UPI id under Payment setup;
+      once a session is delivered their {data?100-data.platformFeePct:80}% share shows up here. Send it from your
+      UPI app — scan the QR on the pay sheet — then record the transfer with its UTR and your name.
+      {data?' Promise to mentors: paid within '+data.payoutDueHours+' hours.':''}</p>
+
+    {!manual && <div className="banner info"><Ico n="warn" size={17}/><div><b>Razorpay Route is on.</b> Payouts are
+      released from Money, not sent by hand — this page is read-only in that mode.</div></div>}
+    {t && t.overdue>0 && <div className="banner warn"><Ico n="warn" size={17}/>
+      <div><b>{t.overdue} session{t.overdue===1?' is':'s are'} past the payout deadline.</b> Those mentors are sorted to the top.</div></div>}
+    {t && t.missingUpi>0 && <div className="banner warn"><Ico n="warn" size={17}/>
+      <div><b>{t.missingUpi} mentor{t.missingUpi===1?' is':'s are'} owed money but has no UPI id.</b> Ask them to add one under Payment setup in the mentor console.</div></div>}
+
+    {t && <div className="grid g4" style={{marginBottom:18}}>
+      <div className="card stat"><div className="n">{t.display.owed}</div><div className="l">Owed to mentors now</div>
+        <div className="d">across {t.mentorsOwed} mentor{t.mentorsOwed===1?'':'s'}</div></div>
+      <div className="card stat"><div className={'n'+(t.overdue?' dn':'')}>{t.overdue}</div><div className="l">Overdue sessions</div>
+        <div className="d">past {data.payoutDueHours}h</div></div>
+      <div className="card stat"><div className="n">{paise(all.reduce((s,m)=>s+m.pendingPaise,0))}</div><div className="l">Coming up</div>
+        <div className="d">paid, not yet due</div></div>
+      <div className="card stat"><div className="n up">{paise(all.reduce((s,m)=>s+m.paidPaise,0))}</div><div className="l">Paid out so far</div>
+        <div className="d">recorded by the team</div></div>
+    </div>}
+
+    <div className="row wrap" style={{justifyContent:'space-between',gap:10,alignItems:'flex-end'}}>
+      <div className="tabs" style={{marginBottom:12,flex:'1 1 auto'}}>
+        {[['owed','Owed now',owedList.length],['all','All mentors',all.length]].map(([k,label,n])=>
+          <button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>
+            {label}{n>0&&<span className="count">{n}</span>}</button>)}
+      </div>
+      <div className="row" style={{gap:8,marginBottom:12}}>
+        <input className="inp" style={{width:200}} placeholder="Search name, email, UPI" value={q}
+          onChange={e=>setQ(e.target.value)} aria-label="Search mentors"/>
+        <a className="btn sm" href="/api/admin/payouts/history.csv" download>Download CSV</a>
+      </div>
+    </div>
+
+    <Panel busy={data===null} err={err} retry={load} icon="receipt"
+      empty={data&&!shown.length?(q?'No mentor matches that search.'
+        :tab==='owed'?'Nobody is owed anything right now. A mentor appears here once a paid session has been delivered.'
+        :'No mentor has set up a UPI id or earned a payout yet.'):null}>
+      <div className="card">
+        {shown.map(m=><div className="item" key={m.mentorId} style={{flexWrap:'wrap'}}>
+          <div className="grow" style={{minWidth:200}}>
+            <div className="row wrap" style={{gap:7}}>
+              <span className="ttl">{m.mentorName}</span>
+              {m.overdueCount>0 && <span className="tag d">{m.overdueCount} overdue</span>}
+              {m.owedPaise>0 && !m.overdueCount && <span className="tag w">payout due</span>}
+              {!m.upiId && <span className="tag d">no UPI id</span>}
+            </div>
+            <div className="meta">{m.mentorEmail}{m.holderName?' · '+m.holderName:''}</div>
+            {m.upiId && <div className="row" style={{gap:6,marginTop:5}}>
+              <code style={{fontSize:12,background:'var(--g50)',padding:'3px 7px',borderRadius:6,wordBreak:'break-all'}}>{m.upiId}</code>
+              <button className="btn sm" onClick={()=>navigator.clipboard.writeText(m.upiId).then(()=>notify('UPI id copied'),()=>{})}>Copy</button>
+            </div>}
+            <div className="meta" style={{marginTop:4}}>
+              {m.paidCount>0
+                ? <>Paid {m.display.paid} over {m.paidCount} session{m.paidCount===1?'':'s'}</>
+                : 'Not paid anything yet'}
+              {m.lastPaidAt?' · last '+ago(m.lastPaidAt):''}
+              {m.pendingPaise>0?' · '+m.display.pending+' coming up':''}</div>
+          </div>
+          <div style={{textAlign:'right',minWidth:150,marginLeft:'auto'}}>
+            <div style={{fontWeight:800,fontSize:16}}>{m.display.owed}</div>
+            <div className="help" style={{marginTop:1}}>{m.owedCount} session{m.owedCount===1?'':'s'} owed
+              {m.oldestDueAt?' · due '+shortDate(m.oldestDueAt):''}</div>
+            {manual && m.owedPaise>0 && <button className="btn p sm" style={{marginTop:7}}
+              disabled={!m.upiId} title={m.upiId?'':'This mentor has not added a UPI id yet'}
+              onClick={()=>setPaying(m)}>Pay {m.display.owed}</button>}
+          </div>
+        </div>)}
+      </div>
+    </Panel>
+
+    {paying && <PaySheet m={paying} payee={(data&&data.payee)||'ValWithProof'} me={me}
+      onClose={()=>setPaying(null)} onAuthLost={onAuthLost}
+      onPaid={out=>{
+        setPaying(null);
+        notify('Recorded '+out.display.paid+' paid to '+paying.mentorName
+          +(out.failed&&out.failed.length?' · '+out.failed.length+' session(s) not recorded':''));
+        load();
+      }}/>}
   </>;
 }
 

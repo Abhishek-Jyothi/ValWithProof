@@ -772,7 +772,7 @@ export async function refreshPayouts() {
 }
 
 /** An administrator records that the mentor has actually been paid. */
-export async function markPayoutPaid(bookingId, { by, reference = '' }) {
+export async function markPayoutPaid(bookingId, { by, reference = '', paidBy = '', batchId = null }) {
   return patch(bookingId, (b) => {
     if (b.payoutStatus !== 'eligible') {
       const err = new Error(`payout is "${b.payoutStatus}", not "eligible"`);
@@ -784,7 +784,14 @@ export async function markPayoutPaid(bookingId, { by, reference = '' }) {
       payoutStatus: 'paid',
       payoutPaidAt: Date.now(),
       payoutReference: String(reference).slice(0, 120),
-      events: [...b.events, { at: Date.now(), what: 'payout_paid', detail: `by ${by}${reference ? ` · ${reference}` : ''}` }],
+      /* Who on the team actually sent the money. The admin account is what
+         signed in (`payoutRecordedBy`); `payoutPaidBy` is the person, typed
+         in, because several team members can share one admin account and the
+         question bookkeeping asks later is "who sent this", not "which login". */
+      payoutRecordedBy: String(by ?? '').slice(0, 80),
+      payoutPaidBy: String(paidBy ?? '').trim().slice(0, 80),
+      payoutBatchId: batchId,
+      events: [...b.events, { at: Date.now(), what: 'payout_paid', detail: `by ${by}${paidBy ? ` (${String(paidBy).trim().slice(0, 80)})` : ''}${reference ? ` · ${reference}` : ''}` }],
     };
   });
 }
@@ -1085,6 +1092,29 @@ export async function payoutDestination(mentorId) {
     bankName: d.bankName ?? '',
     updatedAt: d.updatedAt ?? 0,
   };
+}
+
+/**
+ * Every mentor's payout destination at once, keyed by mentor id — the same
+ * narrow shape as payoutDestination(), for the admin's per-mentor payout page
+ * which would otherwise read the store once per mentor. ADMIN-ONLY.
+ */
+export async function allPayoutDestinations() {
+  const all = (await readJson(PAYOUTS, PAYOUT_FALLBACK)).mentors ?? {};
+  const out = {};
+  for (const [mentorId, d] of Object.entries(all)) {
+    if (!d) continue;
+    out[mentorId] = {
+      method: d.method,
+      holderName: d.holderName ?? '',
+      upiId: d.upiId ?? '',
+      accountLast4: d.accountLast4 ?? '',
+      ifsc: d.ifsc ?? '',
+      bankName: d.bankName ?? '',
+      updatedAt: d.updatedAt ?? 0,
+    };
+  }
+  return out;
 }
 
 /**

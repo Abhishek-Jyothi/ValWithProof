@@ -26,6 +26,9 @@
      GET  /api/admin/pricing           the live price list
      PATCH /api/admin/pricing          change it, no deploy
      GET  /api/admin/money             bookings and revenue
+     GET  /api/admin/payouts/mentors   what each mentor is owed, and their UPI id
+     POST /api/admin/payouts/mentor/:id/pay  record one manual UPI transfer
+     GET  /api/admin/payouts/history.csv    every paid payout, for the books
 
    Authorisation is checked on every one of them, at the top, before anything
    is read or written. There is no route here that trusts a caller's claim
@@ -541,7 +544,7 @@ export async function handleMoney(req, res, url, path, ctx) {
           return true;
         }
         if (body?.manual) {
-          const next = await experts.markPayoutPaid(bookingId, { by: session.sub, reference: body?.reference ?? '' });
+          const next = await experts.markPayoutPaid(bookingId, { by: session.sub, reference: body?.reference ?? '', paidBy: body?.paidBy ?? session.name ?? '' });
           await ledger.setPayoutStatus(bookingId, { status: 'PAID', detail: `recorded by hand · ${String(body?.reference ?? '').slice(0, 60)}` }).catch(() => {});
           await ledger.audit('payout.completed', { bookingId, actor: `admin:${session.sub}`, amountPaise: next.mentorPayoutPaise, detail: 'recorded by hand' });
           json(res, 200, { booking: next, manual: true });
@@ -1207,6 +1210,198 @@ export async function handleMoney(req, res, url, path, ctx) {
       display: { total: formatInr(out.reduce((t, r) => t + r.mentorPaise, 0)) },
       payouts: out,
     });
+    return true;
+  }
+
+  /* ═══════════════════════════════════════════════ mentor payouts ══
+     The same money as /api/payouts/due, turned the way a person paying it
+     actually works: one row per MENTOR, not per session. A team member opens
+     their UPI app once per mentor, sends the whole amount owed, and records
+     it once — so the page groups by mentor, adds up what is owed, and the
+     pay-all route below settles every due session of that mentor under one
+     UPI reference.
+
+       GET  /api/admin/payouts/mentors          one row per mentor
+       POST /api/admin/payouts/mentor/:id/pay   record one transfer for all due
+       GET  /api/admin/payouts/history.csv      every paid payout, for the books
+
+     Manual mode only for the write: under Route the provider moves the money
+     and a person "recording" it would be recording nothing.
+     ══════════════════════════════════════════════════════════════════ */
+  if (path === '/api/admin/payouts/mentors' && req.method === 'GET') {
+    const g = adminOnly(session); if (g) return deny(g);
+    await experts.refreshPayouts();
+    const p = await pricing();
+    const now = Date.now();
+    const [bookings, ledgerRows, dests] = await Promise.all([
+      experts.allBookings(), ledger.payouts(), experts.allPayoutDestinations(),
+    ]);
+    const dueAtOf = new Map(ledgerRows.map((r) => [r.bookingId, r.dueAt ?? null]));
+
+    const rows = new Map();
+    const rowFor = (mid) => {
+      if (!rows.has(mid)) {
+        const m = mentorById(mid);
+        const d = dests[mid] ?? null;
+        rows.set(mid, {
+          mentorId: mid,
+          mentorName: m?.name ?? mid,
+          mentorEmail: m?.email ?? '',
+          upiId: d?.method === 'upi' ? (d.upiId || '') : '',
+          holderName: d?.holderName ?? '',
+          destinationUpdatedAt: d?.updatedAt ?? 0,
+          owedPaise: 0, owedCount: 0, overdueCount: 0, oldestDueAt: null,
+          pendingPaise: 0, pendingCount: 0,
+          paidPaise: 0, paidCount: 0, lastPaidAt: null,
+          due: [],
+        });
+      }
+      return rows.get(mid);
+    };
+
+    for (const b of bookings) {
+      if (!b.mentorId || !(b.mentorPayoutPaise > 0)) continue;
+      if (b.payoutStatus === 'eligible') {
+        const r = rowFor(b.mentorId);
+        const dueAt = dueAtOf.get(b.id) ?? null;
+        r.owedPaise += b.mentorPayoutPaise; r.owedCount += 1;
+        if (dueAt && dueAt < now) r.overdueCount += 1;
+        if (dueAt && (r.oldestDueAt == null || dueAt < r.oldestDueAt)) r.oldestDueAt = dueAt;
+        r.due.push({
+          bookingId: b.id, founderId: b.founderId ?? null,
+          sessionAt: b.slot?.startsAt ?? b.paidAt ?? b.createdAt,
+          mentorPaise: b.mentorPayoutPaise, dueAt, overdue: Boolean(dueAt && dueAt < now),
+          display: { mentor: formatInr(b.mentorPayoutPaise) },
+        });
+      } else if (b.payoutStatus === 'pending' && b.paymentStatus === 'paid') {
+        /* Paid for, not yet delivered or still inside the hold window —
+           money that is coming, shown so nobody is surprised by it. */
+        const r = rowFor(b.mentorId);
+        r.pendingPaise += b.mentorPayoutPaise; r.pendingCount += 1;
+      } else if (b.payoutStatus === 'paid') {
+        const r = rowFor(b.mentorId);
+        r.paidPaise += b.mentorPayoutPaise; r.paidCount += 1;
+        if (b.payoutPaidAt && (!r.lastPaidAt || b.payoutPaidAt > r.lastPaidAt)) r.lastPaidAt = b.payoutPaidAt;
+      }
+    }
+    /* Mentors who set a UPI id but have never been owed anything still get a
+       row: the page is also where the team checks who is ready to be paid. */
+    for (const [mid, d] of Object.entries(dests)) {
+      if (d?.method === 'upi' && d.upiId && mentorById(mid)) rowFor(mid);
+    }
+
+    const list = [...rows.values()].map((r) => ({
+      ...r,
+      due: r.due.sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity)),
+      display: { owed: formatInr(r.owedPaise), pending: formatInr(r.pendingPaise), paid: formatInr(r.paidPaise) },
+    })).sort((a, b) =>
+      (b.overdueCount - a.overdueCount) || (b.owedPaise - a.owedPaise) || a.mentorName.localeCompare(b.mentorName));
+
+    const totalOwed = list.reduce((t, r) => t + r.owedPaise, 0);
+    json(res, 200, {
+      payoutMode: p.payoutMode,
+      payoutDueHours: p.payoutDueHours,
+      platformFeePct: p.expertPlatformFeePct,
+      payee: 'ValWithProof',
+      mentors: list,
+      totals: {
+        owedPaise: totalOwed,
+        mentorsOwed: list.filter((r) => r.owedPaise > 0).length,
+        overdue: list.reduce((t, r) => t + r.overdueCount, 0),
+        missingUpi: list.filter((r) => r.owedPaise > 0 && !r.upiId).length,
+        display: { owed: formatInr(totalOwed) },
+      },
+    });
+    return true;
+  }
+
+  if (path.startsWith('/api/admin/payouts/mentor/') && path.endsWith('/pay') && req.method === 'POST') {
+    const g = adminOnly(session); if (g) return deny(g);
+    const mentorId = decodeURIComponent(path.slice('/api/admin/payouts/mentor/'.length, -'/pay'.length));
+    const body = await readBody(req).catch(() => ({}));
+    if ((await pricing()).payoutMode !== 'manual') {
+      json(res, 409, { error: 'not_manual', detail: 'Payouts are released through Razorpay Route on this deployment; nothing is sent by hand.' });
+      return true;
+    }
+    const reference = String(body?.reference ?? '').trim();
+    if (!reference) {
+      json(res, 400, { error: 'reference_required', detail: 'A payment reference is required — the UPI transaction id or the bank UTR.' });
+      return true;
+    }
+    const paidBy = String(body?.paidBy ?? '').trim();
+    if (!paidBy) {
+      json(res, 400, { error: 'paid_by_required', detail: 'Say which team member sent the money.' });
+      return true;
+    }
+    await experts.refreshPayouts();
+    const due = (await experts.listBookings({ mentorId }))
+      .filter((b) => b.payoutStatus === 'eligible' && b.mentorPayoutPaise > 0);
+    /* The browser sends the ids and the total it showed. If a session became
+       due between the page loading and the button being pressed, the amount
+       the person just sent does not cover it — refuse rather than quietly
+       mark money as paid that nobody sent. */
+    const wanted = Array.isArray(body?.bookingIds) ? new Set(body.bookingIds.map(String)) : null;
+    const pick = wanted ? due.filter((b) => wanted.has(b.id)) : due;
+    if (!pick.length) { json(res, 409, { error: 'nothing_due', detail: 'This mentor has nothing due right now.' }); return true; }
+    const total = pick.reduce((t, b) => t + b.mentorPayoutPaise, 0);
+    if (body?.expectedPaise != null && Number(body.expectedPaise) !== total) {
+      json(res, 409, { error: 'amount_changed', detail: `What is due changed to ${formatInr(total)} — reload and check before recording.`, totalPaise: total });
+      return true;
+    }
+    const batchId = id('pb');
+    const paid = []; const failed = [];
+    for (const b of pick) {
+      try {
+        const next = await experts.markPayoutPaid(b.id, { by: session.sub, reference, paidBy, batchId });
+        await ledger.setPayoutStatus(b.id, { status: 'PAID', detail: `recorded by hand · ${reference.slice(0, 60)}` }).catch(() => {});
+        await ledger.audit('payout.completed', { bookingId: b.id, actor: `admin:${session.sub}`, amountPaise: next.mentorPayoutPaise, detail: `recorded by hand · batch ${batchId} · ${paidBy}` }).catch(() => {});
+        paid.push(b.id);
+      } catch (err) {
+        failed.push({ bookingId: b.id, error: err.message });
+      }
+    }
+    const paidPaise = pick.filter((b) => paid.includes(b.id)).reduce((t, b) => t + b.mentorPayoutPaise, 0);
+    log.info?.(`payout: ${paid.length} session(s) recorded by hand for mentor ${mentorId}`);
+    json(res, failed.length && !paid.length ? 409 : 200, {
+      batchId, paid, failed, paidPaise, display: { paid: formatInr(paidPaise) },
+    });
+    return true;
+  }
+
+  if (path === '/api/admin/payouts/history.csv' && req.method === 'GET') {
+    const g = adminOnly(session); if (g) return deny(g);
+    const dests = await experts.allPayoutDestinations();
+    const rows = (await experts.allBookings())
+      .filter((b) => b.payoutStatus === 'paid')
+      .sort((a, b) => (b.payoutPaidAt ?? 0) - (a.payoutPaidAt ?? 0));
+    /* Quoted every field, and a leading =,+,-,@ neutralised, so a mentor name
+       or reference cannot become a formula when the file is opened in Excel. */
+    const cell = (v) => {
+      let t = v == null ? '' : String(v);
+      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+      return '"' + t.replace(/"/g, '""') + '"';
+    };
+    const iso = (ms) => (ms ? new Date(ms).toISOString() : '');
+    const header = ['Paid at (UTC)', 'Mentor', 'Mentor email', 'UPI id (current)', 'Amount (INR)', 'Session fee (INR)', 'Platform fee (INR)',
+      'UPI reference / UTR', 'Paid by', 'Recorded by (admin login)', 'Batch', 'Booking id', 'Session at (UTC)'];
+    const lines = [header.map(cell).join(',')];
+    for (const b of rows) {
+      const m = mentorById(b.mentorId);
+      lines.push([
+        iso(b.payoutPaidAt), m?.name ?? b.mentorName ?? b.mentorId, m?.email ?? '',
+        dests[b.mentorId]?.upiId ?? '',
+        (b.mentorPayoutPaise / 100).toFixed(2), ((b.founderTotalPaise ?? 0) / 100).toFixed(2), ((b.platformFeePaise ?? 0) / 100).toFixed(2),
+        b.payoutReference ?? '', b.payoutPaidBy ?? '', b.payoutRecordedBy ?? '', b.payoutBatchId ?? '', b.id,
+        iso(b.slot?.startsAt ?? b.paidAt ?? b.createdAt),
+      ].map(cell).join(','));
+    }
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="valwithproof-payouts-${stamp}.csv"`,
+      'Cache-Control': 'no-store',
+    });
+    res.end('﻿' + lines.join('\r\n') + '\r\n');
     return true;
   }
 
