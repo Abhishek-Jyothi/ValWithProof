@@ -186,6 +186,27 @@ function looksRight(buf, spec) {
  * for "that file is too big" would make every caller wrap it, and this is an
  * expected outcome rather than a fault.
  */
+/**
+ * Validate an upload without storing it — the same type allowlist, size caps
+ * and leading-bytes check as put(). For callers that keep the bytes somewhere
+ * other than data/uploads (the success tracker keeps proofs in the durable
+ * store, because data/uploads does not survive a redeploy on a disk-less host).
+ */
+export function inspect({ dataUrl, name, maxBytes = null }) {
+  const m = /^data:([a-zA-Z0-9!#$&^_.+-]+\/[a-zA-Z0-9!#$&^_.+-]+);base64,([\s\S]+)$/.exec(String(dataUrl ?? ''));
+  if (!m) return { ok: false, error: 'that attachment was not readable' };
+  const type = m[1].toLowerCase();
+  const spec = TYPES[type];
+  if (!spec) return { ok: false, error: `${type} files cannot be attached — images, PDF, Office documents, text and zip only` };
+  let buf;
+  try { buf = Buffer.from(m[2], 'base64'); } catch { return { ok: false, error: 'that attachment was not readable' }; }
+  if (!buf.length) return { ok: false, error: 'that file is empty' };
+  const cap = Math.min(maxBytes ?? Infinity, spec.kind === 'image' ? MAX_IMAGE_BYTES : MAX_DOC_BYTES);
+  if (buf.length > cap) return { ok: false, error: `that file is ${mb(buf.length)} — the limit is ${mb(cap)}` };
+  if (!looksRight(buf, spec)) return { ok: false, error: `that file is not really a ${spec.ext.toUpperCase()} — its contents do not match its type` };
+  return { ok: true, type, kind: spec.kind, name: safeName(name, spec.ext), size: buf.length, buf };
+}
+
 export function put({ dataUrl, name, by = '' }) {
   const m = /^data:([a-zA-Z0-9!#$&^_.+-]+\/[a-zA-Z0-9!#$&^_.+-]+);base64,([\s\S]+)$/.exec(String(dataUrl ?? ''));
   if (!m) return { ok: false, error: 'that attachment was not readable' };

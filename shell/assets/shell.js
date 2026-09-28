@@ -23,6 +23,7 @@
 
 import { mountProfileChip, offerProfileOnce } from './profile.js';
 import { mountJourney } from './journey.js';
+import { showTracker } from './tracker.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -31,6 +32,7 @@ const el = {
   whoRole:    $('#whoRole'),
   signOut:    $('#signOut'),
   home:       $('#home'),
+  tracker:    $('#tracker'),
   wrap:       $('#frameWrap'),
   frame:      $('#frame'),
   state:      $('#frameState_'),
@@ -805,6 +807,30 @@ function route(path, { push = true } = {}) {
 
   current = id;
   document.body.classList.remove('rail-open');
+
+  /* Pages the shell draws itself rather than framing a feature. */
+  const native = match && match[1] === 'tracker' ? 'tracker' : null;
+  if (el.tracker) el.tracker.hidden = native !== 'tracker';
+  if (native) {
+    currentView = null;
+    current = null;
+    el.nav.querySelectorAll('.nav-item').forEach((a) => {
+      if (a.dataset.route === native) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    el.topnav.hidden = false;
+    el.topfeature.hidden = true;
+    document.body.classList.remove('framed');
+    el.home.hidden = true;
+    el.wrap.hidden = true;
+    el.frame.removeAttribute('src');
+    framedUrl = null;
+    document.title = 'Success tracker — ValWithProof';
+    el.view.scrollTop = 0;
+    enter(el.tracker);
+    showTracker(el.tracker);
+    return;
+  }
 
   el.nav.querySelectorAll('.nav-item').forEach((a) => {
     const active = a.dataset.route === (railId || 'home');

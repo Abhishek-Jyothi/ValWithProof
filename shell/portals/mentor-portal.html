@@ -1290,6 +1290,24 @@ tr:last-child td{border-bottom:0}
    Cards rather than rows: an idea is a paragraph, and a paragraph in a list
    row is a paragraph nobody reads.                                          */
 .ideagrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+/* ── Founder updates (Success Tracker) ── */
+.fu-feed .item{align-items:flex-start}
+.fu-dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none;margin-top:6px}
+.fu-dot.on{background:#16B8B0}
+.fu-stages{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+.fu-s{border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:11.5px;line-height:1.35;color:var(--muted);background:var(--th-surface,#fff);text-align:left;cursor:default}
+.fu-s b{display:block;font-size:12px;color:var(--ink2)}
+.fu-s.completed{background:var(--g50)}
+.fu-s.completed b{color:var(--ink)}
+.fu-s.current{border-color:var(--ink)}
+.fu-s.mine{box-shadow:inset 0 0 0 1.5px #16B8B0;cursor:pointer}
+.fu-s.sel{background:var(--g100,#F5F5F5)}
+.fu-bar{height:5px;border-radius:99px;background:var(--g50);overflow:hidden;margin-top:10px}
+.fu-bar i{display:block;height:100%;background:var(--ink)}
+.fu-proof{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.fu-files{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.fu-file{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none;background:var(--g50)}
+@media(max-width:700px){.fu-stages{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ideacard{display:flex;flex-direction:column}
 .ideacard-t{margin:13px 0 0;font-size:15.5px;font-weight:650;letter-spacing:-.01em;line-height:1.35}
 .ideacard-x{margin:7px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink2);
@@ -1578,6 +1596,7 @@ const NAV_ICONS={
   setup:'<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
   earn:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
   payout:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  updates:'<path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/><circle cx="18.5" cy="18.5" r="2.5"/><path d="M8 18.5h8"/>',
   founders:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   prof:'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
 };
@@ -4746,6 +4765,93 @@ function IdeaComments({idea,me,notify,onCount}){
   </div>;
 }
 
+/* ── Founder updates (Founder Success Tracker) ─────────────────────────────
+   Founders who picked a meeting with this mentor as one of their six stages.
+   Recent updates across them, and each founder's progress. A stage outlined
+   in teal is one this mentor mentored — only those carry the proof, which is
+   the rule: only a stage's mentor sees that stage's proof. */
+function FounderUpdates({notify}){
+  const [data,setData]=useState(null);
+  const [err,setErr]=useState('');
+  const [open,setOpen]=useState({});   // founderId -> stage key shown
+  const load=async()=>{
+    try{
+      const r=await fetch('/api/tracker/mentor',{cache:'no-store',credentials:'same-origin'});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.detail||d.error||('the server answered '+r.status));
+      setData(d); setErr('');
+      /* Open the newest proof of theirs by default, so the thing they came for is on screen. */
+      setOpen(o=>{ const n={...o}; for(const f of d.founders||[]){ if(n[f.founderId]) continue;
+        const m=[...(f.stages||[])].reverse().find(s=>s.isMine&&s.proof); if(m) n[f.founderId]=m.key; } return n; });
+    }catch(e){ setData(x=>x||{founders:[],updates:[]}); setErr(e.message) }
+  };
+  useEffect(()=>{ load(); const t=setInterval(load,60000); return ()=>clearInterval(t) },[]);
+  const when=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+  const line=u=>u.kind==='proof'
+    ? <>completed <b>Stage {u.stageN} · {u.milestone}</b> and uploaded the proof{u.withYou?' — you were the mentor for it':''}</>
+    : u.kind==='meeting'
+      ? <>picked their meeting with <b>{u.withYou?'you':(u.mentorName||'a mentor')}</b> for <b>Stage {u.stageN} · {u.milestone}</b></>
+      : u.kind==='finished' ? <>finished <b>all six stages</b> of the tracker</> : 'updated their tracker';
+  const founders=(data&&data.founders)||[];
+  const updates=(data&&data.updates)||[];
+
+  return <>
+    <div className="banner" style={{marginTop:0}}><span>◆</span>
+      <div>Founders on the <b>Success Tracker</b> move through six stages in three months — a meeting with a
+        mentor, then a proof, at every stage. Founders appear here once they pick a meeting with you for a stage.
+        You can open the proof only for the stages you mentored (outlined).</div></div>
+    {err && <div className="banner warn" style={{marginTop:0}}><Ico n="warn" size={17}/><div>{err}</div></div>}
+    {data===null && <div className="card pad"><p className="help" style={{margin:0}}>Loading…</p></div>}
+    {data!==null && !founders.length && !err && <div className="card"><div className="empty"><Ico n="bolt" size={28}/>
+      No founder has picked a meeting with you for a tracker stage yet. When one does, their progress and updates appear here.</div></div>}
+
+    {updates.length>0 && <div className="card fu-feed" style={{marginBottom:16}}>
+      <div style={{padding:'12px 16px 4px',fontSize:12.5,fontWeight:600,color:'var(--muted)'}}>Recent founder updates</div>
+      {updates.slice(0,12).map((u,i)=><div className="item" key={i}>
+        <span className={'fu-dot'+(u.withYou?' on':'')}/>
+        <div className="grow"><div style={{fontSize:13.5}}><b>{u.founderName}</b> {line(u)}</div>
+          <div className="meta">{when(u.at)}</div></div>
+      </div>)}
+    </div>}
+
+    {founders.map(f=>{
+      const sel=(f.stages||[]).find(s=>s.key===open[f.founderId]);
+      return <div className="card pad" key={f.founderId} style={{marginBottom:12}}>
+        <div className="row" style={{gap:12,alignItems:'center'}}>
+          <Av n={f.name} c="#000000" src={f.photo||undefined}/>
+          <div className="grow" style={{minWidth:0}}>
+            <div className="ttl">{f.name}</div>
+            <div className="meta">{f.finished?'All six stages complete':('Stage '+(f.stages.find(s=>s.status==='current')||{}).n+' of 6')} · {f.daysLeft} days left · started {when(f.startedAt)}</div>
+          </div>
+          <span className="tag">{f.done}/6</span>
+        </div>
+        <div className="fu-bar"><i style={{width:Math.round(f.done/6*100)+'%'}}/></div>
+        <div className="fu-stages">
+          {f.stages.map(s=><button key={s.key} type="button"
+            className={'fu-s '+s.status+(s.isMine?' mine':'')+(sel&&sel.key===s.key?' sel':'')}
+            title={s.isMine?'You mentored this stage':(s.mentorName?'Mentored by '+s.mentorName:'')}
+            onClick={()=>s.isMine&&setOpen(o=>({...o,[f.founderId]:o[f.founderId]===s.key?null:s.key}))}>
+            <b>{s.n}. {s.milestone}</b>
+            {s.status==='completed'?'Done '+when(s.completedAt):s.status==='current'?(s.overdue?'Current · overdue':'Current'):'Locked'}
+          </button>)}
+        </div>
+        {sel && <div className="fu-proof">
+          <div style={{fontSize:13,fontWeight:600}}>Stage {sel.n} · {sel.milestone} — your {sel.mentorRole.toLowerCase()} session</div>
+          {!sel.proof && <p className="help" style={{margin:'6px 0 0'}}>The founder has not uploaded the proof for this stage yet.</p>}
+          {sel.proof && <>
+            {sel.proof.note && <p style={{margin:'6px 0 0',fontSize:13,whiteSpace:'pre-wrap'}}>{sel.proof.note}</p>}
+            {sel.proof.link && <p style={{margin:'6px 0 0',fontSize:13}}>Link: <a href={sel.proof.link} target="_blank" rel="noopener noreferrer" style={{color:'var(--ink)'}}>{sel.proof.link.replace(/^https?:\/\//,'')} ↗</a></p>}
+            {(sel.proof.files||[]).length>0 && <div className="fu-files">{sel.proof.files.map(x=>
+              <a key={x.id} className="fu-file" target="_blank" rel="noopener"
+                href={'/api/tracker/proof/'+encodeURIComponent(x.id)+(/^image\//.test(x.type)?'?inline=1':'')}>📎 {x.name}</a>)}</div>}
+            <p className="help" style={{margin:'8px 0 0'}}>Uploaded {when(sel.proof.at)}</p>
+          </>}
+        </div>}
+      </div>;
+    })}
+  </>;
+}
+
 /* ── Browse founders ──────────────────────────────────────────────────────
    The founders' catalog, for a mentor. Who is listed is decided by the gateway
    (GET /api/founders/browse): founders who have opened an idea to mentors, and
@@ -5948,7 +6054,9 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      landing tab — a mentor who reaches the console has either done the job
      or explicitly said "later", and dropping somebody who said later onto
      the tab they just declined is an argument, not a nudge. */
-  const [tab,setTab]=useState('browse');
+  const [tab,setTab]=useState(()=>location.hash==='#founder-updates'?'updates':'browse');
+  useEffect(()=>{ const h=()=>{ if(location.hash==='#founder-updates') setTab('updates') };
+    window.addEventListener('hashchange',h); return ()=>window.removeEventListener('hashchange',h) },[]);
 
   /* Recomputed every render and read by the banner further down. Deliberately
      the same test the instant board uses for its 'no_link' blocker — two
@@ -7102,6 +7210,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         <NavIco n="browse"/>Browse founder ideas</button>
       <button className={tab==='founders'?'on':''} data-label="Browse founders" aria-label="Browse founders" onClick={()=>setTab('founders')}>
         <NavIco n="founders"/>Browse founders</button>
+      <button className={tab==='updates'?'on':''} data-label="Founder updates" aria-label="Founder updates" onClick={()=>setTab('updates')}>
+        <NavIco n="updates"/>Founder updates</button>
       <button className={tab==='requests'?'on':''} data-label="Requests" aria-label="Requests" onClick={()=>setTab('requests')}>
         <NavIco n="requests"/>Requests{reqs.length>0 && <span className="count red">{reqs.length}</span>}</button>
       <button className={tab==='inbox'?'on':''} data-label="Inbox" aria-label="Inbox" onClick={()=>setTab('inbox')}>
@@ -7120,6 +7230,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     <div className="console-main">
 
     {tab==='browse' && <BrowseIdeas me={me} notify={notify}/>}
+
+    {tab==='updates' && <FounderUpdates notify={notify}/>}
 
     {tab==='founders' && <BrowseFounders notify={notify} onOpenIdea={id=>{
       setTab('browse');

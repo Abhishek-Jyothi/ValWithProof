@@ -54,6 +54,8 @@
 <!-- The validation journey: one idea, five steps, and what each one found.
      The panel that turns four framed tools into one product. -->
 <link rel="stylesheet" href="/assets/journey.css">
+<!-- Founder Success Tracker: six stages in three months. -->
+<link rel="stylesheet" href="/assets/tracker.css">
 
 <script>
 /* ── the gate ──────────────────────────────────────────────────────────────
@@ -119,6 +121,10 @@
       <a class="nav-item" href="/app" data-route="home" data-label="Idea dashboard">
         <span class="nav-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect class="a-sq a1" x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect class="a-sq a2" x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect class="a-sq a3" x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect class="a-sq a4" x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></span>
         <span class="nav-name">Idea dashboard</span>
+      </a>
+      <a class="nav-item" href="/app/tracker" data-route="tracker" data-label="Success tracker">
+        <span class="nav-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/><circle cx="18.5" cy="18.5" r="2.5"/><path d="M8 18.5h8"/></svg></span>
+        <span class="nav-name">Success tracker</span>
       </a>
       <a class="nav-item" href="/app/reports" data-route="reports" data-label="Generate reports">
         <span class="nav-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="a-plus"><path d="M12 5v14"/><path d="M5 12h14"/></g></svg></span>
@@ -310,6 +316,9 @@
         </section>
 
       </div>
+
+      <!-- ── Founder Success Tracker (/app/tracker) — drawn by assets/tracker.js -->
+      <div id="tracker" hidden></div>
 
       <!-- ── framed feature ───────────────────────────────────────────
            No bar of its own. The feature's name, its status and its two

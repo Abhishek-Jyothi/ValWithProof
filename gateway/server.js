@@ -65,6 +65,7 @@ import {
 import * as chat from './threads.js';
 import * as founders from './founders.js';
 import * as ideas from './ideas.js';
+import * as tracker from './tracker.js';
 import * as journey from './journey.js';
 import * as files from './files.js';
 import * as support from './support.js';
@@ -4021,6 +4022,121 @@ const server = createServer(async (req, res) => {
      person behind the idea — publicProfile(), the same object a mentor is
      already shown on a confirmed booking, which deliberately does not carry
      an email address. */
+  /* ══════════════════════════════════════════════════════════════════════
+     Founder Success Tracker — six stages in three months. See gateway/tracker.js.
+
+       GET  /api/tracker                         founder: my tracker + meetings I can attach
+       POST /api/tracker/start                   founder: begin the 90 days
+       POST /api/tracker/stage/:key/meeting      founder: this attended meeting is this stage's
+       POST /api/tracker/stage/:key/proof        founder: the proof — completes the stage
+       GET  /api/tracker/mentor                  mentor: founders I mentored + recent updates
+       GET  /api/tracker/proof/:fileId           the stage's mentor, the founder, or an admin
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path.startsWith('/api/tracker')) {
+    const s = sessionFromReq(req);
+    if (!s) return json(res, 401, { error: 'sign in' });
+    const myRooms = () => meetings.filter((m) => m.founderId === s.sub);
+    const answer = async (fn) => {
+      try { return await fn(); }
+      catch (err) {
+        if (err.code && err.status) return json(res, err.status, { error: err.code, detail: err.message });
+        throw err;
+      }
+    };
+
+    if (path === '/api/tracker' && req.method === 'GET') {
+      if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
+      return json(res, 200, tracker.founderView(await tracker.get(s.sub), myRooms()));
+    }
+
+    if (path === '/api/tracker/start' && req.method === 'POST') {
+      if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
+      const t = await tracker.start(s.sub);
+      return json(res, 200, tracker.founderView(t, myRooms()));
+    }
+
+    const stageRoute = /^\/api\/tracker\/stage\/([a-z]+)\/(meeting|proof)$/.exec(path);
+    if (stageRoute && req.method === 'POST') {
+      if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
+      const [, key, what] = stageRoute;
+      if (!tracker.stageOf(key)) return json(res, 404, { error: 'bad_stage' });
+
+      if (what === 'meeting') {
+        let raw;
+        try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
+        /* Looked up among THIS founder's rooms only — a meeting id that is
+           somebody else's is answered exactly like one that does not exist. */
+        const room = myRooms().find((m) => m.id === String(raw?.meetingId ?? ''));
+        return answer(async () => {
+          const t = await tracker.linkMeeting(s.sub, key, room ?? null);
+          return json(res, 200, tracker.founderView(t, myRooms()));
+        });
+      }
+
+      let raw;
+      try { raw = await readBody(req, 22 * 1024 * 1024); }
+      catch (err) {
+        return json(res, 413, { error: err.message === 'body too large' ? 'those files are too large — up to 5 MB each' : err.message });
+      }
+      return answer(async () => {
+        const out = await tracker.submitProof(s.sub, key, {
+          note: raw?.note, link: raw?.link, files: raw?.files,
+        });
+        const st = tracker.stageOf(key);
+        const who = founderById(s.sub);
+        const mentorId = out.stage?.meeting?.mentorId;
+        if (mentorId) {
+          await notify({
+            role: 'mentor', sub: mentorId, kind: 'tracker-update',
+            title: `${who?.name ?? 'A founder'} completed stage ${st.n}`,
+            body: `${st.milestone} — the proof from your ${st.mentorRole.toLowerCase()} session is in.`,
+            href: '/mentor#founder-updates',
+            meta: { founderId: s.sub, stage: key },
+            dedupeKey: `tracker:${s.sub}:${key}`,
+          });
+        }
+        return json(res, 200, { ...tracker.founderView(out.tracker, myRooms()), completed: key, finished: out.finished });
+      });
+    }
+
+    if (path === '/api/tracker/mentor' && req.method === 'GET') {
+      if (s.role !== 'mentor') return json(res, 403, { error: 'mentors only' });
+      const cache = new Map();
+      return json(res, 200, await tracker.mentorView(s.sub, {
+        nameOf: (fid) => {
+          if (!cache.has(fid)) {
+            const acct = founderById(fid);
+            cache.set(fid, acct ? { name: acct.name } : null);
+          }
+          return cache.get(fid);
+        },
+      }));
+    }
+
+    const proofRoute = /^\/api\/tracker\/proof\/([a-z0-9_]+)$/.exec(path);
+    if (proofRoute && req.method === 'GET') {
+      const loc = await tracker.locateProof(proofRoute[1]);
+      /* One answer for "no such proof" and "not yours". */
+      if (!tracker.mayOpenProof(s, loc)) return json(res, 404, { error: 'no such file' });
+      const rec = await tracker.proofBytes(proofRoute[1]);
+      if (!rec) return json(res, 404, { error: 'no such file' });
+      const buf = Buffer.from(rec.b64, 'base64');
+      const inline = url.searchParams.get('inline') === '1' && /^image\/(png|jpeg|gif|webp)$/.test(rec.type);
+      res.writeHead(200, {
+        'Content-Type': rec.type,
+        'Content-Length': buf.length,
+        'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${String(rec.name).replace(/["\\\r\n]/g, '')}"; filename*=UTF-8''${encodeURIComponent(rec.name)}`,
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
+        'Cross-Origin-Resource-Policy': 'same-origin',
+        'Cache-Control': 'private, no-store',
+      });
+      return res.end(buf);
+    }
+
+    return json(res, 404, { error: 'not found' });
+  }
+
   if (path === '/api/ideas/browse' && req.method === 'GET') {
     const s = sessionFromReq(req);
     if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
