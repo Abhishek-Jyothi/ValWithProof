@@ -169,17 +169,15 @@ async function main() {
         n: d.length,
         labels: d.map((x) => x.querySelector('.tx b').textContent),
         sideBySide: r.length === 2 && Math.abs(r[0].top - r[1].top) < 2 && r[1].left >= r[0].right - 2,
-        /* Get started (Sept 2026): two equal panels in one frame, inside the
-           page's content width rather than edge to edge. */
-        coversWidth: r.length === 2 && Math.abs(r[0].width - r[1].width) < 2
-          && (r[0].width + r[1].width) >= Math.min(window.innerWidth, 1240) - 120,
+        coversWidth: r.length === 2
+          && (r[0].width + r[1].width) >= window.innerWidth - 2,
         tallEnough: r.every((x) => x.height >= window.innerHeight * 0.45),
         pageScrolls: document.documentElement.scrollHeight > window.innerHeight + 2,
       };
     });
     ok('there are exactly two doors', doors.n === 2, JSON.stringify(doors.labels));
     ok('  Founder and Mentor', doors.labels.join('/') === 'Founder/Mentor', JSON.stringify(doors.labels));
-    ok('they sit side by side, equal, across the content width', doors.sideBySide && doors.coversWidth,
+    ok('they sit side by side and span the window', doors.sideBySide && doors.coversWidth,
       JSON.stringify(doors));
     ok('  and each is most of the height of it', doors.tallEnough, JSON.stringify(doors));
     ok('  with nothing spilling below the fold', !doors.pageScrolls, JSON.stringify(doors));
@@ -202,7 +200,7 @@ async function main() {
     const stacked = await p2.evaluate(() => {
       const r = Array.prototype.slice.call(document.querySelectorAll('.door'))
         .map((x) => x.getBoundingClientRect());
-      return { over: r[1].top >= r[0].bottom - 2, full: r.every((x) => x.width >= window.innerWidth - 40) };
+      return { over: r[1].top >= r[0].bottom - 2, full: r.every((x) => x.width >= window.innerWidth - 2) };
     });
     ok('on a phone they stack instead', stacked.over && stacked.full, JSON.stringify(stacked));
     ok('nothing threw in the page', errs.length === 0, errs.slice(0, 3).join(' | '));
