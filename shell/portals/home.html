@@ -137,318 +137,259 @@
 }
 </script>
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0B1B2E">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" sizes="180x180">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/shell.css">
 <link rel="stylesheet" href="/assets/polish.css">
 <link rel="stylesheet" href="/assets/brand.css">
 <link rel="stylesheet" href="/assets/theme.css">
 <link rel="stylesheet" href="/assets/shadcn.css">
 <style>
-/* ── the front door, in the shadcn/ui homepage layout ───────────────────────
-   Header · announcement · hero · product showcase · features · how it works
-   · FAQ · team · closing card · footer. Every colour is a token from
-   /assets/shadcn.css, so light and dark follow the same switch as the app. */
-body{background:var(--background);color:var(--foreground);font-size:14px;line-height:1.5}
-.wrap{width:100%;max-width:1400px;margin:0 auto;padding:0 24px}
+/* ══ front page, v5 (Sept 2026) — built from Abhishek's mockup ═══════════════
+   Navy hero with the mentor-call photo, teal actions, a warm paper ground for
+   the sections, tinted feature cards, a stepped "how it works", the six-stage
+   tracker on a mint band, a mentor pitch with the photo, a boxed FAQ, the team
+   row, and a navy closing band with a mountain at dusk. Tokens below; the
+   hero, closing band and footer are navy in both themes. */
+:root{
+  --v-navy:#0B1B2E; --v-navy2:#0F2439; --v-navy3:#08131F;
+  --v-teal:#16B8B0; --v-teal-ink:#03201D; --v-teal-soft:rgba(22,184,176,.14);
+  --v-paper:#F8F7F4; --v-card:#FFFFFF; --v-ink:#0B1B2E; --v-muted:#5B6878; --v-line:#E6E3DD;
+  --v-mint:#EAF7F5; --v-mint-line:#CDEDE9;
+  --v-c1:#EAF8F5; --v-c1l:#CBEDE7; --v-c1t:#CFF1EC; --v-c1i:#0E8F88;
+  --v-c2:#EEF3FE; --v-c2l:#D6E2FB; --v-c2t:#DCE7FD; --v-c2i:#2563EB;
+  --v-c3:#FEF4EC; --v-c3l:#F9E0CC; --v-c3t:#FDE3CF; --v-c3i:#E0702A;
+  --v-hand:'Caveat','Segoe Print','Bradley Hand',cursive;
+}
+:root[data-theme="dark"]{
+  --v-paper:#0A1019; --v-card:#101824; --v-ink:#F1F5F9; --v-muted:#9AA7B6; --v-line:#1F2A38;
+  --v-mint:#0C1B1F; --v-mint-line:#16353A;
+  --v-c1:#0E1F21; --v-c1l:#17393A; --v-c1t:#133236; --v-c1i:#3FD3CB;
+  --v-c2:#0F1729; --v-c2l:#1D2B4A; --v-c2t:#182645; --v-c2i:#7AA7FF;
+  --v-c3:#1F150E; --v-c3l:#3A2616; --v-c3t:#3A2515; --v-c3i:#F59E5B;
+}
+html,body{background:var(--v-paper)}
+body{color:var(--v-ink);font-size:15px;line-height:1.55}
+main{padding-bottom:0 !important}
+.wrap{width:100%;max-width:1240px;margin:0 auto;padding:0 32px}
 @media (max-width:640px){.wrap{padding:0 16px}}
+a{color:inherit;text-decoration:none}
+
+/* buttons */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:48px;padding:0 22px;border-radius:8px;
+  font-size:15px;font-weight:600;white-space:nowrap;border:1.5px solid transparent;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
+.bt svg{transition:transform .2s ease}
+.bt:hover svg{transform:translateX(3px)}
+.bt:active{transform:scale(.98)}
+.bt-teal{background:var(--v-teal);color:var(--v-teal-ink)}
+.bt-teal:hover{background:#1FC7BF}
+.bt-line{border-color:rgba(255,255,255,.55);color:#fff}
+.bt-line:hover{background:rgba(255,255,255,.08);border-color:#fff}
+.bt-sm{height:38px;padding:0 16px;font-size:14px}
+/* the catalog cards still use the product's .b buttons */
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:500;border:1px solid transparent}
+.b-p{background:var(--v-ink);color:var(--v-paper)}
+.b-o{background:var(--v-card);border-color:var(--v-line);color:var(--v-ink)}
+.b-o:hover{border-color:var(--v-muted)}
+.b-sm{height:34px;font-size:13px}
+
+/* labels and section heads */
+.kk{display:inline-flex;align-items:center;gap:10px;font-size:12.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--v-muted)}
+.kk::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--v-teal)}
+.sh{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.5fr);gap:14px 48px;align-items:end;margin-bottom:36px}
+.sh .kk{grid-column:1/-1}
+.sh h2{margin:0;font-size:clamp(28px,3.2vw,40px);line-height:1.15;font-weight:700;letter-spacing:-.03em;color:var(--v-ink);max-width:28ch}
+.sh p{margin:0;justify-self:end;max-width:32ch;font-size:15px;line-height:1.6;color:var(--v-muted)}
+@media (max-width:760px){.sh{grid-template-columns:minmax(0,1fr)}.sh p{justify-self:start}}
+.sec{padding:clamp(56px,9vh,88px) 0;border-top:1px solid var(--v-line)}
 
 /* header */
-.site-h{position:sticky;top:0;z-index:50;border-bottom:1px solid var(--border);
-  background:color-mix(in srgb,var(--background) 92%,transparent);
-  backdrop-filter:saturate(180%) blur(12px);-webkit-backdrop-filter:saturate(180%) blur(12px)}
-.site-h .wrap{display:flex;align-items:center;gap:24px;height:56px}
-.site-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;letter-spacing:-.01em}
-.site-nav{display:flex;align-items:center;gap:20px}
-.site-nav a{font-size:14px;color:var(--muted-foreground);transition:color .15s ease}
-.site-nav a:hover{color:var(--foreground)}
-.site-r{margin-left:auto;display:flex;align-items:center;gap:8px}
-.site-r .vwp-theme-btn{margin-left:0;width:32px;height:32px}
-.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
-  height:36px;padding:0 16px;border-radius:var(--r-md);font-size:14px;font-weight:500;
-  border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
-.b-sm{height:32px;padding:0 12px;font-size:13px}
-.b-p{background:var(--primary);color:var(--primary-foreground);box-shadow:var(--shadow-xs)}
-.b-p:hover{background:color-mix(in srgb,var(--primary) 90%,transparent)}
-.b-o{background:var(--background);border-color:var(--border);box-shadow:var(--shadow-xs)}
-.b-o:hover{background:var(--accent-bg)}
-.b-g:hover{background:var(--accent-bg)}
-@media (max-width:820px){.site-nav{display:none}.hide-sm{display:none}}
+.vh{position:sticky;top:0;z-index:50;background:var(--v-navy);border-bottom:1px solid rgba(255,255,255,.08)}
+.vh .wrap{display:flex;align-items:center;gap:32px;height:68px}
+.vh-brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:19px;letter-spacing:-.01em}
+.vh-brand img{width:34px;height:34px;border-radius:8px}
+.vh nav{display:flex;gap:26px}
+.vh nav a{white-space:nowrap;font-size:14.5px;font-weight:500;color:rgba(255,255,255,.82);transition:color .15s}
+.vh nav a:hover{color:#fff}
+.vh-r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.vh-r .vwp-theme-btn{color:#fff !important;border-color:rgba(255,255,255,.25) !important;background:transparent !important}
+.vh-r .vwp-theme-btn:hover{background:rgba(255,255,255,.08) !important}
+.vh-r .bt-line{border-width:1px}
+@media (max-width:1280px){.vh nav{gap:20px}.vh nav a:nth-child(n+6){display:none}}
+@media (max-width:1080px){.vh nav a:nth-child(n+4){display:none}}
+@media (max-width:860px){.vh nav{display:none}.vh-r .hide-sm{display:none}}
+@media (max-width:640px){.vh .wrap{gap:12px}.vh-brand{font-size:17px}.vh-brand img{width:30px;height:30px}.vh-r{gap:8px}.vh-r .bt-sm{padding:0 12px}}
 
 /* hero */
-.hero2{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;
-  padding:clamp(48px,9vh,112px) 0 clamp(32px,5vh,56px)}
-.ann{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px 0 4px;margin-bottom:12px;
-  border-radius:999px;background:var(--muted-bg);font-size:13px;font-weight:500;color:var(--foreground);
-  transition:background-color .15s ease}
-.ann:hover{background:color-mix(in srgb,var(--muted-bg) 70%,var(--border))}
-.ann .ann-tag{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:999px;
-  background:var(--background);border:1px solid var(--border);font-size:12px}
-.ann .ann-tag i{width:6px;height:6px;border-radius:50%;background:var(--teal)}
-.hero2 h1{margin:0;max-width:18ch;font-size:clamp(30px,5.6vw,60px);line-height:1.05;font-weight:600;letter-spacing:-.04em}
-.hero2 p{margin:12px 0 0;max-width:680px;font-size:clamp(16px,1.6vw,18px);line-height:1.6;color:var(--muted-foreground);text-wrap:balance}
-.hero2 .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:20px}
-
-/* showcase */
-.tabs2{display:flex;justify-content:center;gap:4px;margin:8px 0 16px;overflow-x:auto;scrollbar-width:none}
-.tabs2 button{height:32px;padding:0 12px;border-radius:var(--r-md);font-size:14px;font-weight:500;color:var(--muted-foreground);white-space:nowrap}
-.tabs2 button:hover{color:var(--foreground)}
-.tabs2 button[aria-selected='true']{background:var(--muted-bg);color:var(--foreground)}
-.frame{border:1px solid var(--border);border-radius:var(--r-xl);background:var(--background);
-  box-shadow:var(--shadow-md);overflow:hidden}
-.frame-bar{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-bottom:1px solid var(--border);
-  font-size:13px;color:var(--muted-foreground)}
-.frame-bar .dots{display:flex;gap:6px}.frame-bar .dots i{width:10px;height:10px;border-radius:50%;background:var(--border)}
-.frame-bar .url{margin:0 auto;padding:4px 12px;border-radius:var(--r-md);background:var(--muted-bg);font-family:var(--mono);font-size:12px}
-.showgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:16px;background:color-mix(in srgb,var(--muted-bg) 45%,var(--background))}
-.showgrid[hidden]{display:none}
-@media (max-width:1024px){.showgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.showgrid{grid-template-columns:1fr;padding:12px}}
-.c{background:var(--card);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--shadow-sm);
-  padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
-.c-h{display:flex;flex-direction:column;gap:4px}
-.c-t{font-size:15px;font-weight:600;letter-spacing:-.01em;margin:0}
-.c-d{font-size:13px;color:var(--muted-foreground);margin:0}
-.c-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.big{font-size:36px;font-weight:600;letter-spacing:-.03em;line-height:1}
-.big small{font-size:15px;color:var(--muted-foreground);font-weight:500;letter-spacing:0}
-.badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--r-md);
-  font-size:12px;font-weight:500;border:1px solid var(--border);color:var(--foreground);white-space:nowrap}
-.badge.s{background:var(--secondary);border-color:transparent}
-.badge.t i{width:6px;height:6px;border-radius:50%;background:var(--teal)}
-.bars{display:flex;align-items:flex-end;gap:6px;height:84px}
-.bars span{flex:1;border-radius:4px 4px 0 0;background:var(--primary);opacity:.9}
-.bars span.m{opacity:.22}
-.list{display:flex;flex-direction:column}
-.li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);font-size:14px}
-.li:first-child{border-top:0;padding-top:0}
-.ico{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:var(--r-md);
-  border:1px solid var(--border);background:var(--background);color:var(--foreground)}
-.li .grow{flex:1;min-width:0}.li b{font-weight:500;display:block}
-.li em{font-style:normal;color:var(--muted-foreground);font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.meter{height:8px;border-radius:999px;background:var(--muted-bg);overflow:hidden}
-.meter i{display:block;height:100%;background:var(--primary);border-radius:999px}
-.av{width:40px;height:40px;border-radius:999px;display:grid;place-items:center;flex:none;
-  background:var(--muted-bg);font-weight:600;font-size:14px}
-.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.slot{height:32px;border-radius:var(--r-md);border:1px solid var(--border);font-size:13px;font-weight:500;display:grid;place-items:center;box-shadow:var(--shadow-xs)}
-.slot.on{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
-.field2{display:flex;flex-direction:column;gap:6px}
-.field2 label{font-size:13px;font-weight:500}
-.fake-in{height:36px;border:1px solid var(--input);border-radius:var(--r-md);padding:0 12px;display:flex;align-items:center;
-  font-size:14px;color:var(--muted-foreground);box-shadow:var(--shadow-xs)}
-.fake-ta{min-height:76px;align-items:flex-start;padding:8px 12px;line-height:1.5;color:var(--foreground)}
-.steps2{display:flex;flex-direction:column;gap:12px}
-.st{display:flex;gap:12px;align-items:flex-start;font-size:14px}
-.st .n{width:24px;height:24px;flex:none;border-radius:999px;display:grid;place-items:center;font-size:12px;font-weight:600;
-  border:1px solid var(--border)}
-.st.done .n{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
-.st.now .n{border-color:var(--teal);box-shadow:0 0 0 3px rgba(22,184,176,.18)}
-.st p{margin:0;color:var(--muted-foreground);font-size:13px}
-.st b{font-weight:500}
-.sw{width:36px;height:20px;border-radius:999px;background:var(--primary);position:relative;flex:none}
-.sw::after{content:'';position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:var(--primary-foreground)}
-.sw.off{background:var(--input)}.sw.off::after{right:auto;left:2px;background:var(--background)}
-.sep{height:1px;background:var(--border);margin:2px 0}
-.cap{margin:14px 0 0;text-align:center;font-size:13px;color:var(--muted-foreground)}
-
-/* sections */
-.sec{padding:clamp(56px,9vh,96px) 0;border-top:1px solid var(--border)}
-.sec-h{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;margin:0 auto 40px;max-width:720px}
-.sec-h .badge{margin-bottom:4px}
-.sec-h h2{margin:0;font-size:clamp(26px,3.4vw,36px);line-height:1.15;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
-.sec-h p{margin:0;color:var(--muted-foreground);font-size:16px;line-height:1.6;text-wrap:balance}
-.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-@media (max-width:900px){.g3{grid-template-columns:1fr}}
-.feat .ico{width:40px;height:40px}
-.feat p{margin:0;color:var(--muted-foreground);font-size:14px;line-height:1.6}
-.stepnum{font-family:var(--mono);font-size:13px;color:var(--muted-foreground)}
-
-.faq2{max-width:768px;margin:0 auto}
-.faq2 details{border-bottom:1px solid var(--border)}
-.faq2 summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding:16px 0;font-size:15px;font-weight:500}
-.faq2 summary::-webkit-details-marker{display:none}
-.faq2 summary:hover{text-decoration:underline;text-underline-offset:4px}
-.faq2 summary svg{flex:none;color:var(--muted-foreground);transition:transform .2s ease}
-.faq2 details[open] summary svg{transform:rotate(180deg)}
-.faq2 details p{margin:0 0 16px;color:var(--muted-foreground);font-size:14px;line-height:1.65}
-
-.team2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-@media (max-width:1024px){.team2{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.team2{grid-template-columns:1fr}}
-.tm{flex-direction:row;align-items:flex-start;gap:14px}
-.tm .ph{width:48px;height:48px;border-radius:999px;object-fit:cover;flex:none;background:var(--muted-bg)}
-.tm .ini{width:48px;height:48px;border-radius:999px;flex:none;display:grid;place-items:center;
-  background:var(--muted-bg);font-weight:600;font-size:15px}
-.tm h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
-.tm .role{margin:2px 0 8px;font-size:13px;color:var(--muted-foreground)}
-.tm p{margin:0 0 10px;font-size:13px;color:var(--muted-foreground);line-height:1.55}
-.tm a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500}
-.tm a:hover{text-decoration:underline;text-underline-offset:4px}
-
-.close2{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:clamp(32px,6vh,56px) 24px}
-.close2 h2{margin:0;font-size:clamp(24px,3vw,32px);font-weight:600;letter-spacing:-.03em;text-wrap:balance}
-.close2 p{margin:0;max-width:560px;color:var(--muted-foreground);font-size:15px;line-height:1.6}
-
-.site-f{border-top:1px solid var(--border);padding:24px 0}
-.site-f .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted-foreground)}
-.site-f a{color:var(--foreground);font-weight:500}
-.site-f a:hover{text-decoration:underline;text-underline-offset:4px}
-.site-f nav{display:flex;gap:16px}
-
-/* ══ front page, v4 (Sept 2026) — "the proof receipt" ══════════════════════
-   Simple and editorial: a left-aligned headline, and on the right the one
-   thing this product actually hands a founder — a receipt of evidence with
-   the score stamped at the foot. Below it, the four things you can do sit in
-   one hairline strip rather than as four floating cards, and every section
-   opens with a mono label, its heading on the left and the small print on
-   the right. Black, white and the teal mark only; no gradients anywhere. */
-.site-h .wrap{height:64px}
-.site-brand{font-size:18px;gap:10px;font-weight:700}
-.site-brand img{width:32px;height:32px;border-radius:8px}
-.site-nav{gap:24px}
-.site-nav a{font-size:14.5px;font-weight:500}
-.site-r{gap:8px}
-.site-r .b-sm{height:38px;padding:0 16px;font-size:14px;border-radius:10px}
-.site-r .b-g{border-color:var(--border);background:var(--background)}
-@media (max-width:1180px){.site-nav a:nth-child(n+6){display:none}}
-.b-xl{height:52px;padding:0 24px;font-size:16px;border-radius:12px;gap:10px}
-.b-xl svg{transition:transform .2s ease}
-.b-p.b-xl:hover svg{transform:translateX(3px)}
-
-.kick{display:inline-flex;align-items:center;gap:10px;font:500 12px/1 var(--mono);letter-spacing:.14em;
-  text-transform:uppercase;color:var(--muted-foreground)}
-.kick i{width:8px;height:8px;border-radius:2px;background:var(--teal);flex:none}
-
-/* hero */
-.hero4{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(32px,5vw,96px);align-items:center;
-  padding-top:clamp(40px,8vh,104px);padding-bottom:clamp(40px,7vh,88px)}
-.hero4 h1{margin:22px 0 0;font-size:clamp(42px,5.3vw,78px);line-height:1.02;font-weight:700;letter-spacing:-.045em;max-width:13ch}
-.hero4 h1 .pf{position:relative;white-space:nowrap}
-.hero4 h1 .pf::after{content:'';position:absolute;left:.02em;right:.12em;bottom:.04em;height:.09em;border-radius:2px;
-  background:var(--teal);transform-origin:left;animation:hx-draw .8s .45s cubic-bezier(.2,.7,.2,1) both}
-@keyframes hx-draw{from{transform:scaleX(0)}}
-.hero4 .lede{margin:24px 0 0;max-width:42ch;font-size:clamp(16px,1.3vw,19px);line-height:1.6;color:var(--muted-foreground)}
-.hero4 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.facts{display:flex;margin:44px 0 0;padding:0;list-style:none;border-top:1px solid var(--border);max-width:620px}
-.facts li{flex:1 1 0;min-width:0;padding:18px 16px 0 0}
-.facts li+li{padding-left:18px;border-left:1px solid var(--border)}
-.facts b{display:block;font-size:24px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
-.facts span{display:block;margin-top:6px;font:500 11.5px/1.45 var(--mono);color:var(--muted-foreground);text-transform:uppercase;letter-spacing:.08em}
-
-/* the receipt */
-.rcpt-w{justify-self:end;width:100%;max-width:440px;filter:drop-shadow(0 0 .6px rgba(0,0,0,.5)) drop-shadow(0 22px 28px rgba(0,0,0,.09))}
-:root[data-theme="dark"] .rcpt-w{filter:drop-shadow(0 0 .6px rgba(255,255,255,.45)) drop-shadow(0 22px 28px rgba(0,0,0,.6))}
-.rcpt{position:relative;background:var(--card);border-radius:16px 16px 0 0;padding:24px 26px 38px;font-family:var(--mono);font-size:13px;
-  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% / 14px 100%;
-          mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% / 14px 100%}
-.rc-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-foreground)}
-.rc-top span:first-child{display:flex;align-items:center;gap:8px;color:var(--foreground);font-weight:600}
-.rc-top img{width:20px;height:20px;border-radius:5px}
-.rc-hr{border:0;border-top:1px dashed var(--border);margin:18px 0}
-.rc-lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-foreground)}
-.rc-idea{margin:8px 0 0;font:600 18px/1.3 var(--font);letter-spacing:-.02em;color:var(--foreground)}
-.rc-note{margin:4px 0 0;font:400 13.5px/1.5 var(--font);color:var(--muted-foreground)}
-.rc-lines{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
-.rc-lines li{display:flex;align-items:baseline;gap:8px;color:var(--foreground)}
-.rc-lines li::before{content:'';order:2;flex:1;border-bottom:1px dotted color-mix(in srgb,var(--foreground) 28%,transparent);transform:translateY(-3px)}
-.rc-lines li b{order:3;font-weight:600}
-.rc-tot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.rc-tot .big4{font:700 44px/1 var(--font);letter-spacing:-.04em;color:var(--foreground)}
-.rc-tot .big4 small{font-size:16px;font-weight:500;color:var(--muted-foreground);letter-spacing:0}
-.stamp{position:relative;margin-top:14px;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;
-  border:2px solid var(--teal);border-radius:8px;color:var(--foreground);font:600 12px/1 var(--mono);letter-spacing:.14em;
-  text-transform:uppercase;background:var(--card);transform:rotate(-9deg);animation:st-in .5s 1.5s cubic-bezier(.2,.9,.3,1.3) both}
-.stamp svg{color:var(--teal)}
-@keyframes st-in{from{opacity:0;transform:rotate(-9deg) scale(1.7)}}
-.rc-foot{margin:18px 0 0;font-size:11px;line-height:1.5;letter-spacing:.06em;color:var(--muted-foreground);text-transform:uppercase}
-.rc-lines li,.rc-tot{animation:rc-in .4s cubic-bezier(.2,.7,.2,1) both}
-.rc-lines li:nth-child(1){animation-delay:.35s}.rc-lines li:nth-child(2){animation-delay:.5s}.rc-lines li:nth-child(3){animation-delay:.65s}
-.rc-lines li:nth-child(4){animation-delay:.8s}.rc-lines li:nth-child(5){animation-delay:.95s}.rc-tot{animation-delay:1.15s}
-@keyframes rc-in{from{opacity:0;transform:translateY(6px)}}
-
-/* the four things you can do: one strip, hairlines between */
-.do4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);
-  border-radius:16px;overflow:hidden;margin-bottom:clamp(56px,9vh,104px)}
-.d4{display:flex;flex-direction:column;gap:12px;min-height:220px;padding:24px;background:var(--background);color:var(--foreground);
-  transition:background-color .2s ease}
-.d4:hover{background:var(--muted-bg)}
-.d4-top{display:flex;align-items:center;justify-content:space-between}
-.d4-n{font:500 12px/1 var(--mono);color:var(--muted-foreground)}
-.d4 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.d4-top{margin-bottom:24px}
-.d4 b{font-size:19px;font-weight:600;letter-spacing:-.02em}
-.d4 p{margin:0;font-size:14.5px;line-height:1.55;color:var(--muted-foreground)}
-.d4-go{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;margin-top:auto;padding-top:8px}
-.d4-go svg{width:15px;height:15px;transition:transform .2s ease}
-.d4:hover .d4-go svg{transform:translateX(4px)}
-.d4:hover .d4-go span{text-decoration:underline;text-decoration-color:var(--teal);text-decoration-thickness:2px;text-underline-offset:5px}
-
-/* section heads: label on top, heading left, small print right */
-.sec-h{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:end;gap:14px 56px;
-  text-align:left;max-width:none;margin:0 0 40px}
-.sec-h > *{grid-column:1}
-.sec-h > .badge{grid-column:1 / -1}
-.sec-h > p{grid-column:2;grid-row:2;max-width:46ch}
-.sec-h .badge.s{height:auto;padding:0;border:0;background:none;border-radius:0;gap:10px;margin:0 0 4px;
-  font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted-foreground)}
-.sec-h .badge.s::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--teal)}
-.sec-h h2{font-size:clamp(28px,3.4vw,42px);letter-spacing:-.035em;max-width:20ch}
-.sec-h .lm-close{justify-self:start}
-
-/* section grids read as one ledger, not loose cards */
-.sec .g3{gap:1px;background:var(--border);border:1px solid var(--border);border-radius:16px;overflow:hidden}
-.sec .g3 > .c{border:0;border-radius:0;box-shadow:none;padding:26px}
-.sec .g3 > .c .stepnum{display:inline-flex;align-items:center;gap:8px}
-.sec .g3 > .c .stepnum::before{content:'';width:6px;height:6px;border-radius:2px;background:var(--teal)}
-.team2 .c{box-shadow:none}
-
-#faq .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px 64px;align-items:start}
-#faq .sec-h{display:flex;flex-direction:column;align-items:flex-start;margin:0}
-#faq .faq2{max-width:none;margin:0;border-top:1px solid var(--border)}
-
-main{padding-bottom:0}
-.close2 .b{height:44px;padding:0 20px;font-size:15px;border-radius:10px}
-/* closing: the one inverted panel on the page */
-.close2{background:var(--foreground);color:var(--background);border:0;border-radius:20px;box-shadow:none;
-  padding:clamp(40px,8vh,80px) 24px}
-.close2 h2{font-size:clamp(28px,3.6vw,44px);letter-spacing:-.035em}
-.close2 p{color:color-mix(in srgb,var(--background) 68%,transparent)}
-.close2 .b-p{background:var(--background);color:var(--foreground)}
-.close2 .b-p:hover{background:color-mix(in srgb,var(--background) 88%,transparent)}
-.close2 .b-o{background:transparent;color:var(--background);border-color:color-mix(in srgb,var(--background) 30%,transparent)}
-.close2 .b-o:hover{background:color-mix(in srgb,var(--background) 10%,transparent)}
-
-@media (max-width:1100px){
-  .hero4{grid-template-columns:minmax(0,1fr)}
-  .rcpt-w{justify-self:start}
-  .do4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vhero{position:relative;overflow:hidden;background:var(--v-navy);color:#fff}
+.vhero-ph{position:absolute;top:0;right:0;bottom:0;width:58%;margin:0}
+.vhero-ph img{width:100%;height:100%;object-fit:cover;object-position:60% 40%;display:block}
+.vhero-ph::before{content:'';position:absolute;inset:0;z-index:1;
+  background:linear-gradient(90deg,var(--v-navy) 0%,rgba(11,27,46,.72) 22%,rgba(11,27,46,.12) 52%,rgba(11,27,46,0) 70%),
+             linear-gradient(0deg,rgba(11,27,46,.35),rgba(11,27,46,0) 30%)}
+.vhero .wrap{position:relative;z-index:2;min-height:clamp(520px,68vh,640px);display:flex;flex-direction:column;justify-content:center;
+  padding-top:56px;padding-bottom:48px}
+.vhero-in{max-width:560px}
+.vhero .kk{color:rgba(255,255,255,.85)}
+.vhero h1{margin:18px 0 0;font-size:clamp(40px,5vw,68px);line-height:1.04;font-weight:700;letter-spacing:-.035em}
+.vhero h1 em{font-style:normal;color:var(--v-teal)}
+.vhero .lede{margin:22px 0 0;font-size:clamp(16px,1.3vw,18px);line-height:1.6;color:rgba(255,255,255,.86);max-width:44ch}
+.vhero .acts{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+.trust{display:flex;flex-wrap:wrap;gap:12px 26px;margin:34px 0 0;padding:0;list-style:none}
+.trust li{display:flex;align-items:center;gap:10px;font-size:14px;color:rgba(255,255,255,.85)}
+.trust i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(22,184,176,.18);color:var(--v-teal)}
+.trust svg{width:15px;height:15px}
+.hand{position:absolute;z-index:3;right:clamp(24px,5vw,90px);top:40px;font:600 clamp(20px,1.8vw,26px)/1.15 var(--v-hand);
+  color:#fff;transform:rotate(-4deg);text-align:left;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.hand svg{display:block;margin:4px 0 0 auto;width:34px;height:40px;color:var(--v-teal)}
+@media (max-width:900px){
+  .vhero-ph{position:relative;width:100%;height:300px}
+  .vhero-ph::before{background:linear-gradient(180deg,var(--v-navy) 0%,rgba(11,27,46,0) 35%)}
+  .vhero .wrap{min-height:0;padding-top:40px;padding-bottom:8px}
+  .vhero{display:flex;flex-direction:column-reverse}
+  .hand{top:auto;bottom:220px}
 }
+@media (max-width:640px){.vhero .acts .bt{flex:1 1 100%}}
+
+/* features */
+.fc3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.fc{display:flex;flex-direction:column;gap:10px;padding:26px 24px 22px;border-radius:14px;border:1px solid;
+  transition:transform .2s ease,box-shadow .2s ease}
+.fc:hover{transform:translateY(-3px);box-shadow:0 18px 36px -24px rgba(11,27,46,.35)}
+.fc .ti{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;margin-bottom:10px}
+.fc .ti svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fc b{font-size:20px;font-weight:700;letter-spacing:-.02em;color:var(--v-ink)}
+.fc p{margin:0;font-size:15px;line-height:1.55;color:var(--v-muted)}
+.fc .go{margin-top:auto;padding-top:12px;display:inline-flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600;color:var(--v-ink)}
+.fc .go svg{width:16px;height:16px;transition:transform .2s ease}
+.fc:hover .go svg{transform:translateX(4px)}
+.fc.c1{background:var(--v-c1);border-color:var(--v-c1l)}.fc.c1 .ti{background:var(--v-c1t);color:var(--v-c1i)}
+.fc.c2{background:var(--v-c2);border-color:var(--v-c2l)}.fc.c2 .ti{background:var(--v-c2t);color:var(--v-c2i)}
+.fc.c3{background:var(--v-c3);border-color:var(--v-c3l)}.fc.c3 .ti{background:var(--v-c3t);color:var(--v-c3i)}
+@media (max-width:900px){.fc3{grid-template-columns:minmax(0,1fr)}}
+
+/* how it works */
+.hw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;list-style:none;margin:8px 0 0;padding:0}
+.hw li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.hw .n{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  background:var(--v-card);border:1px solid var(--v-line);font-size:18px;font-weight:700;color:var(--v-ink);
+  box-shadow:0 2px 6px rgba(11,27,46,.06)}
+.hw li:not(:last-child)::after{content:'';position:absolute;top:22px;left:calc(50% + 34px);right:calc(-50% + 34px - 24px);
+  height:1px;background:var(--v-line)}
+.hw li:not(:last-child)::before{content:'';position:absolute;top:18px;right:calc(-50% + 34px - 24px);width:8px;height:8px;
+  border-top:1px solid var(--v-muted);border-right:1px solid var(--v-muted);transform:rotate(45deg);opacity:.6}
+.hw .ic{margin-top:6px;color:var(--v-ink)}
+.hw .ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hw b{font-size:17px;font-weight:700;color:var(--v-ink)}
+.hw p{margin:0;max-width:30ch;font-size:15px;line-height:1.55;color:var(--v-muted)}
 @media (max-width:760px){
-  .sec-h{grid-template-columns:minmax(0,1fr)}
-  .sec-h > p{grid-column:1;grid-row:auto}
-  #faq .wrap{grid-template-columns:minmax(0,1fr)}
+  .hw{grid-template-columns:minmax(0,1fr);gap:32px}
+  .hw li:not(:last-child)::after,.hw li:not(:last-child)::before{display:none}
 }
-@media (max-width:640px){
-  .site-r .b-sm{height:36px;padding:0 12px}
-  .hero4 .acts .b-xl{flex:1 1 100%}
-  .facts b{font-size:20px}
-  .facts li+li{padding-left:12px}
-  .rcpt{padding:20px 18px 34px}
-  .do4{grid-template-columns:minmax(0,1fr)}
-  .d4{min-height:0}
-}
+
+/* tracker */
+.trk{background:var(--v-mint);border-top-color:var(--v-mint-line)}
+.tl{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;list-style:none;margin:0;padding:0}
+.tl::before{content:'';position:absolute;left:12px;right:12px;top:12px;height:2px;background:var(--v-teal);opacity:.55}
+.tl li{position:relative;display:flex;flex-direction:column;gap:14px}
+.tl .dot{position:relative;z-index:1;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  background:var(--v-teal);color:var(--v-teal-ink);font-size:12px;font-weight:700;box-shadow:0 0 0 4px var(--v-mint)}
+.tl .cd{flex:1;display:flex;flex-direction:column;gap:8px;padding:18px 16px;border-radius:12px;background:var(--v-card);
+  border:1px solid var(--v-mint-line);transition:transform .2s ease,box-shadow .2s ease}
+.tl li:hover .cd{transform:translateY(-3px);box-shadow:0 14px 28px -20px rgba(11,27,46,.35)}
+.tl .cd svg{width:24px;height:24px;fill:none;stroke:var(--v-ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tl .cd b{margin-top:6px;font-size:15px;font-weight:700;color:var(--v-ink)}
+.tl .cd p{margin:0;font-size:13.5px;line-height:1.5;color:var(--v-muted)}
+@media (max-width:1024px){.tl{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}.tl::before{display:none}}
+@media (max-width:560px){.tl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* for mentors */
+.fm{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(32px,5vw,72px);align-items:center}
+.fm h2{margin:16px 0 0;font-size:clamp(28px,3vw,38px);line-height:1.15;font-weight:700;letter-spacing:-.03em;color:var(--v-ink)}
+.fm p{margin:18px 0 0;max-width:44ch;font-size:16px;line-height:1.65;color:var(--v-muted)}
+.fm .bt{margin-top:26px}
+.fm figure{margin:0;border-radius:16px;overflow:hidden;box-shadow:0 30px 60px -36px rgba(11,27,46,.55);aspect-ratio:16/9}
+.fm figure img{width:100%;height:100%;object-fit:cover;display:block}
+@media (max-width:900px){.fm{grid-template-columns:minmax(0,1fr)}}
+
+/* faq */
+.fq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:32px 64px;align-items:start}
+.fq h2{margin:16px 0 0;font-size:clamp(28px,3.2vw,40px);line-height:1.15;font-weight:700;letter-spacing:-.03em;color:var(--v-ink)}
+.fq .sub{margin:16px 0 0;max-width:30ch;color:var(--v-muted)}
+.fqb{border:1px solid var(--v-line);border-radius:14px;background:var(--v-card);overflow:hidden}
+.fqb details+details{border-top:1px solid var(--v-line)}
+.fqb summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:18px 22px;font-size:15.5px;font-weight:600;color:var(--v-ink)}
+.fqb summary::-webkit-details-marker{display:none}
+.fqb summary:hover{background:color-mix(in srgb,var(--v-paper) 60%,var(--v-card))}
+.pm{position:relative;width:14px;height:14px;flex:none;transition:transform .25s ease}
+.pm::before,.pm::after{content:'';position:absolute;left:0;right:0;top:6px;height:2px;border-radius:2px;background:var(--v-ink)}
+.pm::after{transform:rotate(90deg)}
+details[open] .pm{transform:rotate(45deg)}
+.fqb details p{margin:0;padding:0 22px 20px;font-size:14.5px;line-height:1.65;color:var(--v-muted)}
+@media (max-width:860px){.fq{grid-template-columns:minmax(0,1fr)}}
+
+/* team */
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+.tmc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:22px 14px 18px;border-radius:14px;
+  background:var(--v-card);border:1px solid var(--v-line);transition:transform .2s ease,box-shadow .2s ease}
+.tmc:hover{transform:translateY(-3px);box-shadow:0 14px 28px -20px rgba(11,27,46,.35)}
+.tmc .ph,.tmc .ini{width:76px;height:76px;border-radius:50%;object-fit:cover;margin-bottom:10px;background:var(--v-line);
+  box-shadow:0 0 0 4px var(--v-paper)}
+.tmc .ini{display:grid;place-items:center;font-weight:700;font-size:20px;color:var(--v-ink)}
+.tmc h3{margin:0;font-size:14.5px;font-weight:700;line-height:1.3;color:var(--v-ink)}
+.tmc p{margin:0;font-size:12.5px;color:var(--v-muted)}
+.tmc a{margin-top:10px;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;background:#0A66C2;color:#fff}
+.tmc a:hover{background:#004182}
+
+/* closing band */
+.cl{position:relative;overflow:hidden;background:var(--v-navy);color:#fff}
+.cl-art{position:absolute;right:0;bottom:0;top:0;width:min(62%,820px);pointer-events:none}
+.cl-art svg{width:100%;height:100%;display:block}
+.cl-art::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--v-navy),rgba(11,27,46,0) 45%)}
+.cl .wrap{position:relative;padding-top:clamp(48px,8vh,72px);padding-bottom:clamp(48px,8vh,72px)}
+.cl .kk{color:rgba(255,255,255,.8)}
+.cl h2{margin:16px 0 0;font-size:clamp(28px,3.4vw,42px);line-height:1.15;font-weight:700;letter-spacing:-.03em;max-width:24ch}
+.cl-row{display:flex;flex-wrap:wrap;align-items:center;gap:20px 40px;margin-top:18px}
+.cl-row p{margin:0;max-width:44ch;color:rgba(255,255,255,.8);font-size:15px;line-height:1.6}
+.cl-row .acts{display:flex;gap:12px;flex-wrap:wrap}
+.cl .hand2{position:absolute;right:clamp(16px,2.5vw,40px);top:clamp(28px,5vh,44px);font:600 clamp(22px,2vw,28px)/1.15 var(--v-hand);
+  color:#fff;transform:rotate(-5deg);text-shadow:0 1px 8px rgba(0,0,0,.4)}
+.cl .hand2 svg{display:block;width:60px;height:18px;margin:4px 0 0 20px;color:var(--v-teal)}
+@media (max-width:900px){.cl .hand2{display:none}.cl-art{width:100%;opacity:.55}}
+
+/* footer */
+.vf{background:var(--v-navy3);color:rgba(255,255,255,.7);border-top:1px solid rgba(255,255,255,.06)}
+.vf .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding-top:22px;padding-bottom:22px;font-size:13.5px}
+.vf .vh-brand{font-size:16px}.vf .vh-brand img{width:28px;height:28px}
+.vf nav{margin-left:auto;display:flex;gap:22px}
+.vf nav a:hover{color:#fff}
+
+/* mentor catalog head (the section opens from "Browse mentors") */
+#mentors .sec-h{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:24px}
+#mentors .sec-h h2{margin:0;font-size:clamp(26px,3vw,36px);letter-spacing:-.03em;color:var(--v-ink)}
+#mentors .sec-h p{margin:0;color:var(--v-muted)}
+#mentors .badge{display:inline-flex;align-items:center;gap:10px;font-size:12.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--v-muted)}
+#mentors .badge::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--v-teal)}
+
+/* entrance */
+@keyframes v-rise{from{opacity:0;transform:translateY(12px)}}
+.vhero-in > *{animation:v-rise .6s cubic-bezier(.2,.7,.2,1) both}
+.vhero-in > :nth-child(2){animation-delay:.06s}.vhero-in > :nth-child(3){animation-delay:.12s}
+.vhero-in > :nth-child(4){animation-delay:.18s}.vhero-in > :nth-child(5){animation-delay:.24s}
 @media (prefers-reduced-motion:reduce){
-  .hero4 h1 .pf::after,.stamp,.rc-lines li,.rc-tot{animation:none}
-  .d4,.d4-go svg,.b-xl svg{transition:none}
+  .vhero-in > *{animation:none}
+  .fc,.tl .cd,.tmc,.bt,.bt svg,.fc .go svg,.pm{transition:none}
+  .fc:hover,.tl li:hover .cd,.tmc:hover{transform:none}
 }
+
 
 /* ══ Browse mentors (landing) ═════════════════════════════════════════════
    The public catalog: the same profile-card layout the founder app uses,
@@ -512,13 +453,10 @@ main{padding-bottom:0}
 </head>
 <body>
 
-<header class="site-h">
+<header class="vh">
   <div class="wrap">
-    <a class="site-brand" href="/">
-      <img src="/assets/logo.svg" width="26" height="26" alt="" aria-hidden="true">
-      ValWithProof
-    </a>
-    <nav class="site-nav" aria-label="Sections">
+    <a class="vh-brand" href="/"><img src="/assets/logo.svg" width="34" height="34" alt="" aria-hidden="true">ValWithProof</a>
+    <nav aria-label="Sections">
       <a href="#product">Product</a>
       <a href="#features">Features</a>
       <a href="#mentors">Browse mentors</a>
@@ -527,86 +465,66 @@ main{padding-bottom:0}
       <a href="#faq">FAQ</a>
       <a href="#team">Team</a>
     </nav>
-    <div class="site-r">
+    <div class="vh-r">
       <span data-theme-slot></span>
-      <a class="b b-g b-sm hide-sm" href="/sign-in">Sign in</a>
-      <a class="b b-p b-sm" href="/sign-in">Get started</a>
+      <a class="bt bt-line bt-sm hide-sm" href="/sign-in">Sign in</a>
+      <a class="bt bt-teal bt-sm" href="/sign-in">Get started</a>
     </div>
   </div>
 </header>
 
 <main>
 
-  <section class="wrap hero4">
-    <div>
-      <span class="kick"><i aria-hidden="true"></i>Evidence, not opinions</span>
-      <h1>Validate your startup idea with <span class="pf">proof.</span></h1>
-      <p class="lede">Real market signals, the right APIs and sessions with verified mentors — before you write a single line of code.</p>
-      <div class="acts">
-        <a class="b b-p b-xl" href="/sign-in">Get started
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="b b-o b-xl" href="#how">See how it works</a>
-      </div>
-      <ul class="facts" aria-label="ValWithProof in numbers">
-        <li><b>278,288</b><span>Real records behind every score</span></li>
-        <li><b>76</b><span>APIs in the catalogue</span></li>
-        <li><b>₹0</b><span>For reports and APIs</span></li>
-      </ul>
-    </div>
-
-    <!-- An example report, drawn as a receipt of evidence. Illustrative. -->
-    <div class="rcpt-w">
-      <div class="rcpt" role="img" aria-label="Example validation receipt: hostel meal planner, score 74 out of 100, good potential">
-        <div class="rc-top" aria-hidden="true"><span><img src="/assets/logo.svg" alt="">ValWithProof</span><span>Example</span></div>
-        <hr class="rc-hr">
-        <div class="rc-lab" aria-hidden="true">Idea</div>
-        <p class="rc-idea" aria-hidden="true">Hostel meal planner</p>
-        <p class="rc-note" aria-hidden="true">Weekly plans from the mess menu, with a shared grocery list.</p>
-        <hr class="rc-hr">
-        <div class="rc-lab" aria-hidden="true">Evidence found</div>
-        <ul class="rc-lines" aria-hidden="true">
-          <li>Reddit posts<b>12K</b></li>
-          <li>Quora questions<b>4.2K</b></li>
-          <li>YouTube videos<b>1.1K</b></li>
-          <li>Market demand<b>High</b></li>
-          <li>Competition<b>Medium</b></li>
-        </ul>
-        <hr class="rc-hr">
-        <div class="rc-tot" aria-hidden="true">
-          <div><div class="rc-lab">Validation score</div>
-            <span class="stamp"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Good potential</span></div>
-          <div class="big4">74<small> / 100</small></div>
+  <section class="vhero">
+    <figure class="vhero-ph"><img src="/assets/home/hero.webp" alt="A founder on a video call with a mentor" fetchpriority="high"></figure>
+    <div class="hand" aria-hidden="true">Get expert<br>advice for your idea
+      <svg viewBox="0 0 34 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3c14 4 22 14 20 30"/><path d="M19 28l7 6 5-8"/></svg></div>
+    <div class="wrap">
+      <div class="vhero-in">
+        <span class="kk">Evidence, not opinions</span>
+        <h1>Validate your startup idea <em>with proof.</em></h1>
+        <p class="lede">Real market signals, the right APIs and conversations with verified mentors — so you can make confident decisions before writing a single line of code.</p>
+        <div class="acts">
+          <a class="bt bt-teal" href="/sign-in">Get started
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="bt bt-line" href="#how">How it works</a>
         </div>
-        <p class="rc-foot" aria-hidden="true">No number here is written by a language model.</p>
+        <ul class="trust">
+          <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-6M12 20V8M19 20v-10"/></svg></i>Real market data</li>
+          <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 5.8v5.4c0 4.4 3 8.2 7 9.8 4-1.6 7-5.4 7-9.8V5.8Z"/><path d="m9 12 2 2 4-4"/></svg></i>Verified mentors</li>
+          <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg></i>No complex setup</li>
+        </ul>
       </div>
     </div>
   </section>
 
-  <div class="wrap"><section class="do4" aria-label="What you can do">
-    <a class="d4" href="/sign-in">
-      <span class="d4-top"><span class="d4-n">01</span><svg viewBox="0 0 24 24"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2.5v5h5M8.5 13h7M8.5 17h4.5"/></svg></span>
-      <b>Generate reports</b><p>A detailed validation report built on real data.</p>
-      <span class="d4-go"><span>Get a report</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-    </a>
-    <a class="d4" href="#mentors">
-      <span class="d4-top"><span class="d4-n">02</span><svg viewBox="0 0 24 24"><circle cx="9" cy="8.4" r="3.2"/><path d="M3.4 19.6c.6-3 2.8-4.8 5.6-4.8s5 1.8 5.6 4.8"/><circle cx="17" cy="9.4" r="2.4"/><path d="M16.4 14.8c2.2.2 3.8 1.8 4.2 4.4"/></svg></span>
-      <b>Browse mentors</b><p>Talk to verified industry mentors.</p>
-      <span class="d4-go"><span>See mentors</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-    </a>
-    <a class="d4" href="/sign-in">
-      <span class="d4-top"><span class="d4-n">03</span><svg viewBox="0 0 24 24"><path d="m8.4 7-5 5 5 5M15.6 7l5 5-5 5"/></svg></span>
-      <b>Explore APIs</b><p>Find the right APIs for your product.</p>
-      <span class="d4-go"><span>Find APIs</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-    </a>
-    <a class="d4" href="/sign-in">
-      <span class="d4-top"><span class="d4-n">04</span><svg viewBox="0 0 24 24"><path d="M5 20v-6M10 20V9M15 20v-9M20 20V4"/></svg></span>
-      <b>Investor pitch</b><p>Create a professional pitch deck in minutes.</p>
-      <span class="d4-go"><span>Build a pitch</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-    </a>
-  </section></div>
+  <section class="sec" id="product" style="border-top:0">
+    <div class="wrap">
+      <div class="sh">
+        <span class="kk">Our features</span>
+        <h2>Everything you need to validate, plan and move forward.</h2>
+        <p>Three powerful features, one complete validation platform.</p>
+      </div>
+      <div class="fc3" id="features">
+        <a class="fc c1" href="/sign-in">
+          <span class="ti"><svg viewBox="0 0 24 24"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2.5v5h5M8.5 13h7M8.5 17h4.5"/></svg></span>
+          <b>Generate reports</b><p>Get a detailed validation report based on real market data.</p>
+          <span class="go">Get a report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+        <a class="fc c2" href="/sign-in">
+          <span class="ti"><svg viewBox="0 0 24 24"><path d="m8.4 7-5 5 5 5M15.6 7l5 5-5 5"/></svg></span>
+          <b>Explore APIs</b><p>Find the right APIs for your product with real demand signals.</p>
+          <span class="go">Browse APIs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+        <a class="fc c3" href="#mentors">
+          <span class="ti"><svg viewBox="0 0 24 24"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg></span>
+          <b>Talk to experts</b><p>Book sessions with verified industry mentors.</p>
+          <span class="go">Browse mentors <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+      </div>
+    </div>
+  </section>
 
-  <!-- product showcase: what a founder sees, drawn with the product's own
-       components. Illustrative — the idea and figures are an example. -->
   <section class="sec" id="mentors" hidden>
     <div class="wrap">
       <div class="sec-h lm-h">
@@ -626,217 +544,81 @@ main{padding-bottom:0}
     </div>
   </section>
 
-  <section class="wrap" id="product" style="padding-bottom:clamp(48px,8vh,88px)">
-    <div class="tabs2" role="tablist" aria-label="Product areas">
-      <button role="tab" aria-selected="true" data-show="v-reports">Reports</button>
-      <button role="tab" aria-selected="false" data-show="v-apis">APIs</button>
-      <button role="tab" aria-selected="false" data-show="v-experts">Experts</button>
-    </div>
-    <div class="frame">
-      <div class="frame-bar">
-        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="url">valwithproof.com/app</span>
-      </div>
-
-      <!-- Reports -->
-      <div class="showgrid" id="v-reports" role="tabpanel">
-        <div class="c">
-          <div class="c-row">
-            <div class="c-h"><h3 class="c-t">Validation score</h3><p class="c-d">Example idea · hostel meal planner</p></div>
-            <span class="badge t"><i></i>Scored</span>
-          </div>
-          <div class="big">74<small> / 100</small></div>
-          <div class="bars" aria-hidden="true">
-            <span class="m" style="height:38%"></span><span class="m" style="height:52%"></span><span class="m" style="height:44%"></span>
-            <span style="height:74%"></span><span class="m" style="height:61%"></span><span class="m" style="height:35%"></span>
-            <span class="m" style="height:48%"></span>
-          </div>
-          <p class="c-d">Your idea against similar ideas in the same category.</p>
-        </div>
-        <div class="c">
-          <div class="c-h"><h3 class="c-t">Evidence</h3><p class="c-d">Matched against 278,288 real records.</p></div>
-          <div class="list">
-            <div class="li"><div class="grow"><b>Demand</b><div class="meter"><i style="width:81%"></i></div></div><span class="badge s">High</span></div>
-            <div class="li"><div class="grow"><b>Competition</b><div class="meter"><i style="width:46%"></i></div></div><span class="badge s">Medium</span></div>
-            <div class="li"><div class="grow"><b>Willingness to pay</b><div class="meter"><i style="width:58%"></i></div></div><span class="badge s">Medium</span></div>
-          </div>
-        </div>
-        <div class="c">
-          <div class="c-h"><h3 class="c-t">Your idea</h3><p class="c-d">Written once. Every feature reads it.</p></div>
-          <div class="field2">
-            <label>Describe the idea</label>
-            <div class="fake-in fake-ta">A weekly meal planner for college hostels that turns the mess menu into balanced plans and a shared grocery list.</div>
-          </div>
-          <div class="c-row">
-            <span class="c-d">Download as PDF</span>
-            <span class="b b-p b-sm">Generate report</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- APIs -->
-      <div class="showgrid" id="v-apis" role="tabpanel" hidden>
-        <div class="c">
-          <div class="c-h"><h3 class="c-t">Capabilities found</h3><p class="c-d">What the idea implies it needs.</p></div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <span class="badge s">Payments</span><span class="badge s">Sign-in</span><span class="badge s">Notifications</span>
-            <span class="badge s">Nutrition data</span><span class="badge s">Scheduling</span><span class="badge">+3 more</span>
-          </div>
-          <div class="sep"></div>
-          <div class="c-row"><span class="c-d">No API keys needed to run</span><span class="sw" aria-hidden="true"></span></div>
-        </div>
-        <div class="c" style="grid-column:span 2">
-          <div class="c-row">
-            <div class="c-h"><h3 class="c-t">Recommended APIs</h3><p class="c-d">Ranked by what your product actually needs.</p></div>
-            <span class="b b-o b-sm hide-sm">Export</span>
-          </div>
-          <div class="list">
-            <div class="li"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
-              <div class="grow"><b>Payments</b><em>Collect subscriptions from hostels in INR</em></div><span class="badge t"><i></i>Best fit</span></div>
-            <div class="li"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-              <div class="grow"><b>Authentication</b><em>Email, phone and Google sign-in for students</em></div><span class="badge s">Core</span></div>
-            <div class="li"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
-              <div class="grow"><b>Notifications</b><em>Remind students before the weekly plan locks</em></div><span class="badge s">Core</span></div>
-            <div class="li"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
-              <div class="grow"><b>Nutrition data</b><em>Macros for common Indian mess dishes</em></div><span class="badge">Nice to have</span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Experts -->
-      <div class="showgrid" id="v-experts" role="tabpanel" hidden>
-        <div class="c">
-          <div class="c-row" style="justify-content:flex-start">
-            <span class="av" aria-hidden="true">RK</span>
-            <div class="c-h"><h3 class="c-t">Example mentor</h3><p class="c-d">Food-tech operator · Hyderabad</p></div>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <span class="badge t"><i></i>Verified</span><span class="badge s">45 min</span><span class="badge s">Google Meet</span>
-          </div>
-          <div class="sep"></div>
-          <div class="c-row"><span class="c-d">Available for instant calls</span><span class="sw" aria-hidden="true"></span></div>
-        </div>
-        <div class="c">
-          <div class="c-h"><h3 class="c-t">Book a session</h3><p class="c-d">Offer a slot. The mentor confirms it.</p></div>
-          <div class="slots">
-            <span class="slot">Mon 10:00</span><span class="slot on">Mon 16:30</span><span class="slot">Tue 11:00</span>
-            <span class="slot">Wed 09:30</span><span class="slot">Wed 18:00</span><span class="slot">Thu 14:00</span>
-          </div>
-          <span class="b b-p" style="width:100%">Request session</span>
-        </div>
-        <div class="c">
-          <div class="c-h"><h3 class="c-t">Booking status</h3><p class="c-d">Never confirmed until payment succeeds.</p></div>
-          <div class="steps2">
-            <div class="st done"><span class="n">1</span><div><b>Requested</b><p>Slot held while the mentor decides</p></div></div>
-            <div class="st done"><span class="n">2</span><div><b>Accepted</b><p>Or an alternative slot is offered</p></div></div>
-            <div class="st now"><span class="n">3</span><div><b>Confirmed</b><p>Your brief and the Meet link are ready</p></div></div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <p class="cap">An example idea, shown in the product's own screens.</p>
-  </section>
-
-  <section class="sec" id="features">
-    <div class="wrap">
-      <div class="sec-h">
-        <span class="badge s">Three features, one idea</span>
-        <h2>Everything between “I have an idea” and “I know it works.”</h2>
-        <p>Each one is a complete engine in its own right. You write your idea once and it runs through all three — no feature asks you to type it again.</p>
-      </div>
-      <div class="g3">
-        <div class="c feat">
-          <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2.5v5h5"/><path d="M8.5 13h7M8.5 17h4.5"/></svg></span>
-          <h3 class="c-t">Reports</h3>
-          <p>Your idea scored against 278,288 real records — hybrid lexical and semantic retrieval, no language model inventing numbers.</p>
-        </div>
-        <div class="c feat">
-          <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 14.2a4.4 4.4 0 0 0 6.6.5l2.7-2.7a4.4 4.4 0 0 0-6.2-6.2l-1.6 1.5"/><path d="M14.2 9.8a4.4 4.4 0 0 0-6.6-.5l-2.7 2.7a4.4 4.4 0 0 0 6.2 6.2l1.5-1.5"/></svg></span>
-          <h3 class="c-t">APIs</h3>
-          <p>The capabilities your idea implies, matched to a catalogue of real APIs and ranked by what your product actually needs.</p>
-        </div>
-        <div class="c feat">
-          <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg></span>
-          <h3 class="c-t">Experts</h3>
-          <p>Operators who have shipped something like it. They set their own price, and you see the exact amount before you book.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <section class="sec" id="how">
     <div class="wrap">
-      <div class="sec-h">
-        <span class="badge s">How it works</span>
-        <h2>One paragraph in. Three kinds of proof out.</h2>
-        <p>No account setup, no configuration, no waiting on a model to think about it.</p>
+      <div class="sh">
+        <span class="kk">How it works</span>
+        <h2>One idea. Three simple steps.</h2>
+        <p>No complex setup. Just describe, analyse and connect — all in one place.</p>
       </div>
-      <div class="g3">
-        <div class="c"><span class="stepnum">01</span><h3 class="c-t">Describe the idea</h3><p class="c-d" style="font-size:14px;line-height:1.6">A paragraph of plain English, entered once. Nothing structured, no forms, no taxonomy to learn.</p></div>
-        <div class="c"><span class="stepnum">02</span><h3 class="c-t">Get scored against reality</h3><p class="c-d" style="font-size:14px;line-height:1.6">Your idea is matched against 278,288 real records — hybrid lexical and semantic retrieval, no language model inventing numbers.</p></div>
-        <div class="c"><span class="stepnum">03</span><h3 class="c-t">Line up what you need</h3><p class="c-d" style="font-size:14px;line-height:1.6">The APIs your idea implies, ranked. Then the operators who have shipped something like it.</p></div>
-      </div>
+      <ol class="hw">
+        <li><span class="n">1</span><span class="ic"><svg viewBox="0 0 24 24"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2.5v5h5M8.5 13h7M8.5 17h4.5"/></svg></span>
+          <b>Describe your idea</b><p>Write a simple paragraph about your startup idea.</p></li>
+        <li><span class="n">2</span><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg></span>
+          <b>Get evidence &amp; insights</b><p>We analyse real market data and generate a validation score.</p></li>
+        <li><span class="n">3</span><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/></svg></span>
+          <b>Take the next step</b><p>Explore APIs, download the report and connect with mentors.</p></li>
+      </ol>
     </div>
   </section>
 
-  <section class="sec" id="tracker">
+  <section class="sec trk" id="tracker">
     <div class="wrap">
-      <div class="sec-h">
-        <span class="badge s">Founder Success Tracker</span>
-        <h2>Three months. Six stages. A mentor at every one.</h2>
-        <p>At each stage you meet a mentor online — the same one or a new one — then upload proof of the milestone. The proof opens the next stage, and only the mentor you met for a stage can see it.</p>
+      <div class="sh">
+        <span class="kk">Founder Success Tracker</span>
+        <h2>Three months. Six stages. A mentor at every stage.</h2>
+        <p>Track your progress from idea to scale with guidance from experienced mentors. Upload evidence at each stage and see what’s next.</p>
       </div>
-      <div class="g3">
-        <div class="c"><span class="stepnum">01</span><h3 class="c-t">Idea defined</h3><p class="c-d" style="font-size:13px;margin:2px 0 6px;font-weight:600">Mentor: Idea evaluation</p><p class="c-d" style="font-size:14px;line-height:1.6">A mentor pressure-tests the problem and who has it.</p></div>
-        <div class="c"><span class="stepnum">02</span><h3 class="c-t">Market validated</h3><p class="c-d" style="font-size:13px;margin:2px 0 6px;font-weight:600">Mentor: Market research</p><p class="c-d" style="font-size:14px;line-height:1.6">Interviews, surveys and sizing — evidence that the market is real.</p></div>
-        <div class="c"><span class="stepnum">03</span><h3 class="c-t">MVP developed</h3><p class="c-d" style="font-size:13px;margin:2px 0 6px;font-weight:600">Mentor: Product guidance</p><p class="c-d" style="font-size:14px;line-height:1.6">Scope the smallest product that proves the idea, then ship it.</p></div>
-        <div class="c"><span class="stepnum">04</span><h3 class="c-t">First customer acquired</h3><p class="c-d" style="font-size:13px;margin:2px 0 6px;font-weight:600">Mentor: Go-to-market strategy</p><p class="c-d" style="font-size:14px;line-height:1.6">Find the channel and the pitch that lands the first customer.</p></div>
-        <div class="c"><span class="stepnum">05</span><h3 class="c-t">Revenue generated</h3><p class="c-d" style="font-size:13px;margin:2px 0 6px;font-weight:600">Mentor: Business growth</p><p class="c-d" style="font-size:14px;line-height:1.6">Pricing, retention and the numbers that turn a sale into a business.</p></div>
-        <div class="c"><span class="stepnum">06</span><h3 class="c-t">Business scaled</h3><p class="c-d" style="font-size:13px;margin:2px 0 6px;font-weight:600">Mentor: Expansion strategy</p><p class="c-d" style="font-size:14px;line-height:1.6">New markets, hiring and the plan for what comes next.</p></div>
-      </div>
+      <ol class="tl">
+        <li><span class="dot">1</span><div class="cd"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3Z"/></svg><b>Idea defined</b><p>Validate the problem and who it affects.</p></div></li>
+        <li><span class="dot">2</span><div class="cd"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-4M12 16V8M17 16V5"/></svg><b>Market validated</b><p>Interviews, surveys and real demand signals.</p></div></li>
+        <li><span class="dot">3</span><div class="cd"><svg viewBox="0 0 24 24"><path d="m12 2.8 8 4.6v9.2l-8 4.6-8-4.6V7.4Z"/><path d="m4 7.4 8 4.6 8-4.6M12 12v9.2"/></svg><b>MVP developed</b><p>Build and ship the smallest product that proves the idea.</p></div></li>
+        <li><span class="dot">4</span><div class="cd"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/></svg><b>First customer</b><p>Get your first paying customer.</p></div></li>
+        <li><span class="dot">5</span><div class="cd"><svg viewBox="0 0 24 24"><path d="M6 4h12M6 9h12M6 4c5 0 8 2 8 5s-3 5-8 5l8 7"/></svg><b>Revenue generated</b><p>Turn it into a sustainable business with real numbers.</p></div></li>
+        <li><span class="dot">6</span><div class="cd"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-3M12 16V9M17 16V5"/><path d="m14 5 3-3 3 3"/></svg><b>Business scaled</b><p>Explore new markets, hiring and what comes next.</p></div></li>
+      </ol>
     </div>
   </section>
 
   <section class="sec" id="for-mentors">
-    <div class="wrap">
-      <div class="sec-h">
-        <span class="badge s">For mentors</span>
-        <h2>Find founders worth your hour — and see what they did with it.</h2>
-        <p>Set your own price and your own hours. Everything else is in one console.</p>
+    <div class="wrap fm">
+      <div>
+        <span class="kk">For mentors</span>
+        <h2>Share your experience.<br>Help the next generation.</h2>
+        <p>Set your own price and hours. Take online sessions with founders who are building real ideas. Keep your profile, calendar and earnings in one place.</p>
+        <a class="bt bt-teal" href="/mentor">Join as a mentor
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
-      <div class="g3">
-        <div class="c feat"><h3 class="c-t">Browse founders and ideas</h3><p>Founders who have opened their ideas to mentors, with their profile, stage and progress on the tracker. Every idea opens under a confidentiality agreement.</p></div>
-        <div class="c feat"><h3 class="c-t">Founder updates</h3><p>When a founder you met completes the stage you mentored, you are told — and you can open the proof they uploaded for it.</p></div>
-        <div class="c feat"><h3 class="c-t">Paid over UPI</h3><p>Founders pay the price you set. Your share is sent to your UPI ID within 48 hours of a delivered session, with the transaction reference recorded.</p></div>
-      </div>
+      <figure><img src="/assets/home/mentor.webp" alt="A mentor guiding a founder over a video session" loading="lazy"></figure>
     </div>
   </section>
 
   <section class="sec" id="faq">
-    <div class="wrap">
-      <div class="sec-h">
-        <span class="badge s">FAQ</span>
+    <div class="wrap fq">
+      <div>
+        <span class="kk">FAQ</span>
         <h2>The questions worth asking first.</h2>
+        <p class="sub">Everything you need to know about how ValWithProof works.</p>
       </div>
-      <div class="faq2">
-        <details open>
-          <summary>Where do the numbers come from?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="fqb">
+        <details>
+          <summary>Where do the numbers come from?<span class="pm" aria-hidden="true"></span></summary>
           <p>From retrieval over 278,288 real records, using TF-IDF with a 160-dimension SVD and a hybrid lexical/semantic blend. No number in a report is generated by a language model. That constraint is the entire point of the product, and it is why the Reports engine loads a real index at startup rather than calling an API.</p>
         </details>
         <details>
-          <summary>Do I have to describe my idea three times?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <summary>Do I have to describe my idea three times?<span class="pm" aria-hidden="true"></span></summary>
           <p>No — once. It is the only input in the product. The report scores it, the API engine reads it for the capabilities it implies, and the expert brief is matched on the same text. Change it on the Idea dashboard and every feature picks up the new one.</p>
         </details>
         <details>
-          <summary>What is the Founder Success Tracker?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <summary>What is the Founder Success Tracker?<span class="pm" aria-hidden="true"></span></summary>
           <p>A 90-day path from a defined idea to a scaled business, in six stages. At each stage you meet a mentor for that stage's kind of help, then upload proof of the milestone — a document, a screenshot or a link. The proof moves you to the next stage, and only the mentor you met for that stage can open it.</p>
         </details>
         <details>
-          <summary>What does it cost?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <summary>What does it cost?<span class="pm" aria-hidden="true"></span></summary>
           <p>Reports and API recommendations are free — generate as many as you like and download them. The only thing that costs anything is time with a mentor, and the mentor sets that price themselves. You see the exact amount before you book, in rupees.</p>
         </details>
         <details>
-          <summary>Do I need any API keys to run this?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <summary>Do I need any API keys to run this?<span class="pm" aria-hidden="true"></span></summary>
           <p>No. Every feature runs on its bundled data with no keys set — the API engine falls back to a catalogue of 76 APIs and deterministic extraction, and the other two never call out at all. Adding a language-model key improves the prose in API explanations; it does not change any score.</p>
         </details>
       </div>
@@ -845,59 +627,76 @@ main{padding-bottom:0}
 
   <section class="sec" id="team">
     <div class="wrap">
-      <div class="sec-h">
-        <span class="badge s">The people behind ValWithProof</span>
+      <div class="sh">
+        <span class="kk">The people behind ValWithProof</span>
         <h2>A founding team building evidence-first validation.</h2>
         <p>Seven of us, working on the same problem: that founders are asked to bet a year of their life on an opinion.</p>
       </div>
-      <div class="team2">
-        <article class="c tm">
+      <div class="tg">
+        <article class="tmc">
           <img class="ph" src="/assets/team/abhishek-jyothi.jpg" alt="" loading="lazy" data-initials="AJ">
-          <div><h3>Abhishek Jyothi</h3><p class="role">Founder & CEO</p><p>Sets the product vision and leads how ValWithProof turns raw ideas into evidence founders can act on.</p>
-          <a href="https://www.linkedin.com/in/abhishek-jyothi-624ab4293/" target="_blank" rel="noopener noreferrer" aria-label="Abhishek Jyothi on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+          <h3>Abhishek Jyothi</h3><p>Founder & CEO</p>
+          <a href="https://www.linkedin.com/in/abhishek-jyothi-624ab4293/" target="_blank" rel="noopener noreferrer" aria-label="Abhishek Jyothi on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg></a>
         </article>
-        <article class="c tm">
+        <article class="tmc">
           <div class="ini" aria-hidden="true">JS</div>
-          <div><h3>Jeshwanth Sampath</h3><p class="role">Co-Founder</p><p>Works across product and platform, shaping how validation signals are captured and scored.</p>
-          <a href="https://www.linkedin.com/in/jeshwanth-sampath-400281362/" target="_blank" rel="noopener noreferrer" aria-label="Jeshwanth Sampath on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+          <h3>Jeshwanth Sampath</h3><p>Co-Founder</p>
+          <a href="https://www.linkedin.com/in/jeshwanth-sampath-400281362/" target="_blank" rel="noopener noreferrer" aria-label="Jeshwanth Sampath on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg></a>
         </article>
-        <article class="c tm">
+        <article class="tmc">
           <img class="ph" src="/assets/team/bhanu-prasad.jpg" alt="" loading="lazy" data-initials="BM">
-          <div><h3>Bhanu Prasad Mangalapally</h3><p class="role">Co-Founder</p><p>Focused on the mentor network — how operators are sourced, matched, and kept engaged.</p>
-          <a href="https://www.linkedin.com/in/bhanu-prasad-mangalapally-514282362/" target="_blank" rel="noopener noreferrer" aria-label="Bhanu Prasad Mangalapally on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+          <h3>Bhanu Prasad Mangalapally</h3><p>Co-Founder</p>
+          <a href="https://www.linkedin.com/in/bhanu-prasad-mangalapally-514282362/" target="_blank" rel="noopener noreferrer" aria-label="Bhanu Prasad Mangalapally on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg></a>
         </article>
-        <article class="c tm">
+        <article class="tmc">
           <img class="ph" src="/assets/team/harish-arabaka.jpg" alt="" loading="lazy" data-initials="HA">
-          <div><h3>Harish Arabaka</h3><p class="role">Co-Founder</p><p>Builds the systems behind real-time signal collection and keeps the pipeline fast and reliable.</p>
-          <a href="https://www.linkedin.com/in/arabaka-harish888/" target="_blank" rel="noopener noreferrer" aria-label="Harish Arabaka on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+          <h3>Harish Arabaka</h3><p>Co-Founder</p>
+          <a href="https://www.linkedin.com/in/arabaka-harish888/" target="_blank" rel="noopener noreferrer" aria-label="Harish Arabaka on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg></a>
         </article>
-        <article class="c tm">
+        <article class="tmc">
           <img class="ph" src="/assets/team/chandra-reddy.jpg" alt="" loading="lazy" data-initials="CG">
-          <div><h3>Chandra Reddy Gangasaani</h3><p class="role">Co-Founder</p><p>Drives go-to-market and founder growth, getting ValWithProof in front of early teams.</p>
-          <a href="https://www.linkedin.com/in/chandrareddygangasaani/" target="_blank" rel="noopener noreferrer" aria-label="Chandra Reddy Gangasaani on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+          <h3>Chandra Reddy Gangasaani</h3><p>Co-Founder</p>
+          <a href="https://www.linkedin.com/in/chandrareddygangasaani/" target="_blank" rel="noopener noreferrer" aria-label="Chandra Reddy Gangasaani on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg></a>
         </article>
-        <article class="c tm">
+        <article class="tmc">
           <img class="ph" src="/assets/team/lokesh-yadav.jpg" alt="" loading="lazy" data-initials="LY">
-          <div><h3>Lokesh Yadav</h3><p class="role">Co-Founder</p><p>Owns design and the founder experience, from first click to reading the final report.</p>
-          <a href="https://www.linkedin.com/in/lokesh-yadav-1266a241b/" target="_blank" rel="noopener noreferrer" aria-label="Lokesh Yadav on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+          <h3>Lokesh Yadav</h3><p>Co-Founder</p>
+          <a href="https://www.linkedin.com/in/lokesh-yadav-1266a241b/" target="_blank" rel="noopener noreferrer" aria-label="Lokesh Yadav on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg></a>
         </article>
-        <article class="c tm">
+        <article class="tmc">
           <img class="ph" src="/assets/team/pradeep-kankanala.jpg" alt="" loading="lazy" data-initials="PK">
-          <div><h3>Pradeepreddy Kankanala</h3><p class="role">Co-Founder & Data Analyst</p><p>Turns raw market and demand signals into the numbers behind every validation score.</p>
-          <a href="https://www.linkedin.com/in/pradeepreddy-kankanala-a0b467337/" target="_blank" rel="noopener noreferrer" aria-label="Pradeepreddy Kankanala on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg>LinkedIn</a></div>
+          <h3>Pradeepreddy Kankanala</h3><p>Co-Founder & Data Analyst</p>
+          <a href="https://www.linkedin.com/in/pradeepreddy-kankanala-a0b467337/" target="_blank" rel="noopener noreferrer" aria-label="Pradeepreddy Kankanala on LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.76-1.95C21.4 8.75 22 11.1 22 14.2V21h-4v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17V21h-4z"/></svg></a>
         </article>
       </div>
     </div>
   </section>
 
-  <section class="sec">
+  <section class="cl">
+    <div class="cl-art" aria-hidden="true">
+      <svg viewBox="0 0 800 300" preserveAspectRatio="xMaxYMax slice">
+        <defs>
+          <radialGradient id="glow" cx="66%" cy="70%" r="45%"><stop offset="0" stop-color="#F59E5B" stop-opacity=".75"/><stop offset=".35" stop-color="#C2643A" stop-opacity=".35"/><stop offset="1" stop-color="#0B1B2E" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="800" height="300" fill="url(#glow)"/>
+        <circle cx="528" cy="205" r="30" fill="#FBBF7A" opacity=".9"/>
+        <g fill="#fff" opacity=".7"><circle cx="300" cy="40" r="1"/><circle cx="420" cy="28" r="1.2"/><circle cx="610" cy="54" r="1"/><circle cx="700" cy="30" r="1.3"/><circle cx="760" cy="80" r="1"/><circle cx="360" cy="90" r="1"/></g>
+        <path d="M200 300 330 190 400 230 470 170 560 240 650 180 800 250V300Z" fill="#1B3350"/>
+        <path d="M150 300 290 225 370 262 470 205 540 150 600 180 700 235 800 215V300Z" fill="#132840"/>
+        <path d="M250 300 420 250 520 270 590 138 630 150 700 250 800 270V300Z" fill="#08131F"/>
+        <g fill="#08131F"><circle cx="596" cy="104" r="5"/><path d="M590 110h12l2 20-3 1-2 11h-3l-1-10h-1l-1 10h-3l-2-11-3-1Z"/></g>
+      </svg>
+    </div>
+    <div class="hand2" aria-hidden="true">Better ideas<br>build brighter<br>startups.<svg viewBox="0 0 60 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 14c16-10 36-12 56-6"/></svg></div>
     <div class="wrap">
-      <div class="c close2">
-        <h2>Bring the idea. We will bring the evidence.</h2>
-        <p>Founders validate an idea and book mentors. Mentors keep a profile, set their own price and take sessions. Both start at the same door.</p>
-        <div class="acts" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:center">
-          <a class="b b-p" href="/sign-in">Get started</a>
-          <a class="b b-o" href="mailto:contact@valwithproof.com">Contact us</a>
+      <span class="kk">Ready to validate?</span>
+      <h2>Bring the idea.<br>We will bring the evidence.</h2>
+      <div class="cl-row">
+        <p>Validate your idea, explore real market data, and connect with mentors who have been there. Both start at the same door.</p>
+        <div class="acts">
+          <a class="bt bt-teal" href="/sign-in">Get started
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="bt bt-line" href="mailto:contact@valwithproof.com">Contact us</a>
         </div>
       </div>
     </div>
@@ -905,9 +704,10 @@ main{padding-bottom:0}
 
 </main>
 
-<footer class="site-f">
+<footer class="vf">
   <div class="wrap">
-    <span>ValWithProof — evidence-backed idea validation.</span>
+    <a class="vh-brand" href="/"><img src="/assets/logo.svg" width="28" height="28" alt="" aria-hidden="true">ValWithProof</a>
+    <span>Evidence-backed idea validation.</span>
     <nav aria-label="Footer">
       <a href="/terms">Terms</a>
       <a href="/privacy">Privacy</a>
@@ -918,19 +718,6 @@ main{padding-bottom:0}
 </footer>
 
 <script>
-/* Showcase tabs */
-(function () {
-  var tabs = document.querySelectorAll('.tabs2 [role=tab]');
-  tabs.forEach(function (t) {
-    t.addEventListener('click', function () {
-      tabs.forEach(function (o) {
-        var on = o === t;
-        o.setAttribute('aria-selected', on ? 'true' : 'false');
-        document.getElementById(o.dataset.show).hidden = !on;
-      });
-    });
-  });
-})();
 /* A photo that 404s becomes an initials disc rather than a broken image. */
 document.querySelectorAll('img.ph').forEach(function (img) {
   img.addEventListener('error', function () {
@@ -1003,7 +790,7 @@ document.querySelectorAll('img.ph').forEach(function (img) {
   document.querySelectorAll('a[href="#mentors"]').forEach(function (a) { a.addEventListener('click', open); });
   document.getElementById('lmClose').addEventListener('click', function () {
     sec.hidden = true; history.replaceState(null, '', location.pathname + location.search);
-    var t = document.querySelector('.do4'); if (t) t.scrollIntoView({ block: 'center' });
+    var t = document.getElementById('features'); if (t) t.scrollIntoView({ block: 'center' });
   });
   if (location.hash === '#mentors') setTimeout(open, 0);
   function load() { fetch('/api/public/mentors', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : { mentors: [] }; })
