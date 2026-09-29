@@ -37,188 +37,152 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+/* ── Get started: the role picker ───────────────────────────────────────────
+   One page, one question: how are you using ValWithProof? Two equal panels
+   inside a single hairline frame — no gradients, no coloured grounds. Each
+   panel says what happens next as three numbered steps, so the choice is
+   made on substance rather than on decoration. Hover draws the step line
+   in teal, stamps the proof mark and slides the arrow. Tokens are prefixed
+   --gs- so the shared stylesheets that load after this block cannot
+   repaint them. Black, white and the teal accent only. */
 :root{
-  --bg:#FFFFFF; --panel:#fff; --ink:#000000; --ink2:#41556E; --muted:#54667D;
-  --line:#E7E9EC; --line2:#F5F6F8;
-  --g900:#000000; --g700:#000000; --g600:#000000; --g500:#000000; --g100:#DEF5F4; --g50:#F1FBFA;
-  --navy:#000000; --teal:#16B8B0; --cyan:#16B8B0;
-  /* The accent is 2.47:1 on white: it marks, it is never body type. */
-  --accent:#16B8B0;
-  --font:'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  --ease:cubic-bezier(.2,.7,.2,1);
+  --gs-bg:#FFFFFF; --gs-panel:#FFFFFF; --gs-soft:#FAFAFA; --gs-ink:#0A0A0A;
+  --gs-muted:#737373; --gs-line:#E5E5E5; --gs-teal:#16B8B0;
+  --gs-font:'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --gs-mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --gs-ease:cubic-bezier(.2,.7,.2,1);
+}
+:root[data-theme="dark"]{
+  --gs-bg:#000000; --gs-panel:#0A0A0A; --gs-soft:#111111; --gs-ink:#FAFAFA;
+  --gs-muted:#A3A3A3; --gs-line:#262626;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
-  font-family:var(--font);-webkit-font-smoothing:antialiased}
-button{font:inherit;cursor:pointer}
+html,body{background:var(--gs-bg)}
+body{margin:0;color:var(--gs-ink);font-size:14px;line-height:1.5;
+  font-family:var(--gs-font);-webkit-font-smoothing:antialiased}
 
-/* ── the role picker ───────────────────────────────────────────────────────
-   Top bar, a centred heading, then two cards side by side: a light Founder
-   card and a dark navy Mentor card, each with a soft wave in the corner,
-   three ticked promises and one button. Over-and-under below 760px. */
-.doors{min-height:100vh;min-height:100dvh;padding-bottom:0;position:relative;overflow:hidden;
-  display:flex;flex-direction:column;background:
-  radial-gradient(1200px 520px at -10% 0%,rgba(22,184,176,.07),transparent 60%),
-  radial-gradient(900px 480px at 110% 20%,rgba(37,99,235,.06),transparent 60%),var(--bg)}
-/* two faint arcs behind everything */
-.doors::before,.doors::after{content:'';position:absolute;border-radius:50%;pointer-events:none;z-index:0}
-.doors::before{width:720px;height:720px;left:-420px;top:60px;background:rgba(15,23,42,.025)}
-.doors::after{width:640px;height:640px;right:-380px;top:120px;background:rgba(15,23,42,.02)}
-.doors>*{position:relative;z-index:1}
+.gs{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--gs-bg);padding:0 !important}
+.gs-wrap{width:100%;max-width:1240px;margin:0 auto;padding:0 clamp(16px,5vw,56px)}
 
 /* top bar */
-.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding:18px clamp(20px,6vw,116px);border-bottom:1px solid var(--line);background:rgba(255,255,255,.8);
-  backdrop-filter:saturate(1.4) blur(8px)}
-.bar .vwp-brand-mark{width:40px;height:40px}
-.bar-r{display:flex;align-items:center;gap:18px}
-.bar-r .back{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:500;color:var(--ink);
-  text-decoration:none;border-radius:8px;padding:6px 8px;transition:color .16s,background .16s}
-.bar-r .back:hover{background:#F4F5F7}
+.bar{border-bottom:1px solid var(--gs-line);background:var(--gs-bg)}
+.bar .gs-wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
+.bar .vwp-brand-mark{width:36px;height:36px}
+.bar-r{display:flex;align-items:center;gap:10px}
+.bar-r .back{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;
+  color:var(--gs-muted);text-decoration:none;border-radius:8px;padding:7px 10px;transition:color .16s,background .16s}
+.bar-r .back:hover{color:var(--gs-ink);background:var(--gs-soft)}
 
-/* heading */
-.brand{text-align:center;padding:38px 24px 36px}
-.brand .eyebrow{display:inline-flex;align-items:center;gap:10px;padding:7px 16px;border-radius:999px;
-  background:#F1F3F5;font-size:15px;font-weight:500;color:#475569}
-.brand .eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--teal);
-  box-shadow:0 0 0 0 rgba(22,184,176,.5);animation:ping 2s ease-out infinite}
-@keyframes ping{0%{box-shadow:0 0 0 0 rgba(22,184,176,.5)}80%,100%{box-shadow:0 0 0 7px rgba(22,184,176,0)}}
-.brand h1{font-size:clamp(30px,4.2vw,50px);font-weight:700;letter-spacing:-.035em;line-height:1.1;margin:22px 0 14px}
-.brand h1 em{font-style:normal;background:linear-gradient(90deg,#16B8B0 0%,#1C7FD6 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent}
-.brand p{margin:0 auto;font-size:17px;line-height:1.7;color:#64748B;max-width:36ch}
+/* heading: question on the left, the small print on the right */
+.gs-head{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;
+  padding-top:clamp(24px,4.5vh,48px);padding-bottom:clamp(18px,3vh,28px)}
+.gs-kicker{display:inline-flex;align-items:center;gap:10px;margin:0 0 14px;
+  font:500 12px/1 var(--gs-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gs-muted)}
+.gs-kicker i{width:8px;height:8px;background:var(--gs-teal);border-radius:2px}
+.gs-head h1{margin:0;font-size:clamp(28px,3.2vw,42px);font-weight:600;letter-spacing:-.035em;line-height:1.1;text-wrap:balance}
+.gs-sub{margin:0;max-width:34ch;font-size:15px;line-height:1.6;color:var(--gs-muted);text-align:right}
 
-/* the two cards */
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:32px;width:100%;max-width:1700px;
-  margin:0 auto;padding:0 clamp(20px,6vw,120px) 48px;flex:1;align-items:start;align-content:start}
-.door{position:relative;display:block;text-decoration:none;border-radius:20px;overflow:hidden;
-  padding:46px 50px 42px;isolation:isolate;
-  transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s var(--ease)}
-.door:focus-visible{outline:3px solid var(--teal);outline-offset:4px}
-.door:hover{transform:translateY(-4px)}
-.door.founder{background:#fff;color:var(--ink);border:1px solid #E6E9EE;
-  box-shadow:0 1px 2px rgba(15,23,42,.04),0 20px 50px -30px rgba(15,23,42,.25)}
-.door.founder:hover{border-color:#CFEFEC;box-shadow:0 2px 4px rgba(15,23,42,.05),0 30px 60px -28px rgba(22,184,176,.35)}
-.door.mentor{color:#fff;border:1px solid #1E293B;
-  background:linear-gradient(135deg,#1A2230 0%,#121926 55%,#0F172A 100%);
-  box-shadow:0 20px 50px -24px rgba(15,23,42,.6)}
-.door.mentor:hover{box-shadow:0 30px 70px -24px rgba(15,23,42,.75),0 0 0 1px rgba(56,189,248,.18)}
+/* the frame and its two panels */
+.gs-body{flex:1;display:flex;padding-bottom:clamp(16px,3vh,28px)}
+.gs-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--gs-line);
+  border-radius:18px;overflow:hidden;background:var(--gs-panel)}
 
-/* waves in the bottom-right corner */
-.wave{position:absolute;right:-1px;bottom:-1px;width:62%;height:78%;z-index:-1;pointer-events:none;
-  transition:transform .6s var(--ease)}
-.door:hover .wave{transform:translate(-6px,-4px) scale(1.02)}
+.gs .door,.gs .door:hover,.gs .door.mentor,.gs .door.mentor:hover,
+:root[data-theme="dark"] .gs .door.mentor,:root[data-theme="dark"] .gs .door.mentor:hover{
+  background:var(--gs-panel) !important;box-shadow:none !important}
+.gs .door{position:relative;display:flex;flex-direction:column;gap:clamp(14px,2.2vh,22px);min-height:0;
+  padding:clamp(26px,4vh,40px) clamp(24px,3.4vw,44px) clamp(22px,3.4vh,34px);
+  color:var(--gs-ink);text-decoration:none;transition:background-color .25s var(--gs-ease)}
+.gs .door.mentor{border-left:1px solid var(--gs-line)}
+.gs .door:hover,.gs .door:focus-visible{background:var(--gs-soft) !important}
+.gs .door:focus-visible{outline:2px solid var(--gs-teal);outline-offset:-2px}
 
-.door-in{display:flex;flex-direction:column;gap:22px;max-width:520px}
-.door .top{display:flex;align-items:center;gap:32px}
-.door .ic{width:66px;height:66px;border-radius:16px;display:grid;place-items:center;flex:none;
-  transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
-.door.founder .ic{background:#DDF4F2;color:#0F172A}
-.door.mentor .ic{background:linear-gradient(135deg,#0F4C5C,#0B3A4A);color:#E2F7F6}
-.door:hover .ic{transform:translateY(-3px) rotate(-4deg)}
-.door .tag{font-size:14px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
-.door.founder .tag{color:#64748B}
-.door.mentor .tag{color:#2DD4BF}
+.gs-top{display:flex;align-items:center;gap:14px}
+.gs-idx{font:500 13px/1 var(--gs-mono);color:var(--gs-ink);padding:6px 8px;border:1px solid var(--gs-line);border-radius:6px}
+.gs-tag{font:500 12px/1 var(--gs-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gs-muted)}
 
-.door .tx{margin-top:4px}
-.door .tx b{display:block;font-size:38px;font-weight:700;letter-spacing:-.035em;line-height:1.05}
-.door .tx > span{display:block;font-size:17px;margin-top:14px}
-.door.founder .tx > span{color:#64748B}
-.door.mentor .tx > span{color:rgba(255,255,255,.88)}
+/* the proof stamp: a quiet ring that takes the check when you choose */
+.gs-stamp{margin-left:auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  border:1.5px dashed var(--gs-line);color:var(--gs-muted);
+  transition:background-color .3s var(--gs-ease),border-color .3s var(--gs-ease),color .3s,transform .45s cubic-bezier(.2,.9,.3,1.4)}
+.gs-stamp svg{width:16px;height:16px}
+.gs .door:hover .gs-stamp,.gs .door:focus-visible .gs-stamp{background:var(--gs-teal);border-color:var(--gs-teal);
+  border-style:solid;color:#fff;transform:rotate(-8deg) scale(1.08)}
 
-.door ul{list-style:none;margin:6px 0 4px;padding:0;display:grid;gap:14px}
-.door li{display:flex;gap:14px;align-items:center;font-size:17px;line-height:1.4}
-.door.founder li{color:#0F172A}
-.door.mentor li{color:rgba(255,255,255,.95)}
-.door .ck{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none}
-.door.founder .ck{background:#E3F6F4}
-.door.mentor .ck{background:rgba(255,255,255,.08)}
-.door .ck i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#16B8B0;color:#fff}
-.door.mentor .ck i{background:#1FA6C4}
+.gs .tx b{display:block;font-size:clamp(28px,2.8vw,38px);font-weight:600;letter-spacing:-.035em;line-height:1.05}
+.gs .tx > span{display:block;margin-top:8px;font-size:16px;line-height:1.55;color:var(--gs-muted);max-width:40ch}
 
-.door .go{align-self:flex-start;display:inline-flex;align-items:center;gap:18px;margin-top:8px;
-  font-size:18px;font-weight:600;border-radius:10px;padding:15px 42px;border:1px solid;
-  transition:box-shadow .25s var(--ease),transform .25s var(--ease)}
-.door.founder .go{background:#000;border-color:#000;color:#fff}
-.door.mentor .go{background:#fff;border-color:#fff;color:#0F172A}
-.door:hover .go{transform:translateY(-1px);box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
-.door.mentor:hover .go{box-shadow:0 0 0 4px rgba(45,212,191,.25)}
-.door .go svg{transition:transform .25s var(--ease)}
-.door:hover .go svg{transform:translateX(5px)}
-.door:active .go{transform:scale(.98)}
+/* what happens next: three steps on a line that draws itself in teal */
+.gs-steps{position:relative;list-style:none;margin:4px 0 0;padding:0;display:grid;gap:clamp(10px,1.8vh,16px)}
+.gs-steps li:not(:last-child)::before,.gs-steps li:not(:last-child)::after{content:'';position:absolute;
+  left:13.5px;top:28px;bottom:calc(-1 * clamp(10px,1.8vh,16px));width:1px;background:var(--gs-line)}
+.gs-steps li:not(:last-child)::after{background:var(--gs-teal);transform:scaleY(0);transform-origin:top;transition:transform .35s var(--gs-ease)}
+.gs .door:hover .gs-steps li::after,.gs .door:focus-visible .gs-steps li::after{transform:scaleY(1)}
+.gs .door:hover .gs-steps li:nth-child(2)::after{transition-delay:.2s}
+.gs-steps li{position:relative;display:grid;grid-template-columns:28px 1fr;gap:14px;align-items:start}
+.gs-steps .n{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  font:500 12px/1 var(--gs-mono);color:var(--gs-ink);background:var(--gs-panel);border:1px solid var(--gs-line);
+  transition:border-color .3s,background-color .25s var(--gs-ease)}
+.gs .door:hover .gs-steps .n{background:var(--gs-soft);border-color:var(--gs-teal)}
+.gs .door:hover .gs-steps li:nth-child(2) .n{transition-delay:.15s}
+.gs .door:hover .gs-steps li:nth-child(3) .n{transition-delay:.3s}
+.gs-steps strong{display:block;font-size:15px;font-weight:600;line-height:1.35;padding-top:3px}
+.gs-steps em{display:block;font-style:normal;font-size:14px;line-height:1.5;color:var(--gs-muted);margin-top:2px}
 
-.foot{display:flex;align-items:center;justify-content:center;padding:0 24px 28px}
-.foot .note{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#64748B;text-align:center}
-.foot .note svg{flex:none;color:var(--teal)}
+/* the action: a full-width row at the foot of each panel */
+.gs .go{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding-top:20px;border-top:1px solid var(--gs-line);font-size:16px;font-weight:600;
+  background:none !important;border-radius:0;box-shadow:none !important;color:var(--gs-ink) !important}
+.gs .go .arr{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;
+  border:1px solid var(--gs-line);color:var(--gs-ink);
+  transition:background-color .25s var(--gs-ease),color .25s,border-color .25s,transform .3s var(--gs-ease)}
+.gs .door:hover .go .arr,.gs .door:focus-visible .go .arr{background:var(--gs-ink);border-color:var(--gs-ink);color:var(--gs-bg);transform:translateX(4px)}
+.gs .door:active .go .arr{transform:translateX(4px) scale(.94)}
 
-/* entrance: heading, then the two cards */
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.brand{animation:rise .55s var(--ease) both}
-.door.founder{animation:rise .6s var(--ease) .1s both}
-.door.mentor{animation:rise .6s var(--ease) .2s both}
-.door li{animation:rise .5s var(--ease) both}
-.door li:nth-child(1){animation-delay:.3s}.door li:nth-child(2){animation-delay:.38s}.door li:nth-child(3){animation-delay:.46s}
+.foot .gs-wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding-bottom:22px;font-size:13px;color:var(--gs-muted)}
+.foot .note{display:inline-flex;align-items:center;gap:8px}
+.foot .note svg{flex:none;color:var(--gs-teal)}
+.foot nav{display:flex;gap:18px}
+.foot a{color:var(--gs-muted);text-decoration:none}
+.foot a:hover{color:var(--gs-ink);text-decoration:underline;text-underline-offset:3px}
+
+/* entrance */
+@keyframes gs-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.gs-head{animation:gs-rise .5s var(--gs-ease) both}
+.gs-grid{animation:gs-rise .55s var(--gs-ease) .08s both}
+.gs-steps li{animation:gs-rise .45s var(--gs-ease) both}
+.gs-steps li:nth-child(1){animation-delay:.22s}.gs-steps li:nth-child(2){animation-delay:.3s}.gs-steps li:nth-child(3){animation-delay:.38s}
 @media (prefers-reduced-motion:reduce){
-  .brand,.door,.door li,.brand .eyebrow i{animation:none}
-  .door,.door .ic,.door .go,.door .go svg,.wave{transition:none}
-  .door:hover{transform:none}
+  .gs-head,.gs-grid,.gs-steps li{animation:none}
+  .gs .door,.gs-stamp,.gs-steps li::after,.gs-steps .n,.gs .go .arr{transition:none}
 }
 
-.admin{position:fixed;right:14px;bottom:12px;z-index:2;
-  border:1px solid transparent;background:transparent;color:#B6BEC7;border-radius:9px;
-  padding:7px 9px;line-height:0;transition:color .14s,background .14s,border-color .14s}
-.admin:hover{color:var(--ink);background:var(--g50);border-color:var(--line)}
-.admin:focus-visible{outline:2px solid var(--teal);outline-offset:2px;color:var(--ink)}
+.admin{position:fixed;right:14px;bottom:12px;z-index:2;border:1px solid transparent;background:transparent;
+  color:var(--gs-muted);opacity:.5;border-radius:9px;padding:7px 9px;line-height:0;cursor:pointer;
+  transition:opacity .14s,background .14s,border-color .14s}
+.admin:hover{opacity:1;color:var(--gs-ink);background:var(--gs-soft);border-color:var(--gs-line)}
+.admin:focus-visible{outline:2px solid var(--gs-teal);outline-offset:2px;opacity:1}
 
-/* shared stylesheets load after this block (shadcn.css flattens every
-   .door.mentor and .eyebrow); these win back the design for this page only. */
-.doors .door.mentor,.doors .door.mentor:hover,
-:root[data-theme="dark"] .doors .door.mentor,:root[data-theme="dark"] .doors .door.mentor:hover{
-  background:linear-gradient(135deg,#1A2230 0%,#121926 55%,#0F172A 100%) !important}
-.doors .brand .eyebrow{font-size:15px !important;color:#475569 !important;gap:10px}
-:root[data-theme="dark"] .doors .brand .eyebrow{color:#CBD5E1 !important}
-.doors .door .ic svg{width:30px;height:30px}
-
-/* dark */
-:root[data-theme="dark"] .doors{background:
-  radial-gradient(1200px 520px at -10% 0%,rgba(22,184,176,.08),transparent 60%),
-  radial-gradient(900px 480px at 110% 20%,rgba(37,99,235,.08),transparent 60%),#0A0A0A}
-:root[data-theme="dark"] .doors::before,:root[data-theme="dark"] .doors::after{background:rgba(255,255,255,.02)}
-:root[data-theme="dark"] .bar{background:rgba(10,10,10,.8);border-color:#26282B}
-:root[data-theme="dark"] .bar-r .back{color:#E5E7EB}
-:root[data-theme="dark"] .bar-r .back:hover{background:#17181A}
-:root[data-theme="dark"] .brand .eyebrow{background:#17181A;color:#CBD5E1}
-:root[data-theme="dark"] .brand p,:root[data-theme="dark"] .foot .note{color:#94A3B8}
-:root[data-theme="dark"] .door.founder{background:#111214;border-color:#26282B;color:#F8FAFC}
-:root[data-theme="dark"] .door.founder .ic{background:rgba(22,184,176,.16);color:#E2F7F6}
-:root[data-theme="dark"] .door.founder .tx > span,:root[data-theme="dark"] .door.founder .tag{color:#94A3B8}
-:root[data-theme="dark"] .door.founder li{color:#E5E7EB}
-:root[data-theme="dark"] .door.founder .ck{background:rgba(22,184,176,.12)}
-:root[data-theme="dark"] .door.founder .go{background:#fff;border-color:#fff;color:#000}
-:root[data-theme="dark"] .door.mentor{border-color:#26282B}
-
-@media(max-width:900px){
-  .cards{grid-template-columns:1fr;gap:20px}
+@media (max-width:860px){
+  .gs-head{flex-direction:column;align-items:flex-start;gap:12px}
+  .gs-sub{text-align:left}
+  .gs-grid{grid-template-columns:1fr}
+  .gs .door.mentor{border-left:0;border-top:1px solid var(--gs-line)}
 }
-@media(max-width:760px){
-  .bar{padding:14px 16px}
+@media (max-width:560px){
+  .bar .gs-wrap{height:60px}
   .bar-r .back{display:none}
-  .brand{padding:26px 16px 24px}
-  .brand p{font-size:15px}
-  .cards{padding:0 16px 28px}
-  .door{padding:30px 22px 28px;border-radius:16px}
-  .door .top{gap:18px}
-  .door .ic{width:52px;height:52px;border-radius:14px}
-  .door .tx b{font-size:30px}
-  .door .tx > span,.door li{font-size:15px}
-  .door .ck{width:30px;height:30px}
-  .door .go{align-self:stretch;justify-content:center;padding:14px 20px;font-size:16px}
+  .gs-grid{border-radius:14px}
+  .gs .door{padding:24px 20px 20px;gap:18px}
+  .gs .tx > span{font-size:15px}
+  .foot .gs-wrap{justify-content:center;text-align:center}
 }
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
      same in all five documents — keyboard focus, disabled and pressed
-     states, reduced motion, print. See the head of the file. -->
+     states, reduced motion, print. The page's own rules above are scoped
+     under .gs so these cannot repaint the panels. -->
 <link rel="stylesheet" href="/assets/polish.css">
 <link rel="stylesheet" href="/assets/brand.css">
 <link rel="stylesheet" href="/assets/theme.css">
@@ -226,75 +190,75 @@ button{font:inherit;cursor:pointer}
 </head>
 <body>
 
-<main class="doors">
+<main class="gs">
 
   <header class="bar">
-    <a class="vwp-brand" href="/" aria-label="ValWithProof home">
-      <img class="vwp-brand-mark" src="/assets/logo.svg" alt="" aria-hidden="true">
-      <span class="vwp-brand-name">ValWithProof</span>
-    </a>
-    <div class="bar-r" data-theme-slot><a class="back" href="/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Back to site</a></div>
+    <div class="gs-wrap">
+      <a class="vwp-brand" href="/" aria-label="ValWithProof home">
+        <img class="vwp-brand-mark" src="/assets/logo.svg" alt="" aria-hidden="true">
+        <span class="vwp-brand-name">ValWithProof</span>
+      </a>
+      <div class="bar-r" data-theme-slot><a class="back" href="/"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Back to site</a></div>
+    </div>
   </header>
 
-  <section class="brand">
-    <span class="eyebrow"><i></i>Continue as</span>
-    <h1>Sign in to <em>ValWithProof</em></h1>
-    <p>Choose how you are joining. You can hold both accounts with the same email.</p>
+  <section class="gs-head gs-wrap">
+    <div>
+      <p class="gs-kicker"><i aria-hidden="true"></i>Get started</p>
+      <h1>How will you use ValWithProof?</h1>
+    </div>
+    <p class="gs-sub">Pick a role to sign in or create an account. One email can hold both.</p>
   </section>
 
-  <div class="cards">
+  <div class="gs-body gs-wrap">
+  <div class="gs-grid">
+
   <a class="role door founder" href="/founder" data-role="founder">
-    <svg class="wave" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true"><path d="M400 20C300 40 230 120 190 210 165 265 120 300 60 320H400Z" fill="#16B8B0" fill-opacity=".06"/><path d="M400 110C330 120 280 170 250 230 228 272 200 300 150 320H400Z" fill="#16B8B0" fill-opacity=".10"/></svg>
-    <div class="door-in">
-      <div class="top">
-        <span class="ic">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5v5h5"/><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5Z"/><path d="M8.5 13h7M8.5 17h4.5"/></svg>
-        </span>
-        <span class="tag">For founders</span>
-      </div>
-      <span class="tx"><b>Founder</b><span>Validate an idea with proof, then book the right mentor.</span></span>
-      <ul>
-        <li><span class="ck"><i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i></span>Score your idea against real market signals</li>
-        <li><span class="ck"><i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i></span>Get a validation report you can share</li>
-        <li><span class="ck"><i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i></span>Meet verified mentors matched to your brief</li>
-      </ul>
-      <span class="go">Continue as Founder
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </span>
+    <div class="gs-top">
+      <span class="gs-idx">01</span><span class="gs-tag">For founders</span>
+      <span class="gs-stamp" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
     </div>
+    <span class="tx"><b>Founder</b><span>Validate an idea with evidence, then book the right mentor.</span></span>
+    <ol class="gs-steps" aria-label="What happens next">
+      <li><span class="n">1</span><span><strong>Describe your idea</strong><em>A short brief is enough to start.</em></span></li>
+      <li><span class="n">2</span><span><strong>Get a proof score</strong><em>Scored against real market signals, with a report you can share.</em></span></li>
+      <li><span class="n">3</span><span><strong>Meet a verified mentor</strong><em>Matched to your brief and booked in a few clicks.</em></span></li>
+    </ol>
+    <span class="go"><span>Continue as Founder</span>
+      <span class="arr"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </span>
   </a>
 
-  <a class="role door mentor" href="/mentor" data-role="mentor" data-on-dark>
-    <svg class="wave" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true"><path d="M400 20C300 40 230 120 190 210 165 265 120 300 60 320H400Z" fill="#1C7FD6" fill-opacity=".10"/><path d="M400 110C330 120 280 170 250 230 228 272 200 300 150 320H400Z" fill="#1C7FD6" fill-opacity=".16" stroke="#38BDF8" stroke-opacity=".35" stroke-width="1"/></svg>
-    <div class="door-in">
-      <div class="top">
-        <span class="ic">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 20.5v-2a3.9 3.9 0 0 0-3.9-3.9H6.4a3.9 3.9 0 0 0-3.9 3.9v2"/><circle cx="9.5" cy="7.3" r="3.8"/><path d="M21.5 20.5v-2a3.9 3.9 0 0 0-2.9-3.8"/><path d="M15.6 3.7a3.9 3.9 0 0 1 0 7.2"/></svg>
-        </span>
-        <span class="tag">For mentors</span>
-      </div>
-      <span class="tx"><b>Mentor</b><span>Guide founders on your own schedule and at your own price.</span></span>
-      <ul>
-        <li><span class="ck"><i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i></span>Review founder ideas under NDA</li>
-        <li><span class="ck"><i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i></span>Set your own slots, session length and price</li>
-        <li><span class="ck"><i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i></span>Get paid over UPI after every session</li>
-      </ul>
-      <span class="go">Continue as Mentor
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </span>
+  <a class="role door mentor" href="/mentor" data-role="mentor">
+    <div class="gs-top">
+      <span class="gs-idx">02</span><span class="gs-tag">For mentors</span>
+      <span class="gs-stamp" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
     </div>
+    <span class="tx"><b>Mentor</b><span>Guide founders on your own schedule and at your own price.</span></span>
+    <ol class="gs-steps" aria-label="What happens next">
+      <li><span class="n">1</span><span><strong>Get verified</strong><em>Your profile, LinkedIn and ID, reviewed by our team.</em></span></li>
+      <li><span class="n">2</span><span><strong>Set your terms</strong><em>Your slots, session length and price.</em></span></li>
+      <li><span class="n">3</span><span><strong>Mentor and get paid</strong><em>Review ideas under NDA, paid over UPI after every session.</em></span></li>
+    </ol>
+    <span class="go"><span>Continue as Mentor</span>
+      <span class="arr"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </span>
   </a>
 
+  </div>
   </div>
 
   <!-- No investor door: an administrator creates those accounts, and
        /investor still serves the portal for people who have one. -->
 
   <footer class="foot">
-    <span class="note">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6Z"/><path d="m8.8 12 2.3 2.3 4.3-4.6"/></svg>
-      Every role signs in with an account. Mentors are verified before they appear.
-    </span>
+    <div class="gs-wrap">
+      <span class="note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6Z"/><path d="m8.8 12 2.3 2.3 4.3-4.6"/></svg>
+        Every role signs in with an account. Mentors are verified before they appear.
+      </span>
+      <nav aria-label="Policies"><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
+    </div>
   </footer>
 
 </main>
