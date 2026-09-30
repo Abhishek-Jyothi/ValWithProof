@@ -1691,6 +1691,8 @@ body:has(.console) .banner.warn{border-left:3px solid var(--foreground,#0a0a0a)}
 :root[data-theme="dark"] body:has(.console) .banner{background:#0A0A0A}
 body:has(.console) h1{font-weight:600;letter-spacing:-.03em}
 </style>
+<!-- polish pass, loaded last: see the head of the file -->
+<link rel="stylesheet" href="/assets/console-polish.css">
 </head>
 <body>
 <div id="root"></div>
@@ -3119,14 +3121,14 @@ function MentorSetupGate({me,patchMentor,notify,children}){
             <input className="inp" type="number" min="0" step="100" value={me.sessionPriceInr||0}
               onChange={e=>patchMentor(me.id,
                 {sessionPriceInr:Math.max(0,Number(e.target.value)||0)})}/>
-            <div className="banner" style={{marginTop:14,marginBottom:0}}><span>◆</span>
+            <div className="banner" style={{marginTop:14,marginBottom:0}}><Ico n="shield" size={16}/>
               <div>Founders pay <b>{inr(total)}</b>; you keep <b>{inr(keep)}</b>{additive
                 ? <> — the {feePct}% platform fee is added on top of your price rather than taken
                     out of it.</>
                 : <> — the {feePct}% platform fee comes out of the price you set.</>}</div></div>
           </>}
           {me.priceMode==='free' && <div className="banner"
-            style={{marginTop:14,marginBottom:0}}><span>✓</span>
+            style={{marginTop:14,marginBottom:0}}><Ico n="check" size={16}/>
             <div>Sessions are <b>free</b>. Nothing is charged and nothing is held.</div></div>}
         </div>
 
@@ -3310,7 +3312,7 @@ function MentorNdaGate({me,children}){
         </li>)}
     </ol>
 
-    <div className="banner" style={{marginTop:12,marginBottom:0}}><span>◆</span>
+    <div className="banner" style={{marginTop:12,marginBottom:0}}><Ico n="shield" size={16}/>
       <div>You will also confirm this agreement for <b>each founder</b> — on their request, idea or
         meeting room — before their words are shown to you. Founders can see when you did.</div></div>
 
@@ -3872,7 +3874,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
           <div className="help" style={{color:'var(--danger)',marginTop:8,fontWeight:600}}>
             Maximum price must be higher than minimum price.</div>}
 
-        <div className="banner" style={{marginTop:14}}><span>◆</span>
+        <div className="banner" style={{marginTop:14}}><Ico n="shield" size={16}/>
           <div>Based on <b>{f.band}</b>{willBump?` and $10M+ verified revenue`:''}, you will show as
             {' '}<b>{finalTier.tier}</b> tier. That states your seniority to founders — it does not set
             your price. {plat.feeModel==='additive'
@@ -3926,7 +3928,7 @@ function MentorAuth({setSession,adoptMentor,mentors,load,notify}){
         {!openBack && <button className="btn" onClick={()=>setBackOpen(true)}>Sign in</button>}
       </div>
       {openBack && <>
-      {rtDone && <div className="banner" style={{marginTop:0,marginBottom:10}}><span>✓</span>
+      {rtDone && <div className="banner" style={{marginTop:0,marginBottom:10}}><Ico n="check" size={16}/>
         <div><b>Password changed.</b> Sign in with your new one.</div></div>}
       {!rtDone && rtErr && <div className="banner warn" style={{marginTop:0,marginBottom:10}}>
         <Ico n="warn" size={17}/><div>{rtErr}</div></div>}
@@ -4036,16 +4038,16 @@ function MeetLinkCard({me,patchMentor,notify}){
     </div>
 
     {/* Three states, three different things worth saying. */}
-    {clean && !valid && <div className="banner warn" style={{marginTop:14,marginBottom:0}}><span>!</span>
+    {clean && !valid && <div className="banner warn" style={{marginTop:14,marginBottom:0}}><Ico n="warn" size={16}/>
       <div>That is not a Google Meet link. It should look like
         {' '}<b>meet.google.com/abc-defg-hij</b> — a Zoom or Teams link, or a Meet page that needs you
         to sign in first, will not work here.</div></div>}
 
-    {!clean && !saved && <div className="banner warn" style={{marginTop:14,marginBottom:0}}><span>!</span>
+    {!clean && !saved && <div className="banner warn" style={{marginTop:14,marginBottom:0}}><Ico n="warn" size={16}/>
       <div><b>Founders cannot join your sessions yet.</b> Their booking confirms and the workspace
         opens, but the Join button has nowhere to go until you paste a link here.</div></div>}
 
-    {saved && !dirty && <div className="banner" style={{marginTop:14,marginBottom:0}}><span>✓</span>
+    {saved && !dirty && <div className="banner" style={{marginTop:14,marginBottom:0}}><Ico n="check" size={16}/>
       <div>Founders join at <b>{saved.replace(/^https:\/\//,'')}</b>. It is on every confirmed booking,
         in the calendar invitation, and on the Join button in the meeting workspace.</div></div>}
   </div>;
@@ -4077,7 +4079,7 @@ function MeetHowTo(){
       <li><i>2</i><span>Copy the meeting link out of the address bar</span></li>
       <li><i>3</i><span>Paste it into the box on the left and save</span></li>
     </ol>
-    <div className="banner" style={{marginTop:16,marginBottom:0}}><span>◆</span>
+    <div className="banner" style={{marginTop:16,marginBottom:0}}><Ico n="shield" size={16}/>
       <div><b>This is what lets you attend an online meeting with a founder.</b> Until there is a link
         here, a booking still confirms and the Join button on both sides leads nowhere — and founders
         cannot ring you at all.</div></div>
@@ -4691,7 +4693,7 @@ function ProfileEditor({me,patchMentor,notify,onDone,gate=false}){
     </div>
     {priceBad && <div className="help" style={{color:'var(--danger)',marginTop:8,fontWeight:600}}>
       Maximum must be higher than minimum.</div>}
-    {priced && !priceBad && <div className="banner" style={{marginTop:12,marginBottom:0}}><span>◆</span>
+    {priced && !priceBad && <div className="banner" style={{marginTop:12,marginBottom:0}}><Ico n="shield" size={16}/>
       <div>Founders will see <b>{money(f.minPrice,f.currency)}–{money(f.maxPrice,f.currency)}</b> on your
         profile.{f.currency!=='INR' && <> Sessions are still settled in rupees — this range is a guide,
         and the exact charge comes from the price you set under <b>Session setup</b>.</>}</div></div>}
@@ -5016,7 +5018,7 @@ function BrowseFounders({notify,onOpenIdea}){
   const cur=open&&rows?rows.find(f=>f.id===open):null;
 
   return <>
-    <div className="banner" style={{marginTop:0}}><span>◆</span>
+    <div className="banner" style={{marginTop:0}}><Ico n="shield" size={16}/>
       <div>Founders who have opened an idea to mentors, and founders you are already talking to. Open a
         profile to see what they are building and what they are stuck on — their ideas are in
         <b> Browse founder ideas</b>.</div></div>
@@ -5151,7 +5153,7 @@ function BrowseIdeas({me,notify}){
   const canOffer=me.status==='active' && Boolean(me.meetLink);
 
   return <>
-    <div className="banner" style={{marginTop:0}}><span>◆</span>
+    <div className="banner" style={{marginTop:0}}><Ico n="shield" size={16}/>
       <div>Founders choose which of their ideas appear here, one at a time. <b>Opening one confirms the
         confidentiality agreement for that idea</b> and tells its author that you read it — once per
         mentor, however often you come back. Offering is free and does not expire.</div></div>
@@ -5416,7 +5418,7 @@ function ManualPayout({me,data,notify,reload}){
         the thing paying them is a person rather than a machine, because it
         changes what they should do when it is late — chase, rather than wait
         for a retry that is not coming. */}
-    <div className="banner" style={{marginTop:16,marginBottom:0}}><span>◆</span>
+    <div className="banner" style={{marginTop:16,marginBottom:0}}><Ico n="shield" size={16}/>
       <div><b>Payouts are sent by hand.</b> There is no automatic transfer: after a session is delivered,
         your share is added to a queue and an administrator sends it by UPI within {hours} hours. Every
         payment is recorded against the session with its transaction reference, and you can see the
@@ -5639,7 +5641,7 @@ function PayoutSetup({me,notify}){
               nothing is charged and nothing is settled. A payout account still costs nothing to set up,
               and it is here for the day you start charging.</p></div>}
 
-        {acc.linkedAccountId && <div className="banner" style={{marginTop:0,marginBottom:14}}><span>✓</span>
+        {acc.linkedAccountId && <div className="banner" style={{marginTop:0,marginBottom:14}}><Ico n="check" size={16}/>
           <div><b>Razorpay account:</b> <code style={{fontSize:12}}>{acc.linkedAccountId}</code>
             {acc.accountMasked?<> · settling to {acc.bankName||'your bank'} {acc.accountMasked} · {acc.ifsc}</>:null}
             {acc.simulated?<> <b>(simulated — no Razorpay keys are configured on this deployment)</b></>:null}</div></div>}
@@ -7097,16 +7099,16 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     {/* The one thing this screen has to be honest about. The status is read
         back from the registry on a timer, so when an administrator verifies
         the application this banner changes on its own. */}
-    {me.status==='pending' && <div className="banner warn" style={{marginTop:14}}><span>⏳</span>
+    {me.status==='pending' && <div className="banner warn" style={{marginTop:14}}><Ico n="clock" size={16}/>
       <div><b>Waiting on verification.</b> An administrator has your application and checks your
         identity, LinkedIn and company before it goes live. Your profile stays hidden from founders
         until they do — this page updates itself the moment it changes.</div></div>}
 
-    {me.status==='rejected' && <div className="banner warn" style={{marginTop:14}}><span>✕</span>
+    {me.status==='rejected' && <div className="banner warn" style={{marginTop:14}}><Ico n="block" size={16}/>
       <div><b>Application not approved.</b> Your profile is hidden from founders. An administrator
         can restore it to pending for another look.</div></div>}
 
-    {me.status==='active' && <div className="banner" style={{marginTop:14}}><span>✓</span>
+    {me.status==='active' && <div className="banner" style={{marginTop:14}}><Ico n="check" size={16}/>
       <div><b>Verified.</b> Your profile is live and founders can book you.</div></div>}
 
     {/* The other half of "can this mentor take a meeting", and the half the
@@ -7127,7 +7129,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
         Not drawn on the Session setup tab itself: the card there says the
         same thing against the field that fixes it, which says it better. */}
-    {needsSetup && tab!=='setup' && <div className="banner warn" style={{marginTop:14}}><span>!</span>
+    {needsSetup && tab!=='setup' && <div className="banner warn" style={{marginTop:14}}><Ico n="warn" size={16}/>
       <div><b>You cannot take meetings yet.</b> Every session you run happens in your own Google Meet
         room, and there is no link on your profile. Founders can still book you once you are verified,
         but the room will not open until you add one — it takes a minute, and the same link is reused
@@ -7188,7 +7190,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
     {/* Payment setup — where the mentor's share of paid sessions is sent. */}
     {me.status==='active' && payoutOk===false && tab!=='payout' && <div className="banner warn pay-warn" style={{marginTop:14}}>
-      <span>!</span>
+      <Ico n="warn" size={16}/>
       <div><b>Payment setup is not done.</b> Add the UPI ID your share of paid sessions is sent to —
         until then there is nowhere to pay you.
         <div style={{marginTop:10}}>
@@ -7198,7 +7200,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     {/* No open hours ahead — founders have nothing to book. Same fact the
         bell reminds them of once a day (gateway: availability-missing). */}
     {me.status!=='rejected' && !hasFutureHours(me) && tab!=='sched' && <div className="banner warn avail-warn" style={{marginTop:14}}>
-      <span>!</span>
+      <Ico n="warn" size={16}/>
       <div><b>You have no availability set.</b> Founders can only book times you have opened, so right
         now nobody can schedule a session with you. Open a few hours in the coming days.
         <div style={{marginTop:10}}>
@@ -7432,7 +7434,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
               them, which is nothing, so the honest answer is never the
               expensive one. */}
           {paid && !b.sample && <div className="banner" style={{marginTop:9,marginBottom:0}}>
-            <span>✓</span>
+            <Ico n="check" size={16}/>
             <div><b>Paid and waiting.</b> {who.split(' ')[0]} has already paid {inr(totalOf(b))} for this
               session. Accepting a time books it and opens the room. Declining costs you nothing and
               refunds them in full.</div>
@@ -7491,7 +7493,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
             <button key={m} className={'btn '+((me.sessionMins||45)===m?'p':'')}
               onClick={()=>patchMentor(me.id,{sessionMins:m})}>{m} min</button>)}
         </div>
-        <div className="banner" style={{marginTop:16,marginBottom:0}}><span>◆</span>
+        <div className="banner" style={{marginTop:16,marginBottom:0}}><Ico n="shield" size={16}/>
           <div>Currently <b>{me.sessionMins||45} minutes</b> per session. Changing this affects meetings
             booked from now on; anything already confirmed keeps the length it was booked at.</div></div>
       </div>
@@ -7510,7 +7512,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
           <label className="f" style={{marginTop:14}}>Price per session (₹)</label>
           <input className="inp" type="number" min="0" step="100" value={me.sessionPriceInr||0}
             onChange={e=>patchMentor(me.id,{sessionPriceInr:Math.max(0,Number(e.target.value)||0)})}/>
-          <div className="banner" style={{marginTop:14,marginBottom:0}}><span>◆</span>
+          <div className="banner" style={{marginTop:14,marginBottom:0}}><Ico n="shield" size={16}/>
             <div>{feeModel==='additive'
               ? <>You keep <b>{inr(myKeep)}</b> for {me.sessionMins||45} minutes. Founders pay <b>{inr(myTotal)}</b>
                   — your price plus the {feePct}% platform fee, which is added on top of what you asked for
@@ -7520,7 +7522,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
                   {' '}{feePct}% platform fee.</>}</div></div>
         </>}
         {me.priceMode==='free' && <div className="banner" style={{marginTop:14,marginBottom:0}}>
-          <span>✓</span><div>Sessions are <b>free</b>. Nothing is charged and nothing is held.</div></div>}
+          <Ico n="check" size={16}/><div>Sessions are <b>free</b>. Nothing is charged and nothing is held.</div></div>}
       </div>
     </div></>}
 
@@ -7568,7 +7570,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
             </div>}
 
             {m.followUp.status==='requested' && <div className="banner warn" style={{marginTop:10,marginBottom:0}}>
-              <span>↻</span><div><b>{m.followUp.requestedBy==='founder'?m.founderName+' asked':'You asked'}</b> for
+              <Ico n="repeat" size={16}/><div><b>{m.followUp.requestedBy==='founder'?m.founderName+' asked':'You asked'}</b> for
                 another session{m.followUp.when?' — '+m.followUp.when:''}.
                 {m.followUp.note && <> “{m.followUp.note}”</>} Answer it in the room.</div></div>}
           </div>
@@ -7586,8 +7588,8 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
     {tab==='sched' && <div className="card pad">
       <h2>Weekly availability</h2>
-      <p className="help" style={{marginBottom:12}}>Times are yours ({me.tzLabel}); the founder's time is
-        under each one. Click an hour to open or close it, or drag across a column to change a run of them
+      <p className="help" style={{marginBottom:12}}>Times are yours ({me.tzLabel}); the founder's time shows
+        under each one where it differs. Click an hour to open or close it, or drag across a column to change a run of them
         in one gesture — whether you are opening or closing is decided by the hour you start on. On a phone,
         tap. Founders only ever see hours you have opened, and only ones nobody has taken.</p>
 
@@ -7652,7 +7654,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
                   }}
                   onPointerEnter={e=>{ if(e.pointerType==='mouse') overPaint(dk,h) }}
                   onClick={()=>{ if(!mouseHandled.current) toggleSlot(dk,h) }}>
-                  {th.t}<small>{fo.t} IST</small></button>;})}
+                  {th.t}{fo.t!==th.t&&<small>{fo.t} IST</small>}</button>;})}
             </div>
           </div>;})}
       </div>
@@ -7989,10 +7991,10 @@ function GovernmentId({me,notify,onChange}){
         <button className="btn sm dg" disabled={!!busy} onClick={remove}>Remove</button>
       </div>
       {me.idVerified
-        ? <div className="banner" style={{marginTop:14,marginBottom:0}}><span>✓</span>
+        ? <div className="banner" style={{marginTop:14,marginBottom:0}}><Ico n="check" size={16}/>
             <div>An administrator has checked this document. <b>Replacing it clears the tick</b> — the
               new one has to be reviewed before your ID check counts again.</div></div>
-        : <div className="banner" style={{marginTop:14,marginBottom:0}}><span>◔</span>
+        : <div className="banner" style={{marginTop:14,marginBottom:0}}><Ico n="clock" size={16}/>
             <div>Sent. An administrator reviews it and ticks <b>Government ID</b> above; you do not need
               to do anything else.</div></div>}
     </>}

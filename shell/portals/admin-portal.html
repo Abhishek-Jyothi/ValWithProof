@@ -500,6 +500,8 @@ tr:last-child td{border-bottom:0}
 <link rel="stylesheet" href="/assets/brand.css">
 <link rel="stylesheet" href="/assets/theme.css">
 <link rel="stylesheet" href="/assets/shadcn.css">
+<!-- polish pass, loaded last: see the head of the file -->
+<link rel="stylesheet" href="/assets/console-polish.css">
 </head>
 <body>
 <div id="root"></div>
@@ -801,7 +803,7 @@ const Av=({n,c,s,src})=><div className="avatar"
   style={{background:c,width:s,height:s,fontSize:s?s/3:null}}>
   {src ? <img src={src} alt={n||''} className="avatar-img"/> : ini(n)}</div>;
 const TierPill=({m})=>{const t=tierOf(m);
-  return <span className="tier" style={{background:t.color}}>{t.tier} · {m.band}</span>};
+  return <span className="tier" style={{background:t.color}}>{t.tier}{m.band?' · '+m.band:''}</span>};
 const Verified=({m})=>{
   const n=[m.idVerified,m.linkedinVerified,m.companyVerified].filter(Boolean).length;
   return <span className="vbadge" title="Identity, LinkedIn and company checks">✓ {n}/3 verified</span>};
@@ -1114,7 +1116,7 @@ function GoogleMeetCard(){
   /* Three states, and each one names the next action rather than the problem. */
   if(!st.configured) return <div className="card pad" style={{marginTop:14}}>
     <h2>Instant meetings · Google Meet</h2>
-    <div className="banner warn" style={{marginTop:12,marginBottom:0}}><span>!</span>
+    <div className="banner warn" style={{marginTop:12,marginBottom:0}}><Ico n="warn" size={16}/>
       <div><b>Not configured on this deploy.</b> Instant meetings fall back to each mentor's own
         pasted Meet link, and mentors who have not pasted one cannot take them.
         <div style={{marginTop:6,fontFamily:'ui-monospace,Menlo,Consolas,monospace',fontSize:11.5}}>
@@ -1128,7 +1130,7 @@ function GoogleMeetCard(){
       on this deploy is created under it, through the official Meet API — mentors connect nothing
       and set nothing up.</p>
     <a className="btn p" href="/api/google/connect">Connect a Google account</a>
-    <div className="banner info" style={{marginTop:14,marginBottom:0}}><span>◆</span>
+    <div className="banner info" style={{marginTop:14,marginBottom:0}}><Ico n="shield" size={16}/>
       <div>Google must be sending people back to
         <b> {st.expectedRedirectUri||st.redirectUri}</b> — that exact string has to be a
         registered redirect URI on the OAuth client, or Google refuses with
@@ -1137,7 +1139,7 @@ function GoogleMeetCard(){
 
   return <div className="card pad" style={{marginTop:14}}>
     <h2>Instant meetings · Google Meet</h2>
-    <div className="banner" style={{marginTop:12}}><span>✓</span>
+    <div className="banner" style={{marginTop:12}}><Ico n="check" size={16}/>
       <div>Rooms are created under <b>{st.account||'the connected account'}</b>
         {st.provider?<> via the <b>{st.provider==='calendar'?'Calendar':'Meet'} API</b></>:null}.
         {st.connectedAt?<> Connected {new Date(st.connectedAt).toLocaleDateString()}.</>:null}</div></div>
@@ -3923,7 +3925,7 @@ function PricingConsole({notify,onAuthLost}){
 
     <Panel busy={data===null} err={err} retry={load}>
       <>
-        <div className="banner info"><span>◆</span>
+        <div className="banner info"><Ico n="shield" size={16}/>
           <div>Mentors set their own price. This is the fee added <b>on top</b> of it — a mentor
             charging ₹2,000 at a {draft.expertPlatformFeePct}% fee means the founder pays{' '}
             <b>₹{(2000*(1+(Number(draft.expertPlatformFeePct)||0)/100)).toLocaleString('en-IN')}</b>{' '}
@@ -4825,7 +4827,7 @@ function AdminDetailDrawer({m,onClose,onVerify,onReject,onRestore,onSuspend,onRe
               <div className="l">Maximum per session</div>
             </div>
           </div>
-          <div className="banner" style={{marginTop:12,marginBottom:0}}><span>◆</span>
+          <div className="banner" style={{marginTop:12,marginBottom:0}}><Ico n="shield" size={16}/>
             <div>Seniority tier: <b>{t.tier}</b> ({m.band}). This states experience to founders and sets
               no price. Current session price: <b>{m.priceMode==='paid'&&m.sessionPriceInr>0?inr(m.sessionPriceInr):'free'}</b>
               {m.priceMode==='paid'&&m.sessionPriceInr>0 && <> — a founder pays {inr(Math.round(m.sessionPriceInr*(1+PLATFORM_FEE_PCT/100)))} with

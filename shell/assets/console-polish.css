@@ -1,0 +1,147 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Mentor console + admin portal — polish pass (30 Sept 2026)
+
+   Loaded last in mentor-portal.html and admin-portal.html. Changes no
+   behaviour. What it fixes, from screenshots at 1440px and 390px:
+
+     · stat tiles read upside-down: the caption under a number was bold
+       black and louder than the label above it → muted, regular weight
+     · alerts ("banners") each wore a different glyph and a 3px black left
+       rule → one shadcn Alert shape, icon from the product's own set
+     · admin: 14 sections in a top strip that ran off the right edge on a
+       laptop ("Trust & S…") → a left sidebar at ≥1100px, same shape as the
+       mentor console's rail
+     · admin: tables squeezed until headers broke mid-word ("RATIN G") and
+       each row's actions wrapped onto two lines → tables keep their width
+       and scroll inside their card
+     · admin on a phone: the page header held the search box and two
+       buttons on the same row as the title, pushing the page to 563px wide
+       → the header stacks
+     · mentor on a phone: the sections wrapped into ragged rows of text →
+       an even two-column grid of tiles
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── shared: stat tiles ──────────────────────────────────────────────── */
+.stat .n{font-weight:700;letter-spacing:-.02em}
+.stat .l{font-size:12.5px;font-weight:500;color:var(--muted-foreground,#737373);margin-top:4px}
+.stat .d{font-size:12px;font-weight:400;color:var(--muted-foreground,#737373);margin-top:2px}
+.stat .d.dn{color:var(--danger,#DC2626);font-weight:500}
+
+/* ── shared: alerts ──────────────────────────────────────────────────── */
+.banner{align-items:flex-start;gap:12px;padding:14px 16px;font-size:13px;line-height:1.55;
+  border:1px solid var(--border,#E5E5E5) !important;border-radius:12px;
+  background:var(--card,#fff);color:var(--foreground,#0A0A0A);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.banner > .ico,.banner > svg{flex:none;margin-top:2px;color:var(--foreground,#0A0A0A)}
+.banner b{font-weight:600}
+.banner.warn{background:var(--card,#fff)}
+.banner.warn > .ico,.banner.warn > svg{color:var(--foreground,#0A0A0A)}
+.banner .btn{margin-top:2px}
+:root[data-theme="dark"] .banner{background:#0A0A0A;border-color:#262626 !important}
+
+/* ── shared: empty states ────────────────────────────────────────────── */
+.empty{padding:44px 24px;line-height:1.6}
+.empty > svg,.empty > .ico{display:block;margin:0 auto 10px;opacity:.5}
+
+/* ════════════════════════ ADMIN PORTAL ════════════════════════════════ */
+
+/* Tables: keep their columns, scroll inside the card. */
+body:has(nav.topnav) th{white-space:nowrap}
+body:has(nav.topnav) td{vertical-align:middle}
+body:has(nav.topnav) .card:has(> table){overflow-x:auto}
+body:has(nav.topnav) .card > table{min-width:820px}
+body:has(nav.topnav) .tier,body:has(nav.topnav) .tag,body:has(nav.topnav) td .btn{white-space:nowrap}
+body:has(nav.topnav) td:last-child > .row.wrap{flex-wrap:nowrap}
+body:has(nav.topnav) .card > table td:first-child{min-width:220px}
+body:has(nav.topnav) .card > table th,body:has(nav.topnav) .card > table td{padding-left:10px;padding-right:10px}
+body:has(nav.topnav) .card > table th:first-child,body:has(nav.topnav) .card > table td:first-child{padding-left:16px}
+body:has(nav.topnav) tbody tr{transition:background-color .12s ease}
+body:has(nav.topnav) tbody tr:hover{background:var(--g50,#FAFAFA)}
+:root[data-theme="dark"] body:has(nav.topnav) tbody tr:hover{background:#111}
+body:has(nav.topnav) th{background:transparent;font-size:11px;letter-spacing:.04em;font-weight:600}
+
+/* Stat tiles: tighter, and the number is the thing. */
+body:has(nav.topnav) .card.stat{padding:16px 18px}
+body:has(nav.topnav) .stat .n{font-size:24px}
+
+/* Page header: title on the left, tools on the right — and stacked on a phone. */
+@media(max-width:760px){
+  body:has(nav.topnav) .app > .row[style*="flex-start"],
+  body:has(nav.topnav) .row[style*="flex-start"]:has(> div > h1){flex-wrap:wrap;row-gap:12px}
+  body:has(nav.topnav) .row:has(> div > h1) > .row{width:100%;flex-wrap:wrap}
+  body:has(nav.topnav) .row:has(> div > h1) > .row > .inp{flex:1 1 100%;width:auto !important}
+  body:has(nav.topnav) h1{font-size:20px}
+  body:has(nav.topnav) .sub{max-width:none}
+}
+
+/* The sections: a left sidebar on a laptop. */
+@media(min-width:1100px){
+  body:has(nav.topnav){--arail:236px}
+  body:has(nav.topnav) .topbar-in{max-width:none;padding-left:22px;padding-right:28px;flex-wrap:nowrap}
+  /* backdrop-filter makes the bar a containing block for position:fixed
+     children, which would pin the sidebar to the bar instead of the window. */
+  body:has(nav.topnav) .topbar{margin-bottom:24px;backdrop-filter:none;-webkit-backdrop-filter:none;
+    background:var(--background,#fff)}
+  :root[data-theme="dark"] body:has(nav.topnav) .topbar{background:#0A0A0A}
+  body:has(nav.topnav) .topbar::before{content:'';position:absolute;left:0;top:0;bottom:-1px;width:var(--arail);
+    background:var(--sidebar,#FAFAFA);border-right:1px solid var(--border,#E5E5E5);z-index:-1}
+  body:has(nav.topnav) nav.topnav{position:fixed;left:0;top:var(--atop,57px);bottom:0;width:var(--arail);
+    flex-direction:column;gap:2px;margin:0;padding:14px 12px 24px;overflow-y:auto;overflow-x:hidden;
+    background:var(--sidebar,#FAFAFA);border-right:1px solid var(--border,#E5E5E5);
+    -webkit-mask-image:none;mask-image:none;z-index:39}
+  body:has(nav.topnav) nav.topnav::before{content:'Admin';display:block;padding:2px 12px 8px;font-size:11px;
+    font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground,#737373)}
+  body:has(nav.topnav) nav.topnav button{width:100%;justify-content:space-between;padding:9px 12px;
+    font-size:14px;font-weight:500;color:var(--foreground,#0A0A0A);border-radius:8px}
+  body:has(nav.topnav) nav.topnav button:hover{background:var(--accent-bg,#F0F0F0)}
+  body:has(nav.topnav) nav.topnav button.on{background:var(--foreground,#0A0A0A);color:var(--background,#fff) !important;font-weight:600}
+  body:has(nav.topnav) nav.topnav button.on .navcount{background:var(--background,#fff);color:var(--foreground,#0A0A0A)}
+  body:has(nav.topnav) .app{max-width:1280px;margin-left:var(--arail);padding-left:36px;padding-right:36px}
+  :root[data-theme="dark"] body:has(nav.topnav) nav.topnav,
+  :root[data-theme="dark"] body:has(nav.topnav) .topbar::before{background:#0A0A0A;border-color:#262626}
+  :root[data-theme="dark"] body:has(nav.topnav) nav.topnav button:hover{background:#1a1a1a}
+}
+@media(min-width:1100px) and (min-width:1560px){
+  body:has(nav.topnav) .app{margin-left:calc(var(--arail) + (100vw - var(--arail) - 1280px) / 2)}
+}
+
+/* ════════════════════════ MENTOR CONSOLE ══════════════════════════════ */
+
+/* The rail: a label never cut off mid-word because it turned bold. */
+@media(min-width:1001px){
+  body:not(.mrail-off) .console .nn{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+  body:has(.console) .statrow .stat{padding:16px 18px}
+}
+/* Stat row: a hairline between tiles instead of heavy captions. */
+body:has(.console) .statrow .stat .n{font-size:22px}
+
+/* On a phone the sections are an even grid of tiles, not ragged text rows. */
+@media(max-width:760px){
+  body:has(.console) .console .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+    border-bottom:0;padding:4px 0 14px}
+  body:has(.console) .console .tabs button{display:flex;align-items:center;gap:10px;justify-content:flex-start;
+    padding:9px 10px !important;margin:0;border:1px solid var(--border,#E5E5E5);border-radius:10px;
+    background:var(--card,#fff);font-size:13px;font-weight:500;color:var(--foreground,#0A0A0A);
+    box-shadow:0 1px 2px rgba(0,0,0,.04);text-align:left;min-width:0;white-space:nowrap}
+  body:has(.console) .console .tabs button > *{min-width:0}
+  body:has(.console) .console .tabs button .nn,
+  body:has(.console) .console .tabs button .nl{overflow:hidden;text-overflow:ellipsis}
+  body:has(.console) .console .tabs button.on{background:var(--foreground,#0A0A0A);color:var(--background,#fff) !important;
+    border-color:var(--foreground,#0A0A0A)}
+  body:has(.console) .console .tabs button.on .nn,body:has(.console) .console .tabs button.on .nl{color:inherit !important}
+  body:has(.console) .console .tabs button.on .navtile{background:var(--background,#fff);color:var(--foreground,#0A0A0A);border-color:transparent}
+  body:has(.console) .console .tabs button.on .navtile .navico{color:var(--foreground,#0A0A0A) !important}
+  :root[data-theme="dark"] body:has(.console) .console .tabs button{background:#0A0A0A;border-color:#262626}
+  :root[data-theme="dark"] body:has(.console) .console .tabs button.on{background:#FAFAFA;color:#0A0A0A !important}
+  body:has(.console) .console .tabs button .ns{display:none}
+}
+
+/* Long URLs and codes inside an alert wrap instead of widening the page. */
+.banner > div{min-width:0}
+.banner b,.banner code,.banner a{overflow-wrap:anywhere}
+
+/* Admin on a phone: numbers two to a row, not one giant tile each. */
+@media(max-width:760px){
+  body:has(nav.topnav) .grid:has(> .stat){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  body:has(nav.topnav) .card.stat{padding:13px 14px}
+  body:has(nav.topnav) .stat .n{font-size:20px}
+}
