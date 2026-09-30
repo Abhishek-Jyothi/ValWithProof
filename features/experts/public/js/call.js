@@ -177,6 +177,14 @@ export async function ringMentor(mentor, { goal = '' } = {}, retrying = false) {
        the sheet and takes the money; this request is then made again — once,
        which `retrying` enforces, because a payment sheet that can reopen
        itself on a loop is a way to charge somebody twice. */
+    /* Only a real paywall opens the sheet — a 402 whose body is not
+       `payment_required` has no quote and no mentor, and the sheet would
+       answer "unknown mentor" to it. Anything else is said, not charged. */
+    const peek = res.status === 402 ? await res.clone().json().catch(() => null) : null;
+    if (res.status === 402 && peek?.error !== 'payment_required') {
+      toast(peek?.detail || 'This session cannot be started right now.');
+      return { ok: false };
+    }
     if (res.status === 402) {
       if (retrying) {
         toast('That session could not be started even though payment went through — support can see it.');

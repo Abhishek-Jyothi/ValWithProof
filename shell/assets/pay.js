@@ -184,6 +184,14 @@ function onKey(e) {
 export function openPaymentSheet(detail, onSettled = () => {}) {
   close();
 
+  /* A sheet with no mentor has nothing to sell — it could only fail at
+     "unknown mentor" after the founder had ticked the terms. Settle it as
+     not paid, straight away. */
+  if (!detail?.mentorId) {
+    onSettled(false);
+    return;
+  }
+
   const q = detail?.quote ?? {};
   const mentorId = String(detail?.mentorId ?? '');
   const mentorName = q.mentorName || 'this mentor';

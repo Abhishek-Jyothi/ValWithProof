@@ -941,20 +941,6 @@ const instantEligible = (m) => Boolean(m)
 
 /** Why this mentor cannot be rung, in the words the console shows. Null when
  *  there is no reason — which is the only answer that means "you are live". */
-/**
- * May this founder hold an instant meeting with this mentor at all?
- *
- * Instant meetings are for PAID founders only. Outside a booked slot that
- * means the mentor sells paid sessions (the founder then pays for this one
- * before it rings); inside a booked slot it means this founder has a paid
- * session with this mentor on record. A free session never opens the
- * instant path.
- */
-async function instantPaidOk(founderId, mentor, q, slot) {
-  if (slot) return hasPaidSessionWith(founderId, mentor.id).catch(() => false);
-  return Boolean(q?.isPaid);
-}
-
 function instantBlocker(m) {
   if (!m) return 'unknown';
   if (m.status !== 'active') return 'pending';
@@ -2624,21 +2610,25 @@ async function startInstantMeeting(req, res) {
   const q = await quoteFor(mentor, { sessionMins: body?.sessionMins });
 
   /* ── paid founders only (Sept 2026) ─────────────────────────────────────
-     An instant meeting is something a founder has paid for: either the
-     instant session itself (below) or the booked slot it opens. A mentor
-     whose sessions are free cannot be rung, and a booked slot opens the
-     instant path only when the founder has actually paid this mentor. */
-  if (!(await instantPaidOk(s.sub, mentor, q, slot))) {
-    return json(res, 402, {
+     An instant meeting is something a founder has paid for. A mentor whose
+     sessions are free cannot be rung at all — refused with a 409, never a
+     402: the founder app opens its payment sheet on any 402, and a 402 with
+     nothing to pay for is how a founder ended up on a sheet that answered
+     "unknown mentor".
+
+     For a paid mentor the founder pays for THIS session (the ticket below),
+     unless they are inside a booked slot they already paid this mentor for. */
+  if (!q.isPaid) {
+    return json(res, 409, {
       error: 'paid_only',
-      detail: 'Instant meetings are only for paid sessions. '
-        + (q.isPaid ? 'Pay for a session with this mentor to ring them.'
-          : `${mentor.name.split(' ')[0]}'s sessions are free, so book a scheduled time instead.`),
+      detail: `Instant meetings are only for paid sessions, and ${mentor.name.split(' ')[0]}'s sessions `
+        + 'are free. Book a scheduled time instead.',
     });
   }
 
   let ticket = null;
-  if (q.isPaid && !slot) {
+  const slotPaid = slot ? await hasPaidSessionWith(s.sub, mentor.id).catch(() => false) : false;
+  if (!slotPaid) {
     ticket = await claimPaidBooking(s.sub, mentor.id);
     if (!ticket) return json(res, 402, paymentRequired(q, mentor.id, { instant: true }));
   }
@@ -7569,7 +7559,7 @@ const server = createServer(async (req, res) => {
     const present = (mentor.availableUntil ?? 0) > Date.now();
     const slot = present ? null : await bookedSlotNow(s.sub, mentor.id);
     const blocker0 = instantBlocker(mentor);
-    const paidOk = await instantPaidOk(s.sub, mentor, await quoteFor(mentor).catch(() => null), slot);
+    const paidOk = Boolean((await quoteFor(mentor).catch(() => null))?.isPaid);
     const blocker = blocker0 || (paidOk ? null : 'unpaid');
     return json(res, 200, {
       ready: !blocker && (present || Boolean(slot)),
