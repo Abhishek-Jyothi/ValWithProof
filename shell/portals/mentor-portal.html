@@ -7356,16 +7356,18 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         <NavIco n="founders"/><span className="nl"><span className="nn">Browse founders</span><span className="ns">Founder profiles</span></span></button>
       <button className={tab==='requests'?'on':''} data-label="Requests" aria-label="Requests" onClick={()=>setTab('requests')}>
         <NavIco n="requests"/><span className="nl"><span className="nn">Requests</span><span className="ns">Bookings waiting on you</span></span>{reqs.length>0 && <span className="count red">{reqs.length}</span>}</button>
-      <button className={tab==='inbox'?'on':''} data-label="Inbox" aria-label="Inbox" onClick={()=>setTab('inbox')}>
-        <NavIco n="inbox"/><span className="nl"><span className="nn">Inbox</span><span className="ns">Messages with founders</span></span>{unread>0 && <span className="count red">{unread}</span>}</button>
-      <button className={tab==='sched'?'on':''} data-label="Availability" aria-label="Availability" onClick={()=>setTab('sched')}><NavIco n="sched"/><span className="nl"><span className="nn">Availability</span><span className="ns">Hours founders can book</span></span></button>
+      {/* Sidebar order (30 Sept 2026): find founders, answer and keep
+          bookings, set up how you meet, talk, get paid, then look back. */}
       <button className={tab==='upc'?'on':''} data-label="Confirmed" aria-label="Confirmed" onClick={()=>setTab('upc')}>
         <NavIco n="upc"/><span className="nl"><span className="nn">Confirmed</span><span className="ns">Sessions coming up</span></span>{conf.length>0 && <span className="count">{conf.length}</span>}</button>
-      <button className={tab==='hist'?'on':''} data-label="History" aria-label="History" onClick={()=>setTab('hist')}>
-        <NavIco n="hist"/><span className="nl"><span className="nn">History</span><span className="ns">Past sessions and notes</span></span>{meetings.length>0 && <span className="count">{meetings.length}</span>}</button>
+      <button className={tab==='sched'?'on':''} data-label="Availability" aria-label="Availability" onClick={()=>setTab('sched')}><NavIco n="sched"/><span className="nl"><span className="nn">Availability</span><span className="ns">Hours founders can book</span></span></button>
       <button className={tab==='setup'?'on':''} data-label="Session setup" aria-label="Session setup" onClick={()=>setTab('setup')}><NavIco n="setup"/><span className="nl"><span className="nn">Session setup</span><span className="ns">Meet link, length and price</span></span></button>
+      <button className={tab==='inbox'?'on':''} data-label="Inbox" aria-label="Inbox" onClick={()=>setTab('inbox')}>
+        <NavIco n="inbox"/><span className="nl"><span className="nn">Inbox</span><span className="ns">Messages with founders</span></span>{unread>0 && <span className="count red">{unread}</span>}</button>
       <button className={tab==='earn'?'on':''} data-label="Earnings" aria-label="Earnings" onClick={()=>setTab('earn')}><NavIco n="earn"/><span className="nl"><span className="nn">Earnings</span><span className="ns">What you have earned</span></span></button>
       <button className={tab==='payout'?'on':''} data-label="Payment setup" aria-label="Payment setup" onClick={()=>setTab('payout')}><NavIco n="payout"/><span className="nl"><span className="nn">Payment setup</span><span className="ns">Your UPI for payouts</span></span></button>
+      <button className={tab==='hist'?'on':''} data-label="History" aria-label="History" onClick={()=>setTab('hist')}>
+        <NavIco n="hist"/><span className="nl"><span className="nn">History</span><span className="ns">Past sessions and notes</span></span>{meetings.length>0 && <span className="count">{meetings.length}</span>}</button>
       <button className={tab==='prof'?'on':''} data-label="Profile & credentials" aria-label="Profile & credentials" onClick={()=>setTab('prof')}><NavIco n="prof"/><span className="nl"><span className="nn">Profile & credentials</span><span className="ns">Profile, ID, verification</span></span></button>
     </TabStrip>
 
