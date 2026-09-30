@@ -59,6 +59,9 @@ export const TRACKED = {
   'meetings.json': 'datadir:meetings',
   'threads.json': 'datadir:threads',
   'support.json': 'datadir:support',
+  /* Who is on the team and whether their ID card still verifies — see
+     gateway/team.js. Losing it would re-seed, re-activating anyone switched off. */
+  'team.json': 'datadir:team',
   /* The Experts engine's own store. It is a SEPARATE PROCESS and cannot call
      schedulePush, so these are polled rather than pushed — see mirror() at the
      foot of this file. They are here because a founder's brief and the booking

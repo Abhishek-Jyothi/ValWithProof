@@ -68,6 +68,10 @@
     {
       "source": "/meeting",
       "destination": "/portals/meeting-room.html"
+    },
+    {
+      "source": "/proof/:id",
+      "destination": "/portals/team-proof.html"
     }
   ],
   "headers": [

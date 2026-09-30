@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex, nofollow">
+<!-- The page a team member's ID-card QR opens: valwithproof.com/proof/VWP001.
+     Plain HTML and a little script, no React: it has one question to answer
+     ("does this person work at ValWithProof right now?") and it must answer it
+     on a stranger's phone, on whatever network they are on.
+
+     The answer comes live from /api/team/verify/:id — never from the card, and
+     never from a copy baked into this file, so a card switched off in the
+     admin portal stops verifying the moment it is switched off. See
+     gateway/team.js. -->
+<script src="/assets/theme.js"></script>
+<title>Team verification — ValWithProof</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7F7F7; --panel:#FFFFFF; --ink:#000000; --ink2:rgba(0,0,0,.72); --muted:rgba(0,0,0,.55);
+  --line:rgba(0,0,0,.10); --teal:#16B8B0; --tealsoft:rgba(22,184,176,.12); --red:#DC2626; --redsoft:rgba(220,38,38,.10);
+  --font:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --mono:'Geist Mono',ui-monospace,monospace;
+}
+[data-theme="dark"]{
+  --bg:#000000; --panel:#0B0B0B; --ink:#FFFFFF; --ink2:rgba(255,255,255,.78); --muted:rgba(255,255,255,.55);
+  --line:rgba(255,255,255,.12); --tealsoft:rgba(22,184,176,.16); --redsoft:rgba(220,38,38,.16);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+main{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 16px 40px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);margin-bottom:22px}
+.brand img{width:34px;height:34px}
+.brand b{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.card{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px rgba(0,0,0,.06)}
+.status{display:flex;align-items:center;gap:10px;padding:14px 18px;font-weight:600;font-size:15px}
+.status.ok{background:var(--tealsoft);color:var(--ink)}
+.status.ok .dot{background:var(--teal)}
+.status.off{background:var(--redsoft);color:var(--red)}
+.status.off .dot{background:var(--red)}
+.status.wait{background:transparent;color:var(--muted);border-bottom:1px solid var(--line)}
+.dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+.dot svg{width:14px;height:14px}
+.body{padding:26px 22px 22px;text-align:center}
+.ph{width:132px;height:132px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 16px;
+  border:4px solid var(--panel);box-shadow:0 0 0 3px var(--teal)}
+.off-mode .ph{box-shadow:0 0 0 3px var(--red);filter:grayscale(1)}
+.ini{width:132px;height:132px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;font-size:40px;font-weight:700;
+  background:var(--tealsoft);box-shadow:0 0 0 3px var(--teal)}
+h1{font-size:24px;line-height:1.2;margin:0 0 4px;font-weight:700;letter-spacing:-.015em}
+.role{color:var(--ink2);font-size:15px;margin:0}
+.rule{width:44px;height:3px;border-radius:3px;background:var(--teal);margin:14px auto 18px}
+.off-mode .rule{background:var(--red)}
+dl{margin:0;text-align:left;border-top:1px solid var(--line)}
+dl div{display:flex;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:1px solid var(--line);font-size:14px}
+dt{color:var(--muted)}
+dd{margin:0;font-weight:600;text-align:right}
+dd.mono{font-family:var(--mono)}
+.note{font-size:13px;line-height:1.5;color:var(--muted);margin:16px 2px 0;text-align:left}
+.foot{max-width:440px;font-size:12.5px;line-height:1.55;color:var(--muted);text-align:center;margin-top:18px}
+.foot a{color:var(--ink);font-weight:600}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--teal);animation:s 0.9s linear infinite;flex:none}
+@keyframes s{to{transform:rotate(360deg)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 16px;border-radius:9px;border:1px solid var(--line);
+  background:var(--ink);color:var(--panel);font:600 14px var(--font);cursor:pointer;margin-top:14px}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/" aria-label="ValWithProof home">
+    <img src="/assets/favicon.svg" alt="">
+    <b>ValWithProof</b>
+  </a>
+  <section class="card" id="card" aria-live="polite">
+    <div class="status wait"><span class="spin" aria-hidden="true"></span><span>Checking with ValWithProof…</span></div>
+    <div class="body"><p class="note" id="slow" hidden>Still checking — our server may be waking up. This can take up to a minute.</p></div>
+  </section>
+  <p class="foot">This page is served live by valwithproof.com, not by the card. If the photo above is not the person in front of you, the card is not genuine — please tell us at <a href="mailto:contact@valwithproof.com">contact@valwithproof.com</a>.</p>
+</main>
+<script>
+(function(){
+  'use strict';
+  var card = document.getElementById('card');
+  var TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function initials(n){ return String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w[0]}).join('').toUpperCase(); }
+  function fmtDate(v){
+    if (!v) return '';
+    var d = typeof v === 'number' ? new Date(v) : new Date(v + 'T00:00:00');
+    if (isNaN(d)) return '';
+    return d.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+  }
+
+  /* /proof/VWP001, or ?id=VWP001 when the raw file is opened. */
+  var m = location.pathname.match(/\/proof\/([A-Za-z0-9]{1,12})\/?$/);
+  var id = (m ? m[1] : (new URLSearchParams(location.search).get('id') || '')).toUpperCase();
+
+  function row(k, v, mono){ return v ? '<div><dt>'+esc(k)+'</dt><dd'+(mono?' class="mono"':'')+'>'+esc(v)+'</dd></div>' : ''; }
+
+  function paint(p, checkedAt){
+    var on = p.status === 'active';
+    document.title = (on ? 'Verified: ' : 'Not active: ') + p.name + ' — ValWithProof';
+    var photo = p.photo ? '<img class="ph" src="'+esc(p.photo)+'" alt="Photo of '+esc(p.name)+'" onerror="this.outerHTML=\'<div class=ini>'+esc(initials(p.name))+'</div>\'">'
+                        : '<div class="ini" aria-hidden="true">'+esc(initials(p.name))+'</div>';
+    card.className = 'card' + (on ? '' : ' off-mode');
+    card.innerHTML =
+      (on ? '<div class="status ok"><span class="dot">'+TICK+'</span><span>Verified — currently working at ValWithProof</span></div>'
+          : '<div class="status off"><span class="dot">'+CROSS+'</span><span>Not active — no longer working at ValWithProof</span></div>') +
+      '<div class="body">' + photo +
+        '<h1>'+esc(p.name)+'</h1><p class="role">'+esc(p.role)+'</p><div class="rule"></div>' +
+        '<dl>' + row('Employee ID', p.id, true) + row('Team', p.team) + row('Location', p.location) +
+          row(on ? 'Member since' : 'Joined', fmtDate(p.since)) + (on ? '' : row('Inactive since', fmtDate(p.inactiveSince))) +
+          row('Checked', new Date(checkedAt || Date.now()).toLocaleString('en-IN', { dateStyle:'medium', timeStyle:'short' })) + '</dl>' +
+        (on ? '' : '<p class="note">This card should no longer be accepted as proof of working with ValWithProof.</p>') +
+      '</div>';
+  }
+
+  function problem(title, text, retry){
+    card.className = 'card off-mode';
+    card.innerHTML = '<div class="status off"><span class="dot">'+CROSS+'</span><span>'+esc(title)+'</span></div>' +
+      '<div class="body"><p class="note" style="text-align:center;margin-top:0">'+esc(text)+'</p>' +
+      (retry ? '<button class="btn" id="again">Try again</button>' : '') + '</div>';
+    var b = document.getElementById('again'); if (b) b.onclick = function(){ location.reload(); };
+  }
+
+  if (!/^VWP\d{3,6}$/.test(id)) {
+    return problem('Not a ValWithProof ID', 'This link does not contain a valid employee ID. ValWithProof IDs look like VWP001.', false);
+  }
+
+  var slow = setTimeout(function(){ var s = document.getElementById('slow'); if (s) s.hidden = false; }, 4000);
+  var ctl = 'AbortController' in window ? new AbortController() : null;
+  var cap = setTimeout(function(){ if (ctl) ctl.abort(); }, 75000);
+
+  fetch('/api/team/verify/' + encodeURIComponent(id), { cache:'no-store', signal: ctl ? ctl.signal : undefined })
+    .then(function(r){
+      if (r.status === 404) return { missing: true };
+      if (!r.ok) throw new Error('status ' + r.status);
+      return r.json();
+    })
+    .then(function(d){
+      clearTimeout(slow); clearTimeout(cap);
+      if (d.missing || !d.member) return problem('Not recognised', 'ValWithProof has no team member with the ID ' + id + '. Treat this card as not genuine.', false);
+      paint(d.member, d.checkedAt);
+    })
+    .catch(function(){
+      clearTimeout(slow); clearTimeout(cap);
+      problem('Could not check right now', 'We could not reach ValWithProof to verify ' + id + '. Check your connection and try again.', true);
+    });
+})();
+</script>
+</body>
+</html>

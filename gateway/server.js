@@ -65,6 +65,7 @@ import {
 import * as chat from './threads.js';
 import * as founders from './founders.js';
 import * as whatsapp from './whatsapp.js';
+import * as team from './team.js';
 import * as ideas from './ideas.js';
 import * as journey from './journey.js';
 import * as files from './files.js';
@@ -6476,6 +6477,60 @@ const server = createServer(async (req, res) => {
      here duplicates that with a second, quieter way to change the same rows.
      ══════════════════════════════════════════════════════════════════════ */
   /* ══════════════════════════════════════════════════════════════════════
+     Team ID cards (Sept 2026) — see gateway/team.js.
+
+       GET   /api/team/verify/:id     PUBLIC. What the QR on a card opens.
+       GET   /api/admin/team          every member, active or not
+       POST  /api/admin/team          { name, role, team?, location?, since?, photo? }
+       PATCH /api/admin/team/:id      any of those, plus { active }
+
+     No DELETE, on purpose: a card for someone who has left must go on
+     answering "no longer active", not "not found".
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path.startsWith('/api/team/verify/') && req.method === 'GET') {
+    const id = team.normaliseId(decodeURIComponent(path.slice('/api/team/verify/'.length)));
+    const m = team.ID_RE.test(id) ? team.get(id) : null;
+    res.setHeader('cache-control', 'no-store');
+    res.setHeader('x-robots-tag', 'noindex');
+    if (!m) return json(res, 404, { error: 'not_found', id });
+    return json(res, 200, { member: team.publicView(m), checkedAt: Date.now() });
+  }
+
+  if (path === '/api/admin/team' || path.startsWith('/api/admin/team/')) {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrators only' });
+    const by = String(s.label || s.sub || 'Administrator');
+    const actor = { role: 'admin', sub: s.sub, name: by };
+
+    if (path === '/api/admin/team' && req.method === 'GET') {
+      return json(res, 200, { members: team.list() });
+    }
+
+    const write = req.method === 'POST' || req.method === 'PATCH';
+    if (!write) return json(res, 405, { error: 'method not allowed' });
+    let body;
+    try { body = await readBody(req, 450000); } catch (err) { return json(res, 400, { error: err.message }); }
+    try {
+      if (req.method === 'POST' && path === '/api/admin/team') {
+        const m = team.add(body, by);
+        await security.record({ actor, action: 'team.added', target: { kind: 'team', id: m.id, label: m.name }, meta: { role: m.role }, ip: clientIp(req) });
+        return json(res, 201, { member: m });
+      }
+      if (req.method === 'PATCH' && path.startsWith('/api/admin/team/')) {
+        const id = decodeURIComponent(path.slice('/api/admin/team/'.length));
+        const { member: m, statusChanged } = team.update(id, body, by);
+        const action = statusChanged ? (m.active ? 'team.reactivated' : 'team.deactivated') : 'team.updated';
+        await security.record({ actor, action, target: { kind: 'team', id: m.id, label: m.name }, ip: clientIp(req) });
+        return json(res, 200, { member: m });
+      }
+    } catch (err) {
+      if (err.status) return json(res, err.status, { error: err.code, detail: err.message });
+      throw err;
+    }
+    return json(res, 404, { error: 'not found' });
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
      WhatsApp desk (Sept 2026) — the admin messages founders and mentors who
      have booked a meeting slot, BY HAND. See gateway/whatsapp.js: nothing
      here sends anything; it lists the bookings with a number for each side,
@@ -8068,6 +8123,12 @@ const server = createServer(async (req, res) => {
      redundancy for its own sake — the marketing domain is served by the
      static host, and a compliance crawler hitting a sleeping free-tier
      gateway gets a timeout it reports as "page not reachable". */
+  /* The page a team member's ID-card QR opens: valwithproof.com/proof/VWP001.
+     One static document; it asks /api/team/verify/:id who that is. */
+  if (/^\/proof\/[A-Za-z0-9]{1,12}\/?$/.test(path)) {
+    if (await sendFile(res, join(SHELL, 'portals', 'team-proof.html'))) return;
+  }
+
   if (path === '/terms' || path === '/privacy') {
     res.writeHead(200, {
       'content-type': 'text/html; charset=utf-8',
