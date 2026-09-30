@@ -145,3 +145,35 @@ body:has(.console) .statrow .stat .n{font-size:22px}
   body:has(nav.topnav) .card.stat{padding:13px 14px}
   body:has(nav.topnav) .stat .n{font-size:20px}
 }
+
+/* ── mentor rail, 30 Sept 2026 (round 2) ────────────────────────────────
+   1. The one-line captions under each section are gone: the name says it.
+   2. Collapsed rail: every icon tile the same size, centred in the column,
+      with even space between them and the badge pinned to the tile's
+      corner. Before, 58px tiles sat in 56×50 buttons, so they overlapped
+      their neighbours and hugged the left edge. */
+body:has(.console) .console .tabs .ns{display:none !important}
+@media(min-width:1001px){
+  body:not(.mrail-off) .console .tabs button{padding:6px 10px !important;min-height:52px}
+  body:not(.mrail-off) .console .tabs .navtile{width:40px;height:40px;border-radius:12px}
+  body:not(.mrail-off) .console .tabs button .navico{width:20px !important;height:20px !important}
+
+  body.mrail-off:has(.console){--rail-sm:84px}
+  body.mrail-off .console>.tabwrap{width:var(--rail-sm);padding:76px 0 24px;overflow-x:hidden;overflow-y:auto}
+  body.mrail-off .console .tabs{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+  body.mrail-off .console .tabs button{width:52px !important;height:52px !important;padding:0 !important;margin:0 auto;
+    display:grid !important;place-items:center;border-radius:14px;background:none !important;overflow:visible}
+  body.mrail-off .console .tabs button .navtile{width:48px !important;height:48px !important;border-radius:14px;
+    display:grid;place-items:center;margin:0}
+  body.mrail-off .console .tabs button .navico{width:22px !important;height:22px !important}
+  body.mrail-off .console .tabs button .nl{display:none}
+  body.mrail-off .console .tabs .count{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;
+    font-size:10.5px;line-height:19px;border-radius:999px;border:2px solid var(--sidebar,#FAFAFA);box-sizing:content-box}
+  body.mrail-off .console .tabs .count:not(.red){background:var(--foreground,#0A0A0A);color:var(--background,#fff)}
+  body.mrail-off .console .tabs .count.red{background:var(--danger,#DC2626);color:#fff}
+  body.mrail-off .console .railfoot{display:none}
+  /* motion.css draws an animated underline on the current tab with ::after,
+     and its fill-mode kept the collapsed rail's hover label (also ::after)
+     showing as a stray black chip beside the current tile. */
+  body.mrail-off .console .tabs button::after{animation:none !important}
+}

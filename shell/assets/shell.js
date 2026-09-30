@@ -901,7 +901,12 @@ window.addEventListener('keydown', (e) => {
     const [mods, held] = await Promise.all([get('/api/modules'), get('/api/idea')]);
     MODULES = mods.modules;
     idea = held.idea || '';
-    el.input.value = idea;
+    /* The box opens empty on every sign-in (30 Sept 2026). The idea being
+       worked on is still `idea` — the journey panel and the engines keep
+       reading it — and "Use this idea" in the history below puts any past
+       idea back in the box. Set explicitly, rather than left alone, so a
+       browser that restores form fields on reload cannot refill it either. */
+    el.input.value = '';
   } catch {
     /* This used to go into a line in the landing page's footer, which is not
        in this document any more. It goes where the person is looking instead:
