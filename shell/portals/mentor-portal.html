@@ -2474,6 +2474,54 @@ const Stars=({v,size})=>{const f=Math.floor(v),h=v-f>=.5;
 /* Initials are the fallback, not the design. A photograph is the first thing a
    founder uses to decide whether a stranger is a person, so when one exists it
    replaces the monogram entirely rather than sitting next to it. */
+/* ── line icons for the console's newer surfaces (Lucide shapes) ───────── */
+const LU={
+  star:'<path d="M11.5 2.9a.6.6 0 0 1 1 0l2.6 5.3 5.8.8a.6.6 0 0 1 .3 1l-4.2 4.1 1 5.8a.6.6 0 0 1-.8.6L12 17.8l-5.2 2.7a.6.6 0 0 1-.8-.6l1-5.8-4.2-4.1a.6.6 0 0 1 .3-1l5.8-.8Z"/>',
+  bars:'<path d="M5 20v-6"/><path d="M12 20V8"/><path d="M19 20V4"/>',
+  pct:'<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6"/><path d="M9 9h.01"/><path d="M15 15h.01"/>',
+  cal:'<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/>',
+  rupee:'<path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3a5 5 0 0 0 0-10"/>',
+  shield:'<path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6Z"/><path d="m8.8 12 2.3 2.3 4.3-4.6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',
+  layers:'<path d="m12 2.5 9 4.8-9 4.8-9-4.8Z"/><path d="m3 12 9 4.8 9-4.8"/><path d="m3 16.7 9 4.8 9-4.8"/>',
+  bulb:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  ext:'<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/>',
+  building:'<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4"/><path d="M8 6.5h.01M12 6.5h.01M16 6.5h.01M8 10.5h.01M12 10.5h.01M16 10.5h.01M8 14.5h.01M12 14.5h.01M16 14.5h.01"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',
+  stage:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  coins:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+  trend:'<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  lang:'<circle cx="12" cy="12" r="9"/><path d="M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z"/><path d="M3.5 9h17M3.5 15h17"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  msg:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+};
+function Lu({n,size=20,cls=''}){
+  return <svg className={'lu '+cls} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+    dangerouslySetInnerHTML={{__html:LU[n]||''}}/>;
+}
+/* Each section's title and line, shown at the head of the page. */
+const SECTIONS={
+  browse:['Browse founder ideas','Open ideas founders have shared with mentors, under NDA'],
+  founders:['Browse founders','Discover founders looking for guidance'],
+  requests:['Requests','Bookings waiting on your answer'],
+  upc:['Confirmed','Sessions coming up'],
+  sched:['Availability','Hours founders can book with you'],
+  setup:['Session setup','Your Meet link, session length and price'],
+  inbox:['Inbox','Messages with founders'],
+  earn:['Earnings','What you have earned, and where it is'],
+  payout:['Payment setup','Your UPI for payouts'],
+  hist:['History','Past sessions and notes'],
+  prof:['Profile & credentials','Your profile, ID and verification'],
+};
 const Av=({n,c,s,src})=><div className="avatar"
   style={{background:c,width:s,height:s,fontSize:s?s/3:null}}>
   {src ? <img src={src} alt={n||''} className="avatar-img"/> : ini(n)}</div>;
@@ -4224,7 +4272,7 @@ function useAttachments({notify,dropRef,pasteRef}){
   };
 }
 
-function Inbox({me,notify}){
+function Inbox({me,notify,openId}){
   const [threads,setThreads]=useState([]);
   const [sel,setSel]=useState(null);
   const [draft,setDraft]=useState('');
@@ -4244,7 +4292,7 @@ function Inbox({me,notify}){
     }catch(e){ setErr('Could not load your conversations — '+e.message) }
   };
 
-  useEffect(()=>{ load() },[]);
+  useEffect(()=>{ if(openId){ setSel(openId); load(true) } else load() },[openId]);
   useEffect(()=>{ const t=setInterval(()=>load(true),15000); return ()=>clearInterval(t) },[]);
 
   /* The live half. One EventSource for this component; `thread-message` is
@@ -4795,47 +4843,128 @@ function ProofBlock({p}){
   </div>;
 }
 
-/* ── a founder's profile, from an idea card ───────────────────────────────
+/* ── a founder's profile (Sept 2026, per the Browse founders sample) ──────
    Everything on it came from the browse route's publicProfile() — the same
    object a mentor sees on a confirmed booking, which carries no email and no
-   phone. Their other open ideas are the ones already on this page. */
-function FounderSheet({f,ideas,onClose,onOpenIdea}){
-  useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose()};
-    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[]);
-  const facts=[['Company',f.company],['Role',f.role],['Stage',f.stage],['Market',f.market],
-    ['Team size',f.teamSize],['Funding',f.funding],['Revenue',f.revenue],['Location',f.location],
-    ['Languages',Array.isArray(f.languages)?f.languages.join(', '):f.languages]].filter(x=>x[1]);
+   phone. Their other open ideas are the ones already on this page.
+
+   Two actions at the foot, both on routes that already exist:
+     Invite to connect — opens (or reuses) the conversation with this founder
+       and sends one short, editable note from the mentor. Mentors do not
+       ring founders (POST /api/instant/invite is 410 Gone), so an invitation
+       is a message, and the founder answers — or books — when they choose.
+     Message — opens the conversation in the Inbox.
+   The console listens for `vwp:open-thread` and switches to the Inbox. */
+const INVITED=new Set();   // founder ids invited while this page is open
+function openInInbox(threadId){
+  window.dispatchEvent(new CustomEvent('vwp:open-thread',{detail:threadId}));
+}
+function FounderSheet({f,ideas,onClose,onOpenIdea,me,notify}){
+  const [inviting,setInviting]=useState(false);
+  const [note,setNote]=useState('');
+  const [busy,setBusy]=useState('');
+  const [invited,setInvited]=useState(INVITED.has(f.id));
+  const say=m=>{ if(notify) notify(m) };
+  useEffect(()=>{const k=e=>{if(e.key==='Escape'){ if(inviting) setInviting(false); else onClose() }};
+    window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[inviting]);
   const list=v=>Array.isArray(v)?v.filter(Boolean):(v?String(v).split(/,\s*/).filter(Boolean):[]);
-  const link=u=>{if(!u)return null;const h=/^https?:\/\//i.test(u)?u:'https://'+u;
-    return <a href={h} target="_blank" rel="noopener noreferrer" className="fp-link">{u.replace(/^https?:\/\//i,'')} ↗</a>};
+  const first=(f.name||'there').split(' ')[0];
+  const stuck=list(f.challenges);
+  const facts=[['building','Company',f.company],['user','Role',f.role],['stage','Stage',f.stage],['globe','Market',f.market],
+    ['users','Team size',f.teamSize],['coins','Funding',f.funding],['trend','Revenue',f.revenue],['pin','Location',f.location],
+    ['lang','Languages',list(f.languages).join(', ')]].filter(x=>x[2]);
+  const href=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
+  const bare=u=>String(u).replace(/^https?:\/\//i,'').replace(/\/$/,'');
+  const pct=typeof f.completeness==='number'?Math.max(0,Math.min(100,Math.round(f.completeness))):null;
+
+  const startInvite=()=>{
+    setNote('Hi '+first+', I’m '+((me&&me.name)||'a mentor on ValWithProof')
+      +(me&&me.occupation?' ('+me.occupation+(me.company?', '+me.company:'')+')':'')+'. '
+      +(stuck.length?'I saw you are working through '+stuck.slice(0,2).join(' and ').toLowerCase()+' — I have helped founders with exactly that. '
+        :'I read your profile and I think I can help with what you are building. ')
+      +'Happy to connect — reply here, or book a session with me when it suits you.');
+    setInviting(true);
+  };
+  const thread=async()=>{ const t=await api.openThread(f.id); return t&&t.id };
+  const sendInvite=async()=>{
+    const text=note.trim(); if(!text) return;
+    setBusy('invite');
+    try{
+      const id=await thread(); if(!id) throw new Error('no conversation came back');
+      await api.sendMessage(id,text,[]);
+      INVITED.add(f.id); setInvited(true); setInviting(false);
+      say('Invitation sent — '+first+' has been told');
+    }catch(e){ say('Could not send the invitation — '+e.message) }
+    finally{ setBusy('') }
+  };
+  const message=async()=>{
+    setBusy('msg');
+    try{ const id=await thread(); onClose(); openInInbox(id) }
+    catch(e){ say('Could not open the conversation — '+e.message); setBusy('') }
+  };
+
   /* Portalled to <body>: the console's own layout makes a stacking context
      that the sticky top bar sits above, and a sheet has to cover both. */
   return ReactDOM.createPortal(<div className="scrim fp-scrim" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
-    <aside className="drawer fpd" role="dialog" aria-modal="true" aria-label={(f.name||'Founder')+' — profile'}>
-      <div className="dhead">
-        <Av n={f.name} c="#000000" src={f.photo||undefined}/>
-        <div style={{flex:1,minWidth:0}}>
-          <div className="ttl" style={{fontSize:17}}>{f.name||'A founder'}</div>
-          <div className="meta">{[f.role,f.company].filter(Boolean).join(' · ')||'Founder'}</div>
+    <aside className="drawer fpd bfd" role="dialog" aria-modal="true" aria-label={(f.name||'Founder')+' — profile'}>
+      <div className="bfd-body">
+        <div className="bfd-hd">
+          <div className="bfd-ph">{f.photo?<img src={f.photo} alt=""/>:<span>{ini(f.name||'F')}</span>}</div>
+          <div className="bfd-who">
+            <h2>{f.name||'A founder'}</h2>
+            <p>{[f.role||'Founder',f.company].filter(Boolean).join(' · ')}</p>
+          </div>
+          <button className="bfd-x" onClick={onClose} aria-label="Close"><Lu n="x" size={18}/></button>
         </div>
-        <button className="x" onClick={onClose} aria-label="Close">✕</button>
+
+        {f.oneLiner && <h3 className="bfd-one">{f.oneLiner}</h3>}
+        {(f.linkedin||f.website) && <div className="bfd-links">
+          {f.linkedin && <a href={href(f.linkedin)} target="_blank" rel="noopener noreferrer">
+            <span className="bfd-in" aria-hidden="true">in</span><u>{bare(f.linkedin)}</u><Lu n="ext" size={15}/></a>}
+          {f.website && <a href={href(f.website)} target="_blank" rel="noopener noreferrer">
+            <span className="bfd-web" aria-hidden="true"><Lu n="globe" size={14}/></span><u>{bare(f.website)}</u><Lu n="ext" size={15}/></a>}
+        </div>}
+
+        {facts.length>0 && <div className="bfd-facts">
+          {facts.map(([ic,k,v])=><div key={k} className={k==='Languages'?'wide':''}>
+            <Lu n={ic} size={19}/><span><small>{k}</small><b>{String(v)}</b></span></div>)}
+        </div>}
+
+        {f.about && <section><h4 className="bfd-h">About</h4><p className="bfd-p">{f.about}</p></section>}
+        {list(f.domains).length>0 && <section><h4 className="bfd-h">Domains</h4>
+          <div className="bfd-chips">{list(f.domains).map(d=><span key={d}>{d}</span>)}</div></section>}
+        {stuck.length>0 && <section className="bfd-stuck"><Lu n="target" size={19}/><div>
+          <h4>Stuck on</h4><ul>{stuck.map(d=><li key={d}>{d}</li>)}</ul></div></section>}
+        {f.askingFor && <section><h4 className="bfd-h">Looking for</h4><p className="bfd-p">{f.askingFor}</p></section>}
+
+        <section className="bfd-ideas"><Lu n="bulb" size={19}/><div style={{flex:1,minWidth:0}}>
+          <h4>Open ideas ({ideas.length})</h4>
+          {!ideas.length && <p>No open ideas at the moment.</p>}
+          {ideas.map(i=><button key={i.id} className="bfd-idea" onClick={()=>onOpenIdea(i)}>
+            <b>{i.title}</b><span>{i.comments?i.comments+' comment'+(i.comments===1?'':'s'):'No comments yet'}</span>
+            <Lu n="arrow" size={15}/></button>)}
+        </div></section>
+
+        {pct!=null && <div className="bfd-pct"><span>Profile {pct}% complete</span>
+          <i><b style={{width:pct+'%'}}/></i></div>}
       </div>
-      <div className="dbody">
-        {f.oneLiner && <p className="fpd-one">{f.oneLiner}</p>}
-        {(f.website||f.linkedin) && <div className="row wrap" style={{gap:14}}>{link(f.website)}{link(f.linkedin)}</div>}
-        {facts.length>0 && <div className="fpd-facts">
-          {facts.map(([k,v])=><div key={k}><span>{k}</span><b>{String(v)}</b></div>)}</div>}
-        {f.about && <section><h4 className="fpd-h">About</h4><p className="fpd-p">{f.about}</p></section>}
-        {list(f.domains).length>0 && <section><h4 className="fpd-h">Domains</h4>
-          <div className="row wrap" style={{gap:6}}>{list(f.domains).map(d=><span className="tag" key={d}>{d}</span>)}</div></section>}
-        {list(f.challenges).length>0 && <section><h4 className="fpd-h">Stuck on</h4>
-          <ul className="fpd-ul">{list(f.challenges).map(d=><li key={d}>{d}</li>)}</ul></section>}
-        {f.askingFor && <section><h4 className="fpd-h">Looking for</h4><p className="fpd-p">{f.askingFor}</p></section>}
-        <section><h4 className="fpd-h">Open ideas ({ideas.length})</h4>
-          {ideas.map(i=><button key={i.id} className="fpd-idea" onClick={()=>onOpenIdea(i)}>
-            <b>{i.title}</b><span>{i.comments?i.comments+' comment'+(i.comments===1?'':'s'):'No comments yet'}</span></button>)}
-        </section>
-        {typeof f.completeness==='number' && <p className="help" style={{margin:0}}>Profile {f.completeness}% complete</p>}
+
+      {inviting && <div className="bfd-invite">
+        <label htmlFor="bfd-note">Your note to {first}</label>
+        <textarea id="bfd-note" className="inp" rows={4} maxLength={1200} value={note} onChange={e=>setNote(e.target.value)}/>
+        <div className="bfd-invite-f">
+          <span className="help" style={{margin:0}}>Sent as a message. {first} can reply or book you.</span>
+          <button className="btn sm" onClick={()=>setInviting(false)}>Cancel</button>
+          <button className="btn sm p" disabled={busy==='invite'||!note.trim()} onClick={sendInvite}>
+            {busy==='invite'?'Sending…':'Send invitation'}</button>
+        </div>
+      </div>}
+
+      <div className="bfd-foot">
+        <button className="bfd-go" disabled={invited||busy!==''} onClick={startInvite}>
+          <Lu n={invited?'check':'send'} size={18}/>{invited?'Invitation sent':'Invite to connect'}</button>
+        <button className="bfd-msg" disabled={busy!==''} onClick={message}>
+          <Lu n="msg" size={18}/>{busy==='msg'?'Opening…':'Message'}</button>
       </div>
     </aside>
   </div>, document.body);
@@ -4994,10 +5123,11 @@ function EarningsStatement({penaltiesTotal}){
    founders this mentor already has a thread or booking with. Each card opens
    the same FounderSheet the idea cards use; an idea in it jumps to that idea
    in Browse founder ideas, where the NDA and the offer live. */
-function BrowseFounders({notify,onOpenIdea}){
+function BrowseFounders({me,notify,onOpenIdea}){
   const [rows,setRows]=useState(null);
   const [err,setErr]=useState('');
   const [q,setQ]=useState('');
+  const [fil,setFil]=useState({stage:'',market:'',domain:''});
   const [open,setOpen]=useState(null);
   const load=async()=>{
     try{
@@ -5009,24 +5139,40 @@ function BrowseFounders({notify,onOpenIdea}){
   };
   useEffect(()=>{ load() },[]);
   const list=v=>Array.isArray(v)?v.filter(Boolean):(v?String(v).split(/,\s*/).filter(Boolean):[]);
+  /* The filters offer only values somebody on the page actually has. */
+  const opts=useMemo(()=>{
+    const u=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y));
+    const r=rows||[];
+    return {stage:u(r.map(f=>f.stage)),market:u(r.map(f=>f.market)),domain:u(r.flatMap(f=>list(f.domains)))};
+  },[rows]);
   const shown=useMemo(()=>{
     const n=q.trim().toLowerCase();
-    if(!rows||!n) return rows||[];
-    return rows.filter(f=>[f.name,f.company,f.role,f.stage,f.market,f.location,f.oneLiner,...list(f.domains)]
-      .filter(Boolean).join(' ').toLowerCase().includes(n));
-  },[rows,q]);
+    return (rows||[]).filter(f=>
+      (!fil.stage||f.stage===fil.stage) && (!fil.market||f.market===fil.market)
+      && (!fil.domain||list(f.domains).includes(fil.domain))
+      && (!n||[f.name,f.company,f.role,f.stage,f.market,f.location,f.oneLiner,...list(f.domains)]
+        .filter(Boolean).join(' ').toLowerCase().includes(n)));
+  },[rows,q,fil]);
   const cur=open&&rows?rows.find(f=>f.id===open):null;
+  const Pick=({k,label})=><label className="bf-sel">
+    <select value={fil[k]} onChange={e=>setFil(x=>({...x,[k]:e.target.value}))} aria-label={label}>
+      <option value="">{label}</option>
+      {opts[k].map(v=><option key={v} value={v}>{v}</option>)}
+    </select><Lu n="down" size={16}/></label>;
+  const filtering=q||fil.stage||fil.market||fil.domain;
 
   return <>
-    <div className="banner" style={{marginTop:0}}><Ico n="shield" size={16}/>
+    <div className="bf-note"><Lu n="shield" size={20}/>
       <div>Founders who have opened an idea to mentors, and founders you are already talking to. Open a
-        profile to see what they are building and what they are stuck on — their ideas are in
-        <b> Browse founder ideas</b>.</div></div>
+        profile to <b>view more details</b> about their ideas.</div></div>
     {err && <div className="banner warn" style={{marginTop:0}}><Ico n="warn" size={17}/><div>{err}</div></div>}
 
-    {rows!==null && rows.length>0 && <div className="row" style={{marginBottom:14}}>
-      <input className="inp" style={{maxWidth:360}} placeholder="Search by name, company, stage, domain…"
-        aria-label="Search founders" value={q} onChange={e=>setQ(e.target.value)}/>
+    {rows!==null && rows.length>0 && <div className="bf-tools">
+      <label className="bf-search"><Lu n="search" size={18}/>
+        <input placeholder="Search by name, company, stage, domain…" aria-label="Search founders"
+          value={q} onChange={e=>setQ(e.target.value)}/></label>
+      <Pick k="stage" label="Stage"/><Pick k="market" label="Market"/><Pick k="domain" label="Domain"/>
+      {filtering && <button className="btn sm gh" onClick={()=>{setQ('');setFil({stage:'',market:'',domain:''})}}>Clear</button>}
     </div>}
 
     {rows===null && <div className="card pad"><p className="help" style={{margin:0}}>Loading…</p></div>}
@@ -5034,32 +5180,30 @@ function BrowseFounders({notify,onOpenIdea}){
       No founders to show yet. A founder appears here once they open an idea to mentors or start a conversation with you.</div></div>}
     {rows!==null && rows.length>0 && shown.length===0 && <div className="card"><div className="empty">No founder matches that search.</div></div>}
 
-    {shown.length>0 && <div className="ideagrid">
-      {shown.map(f=><div className="card pad ideacard fcard" key={f.id}>
-        <button className="fp-open" onClick={()=>setOpen(f.id)} title={'View '+(f.name||'the founder')+'’s profile'}>
-          <Av n={f.name} c="#000000" src={f.photo||undefined}/>
-          <span style={{flex:1,minWidth:0}}>
-            <span className="ttl">{f.name||'A founder'}</span>
-            <span className="meta">{[f.role,f.company].filter(Boolean).join(' · ')||'Founder'}</span>
-          </span>
+    {shown.length>0 && <div className="bf-grid">
+      {shown.map(f=>{const n=f.ideas.length; return <article className="bf-card" key={f.id}>
+        <button className="bf-hd" onClick={()=>setOpen(f.id)} title={'View '+(f.name||'the founder')+'’s profile'}>
+          <span className="bf-av">{f.photo?<img src={f.photo} alt=""/>:ini(f.name||'F')}</span>
+          <span className="bf-who"><b>{f.name||'A founder'}</b>
+            <span>{[f.role||'Founder',f.company].filter(Boolean).join(' · ')}</span></span>
         </button>
-        <div className="row wrap" style={{gap:6,marginTop:10}}>
-          {f.stage && <span className="tag">{f.stage}</span>}
-          {f.location && <span className="tag">{f.location}</span>}
-          {f.known && <span className="tag g">You've worked with them</span>}
+        <div className="bf-tags">
+          {f.stage && <span className="t-stage">{f.stage}</span>}
+          {f.location && <span className="t-loc">{f.location}</span>}
+          {f.known ? <span className="t-known">You've worked with them</span>
+                   : <span className="t-new">You haven't worked with them</span>}
         </div>
-        {f.oneLiner && <p className="help" style={{marginTop:10,fontSize:13.5,color:'var(--ink2)'}}>{f.oneLiner}</p>}
-        {list(f.domains).length>0 && <div className="row wrap" style={{gap:6,marginTop:8}}>
-          {list(f.domains).slice(0,4).map(d=><span className="tag" key={d}>{d}</span>)}</div>}
-        <div className="row" style={{marginTop:'auto',paddingTop:14,justifyContent:'space-between',gap:8}}>
-          <span className="help" style={{margin:0}}>{f.ideas.length
-            ? f.ideas.length+' open idea'+(f.ideas.length===1?'':'s') : 'No open ideas'}</span>
-          <button className="btn sm" onClick={()=>setOpen(f.id)}>View profile</button>
+        {f.oneLiner ? <p className="bf-one">{f.oneLiner}</p> : <p className="bf-one muted">No one-liner yet.</p>}
+        {list(f.domains).length>0 && <div className="bf-doms">
+          {list(f.domains).slice(0,3).map(d=><span key={d}><Lu n="layers" size={15}/>{d}</span>)}</div>}
+        <div className="bf-foot">
+          <span className="bf-ideas"><Lu n="bulb" size={17}/>{n?n+' open idea'+(n===1?'':'s'):'No open ideas yet'}</span>
+          <button className="bf-view" onClick={()=>setOpen(f.id)}>View profile <Lu n="arrow" size={15}/></button>
         </div>
-      </div>)}
+      </article>})}
     </div>}
 
-    {cur && <FounderSheet f={cur} ideas={cur.ideas} onClose={()=>setOpen(null)}
+    {cur && <FounderSheet f={cur} ideas={cur.ideas} me={me} notify={notify} onClose={()=>setOpen(null)}
       onOpenIdea={i=>{ setOpen(null); onOpenIdea(i.id) }}/>}
   </>;
 }
@@ -5244,7 +5388,7 @@ function BrowseIdeas({me,notify}){
     {profile && rows && (()=>{
       const theirs=rows.filter(x=>x.founderId===profile);
       const f=(theirs[0]&&theirs[0].founder)||{};
-      return <FounderSheet f={f} ideas={theirs} onClose={()=>setProfile(null)}
+      return <FounderSheet f={f} ideas={theirs} me={me} notify={notify} onClose={()=>setProfile(null)}
         onOpenIdea={i=>{ setProfile(null);
           const el=document.getElementById('idea-'+i.id);
           if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); }}/>;
@@ -6191,6 +6335,13 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      or explicitly said "later", and dropping somebody who said later onto
      the tab they just declined is an argument, not a nudge. */
   const [tab,setTab]=useState('browse');
+  /* A founder profile's "Message" and "Invite to connect" land here. */
+  const [inboxOpen,setInboxOpen]=useState(null);
+  useEffect(()=>{
+    const on=e=>{ if(!e.detail) return; setInboxOpen(e.detail); setTab('inbox') };
+    window.addEventListener('vwp:open-thread',on);
+    return ()=>window.removeEventListener('vwp:open-thread',on);
+  },[]);
 
   /* Recomputed every render and read by the banner further down. Deliberately
      the same test the instant board uses for its 'no_link' blocker — two
@@ -7076,11 +7227,12 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
   return <>
     <div className="row" style={{alignItems:'flex-start',marginBottom:6}}>
       <div style={{flex:1}}>
-        <h1>Mentor console</h1>
-        {/* The real model, and the only one: the mentor names their price,
-            the platform adds its fee on top, and the mentor keeps 100% of
-            what they asked for. */}
-        <p className="sub" style={{marginBottom:0}}>You are on the <b>{t.tier}</b> tier — {me.band} of experience.
+        {/* The page is titled by the section it shows (Sept 2026, per the
+            Browse founders sample): a title and one plain line. The tier and
+            price sentence stays, but only where money is the subject. */}
+        <h1 className="sec-t">{(SECTIONS[tab]||SECTIONS.browse)[0]}</h1>
+        <p className="sec-s">{(SECTIONS[tab]||SECTIONS.browse)[1]}</p>
+        {(tab==='setup'||tab==='earn') && <p className="sub" style={{marginBottom:0}}>You are on the <b>{t.tier}</b> tier — {me.band} of experience.
           {myPrice>0
             ? (feeModel==='additive'
               ? <> Founders pay <b>{inr(myTotal)}</b> for a {me.sessionMins||45}-minute session; you keep <b>{inr(myKeep)}</b>,
@@ -7088,7 +7240,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
               : <> Founders pay <b>{inr(myTotal)}</b> for a {me.sessionMins||45}-minute session — exactly the price
                   you set. You keep <b>{inr(myKeep)}</b>; the {feePct}% platform fee, {inr(myTotal-myKeep)}, comes out
                   of it, and your share is yours once the session has taken place.</>)
-            : <> Your sessions are <b>free</b> — set a price under <b>Session setup</b> to charge for them.</>}</p>
+            : <> Your sessions are <b>free</b> — set a price under <b>Session setup</b> to charge for them.</>}</p>}
       </div>
       {/* The Sign out button was here, beside a paragraph about tiers, which
           is not where anybody looks for it. It is in the account menu in the
@@ -7296,18 +7448,20 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       <div><b>Not in touch with the gateway.</b> {load.error}. What you see below may be out of date,
         and changes you make now may not save.</div></div>}
 
-    <div className="card statrow" style={{margin:'16px 0 18px'}}>
-      <div className="stat"><div className="n">{me.rating?me.rating.toFixed(1)+'★':'—'}</div>
-        <div className="l">Rating · {me.reviews} reviews</div></div>
-      <div className="stat"><div className="n">{me.analysis?me.analysis.toFixed(1):'—'}</div>
-        <div className="l">Analysis rigor / 5</div><div className="d up">drives your ranking</div></div>
-      <div className="stat"><div className="n">{me.completion}%</div><div className="l">Completion rate</div>
-        <div className={'d '+(me.cancels12mo>3?'dn':'up')}>{me.cancels12mo} cancels / 12mo</div></div>
-      <div className="stat"><div className="n">{me.sessions}</div><div className="l">Meetings delivered</div></div>
-      <div className="stat"><div className="n">{myPrice>0?inr(myKeep):'Free'}</div>
-        <div className="l">You earn per meeting</div>
-        <div className="d up">{myPrice>0?'founder pays '+inr(myTotal):'no charge'}</div></div>
-      <div className="stat"><div className="n">{verifiedCount}/4</div><div className="l">Verifications passed</div></div>
+    <div className="statrow stat-cards" style={{margin:'18px 0 18px'}}>
+      <div className="stat"><div className="sn"><Lu n="star"/><div className="n">{me.rating?me.rating.toFixed(1):'—'}</div></div>
+        <div className="l">Rating</div><div className="d">{me.reviews} review{me.reviews===1?'':'s'}</div></div>
+      <div className="stat"><div className="sn"><Lu n="bars"/><div className="n">{me.analysis?me.analysis.toFixed(1):'—'}<small> / 5</small></div></div>
+        <div className="l">Analysis rigor</div><div className="d">drives your ranking</div></div>
+      <div className="stat"><div className="sn"><Lu n="pct"/><div className="n">{me.completion}%</div></div><div className="l">Completion rate</div>
+        <div className={'d '+(me.cancels12mo>3?'dn':'')}>{me.cancels12mo} cancels / 12mo</div></div>
+      <div className="stat"><div className="sn"><Lu n="cal"/><div className="n">{me.sessions}</div></div><div className="l">Meetings delivered</div>
+        <div className="d">all time</div></div>
+      <div className="stat"><div className="sn"><Lu n="rupee"/><div className="n">{myPrice>0?inr(myKeep):'Free'}</div></div>
+        <div className="l">Your share</div>
+        <div className="d">{myPrice>0?'per meeting · founder pays '+inr(myTotal):'no charge'}</div></div>
+      <div className="stat"><div className="sn"><Lu n="shield"/><div className="n">{verifiedCount}/4</div></div><div className="l">Verifications</div>
+        <div className="d">checked by our team</div></div>
       {me.minPrice>0 && <div className="stat">
         <div className="n">{money(me.minPrice,me.currency)}–{money(me.maxPrice,me.currency)}</div>
         <div className="l">Your listed range</div>
@@ -7376,7 +7530,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
     {tab==='browse' && <BrowseIdeas me={me} notify={notify}/>}
 
 
-    {tab==='founders' && <BrowseFounders notify={notify} onOpenIdea={id=>{
+    {tab==='founders' && <BrowseFounders me={me} notify={notify} onOpenIdea={id=>{
       setTab('browse');
       /* The ideas tab loads its cards after it mounts; look for this one for a
          few seconds and bring it into view once it is there. */
@@ -7387,7 +7541,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
     {tab==='payout' && <PayoutSetup me={me} notify={notify}/>}
 
-    {tab==='inbox' && <Inbox me={me} notify={notify}/>}
+    {tab==='inbox' && <Inbox me={me} notify={notify} openId={inboxOpen}/>}
 
     {proposing && <ProposeSheet booking={proposing} me={me}
       onSend={sendProposal} onClose={()=>setProposing(null)}/>}
