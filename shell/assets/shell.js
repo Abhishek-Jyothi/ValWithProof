@@ -582,18 +582,12 @@ el.form.addEventListener('submit', async (e) => {
    enough to read at a glance, and it comes from /api/modules rather than being
    typed here twice. */
 
-const RAIL_LINES = {
-  home: 'Write it once, run all three',
-  mentors: 'The whole verified catalog',
-};
-
 function describeRail() {
   document.querySelectorAll('.nav-item[data-route]').forEach((a) => {
-    if (a.querySelector('.nav-sub')) return;
-    const route = a.dataset.route;
-    const mod = MODULES.find((m) => m.id === route);
-    const line = RAIL_LINES[route] ?? mod?.tagline;
-    if (!line) return;
+    /* The one-line captions under each section were removed (30 Sept 2026):
+       the names carry the rail on their own. The row structure below stays,
+       because the collapsed rail folds on `.nav-body`. */
+    if (a.querySelector('.nav-body')) return;
 
     /* The label, the price mark and the dot were direct children. They move
        into a row of their own so the description can sit under them rather
@@ -617,11 +611,6 @@ function describeRail() {
     const body = document.createElement('span');
     body.className = 'nav-body';
     body.appendChild(top);
-
-    const sub = document.createElement('span');
-    sub.className = 'nav-sub';
-    sub.textContent = line;
-    body.appendChild(sub);
 
     if (icon) a.appendChild(icon);
     a.appendChild(body);
