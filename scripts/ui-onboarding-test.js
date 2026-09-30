@@ -169,8 +169,10 @@ async function main() {
         n: d.length,
         labels: d.map((x) => x.querySelector('.tx b').textContent),
         sideBySide: r.length === 2 && Math.abs(r[0].top - r[1].top) < 2 && r[1].left >= r[0].right - 2,
+        /* Two cards with a gutter either side since the Sept 2026 redesign,
+           not edge-to-edge panels: together they still take most of it. */
         coversWidth: r.length === 2
-          && (r[0].width + r[1].width) >= window.innerWidth - 2,
+          && (r[0].width + r[1].width) >= window.innerWidth * 0.8,
         tallEnough: r.every((x) => x.height >= window.innerHeight * 0.45),
         pageScrolls: document.documentElement.scrollHeight > window.innerHeight + 2,
       };
@@ -200,7 +202,7 @@ async function main() {
     const stacked = await p2.evaluate(() => {
       const r = Array.prototype.slice.call(document.querySelectorAll('.door'))
         .map((x) => x.getBoundingClientRect());
-      return { over: r[1].top >= r[0].bottom - 2, full: r.every((x) => x.width >= window.innerWidth - 2) };
+      return { over: r[1].top >= r[0].bottom - 2, full: r.every((x) => x.width >= window.innerWidth - 40) };
     });
     ok('on a phone they stack instead', stacked.over && stacked.full, JSON.stringify(stacked));
     ok('nothing threw in the page', errs.length === 0, errs.slice(0, 3).join(' | '));
