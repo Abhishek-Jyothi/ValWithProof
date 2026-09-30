@@ -1469,7 +1469,7 @@ export async function mentorView(root, id) {
               + 'the meeting and you join.',
         live: true,
         on: meetKind === 'instant',
-        off: !availableNow(),
+        off: !availableNow() || (instantReady ? instantReady.reason === 'unpaid' : !paid),
         /* Why they cannot be rung, said as a fact about the world rather than
            about a setting. "Not marked available" described a checkbox the
            founder cannot see and made the product sound like it was withholding
@@ -1477,7 +1477,15 @@ export async function mentorView(root, id) {
            other end, so a ring would run its three minutes against an empty
            room. Booking is the thing that works when somebody is away, so that
            is what the sentence points at. */
-        reason: `${first} is not at their desk right now, so there is nothing to ring. `
+        reason: (instantReady ? instantReady.reason === 'unpaid' : !paid)
+          /* Paid founders only (Sept 2026). The gateway refuses the ring too;
+             this says why before anybody clicks. */
+          ? (paid
+            ? 'Instant meetings are for paid sessions only. Book and pay for a session with '
+              + `${first} to unlock instant meetings with them.`
+            : `Instant meetings are for paid sessions only, and ${first}'s sessions are free. `
+              + 'Choose an hour on the calendar instead.')
+          : `${first} is not at their desk right now, so there is nothing to ring. `
           + (openHours
             ? 'Choose an hour on the calendar and send a request — or check back: this turns on '
               + 'by itself whenever they have their console open.'

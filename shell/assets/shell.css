@@ -396,6 +396,11 @@ body.rail-collapsed .nav-tag { display: none; }
   line-height: 1.55;
 }
 .rail-foot b { color: var(--text); font-weight: 600; display: block; margin-bottom: 3px; font-size: 13px; }
+.rail-contact { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rail-contact a { color: var(--text-2); text-decoration: none; display: inline-flex; align-items: center; }
+.rail-contact > a { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rail-contact a:hover { color: var(--text); }
+.rail-soc { display: inline-flex; gap: 8px; flex: none; }
 
 /* ── main column ────────────────────────────────────────────────────────── */
 

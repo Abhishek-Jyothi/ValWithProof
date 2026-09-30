@@ -55,6 +55,27 @@ async function call(who, method, path, body) {
   return { status: res.status, data };
 }
 
+/* Instant meetings are for PAID founders only (Sept 2026). Before an instant
+   request the founder buys the session the way the payment sheet does in
+   simulated mode: agree to the terms, open the order, confirm it. A request
+   that goes through spends that ticket, so the next one buys another. */
+const _ticket = new Map();
+async function ring(who, body) {
+  if (!_ticket.get(who)) {
+    const doc = await call(who, 'GET', '/api/terms?role=founder');
+    if (doc.data?.terms?.version) await call(who, 'POST', '/api/terms/accept', { version: doc.data.terms.version });
+    const b = await call(who, 'POST', '/api/expert/book', {
+      mentorId: body.mentorId, source: 'experts', topic: 'Instant', idempotencyKey: `t-${Math.random().toString(36).slice(2)}`,
+    });
+    const orderId = b.data?.payment?.orderId;
+    if (orderId) await call(who, 'POST', '/api/payments/confirm', { orderId });
+    _ticket.set(who, true);
+  }
+  const r = await call(who, 'POST', '/api/instant/request', body);
+  if (r.status === 201 && !r.data?.replayed) _ticket.set(who, false);
+  return r;
+}
+
 function tap(who) {
   const seen = [];
   const ctrl = new AbortController();
@@ -107,7 +128,7 @@ head('SETUP');
 const reg = await call('m', 'POST', '/api/auth/mentor/register', {
   name: 'Probe Mentor', email: `pm.${stamp}@example.com`, password: 'mentor-pass-1',
   occupation: 'ex-VP', company: 'Co', band: '10-14 yrs',
-  expertise: ['Ops'], domains: ['SaaS'], priceMode: 'free', sessionPriceInr: 0, sessionMins: 30,
+  expertise: ['Ops'], domains: ['SaaS'], priceMode: 'paid', sessionPriceInr: 500, sessionMins: 30,
 });
 const mentorId = reg.data?.mentor?.id;
 ok('mentor applied', reg.status === 201, `status ${reg.status} ${JSON.stringify(reg.data).slice(0,200)}`);
@@ -120,7 +141,7 @@ ok('admin signed in', adminLogin.status === 200, `status ${adminLogin.status}`);
 
 const act = await call('a', 'PATCH', `/api/mentors/${mentorId}`, {
   status: 'active', idVerified: true, linkedinVerified: true, companyVerified: true,
-  priceMode: 'free', sessionPriceInr: 0, avail: { [dayAt(1)]: [7, 9] },
+  priceMode: 'paid', sessionPriceInr: 500, avail: { [dayAt(1)]: [7, 9] },
 });
 ok('mentor activated', act.status === 200, `status ${act.status}`);
 
@@ -139,7 +160,7 @@ const mDoc = await call('m', 'GET', '/api/terms?role=mentor');
 if (mDoc.data?.terms?.version) await call('m', 'POST', '/api/terms/accept', { version: mDoc.data.terms.version });
 
 head('PRECONDITIONS');
-const before = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'pricing', sessionMins: 30 });
+const before = await ring('f', { mentorId, goal: 'pricing', sessionMins: 30 });
 ok('not-available refuses with 409 not_available', before.status === 409 && before.data?.error === 'not_available',
   `status ${before.status} ${JSON.stringify(before.data).slice(0,200)}`);
 
@@ -149,7 +170,7 @@ ok('a beat from a mentor with no room does not put them on the board',
   beat1.status === 200 && beat1.data?.live === false && beat1.data?.blocker === 'no_link',
   `status ${beat1.status} ${JSON.stringify(beat1.data)}`);
 
-const stillNo = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'pricing', sessionMins: 30 });
+const stillNo = await ring('f', { mentorId, goal: 'pricing', sessionMins: 30 });
 ok('so a founder still cannot ring them', stillNo.status === 409,
   `status ${stillNo.status} ${JSON.stringify(stillNo.data).slice(0,200)}`);
 
@@ -179,7 +200,7 @@ await new Promise((r) => setTimeout(r, 4300));
 const bye = await call('m', 'POST', '/api/mentor/presence', { leaving: true });
 ok('closing the console takes them off the board immediately',
   bye.data?.live === false && bye.data?.availableUntil === 0, JSON.stringify(bye.data));
-const afterBye = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'x', sessionMins: 30 });
+const afterBye = await ring('f', { mentorId, goal: 'x', sessionMins: 30 });
 ok('and a founder can no longer ring a console that is not open', afterBye.status === 409,
   `status ${afterBye.status} ${JSON.stringify(afterBye.data).slice(0,160)}`);
 
@@ -193,7 +214,7 @@ const fTap = tap('f'); await fTap.ready; await new Promise(r => setTimeout(r, 40
 /* A window sent by an older founder app is ignored rather than refused — it
    was a choice that is no longer theirs to make, and a tab left open since
    last week should still be able to ring somebody. */
-const asked = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'Pricing, quickly', sessionMins: 30, confirmMins: 7 });
+const asked = await ring('f', { mentorId, goal: 'Pricing, quickly', sessionMins: 30, confirmMins: 7 });
 ok('the request is accepted by the gateway', asked.status === 201, `status ${asked.status} ${JSON.stringify(asked.data).slice(0,300)}`);
 const reqId = asked.data?.request?.id;
 const reserved = asked.data?.request?.meetingId;
@@ -278,7 +299,7 @@ const sneak = await call('f', 'POST', '/api/meetings', { id: reserved, mentorId,
 ok('nor create it themselves with the reserved id', sneak.status === 409 && sneak.data?.error === 'not_started',
   `status ${sneak.status} ${JSON.stringify(sneak.data).slice(0,160)}`);
 
-const pressAgain = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'again', sessionMins: 30 });
+const pressAgain = await ring('f', { mentorId, goal: 'again', sessionMins: 30 });
 ok('asking again while confirmed replays the same request',
   pressAgain.status === 200 && pressAgain.data?.replayed === true && pressAgain.data?.request?.id === reqId,
   `status ${pressAgain.status} ${JSON.stringify(pressAgain.data).slice(0,160)}`);
@@ -321,13 +342,13 @@ const closed = await call('m', 'PATCH', `/api/meetings/${meetingId}`, { status: 
 ok('the meeting can be closed', closed.status === 200, `status ${closed.status} ${JSON.stringify(closed.data).slice(0,200)}`);
 
 head('THE WAYS OUT');
-const d1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'decline me', sessionMins: 30 });
+const d1 = await ring('f', { mentorId, goal: 'decline me', sessionMins: 30 });
 const dec = await call('m', 'POST', `/api/instant/${d1.data?.request?.id}/decline`);
 ok('the mentor can decline', dec.status === 200 && dec.data?.request?.status === 'declined', `status ${dec.status}`);
 const decTold = await fTap.wait('instant-update', (d) => d?.id === d1.data?.request?.id && d?.status === 'declined', 6000);
 ok('and the founder is told', Boolean(decTold));
 
-const c1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'cancel me', sessionMins: 30 });
+const c1 = await ring('f', { mentorId, goal: 'cancel me', sessionMins: 30 });
 const c1Id = c1.data?.request?.id;
 await call('m', 'POST', `/api/instant/${c1Id}/confirm`, { startMins: 5 });
 const fCancel = await call('f', 'POST', `/api/instant/${c1Id}/cancel`);
@@ -338,7 +359,7 @@ ok('and the mentor console is told', Boolean(mCancelled));
 const startCancelled = await call('m', 'POST', `/api/instant/${c1Id}/start`);
 ok('a cancelled meeting cannot be started', startCancelled.status === 409, `status ${startCancelled.status}`);
 
-const w1 = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'withdraw', sessionMins: 30 });
+const w1 = await ring('f', { mentorId, goal: 'withdraw', sessionMins: 30 });
 const w1Id = w1.data?.request?.id;
 const noWithdraw = await call('m', 'POST', `/api/instant/${w1Id}/withdraw`);
 ok('there is nothing to withdraw before a confirm', noWithdraw.status === 409, `status ${noWithdraw.status}`);

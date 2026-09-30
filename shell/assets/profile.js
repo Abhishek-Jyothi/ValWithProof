@@ -398,6 +398,10 @@ function body(t) {
       <div class="fp-row">
         ${text('website', 'Website', 'petcarelabs.com')}
         ${text('linkedin', 'LinkedIn', 'linkedin.com/in/…')}
+      </div>
+      <div class="fp-row">
+        ${text('whatsapp', 'WhatsApp number (optional)', '+91 98765 43210')}
+        <div></div>
       </div>`;
   }
 

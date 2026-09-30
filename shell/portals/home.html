@@ -61,6 +61,10 @@
    "url": "https://www.valwithproof.com/",
    "logo": "https://www.valwithproof.com/assets/favicon-512.png",
    "email": "contact@valwithproof.com",
+   "sameAs": [
+    "https://www.linkedin.com/company/valwithproof/",
+    "https://www.instagram.com/valwithproof/"
+   ],
    "founder": {
     "@type": "Person",
     "name": "Abhishek Jyothi",
@@ -153,8 +157,7 @@
 <style>
 /* ══ front page, v5 (Sept 2026) — built from Abhishek's mockup ═══════════════
    Navy hero with the mentor-call photo, teal actions, a warm paper ground for
-   the sections, tinted feature cards, a stepped "how it works", the six-stage
-   tracker on a mint band, a mentor pitch with the photo, a boxed FAQ, the team
+   the sections, tinted feature cards, a stepped "how it works", a mentor pitch with the photo, a boxed FAQ, the team
    row, and a navy closing band with a mountain at dusk. Tokens below; the
    hero, closing band and footer are navy in both themes. */
 :root{
@@ -289,22 +292,6 @@ a{color:inherit;text-decoration:none}
   .hw li:not(:last-child)::after,.hw li:not(:last-child)::before{display:none}
 }
 
-/* tracker */
-.trk{background:var(--v-mint);border-top-color:var(--v-mint-line)}
-.tl{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;list-style:none;margin:0;padding:0}
-.tl::before{content:'';position:absolute;left:12px;right:12px;top:12px;height:2px;background:var(--v-teal);opacity:.55}
-.tl li{position:relative;display:flex;flex-direction:column;gap:14px}
-.tl .dot{position:relative;z-index:1;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
-  background:var(--v-teal);color:var(--v-teal-ink);font-size:12px;font-weight:700;box-shadow:0 0 0 4px var(--v-mint)}
-.tl .cd{flex:1;display:flex;flex-direction:column;gap:8px;padding:18px 16px;border-radius:12px;background:var(--v-card);
-  border:1px solid var(--v-mint-line);transition:transform .2s ease,box-shadow .2s ease}
-.tl li:hover .cd{transform:translateY(-3px);box-shadow:0 14px 28px -20px rgba(11,27,46,.35)}
-.tl .cd svg{width:24px;height:24px;fill:none;stroke:var(--v-ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.tl .cd b{margin-top:6px;font-size:15px;font-weight:700;color:var(--v-ink)}
-.tl .cd p{margin:0;font-size:13.5px;line-height:1.5;color:var(--v-muted)}
-@media (max-width:1024px){.tl{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}.tl::before{display:none}}
-@media (max-width:560px){.tl{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
 /* for mentors */
 .fm{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(32px,5vw,72px);align-items:center}
 .fm h2{margin:16px 0 0;font-size:clamp(28px,3vw,38px);line-height:1.15;font-weight:700;letter-spacing:-.03em;color:var(--v-ink)}
@@ -366,6 +353,13 @@ details[open] .pm{transform:rotate(45deg)}
 .vf .vh-brand{font-size:16px}.vf .vh-brand img{width:28px;height:28px}
 .vf nav{margin-left:auto;display:flex;gap:22px}
 .vf nav a:hover{color:#fff}
+.vf-contact{border-top:1px solid rgba(255,255,255,.08);padding-top:16px!important;padding-bottom:22px!important}
+.vf-contact a{display:inline-flex;align-items:center;gap:8px;color:rgba(255,255,255,.78);text-decoration:none;transition:color .15s ease}
+.vf-contact a:hover{color:#fff}
+.vf-contact a:hover svg{color:var(--v-teal)}
+.vf-contact svg{flex:none;transition:color .15s ease}
+.vf-soc{margin-left:auto;display:flex;gap:18px}
+@media (max-width:560px){.vf-soc{margin-left:0}}
 
 /* mentor catalog head (the section opens from "Browse mentors") */
 #mentors .sec-h{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:24px}
@@ -381,8 +375,8 @@ details[open] .pm{transform:rotate(45deg)}
 .vhero-in > :nth-child(4){animation-delay:.18s}.vhero-in > :nth-child(5){animation-delay:.24s}
 @media (prefers-reduced-motion:reduce){
   .vhero-in > *{animation:none}
-  .fc,.tl .cd,.tmc,.bt,.bt svg,.fc .go svg,.pm{transition:none}
-  .fc:hover,.tl li:hover .cd,.tmc:hover{transform:none}
+  .fc,.tmc,.bt,.bt svg,.fc .go svg,.pm{transition:none}
+  .fc:hover,.tmc:hover{transform:none}
 }
 
 
@@ -456,7 +450,6 @@ details[open] .pm{transform:rotate(45deg)}
       <a href="#features">Features</a>
       <a href="#mentors">Browse mentors</a>
       <a href="#how">How it works</a>
-      <a href="#tracker">Success tracker</a>
       <a href="#faq">FAQ</a>
       <a href="#team">Team</a>
     </nav>
@@ -559,24 +552,6 @@ details[open] .pm{transform:rotate(45deg)}
     </div>
   </section>
 
-  <section class="sec trk" id="tracker">
-    <div class="wrap">
-      <div class="sh">
-        <span class="kk">Founder Success Tracker</span>
-        <h2>Three months. Six stages. A mentor at every stage.</h2>
-        <p>Track your progress from idea to scale with guidance from experienced mentors. Upload evidence at each stage and see what’s next.</p>
-      </div>
-      <ol class="tl">
-        <li><span class="dot">1</span><div class="cd"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3Z"/></svg><b>Idea defined</b><p>Validate the problem and who it affects.</p></div></li>
-        <li><span class="dot">2</span><div class="cd"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-4M12 16V8M17 16V5"/></svg><b>Market validated</b><p>Interviews, surveys and real demand signals.</p></div></li>
-        <li><span class="dot">3</span><div class="cd"><svg viewBox="0 0 24 24"><path d="m12 2.8 8 4.6v9.2l-8 4.6-8-4.6V7.4Z"/><path d="m4 7.4 8 4.6 8-4.6M12 12v9.2"/></svg><b>MVP developed</b><p>Build and ship the smallest product that proves the idea.</p></div></li>
-        <li><span class="dot">4</span><div class="cd"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/></svg><b>First customer</b><p>Get your first paying customer.</p></div></li>
-        <li><span class="dot">5</span><div class="cd"><svg viewBox="0 0 24 24"><path d="M6 4h12M6 9h12M6 4c5 0 8 2 8 5s-3 5-8 5l8 7"/></svg><b>Revenue generated</b><p>Turn it into a sustainable business with real numbers.</p></div></li>
-        <li><span class="dot">6</span><div class="cd"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-3M12 16V9M17 16V5"/><path d="m14 5 3-3 3 3"/></svg><b>Business scaled</b><p>Explore new markets, hiring and what comes next.</p></div></li>
-      </ol>
-    </div>
-  </section>
-
   <section class="sec" id="for-mentors">
     <div class="wrap fm">
       <div>
@@ -605,10 +580,6 @@ details[open] .pm{transform:rotate(45deg)}
         <details>
           <summary>Do I have to describe my idea three times?<span class="pm" aria-hidden="true"></span></summary>
           <p>No — once. It is the only input in the product. The report scores it, the API engine reads it for the capabilities it implies, and the expert brief is matched on the same text. Change it on the Idea dashboard and every feature picks up the new one.</p>
-        </details>
-        <details>
-          <summary>What is the Founder Success Tracker?<span class="pm" aria-hidden="true"></span></summary>
-          <p>A 90-day path from a defined idea to a scaled business, in six stages. At each stage you meet a mentor for that stage's kind of help, then upload proof of the milestone — a document, a screenshot or a link. The proof moves you to the next stage, and only the mentor you met for that stage can open it.</p>
         </details>
         <details>
           <summary>What does it cost?<span class="pm" aria-hidden="true"></span></summary>
@@ -708,9 +679,16 @@ details[open] .pm{transform:rotate(45deg)}
     <nav aria-label="Footer">
       <a href="/terms">Terms</a>
       <a href="/privacy">Privacy</a>
-      <a href="mailto:contact@valwithproof.com">Contact</a>
       <a href="/sign-in">Sign in</a>
     </nav>
+  </div>
+  <!-- Contact and social (Sept 2026). -->
+  <div class="wrap vf-contact" id="contact">
+    <a class="vf-mail" href="mailto:contact@valwithproof.com"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>contact@valwithproof.com</span></a>
+    <div class="vf-soc" aria-label="ValWithProof on social media">
+      <a href="https://www.linkedin.com/company/valwithproof/" target="_blank" rel="noopener" aria-label="ValWithProof on LinkedIn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.5V16.5M8 7.6v.01M12 16.5v-3.4a2.3 2.3 0 0 1 4.6 0v3.4M12 10.5v6"/></svg><span>LinkedIn</span></a>
+      <a href="https://www.instagram.com/valwithproof/" target="_blank" rel="noopener" aria-label="ValWithProof on Instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7v.01"/></svg><span>Instagram</span></a>
+    </div>
   </div>
 </footer>
 

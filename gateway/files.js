@@ -189,8 +189,8 @@ function looksRight(buf, spec) {
 /**
  * Validate an upload without storing it — the same type allowlist, size caps
  * and leading-bytes check as put(). For callers that keep the bytes somewhere
- * other than data/uploads (the success tracker keeps proofs in the durable
- * store, because data/uploads does not survive a redeploy on a disk-less host).
+ * other than data/uploads (data/uploads does not survive a redeploy on a
+ * disk-less host).
  */
 export function inspect({ dataUrl, name, maxBytes = null }) {
   const m = /^data:([a-zA-Z0-9!#$&^_.+-]+\/[a-zA-Z0-9!#$&^_.+-]+);base64,([\s\S]+)$/.exec(String(dataUrl ?? ''));

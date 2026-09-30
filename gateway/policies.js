@@ -55,6 +55,8 @@ export const OPERATOR = {
   constitution: 'a sole proprietorship',
   site: 'https://www.valwithproof.com',
   contactEmail: 'contact@valwithproof.com',
+  linkedin: 'https://www.linkedin.com/company/valwithproof/',
+  instagram: 'https://www.instagram.com/valwithproof/',
   jurisdiction: 'Hyderabad, Telangana, India',
 };
 
@@ -67,7 +69,7 @@ export const FOUNDER_TERMS = {
      that way — it refunds in full outside 24 hours, and in full whenever the
      session was never agreed. Everyone is asked to accept again, which is
      what a version is for. */
-  version: '2026-09-05',
+  version: '2026-09-30',
   title: 'Founder Terms & Conditions',
   lede: 'By booking and paying for a mentoring session, the Founder agrees to the following terms:',
   clauses: [
@@ -91,7 +93,9 @@ export const FOUNDER_TERMS = {
         + 'refunded. If the Founder cancels within 24 hours of the start time, 50% of the amount is '
         + 'refunded and the remainder is retained towards platform and processing costs. If the '
         + 'Founder does not attend a confirmed session, no refund is due. If the mentor cancels or '
-        + 'does not attend, the Founder is refunded in full and ValWithProof retains no fee. Where '
+        + 'does not attend at the scheduled time (joining more than 15 minutes after the scheduled '
+        + 'start counts as not attending), the Founder is refunded in full and ValWithProof retains '
+        + 'no fee. Where '
         + 'the meeting could not take place for technical reasons, or neither side attended, the '
         + 'Founder is refunded in full. Refunds are issued to the original payment method through '
         + 'Razorpay and typically reach the account within 5–7 working days.',
@@ -132,7 +136,7 @@ export const MENTOR_TERMS = {
      re-asks on a version change, so every mentor sees the new arrangement
      before their next session rather than discovering it when the money
      arrives differently. That is the whole reason the version is a field. */
-  version: '2026-09-12',
+  version: '2026-09-30',
   title: 'Mentor Terms & Conditions',
   lede: 'By accepting and conducting a mentoring session, the Mentor agrees to the following terms:',
   clauses: [
@@ -154,7 +158,9 @@ export const MENTOR_TERMS = {
     },
     {
       heading: 'Not attending',
-      body: 'If the Mentor does not attend a confirmed session, or cancels it, the Mentor is paid '
+      body: 'The Mentor must attend each confirmed session at its scheduled time. Joining more '
+        + 'than 15 minutes after the scheduled start counts as not attending. '
+        + 'If the Mentor does not attend a confirmed session, or cancels it, the Mentor is paid '
         + 'nothing, ValWithProof retains no fee, and the Founder is refunded in full. Repeated '
         + 'non-attendance may end the Mentor’s listing.',
     },
@@ -446,7 +452,9 @@ ${sections}
   ${esc(OPERATOR.platform)} · ${esc(OPERATOR.legalName)} (${esc(OPERATOR.constitution)})<br>
   ${esc(OPERATOR.jurisdiction)}<br>
   <a href="mailto:${esc(OPERATOR.contactEmail)}">${esc(OPERATOR.contactEmail)}</a> ·
-  <a href="${esc(OPERATOR.site)}">${esc(OPERATOR.site)}</a>
+  <a href="${esc(OPERATOR.site)}">${esc(OPERATOR.site)}</a><br>
+  <a href="${esc(OPERATOR.linkedin)}" rel="noopener">LinkedIn</a> ·
+  <a href="${esc(OPERATOR.instagram)}" rel="noopener">Instagram</a>
 </footer>
 </div>
 </body>

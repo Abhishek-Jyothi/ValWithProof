@@ -43,6 +43,10 @@ const TEXT = {
   oneLiner:   180,
   website:    200,
   linkedin:   200,
+  /* A WhatsApp number, optional. Only the admin portal ever reads it — the
+     team uses it to message a founder about a booked meeting (see
+     gateway/whatsapp.js). Never on the public profile. */
+  whatsapp:   24,
   stage:      40,
   market:     60,
   teamSize:   24,

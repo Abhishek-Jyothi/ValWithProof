@@ -106,9 +106,6 @@ export const KINDS = {
   'account-locked': { ring: false, icon: 'lock', title: 'Account locked' },
   'account-unlocked': { ring: false, icon: 'check', title: 'Account restored' },
   'investor-intro': { ring: false, icon: 'spark', title: 'Investor interest' },
-  /* A founder moved a stage on the Success Tracker — sent to the mentor whose
-     meeting that stage was. Quiet: nobody is waiting on the other end. */
-  'tracker-update': { ring: false, icon: 'check', title: 'Founder update' },
   /* An administrator worked a misuse report this person filed. Quiet, and
      drawn with the lock both consoles already have — it is a safety matter,
      and a new icon name would draw as a dot in any console that predates it. */

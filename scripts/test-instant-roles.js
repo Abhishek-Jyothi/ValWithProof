@@ -62,6 +62,27 @@ async function call(from, method, path, body) {
   return { status: res.status, data };
 }
 
+/* Instant meetings are for PAID founders only (Sept 2026). Before an instant
+   request the founder buys the session the way the payment sheet does in
+   simulated mode: agree to the terms, open the order, confirm it. A request
+   that goes through spends that ticket, so the next one buys another. */
+const _ticket = new Map();
+async function ring(who, body) {
+  if (!_ticket.get(who)) {
+    const doc = await call(who, 'GET', '/api/terms?role=founder');
+    if (doc.data?.terms?.version) await call(who, 'POST', '/api/terms/accept', { version: doc.data.terms.version });
+    const b = await call(who, 'POST', '/api/expert/book', {
+      mentorId: body.mentorId, source: 'experts', topic: 'Instant', idempotencyKey: `t-${Math.random().toString(36).slice(2)}`,
+    });
+    const orderId = b.data?.payment?.orderId;
+    if (orderId) await call(who, 'POST', '/api/payments/confirm', { orderId });
+    _ticket.set(who, true);
+  }
+  const r = await call(who, 'POST', '/api/instant/request', body);
+  if (r.status === 201 && !r.data?.replayed) _ticket.set(who, false);
+  return r;
+}
+
 const stamp = Math.random().toString(36).slice(2, 9);
 
 /* ── setup ─────────────────────────────────────────────────────────────── */
@@ -70,7 +91,7 @@ head('SETUP — three sign-ins, one browser');
 const reg = await call('/mentor', 'POST', '/api/auth/mentor/register', {
   name: 'Both Hats Mentor', email: `bh.m.${stamp}@example.com`, password: 'mentor-pass-1',
   occupation: 'ex-VP', company: 'Co', band: '10-14 yrs',
-  expertise: ['Ops'], domains: ['SaaS'], priceMode: 'free', sessionPriceInr: 0, sessionMins: 30,
+  expertise: ['Ops'], domains: ['SaaS'], priceMode: 'paid', sessionPriceInr: 500, sessionMins: 30,
 });
 const mentorId = reg.data?.mentor?.id;
 ok('mentor applied', reg.status === 201, `status ${reg.status}`);
@@ -83,7 +104,7 @@ ok('admin signed in', adminLogin.status === 200, `status ${adminLogin.status}`);
 
 const act = await call('/admin', 'PATCH', `/api/mentors/${mentorId}`, {
   status: 'active', idVerified: true, linkedinVerified: true, companyVerified: true,
-  priceMode: 'free', sessionPriceInr: 0, meetLink: 'https://meet.google.com/abc-defg-hij',
+  priceMode: 'paid', sessionPriceInr: 500, meetLink: 'https://meet.google.com/abc-defg-hij',
 });
 ok('mentor activated with a room', act.status === 200, `status ${act.status}`);
 await call('/mentor', 'POST', '/api/security/nda/sign', {});   // the Mentor Confidentiality Agreement
@@ -133,7 +154,7 @@ head('THE REQUEST — the founder asks the mentor they are also signed in as');
 const beat = await call('/mentor', 'POST', '/api/mentor/presence', {});
 ok('the mentor console is on the board', beat.data?.live === true, JSON.stringify(beat.data));
 
-const asked = await call('/f/experts', 'POST', '/api/instant/request', {
+const asked = await ring('/f/experts', {
   mentorId, goal: 'ten spare minutes?', sessionMins: 30,
 });
 const requestId = asked.data?.request?.id;

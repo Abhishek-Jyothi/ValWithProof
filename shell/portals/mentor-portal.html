@@ -663,6 +663,18 @@ h3{font-size:13px;margin:0 0 8px}
 .vbadge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;
   color:var(--g700);background:var(--g100);border-radius:999px;padding:2px 7px;border:1px solid var(--th-teal-line,#B9EAE7)}
 
+.earn-rule{padding:16px 18px}
+.earn-rule-hd{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:12px}
+.earn-rule-hd .ico{color:#16B8B0}
+.earn-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.earn-steps li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px}
+.earn-steps li>span{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--ink);color:var(--th-on-strong,#fff)}
+.earn-steps b{font-size:13px}
+.earn-steps p{margin:3px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45}
+.earn-hd{display:flex;gap:10px;align-items:baseline;padding:14px 16px;border-bottom:1px solid var(--line)}
+.earn-scroll{overflow-x:auto}
+.earn-t{min-width:720px}
+@media(max-width:760px){.earn-steps{grid-template-columns:minmax(0,1fr)}}
 .banner{display:flex;gap:11px;border-radius:11px;padding:12px 14px;font-size:12.5px;margin-bottom:18px;
   background:var(--g50);border:1px solid var(--line);color:var(--ink2)}
 .banner b{color:var(--g900)}
@@ -1290,24 +1302,6 @@ tr:last-child td{border-bottom:0}
    Cards rather than rows: an idea is a paragraph, and a paragraph in a list
    row is a paragraph nobody reads.                                          */
 .ideagrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
-/* ── Founder updates (Success Tracker) ── */
-.fu-feed .item{align-items:flex-start}
-.fu-dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none;margin-top:6px}
-.fu-dot.on{background:#16B8B0}
-.fu-stages{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
-.fu-s{border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:11.5px;line-height:1.35;color:var(--muted);background:var(--th-surface,#fff);text-align:left;cursor:default}
-.fu-s b{display:block;font-size:12px;color:var(--ink2)}
-.fu-s.completed{background:var(--g50)}
-.fu-s.completed b{color:var(--ink)}
-.fu-s.current{border-color:var(--ink)}
-.fu-s.mine{box-shadow:inset 0 0 0 1.5px #16B8B0;cursor:pointer}
-.fu-s.sel{background:var(--g100,#F5F5F5)}
-.fu-bar{height:5px;border-radius:99px;background:var(--g50);overflow:hidden;margin-top:10px}
-.fu-bar i{display:block;height:100%;background:var(--ink)}
-.fu-proof{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.fu-files{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.fu-file{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none;background:var(--g50)}
-@media(max-width:700px){.fu-stages{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ideacard{display:flex;flex-direction:column}
 .ideacard-t{margin:13px 0 0;font-size:15.5px;font-weight:650;letter-spacing:-.01em;line-height:1.35}
 .ideacard-x{margin:7px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink2);
@@ -1623,6 +1617,80 @@ body:has(.console) h1{letter-spacing:-.025em}
 <link rel="stylesheet" href="/assets/theme.css">
 <link rel="stylesheet" href="/assets/shadcn.css">
 <link rel="stylesheet" href="/assets/motion.css">
+
+<!-- ══ Mentor console, founder-app parity (Sept 2026) ══════════════════════
+     The mentor portal should read as the same product as the founder app.
+     These rules take the founder shell's own measurements (shadcn.css,
+     "sidebar feature icons v3" and "sidebar, larger") and apply them to the
+     console's rail: a 288px rail, 48px white tiles with a hairline and soft
+     shadow that lift on hover, a solid black tile for the current section,
+     15.5px labels over 13px descriptions, the same brand lockup size, the
+     same account chip (round avatar, uppercase role), the same rail footer
+     card with contact links, and the same card surfaces in the page. -->
+<style>
+@media(min-width:1001px){
+  body:has(.console){--rail:288px}
+  body:not(.mrail-off):has(.console) .topbar .logo{font-size:21px !important;gap:11px}
+  body:not(.mrail-off):has(.console) .topbar .logo .mark{width:38px !important;height:38px !important;border-radius:10px}
+  body:not(.mrail-off) .console>.tabwrap{padding:80px 14px 16px}
+  body:not(.mrail-off) .console>.tabwrap::before{content:none}
+  body:not(.mrail-off) .console .tabs{gap:2px}
+  body:not(.mrail-off) .console .tabs button{padding:6px 10px !important;gap:14px !important;border-radius:12px;background:transparent}
+  body:not(.mrail-off) .console .nl{flex:1;min-width:0}
+  body:not(.mrail-off) .console .nn{overflow:hidden;text-overflow:ellipsis}
+  body:not(.mrail-off) .console .tabs button:hover:not(.on){background:var(--accent-bg,#F5F5F5)}
+  body:not(.mrail-off) .console .tabs button.on{background:var(--accent-bg,#F5F5F5)}
+  body:not(.mrail-off) .console .tabs .navtile{width:44px;height:44px;border-radius:13px}
+  body:not(.mrail-off) .console .tabs button .navico{width:22px !important;height:22px !important}
+  body:not(.mrail-off) .console .nn{font-size:15px;font-weight:500;color:var(--foreground,#0a0a0a);letter-spacing:-.005em}
+  body:not(.mrail-off) .console .tabs button.on .nn{font-weight:600}
+  body:not(.mrail-off) .console .ns{font-size:13px;max-width:176px;margin-top:2px}
+  body:not(.mrail-off) .console .railfoot{margin:auto 2px 0;padding:14px;border-radius:var(--r-md,10px);font-size:12.5px;line-height:1.55;
+    background:var(--background,#fff);color:var(--muted-foreground,#737373)}
+  body.mrail-off .console .tabs button .navtile{width:58px;height:58px;border-radius:16px}
+  body.mrail-off .console .tabs button .navico{width:27px !important;height:27px !important}
+  body.mrail-off:has(.console){--rail-sm:92px}
+}
+/* the tile itself: white, hairline, soft shadow; lifts on hover; black when current */
+.console .tabs .navtile{background:var(--background,#fff);color:#3f3f46;border:1px solid var(--border,#e5e5e5);
+  box-shadow:0 1px 2px rgba(0,0,0,.05),0 2px 6px -2px rgba(0,0,0,.06);
+  transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s cubic-bezier(.2,.9,.3,1.3)}
+.console .tabs button:hover .navtile,.console .tabs button:focus-visible .navtile{color:#0a0a0a;border-color:#d4d4d8;transform:translateY(-2px);
+  box-shadow:0 2px 4px rgba(0,0,0,.06),0 8px 16px -6px rgba(0,0,0,.14)}
+.console .tabs button:active .navtile{transform:translateY(0) scale(.96)}
+.console .tabs button.on .navtile{background:#0a0a0a;border-color:#0a0a0a;color:#fff;box-shadow:0 6px 16px -6px rgba(0,0,0,.45)}
+.console .tabs button.on .navtile .navico{color:#fff !important}
+:root[data-theme="dark"] .console .tabs .navtile{background:#18181b;color:#d4d4d8;border-color:#27272a;box-shadow:none}
+:root[data-theme="dark"] .console .tabs button:hover .navtile{color:#fff;border-color:#3f3f46}
+:root[data-theme="dark"] .console .tabs button.on .navtile{background:#fafafa;border-color:#fafafa;color:#0a0a0a}
+:root[data-theme="dark"] .console .tabs button.on .navtile .navico{color:#0a0a0a !important}
+:root[data-theme="dark"] body:not(.mrail-off) .console .tabs button.on,
+:root[data-theme="dark"] body:not(.mrail-off) .console .tabs button:hover:not(.on){background:#262626}
+:root[data-theme="dark"] body:not(.mrail-off) .console .railfoot{background:#0A0A0A}
+@media (prefers-reduced-motion:reduce){ .console .tabs .navtile{transition:none} .console .tabs button:hover .navtile{transform:none} }
+
+/* rail footer: contact line, as in the founder app */
+.railfoot .rail-contact{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.railfoot .rail-contact a{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center}
+.railfoot .rail-contact>a{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.railfoot .rail-contact a:hover{color:var(--ink)}
+.railfoot .rail-soc{display:inline-flex;gap:8px;flex:none}
+
+/* the account chip: a round avatar and an uppercase role, like the founder's */
+.acct-btn .avatar{border-radius:50% !important;background:#0a0a0a !important;font-size:11.5px !important;letter-spacing:.02em}
+.acct-btn .avatar .avatar-img{border-radius:50%}
+:root[data-theme="dark"] .acct-btn .avatar{background:#fafafa !important;color:#0a0a0a !important}
+.acct-who .who-role{font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+
+/* page surfaces: the founder app's card, banner and heading treatment */
+body:has(.console) .app{max-width:none}
+body:has(.console) .card{border-radius:var(--r-xl,14px);border:1px solid var(--border,#e5e5e5);background:var(--card,#fff)}
+body:has(.console) .banner{border:1px solid var(--border,#e5e5e5);border-radius:var(--r-lg,12px);background:var(--card,#fff);
+  box-shadow:0 1px 2px rgba(0,0,0,.04)}
+body:has(.console) .banner.warn{border-left:3px solid var(--foreground,#0a0a0a)}
+:root[data-theme="dark"] body:has(.console) .banner{background:#0A0A0A}
+body:has(.console) h1{font-weight:600;letter-spacing:-.03em}
+</style>
 </head>
 <body>
 <div id="root"></div>
@@ -2441,7 +2509,7 @@ function AccountMenu({me,setSession,notify,onIntent}){
     <summary className="acct-btn" title="Account and settings">
       <Av n={me.name} c={t.color} s={30} src={me.photo}/>
       <span className="acct-who"><b>{me.name}</b>
-        <span>{t.tier} tier · {(me.tzLabel||'').split(' ')[0]}</span></span>
+        <span className="who-role">Mentor · {t.tier}</span></span>
       <span className="acct-caret">▾</span>
     </summary>
     <div className="acct-pop">
@@ -4522,7 +4590,7 @@ function ProfileEditor({me,patchMentor,notify,onDone,gate=false}){
     <div className="grid g2" style={{marginTop:8}}>
       <div><label className="f">Full name</label>
         <input className="inp" value={f.name} onChange={e=>set('name',e.target.value)}/></div>
-      <div><label className="f">Phone</label>
+      <div><label className="f">Phone (WhatsApp)</label>
         <input className="inp" value={f.phone} onChange={e=>set('phone',e.target.value)}
           placeholder="+91 98765 43210"/></div>
     </div>
@@ -4752,13 +4820,6 @@ function FounderSheet({f,ideas,onClose,onOpenIdea}){
       </div>
       <div className="dbody">
         {f.oneLiner && <p className="fpd-one">{f.oneLiner}</p>}
-        {f.tracker&&f.tracker.started && <div className="fu-proof" style={{marginTop:0}}>
-          <div style={{fontSize:13,fontWeight:600}}>Success tracker · {f.tracker.finished?'all six stages complete'
-            :('Stage '+f.tracker.stageN+' of 6 — '+f.tracker.milestone)}</div>
-          <div className="fu-bar"><i style={{width:Math.round(f.tracker.done/6*100)+'%'}}/></div>
-          <p className="help" style={{margin:'6px 0 0'}}>{f.tracker.done}/6 stages done · {f.tracker.daysLeft} days left of 90
-            {f.tracker.overdue?' · behind target':''}</p>
-        </div>}
         {(f.website||f.linkedin) && <div className="row wrap" style={{gap:14}}>{link(f.website)}{link(f.linkedin)}</div>}
         {facts.length>0 && <div className="fpd-facts">
           {facts.map(([k,v])=><div key={k}><span>{k}</span><b>{String(v)}</b></div>)}</div>}
@@ -4840,91 +4901,88 @@ function IdeaComments({idea,me,notify,onCount}){
   </div>;
 }
 
-/* ── Founder updates (Founder Success Tracker) ─────────────────────────────
-   Founders who picked a meeting with this mentor as one of their six stages.
-   Recent updates across them, and each founder's progress. A stage outlined
-   in teal is one this mentor mentored — only those carry the proof, which is
-   the rule: only a stage's mentor sees that stage's proof. */
-function FounderUpdates({notify}){
+/* ── Earnings: the platform's statement to the mentor (Sept 2026) ─────────
+   Every paid session, as a transaction: what the founder paid ValWithProof,
+   the platform's fee, the mentor's share, and where that share is right now.
+   The rule is stated on top and it is the server's rule, not this page's:
+   the share is released ONLY when the mentor attends the meeting at the
+   scheduled time (see verdict() in gateway/money/settlement.js). */
+function EarningsStatement({penaltiesTotal}){
   const [data,setData]=useState(null);
   const [err,setErr]=useState('');
-  const [open,setOpen]=useState({});   // founderId -> stage key shown
   const load=async()=>{
     try{
-      const r=await fetch('/api/tracker/mentor',{cache:'no-store',credentials:'same-origin'});
-      const d=await r.json().catch(()=>({}));
-      if(!r.ok) throw new Error(d.detail||d.error||('the server answered '+r.status));
-      setData(d); setErr('');
-      /* Open the newest proof of theirs by default, so the thing they came for is on screen. */
-      setOpen(o=>{ const n={...o}; for(const f of d.founders||[]){ if(n[f.founderId]) continue;
-        const m=[...(f.stages||[])].reverse().find(s=>s.isMine&&s.proof); if(m) n[f.founderId]=m.key; } return n; });
-    }catch(e){ setData(x=>x||{founders:[],updates:[]}); setErr(e.message) }
+      const r=await fetch('/api/payout/setup',{cache:'no-store',credentials:'same-origin'});
+      if(!r.ok) throw new Error('gateway answered '+r.status);
+      setData(await r.json()); setErr('');
+    }catch(e){ setErr(e.message) }
   };
   useEffect(()=>{ load(); const t=setInterval(load,60000); return ()=>clearInterval(t) },[]);
-  const when=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
-  const line=u=>u.kind==='proof'
-    ? <>completed <b>Stage {u.stageN} · {u.milestone}</b> and uploaded the proof{u.withYou?' — you were the mentor for it':''}</>
-    : u.kind==='meeting'
-      ? <>picked their meeting with <b>{u.withYou?'you':(u.mentorName||'a mentor')}</b> for <b>Stage {u.stageN} · {u.milestone}</b></>
-      : u.kind==='finished' ? <>finished <b>all six stages</b> of the tracker</> : 'updated their tracker';
-  const founders=(data&&data.founders)||[];
-  const updates=(data&&data.updates)||[];
+  if(!data) return <div className="card pad"><p className="help" style={{margin:0}}>{err||'Loading your earnings…'}</p></div>;
+
+  const rows=data.sessions||[];
+  const grace=data.graceMinutes||15;
+  const due=data.payoutDueHours||48;
+  const manual=data.payoutMode!=='route';
+  const pct=data.platformFeePct;
+  const P=n=>'₹'+Math.round((Number(n)||0)/100).toLocaleString('en-IN');
+  const when=t=>t?new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'—';
+  const sum=(list,k)=>list.reduce((s,x)=>s+(Number(x[k])||0),0);
+  const refunded=x=>x.payoutStatus==='withheld'||['refunded'].includes(x.ledgerStatus);
+  const held=rows.filter(x=>x.payoutStatus==='pending');
+  const toCome=rows.filter(x=>['eligible','processing'].includes(x.payoutStatus));
+  const paid=rows.filter(x=>x.payoutStatus==='paid');
+  const lost=rows.filter(refunded);
+
+  const status=x=>{
+    if(x.payoutStatus==='paid') return ['g','Paid to you',(x.payoutPaidAt?when(x.payoutPaidAt):'')+(x.reference?' · ref '+x.reference:'')];
+    if(x.payoutStatus==='withheld') return ['d','Not payable',x.outcomeReason||'the session was not attended as scheduled — the founder was refunded'];
+    if(x.payoutStatus==='processing') return ['w','Sending',manual?'by UPI':'via Razorpay'];
+    if(x.payoutStatus==='eligible') return ['g','Released',manual?('due by '+(x.dueAt?when(x.dueAt):'within '+due+'h')):'transfer queued'];
+    if(x.payoutStatus==='failed') return ['d','Payout failed','our team will retry'];
+    if(x.payoutStatus==='reversed') return ['d','Reversed',x.outcomeReason||''];
+    if(x.outcome) return ['w','Attendance confirmed',x.payoutEligibleAt?'released '+when(x.payoutEligibleAt):'release pending'];
+    return ['w','Held by ValWithProof',x.scheduledAt?'join by '+when(x.scheduledAt+grace*60000)+' to release':'released after the meeting'];
+  };
 
   return <>
-    <div className="banner" style={{marginTop:0}}><span>◆</span>
-      <div>Founders on the <b>Success Tracker</b> move through six stages in three months — a meeting with a
-        mentor, then a proof, at every stage. Founders appear here once they pick a meeting with you for a stage.
-        You can open the proof only for the stages you mentored (outlined).</div></div>
-    {err && <div className="banner warn" style={{marginTop:0}}><Ico n="warn" size={17}/><div>{err}</div></div>}
-    {data===null && <div className="card pad"><p className="help" style={{margin:0}}>Loading…</p></div>}
-    {data!==null && !founders.length && !err && <div className="card"><div className="empty"><Ico n="bolt" size={28}/>
-      No founder has picked a meeting with you for a tracker stage yet. When one does, their progress and updates appear here.</div></div>}
+    <div className="earn-rule card">
+      <div className="earn-rule-hd"><Ico n="shield" size={18}/><b>How you get paid</b></div>
+      <ol className="earn-steps">
+        <li><span>1</span><div><b>The founder pays ValWithProof</b><p>Founders never pay you directly. The platform holds the payment.</p></div></li>
+        <li><span>2</span><div><b>You attend at the scheduled time</b><p>Join the Google Meet no later than {grace} minutes after the booked start, and complete the session.</p></div></li>
+        <li><span>3</span><div><b>Your share is released</b><p>{pct!=null?(100-pct)+'% of the price':'Your share'} — {manual?'sent to your UPI within '+due+' hours':'settled to your account'}.</p></div></li>
+      </ol>
+      <p className="help" style={{margin:'10px 0 0'}}>Late by more than {grace} minutes, or absent: you receive ₹0 for that session and the founder is refunded in full.</p>
+    </div>
 
-    {updates.length>0 && <div className="card fu-feed" style={{marginBottom:16}}>
-      <div style={{padding:'12px 16px 4px',fontSize:12.5,fontWeight:600,color:'var(--muted)'}}>Recent founder updates</div>
-      {updates.slice(0,12).map((u,i)=><div className="item" key={i}>
-        <span className={'fu-dot'+(u.withYou?' on':'')}/>
-        <div className="grow"><div style={{fontSize:13.5}}><b>{u.founderName}</b> {line(u)}</div>
-          <div className="meta">{when(u.at)}</div></div>
-      </div>)}
-    </div>}
+    <div className="grid g4" style={{margin:'16px 0'}}>
+      <div className="card stat"><div className="n">{P(sum(rows,'founderPaidPaise'))}</div><div className="l">Founders paid</div>
+        <div className="d" style={{color:'var(--muted)'}}>{rows.length} session{rows.length===1?'':'s'}</div></div>
+      <div className="card stat"><div className="n">{P(sum(held,'mentorPaise'))}</div><div className="l">Held for you</div>
+        <div className="d" style={{color:'var(--muted)'}}>released when you attend</div></div>
+      <div className="card stat"><div className="n">{P(sum(toCome,'mentorPaise'))}</div><div className="l">Released, on its way</div>
+        <div className="d" style={{color:'var(--muted)'}}>{manual?'UPI within '+due+'h':'Razorpay transfer'}</div></div>
+      <div className="card stat"><div className="n" style={{color:'var(--g700)'}}>{P(sum(paid,'mentorPaise')-(penaltiesTotal||0)*100)}</div><div className="l">Paid to you</div>
+        <div className="d" style={{color:penaltiesTotal?'var(--danger)':'var(--muted)'}}>{penaltiesTotal?'after −'+inr(penaltiesTotal)+' cancellation commission':lost.length?lost.length+' not payable':'all time'}</div></div>
+    </div>
 
-    {founders.map(f=>{
-      const sel=(f.stages||[]).find(s=>s.key===open[f.founderId]);
-      return <div className="card pad" key={f.founderId} style={{marginBottom:12}}>
-        <div className="row" style={{gap:12,alignItems:'center'}}>
-          <Av n={f.name} c="#000000" src={f.photo||undefined}/>
-          <div className="grow" style={{minWidth:0}}>
-            <div className="ttl">{f.name}{f.company?<span style={{fontWeight:400,color:'var(--muted)'}}> · {f.company}</span>:null}</div>
-            {f.oneLiner && <div style={{fontSize:13,color:'var(--ink2)',margin:'2px 0'}}>{f.oneLiner}</div>}
-            <div className="meta">{[f.sector,f.location].filter(Boolean).join(' · ')}{(f.sector||f.location)?' · ':''}{f.finished?'All six stages complete':('Stage '+(f.stages.find(s=>s.status==='current')||{}).n+' of 6')} · {f.daysLeft} days left · started {when(f.startedAt)}</div>
-          </div>
-          <span className="tag">{f.done}/6</span>
-        </div>
-        <div className="fu-bar"><i style={{width:Math.round(f.done/6*100)+'%'}}/></div>
-        <div className="fu-stages">
-          {f.stages.map(s=><button key={s.key} type="button"
-            className={'fu-s '+s.status+(s.isMine?' mine':'')+(sel&&sel.key===s.key?' sel':'')}
-            title={s.isMine?'You mentored this stage':(s.mentorName?'Mentored by '+s.mentorName:'')}
-            onClick={()=>s.isMine&&setOpen(o=>({...o,[f.founderId]:o[f.founderId]===s.key?null:s.key}))}>
-            <b>{s.n}. {s.milestone}</b>
-            {s.status==='completed'?'Done '+when(s.completedAt):s.status==='current'?(s.overdue?'Current · overdue':'Current'):'Locked'}
-          </button>)}
-        </div>
-        {sel && <div className="fu-proof">
-          <div style={{fontSize:13,fontWeight:600}}>Stage {sel.n} · {sel.milestone} — your {sel.mentorRole.toLowerCase()} session</div>
-          {!sel.proof && <p className="help" style={{margin:'6px 0 0'}}>The founder has not uploaded the proof for this stage yet.</p>}
-          {sel.proof && <>
-            {sel.proof.note && <p style={{margin:'6px 0 0',fontSize:13,whiteSpace:'pre-wrap'}}>{sel.proof.note}</p>}
-            {sel.proof.link && <p style={{margin:'6px 0 0',fontSize:13}}>Link: <a href={sel.proof.link} target="_blank" rel="noopener noreferrer" style={{color:'var(--ink)'}}>{sel.proof.link.replace(/^https?:\/\//,'')} ↗</a></p>}
-            {(sel.proof.files||[]).length>0 && <div className="fu-files">{sel.proof.files.map(x=>
-              <a key={x.id} className="fu-file" target="_blank" rel="noopener"
-                href={'/api/tracker/proof/'+encodeURIComponent(x.id)+(/^image\//.test(x.type)?'?inline=1':'')}>📎 {x.name}</a>)}</div>}
-            <p className="help" style={{margin:'8px 0 0'}}>Uploaded {when(sel.proof.at)}</p>
-          </>}
-        </div>}
-      </div>;
-    })}
+    <div className="card">
+      <div className="earn-hd"><b>Transactions</b><span className="help">Every paid session, newest first</span></div>
+      {!rows.length && <div className="empty"><Ico n="receipt" size={28}/>No paid sessions yet.<br/>
+        <span style={{fontSize:12}}>When a founder pays for a session with you, it appears here with its status.</span></div>}
+      {!!rows.length && <div className="earn-scroll"><table className="earn-t">
+        <thead><tr><th>Session</th><th>Founder</th><th className="tright">Founder paid</th>
+          <th className="tright">Platform fee</th><th className="tright">Your share</th><th>Status</th></tr></thead>
+        <tbody>{rows.map(x=>{ const [tone,label,sub]=status(x); return <tr key={x.bookingId}>
+          <td><b>{x.scheduledAt?when(x.scheduledAt):'Instant · '+when(x.at)}</b><div className="help">{x.topic||'Session'}</div></td>
+          <td>{x.founderName||'Founder'}</td>
+          <td className="tright">{x.display.founderPaid}</td>
+          <td className="tright" style={{color:'var(--muted)'}}>−{x.display.platformFee}</td>
+          <td className="tright"><b style={{textDecoration:tone==='d'?'line-through':null}}>{x.display.yours}</b></td>
+          <td><span className={'tag '+tone}>{label}</span>{sub&&<div className="help" style={{marginTop:3,maxWidth:260}}>{sub}</div>}</td>
+        </tr>})}</tbody></table></div>}
+    </div>
   </>;
 }
 
@@ -4987,7 +5045,6 @@ function BrowseFounders({notify,onOpenIdea}){
           {f.stage && <span className="tag">{f.stage}</span>}
           {f.location && <span className="tag">{f.location}</span>}
           {f.known && <span className="tag g">You've worked with them</span>}
-          {f.tracker&&f.tracker.started && <span className="tag" title="Founder Success Tracker">{f.tracker.finished?'Tracker complete':'Tracker · Stage '+f.tracker.stageN+'/6'}</span>}
         </div>
         {f.oneLiner && <p className="help" style={{marginTop:10,fontSize:13.5,color:'var(--ink2)'}}>{f.oneLiner}</p>}
         {list(f.domains).length>0 && <div className="row wrap" style={{gap:6,marginTop:8}}>
@@ -6131,9 +6188,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      landing tab — a mentor who reaches the console has either done the job
      or explicitly said "later", and dropping somebody who said later onto
      the tab they just declined is an argument, not a nudge. */
-  const [tab,setTab]=useState(()=>location.hash==='#founder-updates'?'updates':'browse');
-  useEffect(()=>{ const h=()=>{ if(location.hash==='#founder-updates') setTab('updates') };
-    window.addEventListener('hashchange',h); return ()=>window.removeEventListener('hashchange',h) },[]);
+  const [tab,setTab]=useState('browse');
 
   /* Recomputed every render and read by the banner further down. Deliberately
      the same test the instant board uses for its 'no_link' blocker — two
@@ -7277,7 +7332,16 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         horizontal overflow to scroll. */}
     <div className="console">
     <TabStrip foot={<div className="railfoot"><b>Your mentor console</b>
-      Meet founders on your own schedule. Your share of every paid session reaches your UPI within 48 hours.</div>}>
+      Meet founders on your own schedule. Your share of every paid session reaches your UPI within 48 hours.
+      <div className="rail-contact">
+        <a href="mailto:contact@valwithproof.com">contact@valwithproof.com</a>
+        <span className="rail-soc">
+          <a href="https://www.linkedin.com/company/valwithproof/" target="_blank" rel="noopener" aria-label="ValWithProof on LinkedIn" title="LinkedIn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.5V16.5M8 7.6v.01M12 16.5v-3.4a2.3 2.3 0 0 1 4.6 0v3.4M12 10.5v6"/></svg></a>
+          <a href="https://www.instagram.com/valwithproof/" target="_blank" rel="noopener" aria-label="ValWithProof on Instagram" title="Instagram">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7v.01"/></svg></a>
+        </span>
+      </div></div>}>
       {/* First, and the landing tab. Everything else in this console is an
           obligation somebody else created — a request to answer, a meeting to
           turn up to — and all of those announce themselves with a count, the
@@ -7287,9 +7351,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       <button className={tab==='browse'?'on':''} data-label="Browse founder ideas" aria-label="Browse founder ideas" onClick={()=>setTab('browse')}>
         <NavIco n="browse"/><span className="nl"><span className="nn">Browse founder ideas</span><span className="ns">Open ideas, under NDA</span></span></button>
       <button className={tab==='founders'?'on':''} data-label="Browse founders" aria-label="Browse founders" onClick={()=>setTab('founders')}>
-        <NavIco n="founders"/><span className="nl"><span className="nn">Browse founders</span><span className="ns">Profiles and progress</span></span></button>
-      <button className={tab==='updates'?'on':''} data-label="Founder updates" aria-label="Founder updates" onClick={()=>setTab('updates')}>
-        <NavIco n="updates"/><span className="nl"><span className="nn">Founder updates</span><span className="ns">Their stage progress</span></span></button>
+        <NavIco n="founders"/><span className="nl"><span className="nn">Browse founders</span><span className="ns">Founder profiles</span></span></button>
       <button className={tab==='requests'?'on':''} data-label="Requests" aria-label="Requests" onClick={()=>setTab('requests')}>
         <NavIco n="requests"/><span className="nl"><span className="nn">Requests</span><span className="ns">Bookings waiting on you</span></span>{reqs.length>0 && <span className="count red">{reqs.length}</span>}</button>
       <button className={tab==='inbox'?'on':''} data-label="Inbox" aria-label="Inbox" onClick={()=>setTab('inbox')}>
@@ -7309,7 +7371,6 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
     {tab==='browse' && <BrowseIdeas me={me} notify={notify}/>}
 
-    {tab==='updates' && <FounderUpdates notify={notify}/>}
 
     {tab==='founders' && <BrowseFounders notify={notify} onOpenIdea={id=>{
       setTab('browse');
@@ -7685,35 +7746,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
       </>}
     </>}
 
-    {tab==='earn' && <>
-      <div className="grid g4" style={{marginBottom:16}}>
-        <div className="card stat"><div className="n">{done.length}</div><div className="l">Sessions completed</div></div>
-        <div className="card stat"><div className="n">{inr(gross)}</div><div className="l">Earned</div>
-          <div className="d" style={{color:'var(--muted)'}}>your price, in full</div></div>
-        <div className="card stat"><div className="n" style={{color:feesTotal?'var(--danger)':null}}>
-          {feesTotal?'−'+inr(feesTotal):inr(0)}</div><div className="l">Cancellation commission</div></div>
-        <div className="card stat"><div className="n">{inr(gross-feesTotal)}</div><div className="l">Net payable</div>
-          <div className="d up">paid out {PAYOUT_HOLD_HRS}h after each session</div></div>
-      </div>
-      {/* The platform fee is NOT a deduction and this table must not imply it
-          is one. What a founder paid and what the mentor is owed are two
-          different numbers, shown as two columns, with the fee visible as the
-          difference rather than hidden inside a percentage. */}
-      <div className="card">
-        {!done.length && <div className="empty"><Ico n="receipt" size={28}/>
-          No completed sessions yet.<br/>
-          <span style={{fontSize:12}}>Earnings appear here once a session is marked complete.</span></div>}
-        {!!done.length && <table>
-          <thead><tr><th>Meeting</th><th>Founder</th><th className="tright">Founder paid</th>
-            <th className="tright">You earn</th><th>Status</th></tr></thead>
-          <tbody>
-            {done.map(b=><tr key={b.id}><td>{b.topic}</td><td>{b.founderName||FOUNDER.name}</td>
-              <td className="tright">{priceOf(b)>0?inr(totalOf(b)):'—'}</td>
-              <td className="tright"><b>{priceOf(b)>0?inr(priceOf(b)):'free'}</b></td>
-              <td><span className={'tag '+(b.paidOut?'g':'w')}>{b.paidOut?'paid out':'pending'}</span></td></tr>)}
-          </tbody></table>}
-      </div>
-    </>}
+    {tab==='earn' && <EarningsStatement penaltiesTotal={feesTotal}/>}
 
     {tab==='prof' && editing && <ProfileEditor me={me} patchMentor={patchMentor}
       notify={notify} onDone={()=>setEditing(false)}/>}

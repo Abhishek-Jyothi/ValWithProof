@@ -54,8 +54,6 @@
 <!-- The validation journey: one idea, five steps, and what each one found.
      The panel that turns four framed tools into one product. -->
 <link rel="stylesheet" href="/assets/journey.css">
-<!-- Founder Success Tracker: six stages in three months. -->
-<link rel="stylesheet" href="/assets/tracker.css">
 
 <script>
 /* ── the gate ──────────────────────────────────────────────────────────────
@@ -122,10 +120,6 @@
         <span class="nav-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect class="a-sq a1" x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect class="a-sq a2" x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect class="a-sq a3" x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect class="a-sq a4" x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></span>
         <span class="nav-name">Idea dashboard</span>
       </a>
-      <a class="nav-item" href="/app/tracker" data-route="tracker" data-label="Success tracker">
-        <span class="nav-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/><circle cx="18.5" cy="18.5" r="2.5"/><path d="M8 18.5h8"/></svg></span>
-        <span class="nav-name">Success tracker</span>
-      </a>
       <a class="nav-item" href="/app/reports" data-route="reports" data-label="Generate reports">
         <span class="nav-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="a-plus"><path d="M12 5v14"/><path d="M5 12h14"/></g></svg></span>
         <span class="nav-name">Generate reports</span>
@@ -147,6 +141,13 @@
     <div class="rail-foot" id="railFoot">
       <b>One idea, three engines</b>
       Write it once on the Idea dashboard. Every feature reads the same one.
+      <div class="rail-contact">
+        <a href="mailto:contact@valwithproof.com">contact@valwithproof.com</a>
+        <span class="rail-soc">
+          <a href="https://www.linkedin.com/company/valwithproof/" target="_blank" rel="noopener" aria-label="ValWithProof on LinkedIn" title="LinkedIn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.5V16.5M8 7.6v.01M12 16.5v-3.4a2.3 2.3 0 0 1 4.6 0v3.4M12 10.5v6"/></svg></a>
+          <a href="https://www.instagram.com/valwithproof/" target="_blank" rel="noopener" aria-label="ValWithProof on Instagram" title="Instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7v.01"/></svg></a>
+        </span>
+      </div>
     </div>
   </aside>
 
@@ -293,9 +294,6 @@
              /api/journey, which is the gateway's record rather than this
              page's memory — see gateway/journey.js.
              ──────────────────────────────────────────────────────────── -->
-        <!-- Founder Success Tracker at a glance — filled by assets/tracker.js -->
-        <section class="tkc" id="trackerCard" hidden></section>
-
         <section class="jy" id="journey" hidden></section>
 
         <!-- ── everything you have written ─────────────────────────────────
@@ -319,9 +317,6 @@
         </section>
 
       </div>
-
-      <!-- ── Founder Success Tracker (/app/tracker) — drawn by assets/tracker.js -->
-      <div id="tracker" hidden></div>
 
       <!-- ── framed feature ───────────────────────────────────────────
            No bar of its own. The feature's name, its status and its two

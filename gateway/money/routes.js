@@ -644,6 +644,8 @@ export async function handleMoney(req, res, url, path, ctx) {
      to send it except by email. */
   if (path === '/api/payout/setup' && req.method === 'GET') {
     if (session?.role !== 'mentor') { json(res, session ? 403 : 401, { error: 'mentors only' }); return true; }
+    const founderNameOf = (fid) => (ctx.founders?.accounts ?? []).find((a) => a.founderId === fid || a.id === fid)?.name ?? '';
+    const graceMinutes = Number((await pricing()).completion?.graceMinutes) || 0;
     await experts.refreshPayouts();
     const rows = await experts.listBookings({ mentorId: session.sub });
     const p = await pricing();
@@ -680,6 +682,9 @@ export async function handleMoney(req, res, url, path, ctx) {
          direction only. */
       payoutMode: p.payoutMode,
       payoutDueHours: p.payoutDueHours,
+      /* The attendance rule the payout is conditional on, stated by the
+         server so the console cannot promise something different. */
+      graceMinutes,
       earnings: {
         sessions: earned.length,
         earnedPaise: sum(earned),
@@ -726,6 +731,19 @@ export async function handleMoney(req, res, url, path, ctx) {
              including after it has gone past. */
           dueAt: byBooking.get(b.id)?.dueAt ?? null,
           reference: b.payoutReference ?? null,
+          /* The statement a mentor reads (Earnings, Sept 2026): which
+             session, with whom, when it was booked for, and what the
+             platform decided happened. */
+          topic: b.topic ?? '',
+          founderName: founderNameOf(b.founderId),
+          scheduledAt: b.slot?.startsAt ?? null,
+          outcomeAt: b.outcomeAt ?? null,
+          outcomeReason: [...(b.events ?? [])].reverse().find((e) => String(e.what).startsWith('outcome_'))?.detail ?? null,
+          payoutPaidAt: b.payoutPaidAt ?? null,
+          refundedPaise: b.refundedPaise ?? 0,
+          founderPaidPaise: b.founderTotalPaise,
+          platformFeePaise: b.platformFeePaise,
+          mentorPaise: b.mentorPayoutPaise,
           display: {
             founderPaid: formatInr(b.founderTotalPaise),
             platformFee: formatInr(b.platformFeePaise),

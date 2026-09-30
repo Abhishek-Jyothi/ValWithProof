@@ -174,6 +174,26 @@ export async function verdict(booking, { now = Date.now(), meeting = undefined }
 
   if (!mentorHere && !founderHere) return { outcome: 'both_no_show', ready: true, reason: 'neither side joined the room' };
   if (!mentorHere)  return { outcome: 'mentor_no_show',  ready: true, reason: 'the mentor never joined the room' };
+
+  /* ── on time, or not at all (Sept 2026) ─────────────────────────────────
+     A mentor is paid for attending the meeting AT THE SCHEDULED TIME. A
+     booked slot has a start; a mentor whose first arrival in the room is
+     more than `graceMinutes` after it did not attend the session the founder
+     paid for, and is treated exactly like one who never came: mentor ₹0,
+     platform ₹0, founder refunded in full. Read from the attendance log the
+     presence heartbeat writes — nothing either side can post. Instant
+     meetings have no slot and are unaffected. */
+  const graceMs = (Number(rules.graceMinutes) || 0) * 60000;
+  const scheduledAt = Number(booking?.slot?.startsAt) || 0;
+  const mentorFirst = Number(room?.attendance?.mentor?.firstAt) || 0;
+  if (graceMs && scheduledAt && mentorFirst && mentorFirst > scheduledAt + graceMs) {
+    const late = Math.round((mentorFirst - scheduledAt) / 60000);
+    return {
+      outcome: 'mentor_no_show',
+      ready: true,
+      reason: `the mentor joined ${late} minutes after the scheduled start (allowed: ${Math.round(graceMs / 60000)})`,
+    };
+  }
   if (!founderHere) return { outcome: 'founder_no_show', ready: true, reason: 'the founder never joined the room' };
 
   /* Both arrived. The remaining questions are about whether a meeting

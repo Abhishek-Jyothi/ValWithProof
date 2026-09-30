@@ -121,7 +121,7 @@ ok('cancelling 24h ahead is a full refund, and inside 24h is half',
   && saysF(/within 24 hours of the start time, 50% of the amount is refunded/i),
   'the cancellation ladder has changed');
 ok('a mentor no-show refunds the founder and keeps no fee',
-  saysF(/mentor cancels or does not attend, the Founder is refunded in full/i)
+  saysF(/mentor cancels or\s+does not attend[\s\S]{0,160}?the Founder is refunded in full/i)
   && saysF(/retains no fee/i),
   'the mentor-no-show promise is missing');
 ok('mentor privacy is still in there',

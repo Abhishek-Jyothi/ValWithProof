@@ -289,6 +289,16 @@ textarea.inp{resize:vertical;min-height:76px}
 .dbody{padding:18px 20px 90px;display:flex;flex-direction:column;gap:15px}
 .dfoot{position:sticky;bottom:0;background:var(--th-surface,#fff);border-top:1px solid var(--line);padding:12px 20px;
   display:flex;gap:10px;align-items:center}
+.wa-row{padding:14px 18px;border-top:1px solid var(--line)}
+.wa-row:first-child{border-top:0}
+.wa-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.wa-ps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wa-p{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:var(--th-surface,#fff)}
+.wa-btn{flex:none}
+.wa-p>.grow{flex:1;min-width:0}
+.modal a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.wa-btn:hover{border-color:#16B8B0;color:var(--ink)}
+@media(max-width:720px){.wa-ps{grid-template-columns:minmax(0,1fr)}}
 .x{border:0;background:var(--g50);width:29px;height:29px;border-radius:9px;color:var(--muted);font-size:15px}
 .mwrap{position:fixed;inset:0;background:rgba(0, 0, 0,.5);z-index:85;display:grid;place-items:center;padding:20px}
 .modal{background:var(--th-surface,#fff);border-radius:15px;width:min(520px,100%);padding:23px;
@@ -1014,10 +1024,10 @@ function App(){
           Money</button>
         <button className={section==='payouts'?'on':''} onClick={()=>setSection('payouts')}>
           Payouts</button>
-        <button className={section==='trackers'?'on':''} onClick={()=>setSection('trackers')}>
-          Trackers</button>
         <button className={section==='ledger'?'on':''} onClick={()=>setSection('ledger')}>
           Ledger{ledgerExceptions>0 && <span className="navcount red">{ledgerExceptions}</span>}</button>
+        <button className={section==='whatsapp'?'on':''} onClick={()=>setSection('whatsapp')}>
+          WhatsApp</button>
         <button className={section==='meetings'?'on':''} onClick={()=>setSection('meetings')}>
           Meetings{liveNow>0 && <span className="navcount">{liveNow}</span>}</button>
         <button className={section==='pricing'?'on':''} onClick={()=>setSection('pricing')}>
@@ -1045,9 +1055,9 @@ function App(){
       {section==='investors' && <InvestorsConsole notify={notify} onAuthLost={authLost}/>}
       {section==='money' && <MoneyConsole notify={notify} onAuthLost={authLost}/>}
       {section==='payouts' && <PayoutsConsole notify={notify} onAuthLost={authLost} me={session.label&&session.label!=='Administrator'?session.label:''}/>}
-      {section==='trackers' && <TrackersConsole onAuthLost={authLost}/>}
       {section==='ledger' && <LedgerConsole notify={notify} onAuthLost={authLost}/>}
       {section==='meetings' && <MeetingsConsole onAuthLost={authLost}/>}
+      {section==='whatsapp' && <WhatsAppConsole notify={notify} onAuthLost={authLost}/>}
       {section==='pricing' && <PricingConsole notify={notify} onAuthLost={authLost}/>}
       {section==='support' && <SupportConsole notify={notify}/>}
       {section==='safety' && <SafetyConsole notify={notify} onAuthLost={authLost}
@@ -3000,90 +3010,192 @@ function PayoutsConsole({notify,onAuthLost,me}){
   </>;
 }
 
-/* ── Founder Success Tracker, for the team ───────────────────────────────
-   Every founder on the tracker: which of the six stages they are on, how many
-   of the ninety days are left, who mentored each stage, and the proofs (an
-   administrator may open any of them). Read-only — the founder moves a stage
-   by uploading its proof, and nothing here moves one for them. */
-function TrackersConsole({onAuthLost}){
+/* ── WhatsApp desk (Sept 2026) ──────────────────────────────────────────────
+   Every booked meeting slot, with the founder and the mentor on it, and a
+   button to message either of them on WhatsApp BY HAND. Nothing is sent from
+   here: the button opens WhatsApp (web or app) with the message typed in and
+   the team member presses Send. The gateway keeps the numbers the team saves
+   and a log of who messaged whom, so nobody reminds the same founder twice.
+   See gateway/whatsapp.js. */
+const waNorm=raw=>{
+  let d=String(raw||'').replace(/[^0-9+]/g,'');
+  if(d.startsWith('+')) d=d.slice(1); else if(d.startsWith('00')) d=d.slice(2);
+  d=d.replace(/\D/g,'');
+  if(d.length===11&&d.startsWith('0')) d=d.slice(1);
+  if(d.length===10&&/^[6-9]/.test(d)) d='91'+d;
+  return d.length>=8&&d.length<=15?d:'';
+};
+const waPretty=n=>{ const d=waNorm(n); if(!d) return '';
+  return d.startsWith('91')&&d.length===12?'+91 '+d.slice(2,7)+' '+d.slice(7):'+'+d; };
+const waWhen=t=>{
+  if(!t) return 'the booked time';
+  try{ return new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'numeric',
+    month:'short',hour:'numeric',minute:'2-digit'})+' IST' }catch{ return stamp(t) }
+};
+const WA_ICON=<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"
+  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 20.5 5 16.3A8.5 8.5 0 1 1 8 19.2Z"/>
+  <path d="M9 8.6c0 3.3 3 6.4 6.4 6.4l1.1-1.5-2-1-1 .8a4.6 4.6 0 0 1-2.8-2.8l.8-1-1-2Z"/></svg>;
+
+function waTemplates(b,role){
+  const f=(b.founder.name||'').split(' ')[0]||'there';
+  const m=(b.mentor.name||'').split(' ')[0]||'there';
+  const when=waWhen(b.startsAt);
+  const sign='\n\n— Team ValWithProof\nhttps://www.valwithproof.com';
+  if(role==='founder') return [
+    ['reminder','Reminder',`Hi ${f}, this is the ValWithProof team. A reminder of your meeting with ${b.mentor.name} on ${when}.\n\nPlease sign in a few minutes early and join from Experts → Join meeting.${sign}`],
+    ['pending','Waiting on mentor',`Hi ${f}, this is the ValWithProof team. Your meeting request with ${b.mentor.name} for ${when} has reached them, and we will let you know as soon as they accept it or offer another time.${sign}`],
+    ['moved','New time proposed',`Hi ${f}, this is the ValWithProof team. ${b.mentor.name} has proposed a new time for your meeting. Please open Experts → Requests on ValWithProof to accept it or choose another.${sign}`],
+    ['custom','Custom',`Hi ${f}, this is the ValWithProof team. `],
+  ];
+  return [
+    ['reminder','Reminder',`Hi ${m}, this is the ValWithProof team. A reminder of your session with founder ${b.founder.name} on ${when}.\n\nPlease start your Google Meet on time — your payout for this session is released only when you attend at the scheduled time.${sign}`],
+    ['pending','Request waiting',`Hi ${m}, this is the ValWithProof team. ${b.founder.name} has requested a session with you on ${when}. Please accept it or propose another time from your mentor console: https://www.valwithproof.com/mentor${sign}`],
+    ['moved','Founder waiting',`Hi ${m}, this is the ValWithProof team. ${b.founder.name} is waiting on your reply about the session on ${when}. Please check Requests in your mentor console.${sign}`],
+    ['custom','Custom',`Hi ${m}, this is the ValWithProof team. `],
+  ];
+}
+
+function WhatsAppComposer({b,role,onClose,onSent,notify,onAuthLost}){
+  const who=b[role];
+  const tpls=waTemplates(b,role);
+  const first=b.status==='pending'?'pending':b.status==='rescheduled'?'moved':'reminder';
+  const [kind,setKind]=useState(first);
+  const [text,setText]=useState(()=>(tpls.find(t=>t[0]===first)||tpls[0])[2]);
+  const [phone,setPhone]=useState(who.phone?waPretty(who.phone):'');
+  const [save,setSave]=useState(!who.phone||who.source!=='saved');
+  const n=waNorm(phone);
+  const link=n?'https://wa.me/'+n+'?text='+encodeURIComponent(text):'';
+  const pickT=k=>{ setKind(k); setText((tpls.find(t=>t[0]===k)||tpls[0])[2]) };
+  /* The link opens straight from the click (a window opened after an await is
+     one a popup blocker eats); the log and the saved number follow it. */
+  const sent=async()=>{
+    try{
+      if(save && n && n!==waNorm(who.phone)) await adminSend('POST','/api/admin/whatsapp/contact',{role,personId:who.id,phone:n});
+      await adminSend('POST','/api/admin/whatsapp/log',{bookingId:b.bookingId,role,personId:who.id,name:who.name,phone:n,message:text});
+      notify('Opened WhatsApp for '+who.name+' — press Send there.');
+      onSent();
+    }catch(e){ if(e.auth) return onAuthLost(); notify('WhatsApp opened, but the log was not saved — '+e.message) }
+    onClose();
+  };
+  return <div className="mwrap" onMouseDown={e=>{ if(e.target===e.currentTarget) onClose() }}>
+    <div className="modal" role="dialog" aria-modal="true" aria-label={'WhatsApp '+who.name} style={{width:'min(600px,100%)'}}>
+      <div className="row" style={{justifyContent:'space-between',alignItems:'flex-start',gap:12}}>
+        <div><h2 style={{margin:0,fontSize:18}}>Message {who.name} on WhatsApp</h2>
+          <p className="help" style={{margin:'4px 0 0'}}>{role==='founder'?'Founder':'Mentor'} · {b.founder.name} ↔ {b.mentor.name} · {waWhen(b.startsAt)}</p></div>
+        <button className="x" onClick={onClose} aria-label="Close">✕</button>
+      </div>
+      <div style={{marginTop:16}}>
+        <label className="f">WhatsApp number</label>
+        <input className="inp" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+91 98765 43210" inputMode="tel"/>
+        <div className="help" style={{marginTop:5}}>
+          {phone&&!n ? <span style={{color:'var(--danger)'}}>Include the country code, e.g. +91 98765 43210.</span>
+            : who.phone ? <>From {who.source==='saved'?'the number your team saved':who.source==='profile'?'their profile':'their sign-in'}.</>
+            : <>No number on file — {role==='founder'?'founders can add one in their profile':'mentors add one under Profile → Phone (WhatsApp)'}, or type it here.</>}
+        </div>
+        {n && n!==waNorm(who.phone) && <label className="row" style={{gap:8,marginTop:8,fontSize:13}}>
+          <input type="checkbox" checked={save} onChange={e=>setSave(e.target.checked)}/> Save this number for {who.name.split(' ')[0]}</label>}
+      </div>
+      <div style={{marginTop:14}}>
+        <label className="f">Message</label>
+        <div className="row wrap" style={{gap:6,margin:'6px 0 8px'}}>
+          {tpls.map(([k,l])=><button key={k} className={'btn sm'+(kind===k?' p':'')} onClick={()=>pickT(k)}>{l}</button>)}
+        </div>
+        <textarea className="inp" rows={7} value={text} onChange={e=>{setText(e.target.value);setKind('custom')}}/>
+      </div>
+      <div className="row" style={{justifyContent:'flex-end',gap:10,marginTop:16}}>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        {link
+          ? <a className="btn p" href={link} target="_blank" rel="noopener" onClick={sent}>{WA_ICON}<span style={{marginLeft:6}}>Open WhatsApp</span></a>
+          : <button className="btn p" disabled>{WA_ICON}<span style={{marginLeft:6}}>Open WhatsApp</span></button>}
+      </div>
+    </div>
+  </div>;
+}
+
+function WhatsAppConsole({notify,onAuthLost}){
   const [data,setData]=useState(null);
   const [err,setErr]=useState('');
-  const [tab,setTab]=useState('active');
+  const [tab,setTab]=useState('upcoming');
   const [q,setQ]=useState('');
-  const [open,setOpen]=useState(null);
+  const [open,setOpen]=useState(null);   // {b, role}
   const load=async()=>{
-    try{ setData(await adminGet('/api/tracker/admin')); setErr(''); }
+    try{ setData(await adminGet('/api/admin/whatsapp')); setErr(''); }
     catch(e){ if(e.auth) return onAuthLost(); setErr(e.message); }
   };
   useEffect(()=>{ load() },[]);
-  const all=(data&&data.trackers)||[];
-  const shown=useMemo(()=>{
-    const n=q.trim().toLowerCase();
-    return all.filter(t=>(tab==='active'?!t.finished:tab==='overdue'?t.overdue:tab==='finished'?t.finished:true)
-      &&(!n||[t.name,t.company,t.oneLiner].join(' ').toLowerCase().includes(n)));
-  },[data,tab,q]);
-  const d=t=>t?new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'';
-  const tot=data&&data.totals;
+  useEffect(()=>{ const t=setInterval(load,30000); return ()=>clearInterval(t) },[]);
+
+  const all=(data&&data.bookings)||[];
+  const log=(data&&data.log)||[];
+  const now=Date.now();
+  const isUpcoming=b=>b.status!=='done' && (!b.startsAt || b.startsAt+((b.sessionMins||45)+45)*60000>now);
+  const lastTo=(bid,role)=>log.find(x=>x.bookingId===bid&&x.role===role);
+  const match=b=>!q||[b.founder.name,b.mentor.name,b.topic,b.founder.email,b.mentor.email].join(' ').toLowerCase().includes(q.toLowerCase());
+  const up=all.filter(isUpcoming), past=all.filter(b=>!isUpcoming(b));
+  const shown=(tab==='upcoming'?up:past).filter(match);
+  const missing=up.reduce((n,b)=>n+(b.founder.phone?0:1)+(b.mentor.phone?0:1),0);
+  const today=log.filter(x=>now-x.at<86400000).length;
+
+  const Person=({b,role})=>{
+    const p=b[role]; const last=lastTo(b.bookingId,role);
+    return <div className="wa-p">
+      <div className="grow" style={{minWidth:0}}>
+        <div style={{fontSize:11.5,color:'var(--muted)',fontWeight:600,textTransform:'uppercase',letterSpacing:'.04em'}}>{role}</div>
+        <div className="ttl" style={{fontSize:14}}>{p.name}</div>
+        <div className="meta">{p.phone?waPretty(p.phone):<span style={{color:'var(--warn)'}}>No WhatsApp number</span>}</div>
+        {last && <div className="meta" style={{marginTop:2}}>Messaged {ago(last.at)} by {last.by}</div>}
+      </div>
+      <button className="btn sm wa-btn" onClick={()=>setOpen({b,role})}>{WA_ICON}<span style={{marginLeft:6}}>WhatsApp</span></button>
+    </div>;
+  };
+
   return <>
-    <h1>Success tracker</h1>
-    <p className="sub">Founders working through the six stages in three months — a meeting with a mentor and a
-      proof at every stage. Overdue founders are first: they are behind the target date for the stage they are on.</p>
-    {tot && <div className="grid g4" style={{marginBottom:18}}>
-      <div className="card stat"><div className="n">{tot.active}</div><div className="l">On the tracker</div><div className="d">not finished yet</div></div>
-      <div className="card stat"><div className={'n'+(tot.overdue?' dn':'')}>{tot.overdue}</div><div className="l">Behind target</div><div className="d">current stage overdue</div></div>
-      <div className="card stat"><div className="n up">{tot.finished}</div><div className="l">Finished</div><div className="d">all six stages</div></div>
-      <div className="card stat"><div className="n">{tot.proofs}</div><div className="l">Proofs uploaded</div><div className="d">across all founders</div></div>
+    <h1>WhatsApp</h1>
+    <p className="sub">Message founders and mentors who have booked a meeting slot. Pick a message, check the number,
+      and WhatsApp opens with it typed in — you press Send. Every message sent from here is logged with your name.</p>
+
+    {data && <div className="grid g4" style={{marginBottom:18}}>
+      <div className="card stat"><div className="n">{up.length}</div><div className="l">Upcoming booked slots</div><div className="d">&nbsp;</div></div>
+      <div className="card stat"><div className="n" style={{color:missing?'var(--warn)':undefined}}>{missing}</div><div className="l">Numbers missing</div><div className="d">on upcoming slots</div></div>
+      <div className="card stat"><div className="n">{today}</div><div className="l">Sent in 24 hours</div><div className="d">&nbsp;</div></div>
+      <div className="card stat"><div className="n">{log.length}</div><div className="l">Messages logged</div><div className="d">&nbsp;</div></div>
     </div>}
-    <div className="row wrap" style={{justifyContent:'space-between',gap:10,alignItems:'flex-end'}}>
-      <div className="tabs" style={{marginBottom:12,flex:'1 1 auto'}}>
-        {[['active','Active'],['overdue','Behind target'],['finished','Finished'],['all','Everyone']].map(([k,l])=>
-          <button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>{l}</button>)}
+
+    <div className="row wrap" style={{justifyContent:'space-between',gap:12}}>
+      <div className="tabs" style={{marginBottom:14,flex:1}}>
+        {[['upcoming','Upcoming',up.length],['past','Past',past.length],['log','Sent log',log.length]].map(([k,l,c])=>
+          <button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>{l}{c>0&&<span className="count">{c}</span>}</button>)}
       </div>
-      <input className="inp" style={{width:220,marginBottom:12}} placeholder="Search founder or startup" value={q}
-        onChange={e=>setQ(e.target.value)} aria-label="Search trackers"/>
+      {tab!=='log' && <input className="inp" style={{maxWidth:260,marginBottom:14}} placeholder="Search founder, mentor, topic"
+        value={q} onChange={e=>setQ(e.target.value)} aria-label="Search bookings"/>}
     </div>
-    <Panel busy={data===null} err={err} retry={load} icon="receipt"
-      empty={data&&!shown.length?(q?'Nobody matches that search.':'Nobody here yet. A founder appears once they start their tracker.'):null}>
-      <div className="card">
-        {shown.map(t=><div key={t.founderId} style={{borderBottom:'1px solid var(--line2)'}}>
-          <div className="item" style={{borderBottom:0,cursor:'pointer'}} onClick={()=>setOpen(o=>o===t.founderId?null:t.founderId)}>
+
+    {tab==='log'
+      ? <Panel busy={data===null} err={err} retry={load} icon="note" empty={data&&!log.length?'Nothing sent yet.':null}>
+          <div className="card">{log.map(x=><div className="item" key={x.id}>
             <div className="grow" style={{minWidth:0}}>
-              <div className="row wrap" style={{gap:7}}>
-                <span className="ttl">{t.name}</span>
-                {t.company && <span className="meta" style={{margin:0}}>{t.company}</span>}
-                {t.finished ? <span className="tag g">complete</span>
-                  : <span className={'tag'+(t.overdue?' d':'')}>Stage {t.stageN} · {t.milestone}{t.overdue?' · overdue':''}</span>}
-              </div>
-              {t.oneLiner && <div className="meta">{t.oneLiner}</div>}
-              <div style={{height:5,borderRadius:99,background:'var(--g50)',overflow:'hidden',marginTop:8,maxWidth:360}}>
-                <i style={{display:'block',height:'100%',width:Math.round(t.done/6*100)+'%',background:'var(--g900,#000)'}}/></div>
+              <div className="row wrap" style={{gap:7}}><span className="ttl">{x.name||'—'}</span><span className="tag">{x.role}</span>
+                <span className="meta">{waPretty(x.phone)}</span></div>
+              <div className="meta" style={{whiteSpace:'pre-wrap',marginTop:4}}>{x.message.length>220?x.message.slice(0,220)+'…':x.message}</div>
             </div>
-            <div style={{textAlign:'right',minWidth:110}}>
-              <div style={{fontWeight:800,fontSize:16}}>{t.done}/6</div>
-              <div className="help" style={{marginTop:1}}>{t.finished?'finished':t.daysLeft+' days left'}</div>
-              <div className="help">started {d(t.startedAt)}</div>
+            <div className="meta" style={{textAlign:'right',minWidth:120}}>{stamp(x.at)}<br/>{x.by}</div>
+          </div>)}</div>
+        </Panel>
+      : <Panel busy={data===null} err={err} retry={load} icon="video"
+          empty={data&&!shown.length?(q?'Nobody matches that search.':tab==='upcoming'?'No upcoming booked slots.':'No past bookings.'):null}>
+          <div className="card">{shown.map(b=><div className="wa-row" key={b.bookingId}>
+            <div className="wa-h">
+              <span className="ttl">{b.founder.name} ↔ {b.mentor.name}</span>
+              <span className={'tag '+(b.status==='confirmed'?'g':b.status==='done'?'':'w')}>
+                {b.status==='pending'?'awaiting mentor':b.status==='rescheduled'?'new time proposed':b.status}</span>
+              <span className="meta">{waWhen(b.startsAt)}{b.topic?' · '+b.topic:''}</span>
             </div>
-          </div>
-          {open===t.founderId && <div style={{padding:'0 16px 16px'}}>
-            {t.stages.map(s=><div key={s.key} className="row" style={{gap:12,alignItems:'flex-start',padding:'10px 0',borderTop:'1px dashed var(--line)'}}>
-              <span className={'tag'+(s.status==='completed'?' g':s.overdue?' d':'')} style={{minWidth:22,textAlign:'center'}}>{s.n}</span>
-              <div className="grow" style={{minWidth:0}}>
-                <div style={{fontSize:13.5,fontWeight:600}}>{s.milestone} <span className="meta" style={{fontWeight:400}}>· {s.mentorRole}</span></div>
-                <div className="meta">{s.status==='completed'?'Completed '+d(s.completedAt):s.status==='current'?'Current · target '+d(s.targetAt):'Locked · target '+d(s.targetAt)}
-                  {s.mentorName?' · mentor: '+s.mentorName:''}</div>
-                {s.proof && <div style={{marginTop:6,fontSize:13}}>
-                  {s.proof.note && <div style={{whiteSpace:'pre-wrap'}}>{s.proof.note}</div>}
-                  {s.proof.link && <div>Link: <a href={s.proof.link} target="_blank" rel="noopener noreferrer" style={{color:'var(--ink)'}}>{s.proof.link.replace(/^https?:\/\//,'')} ↗</a></div>}
-                  {(s.proof.files||[]).length>0 && <div className="row wrap" style={{gap:6,marginTop:6}}>
-                    {s.proof.files.map(f=><a key={f.id} className="btn sm" target="_blank" rel="noopener"
-                      href={'/api/tracker/proof/'+encodeURIComponent(f.id)+(/^image\//.test(f.type)?'?inline=1':'')}>📎 {f.name}</a>)}</div>}
-                </div>}
-              </div>
-            </div>)}
-          </div>}
-        </div>)}
-      </div>
-    </Panel>
+            <div className="wa-ps"><Person b={b} role="founder"/><Person b={b} role="mentor"/></div>
+          </div>)}</div>
+        </Panel>}
+
+    {open && <WhatsAppComposer b={open.b} role={open.role} notify={notify} onAuthLost={onAuthLost}
+      onClose={()=>setOpen(null)} onSent={load}/>}
   </>;
 }
 

@@ -51,6 +51,27 @@ async function call(who, method, path, body) {
   return { status: res.status, data };
 }
 
+/* Instant meetings are for PAID founders only (Sept 2026). Before an instant
+   request the founder buys the session the way the payment sheet does in
+   simulated mode: agree to the terms, open the order, confirm it. A request
+   that goes through spends that ticket, so the next one buys another. */
+const _ticket = new Map();
+async function ring(who, body) {
+  if (!_ticket.get(who)) {
+    const doc = await call(who, 'GET', '/api/terms?role=founder');
+    if (doc.data?.terms?.version) await call(who, 'POST', '/api/terms/accept', { version: doc.data.terms.version });
+    const b = await call(who, 'POST', '/api/expert/book', {
+      mentorId: body.mentorId, source: 'experts', topic: 'Instant', idempotencyKey: `t-${Math.random().toString(36).slice(2)}`,
+    });
+    const orderId = b.data?.payment?.orderId;
+    if (orderId) await call(who, 'POST', '/api/payments/confirm', { orderId });
+    _ticket.set(who, true);
+  }
+  const r = await call(who, 'POST', '/api/instant/request', body);
+  if (r.status === 201 && !r.data?.replayed) _ticket.set(who, false);
+  return r;
+}
+
 const stamp = Math.random().toString(36).slice(2, 9);
 const dayAt = (n) => { const d = new Date(); d.setUTCHours(0,0,0,0); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
 
@@ -64,7 +85,7 @@ head('SETUP');
 const reg = await call('m', 'POST', '/api/auth/mentor/register', {
   name: 'Two Hats', email: shared, password: 'mentor-pass-1',
   occupation: 'founder', company: 'Co', band: '10-14 yrs',
-  expertise: ['Ops'], domains: ['SaaS'], priceMode: 'free', sessionPriceInr: 0, sessionMins: 30,
+  expertise: ['Ops'], domains: ['SaaS'], priceMode: 'paid', sessionPriceInr: 500, sessionMins: 30,
 });
 const mentorId = reg.data?.mentor?.id;
 ok('the same person can apply as a mentor', reg.status === 201, `status ${reg.status} ${JSON.stringify(reg.data).slice(0,200)}`);
@@ -77,7 +98,7 @@ ok('admin signed in', adminLogin.status === 200, `status ${adminLogin.status}`);
 
 await call('a', 'PATCH', `/api/mentors/${mentorId}`, {
   status: 'active', idVerified: true, linkedinVerified: true, companyVerified: true,
-  priceMode: 'free', sessionPriceInr: 0, avail: { [dayAt(1)]: [7, 9] },
+  priceMode: 'paid', sessionPriceInr: 500, avail: { [dayAt(1)]: [7, 9] },
 });
 
 const fr = await call('f', 'POST', '/api/auth/founder/register', {
@@ -101,7 +122,7 @@ const beat = await call('m', 'POST', '/api/mentor/presence', {});
 ok('the mentor is on the instant board', beat.data?.live === true, JSON.stringify(beat.data));
 
 head('FOUNDER -> THEMSELVES');
-const self = await call('f', 'POST', '/api/instant/request', { mentorId, goal: 'testing my own product', sessionMins: 30 });
+const self = await ring('f', { mentorId, goal: 'testing my own product', sessionMins: 30 });
 ok('ringing your own mentor account is refused', self.status === 409 && self.data?.error === 'self_ring',
   `status ${self.status} ${JSON.stringify(self.data).slice(0,240)}`);
 ok('and the reason says why rather than blaming availability',
@@ -134,7 +155,7 @@ const oDoc = await call('o', 'GET', '/api/terms?role=founder');
 if (oDoc.data?.terms?.version) await call('o', 'POST', '/api/terms/accept', { version: oDoc.data.terms.version });
 
 await call('m', 'POST', '/api/mentor/presence', {});
-const real = await call('o', 'POST', '/api/instant/request', { mentorId, goal: 'a real question', sessionMins: 30 });
+const real = await ring('o', { mentorId, goal: 'a real question', sessionMins: 30 });
 ok('and CAN ring the same mentor — the guard refuses one person, not everyone',
   real.status === 201, `status ${real.status} ${JSON.stringify(real.data).slice(0,240)}`);
 

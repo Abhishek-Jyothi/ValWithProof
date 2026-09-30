@@ -148,9 +148,13 @@ button{font:inherit;cursor:pointer}
 .door:hover .go svg{transform:translateX(5px)}
 .door:active .go{transform:scale(.98)}
 
-.foot{display:flex;align-items:center;justify-content:center;padding:0 24px 28px}
+.foot{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:center;padding:0 24px 28px}
 .foot .note{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#64748B;text-align:center}
 .foot .note svg{flex:none;color:var(--teal)}
+.foot .foot-contact{gap:14px}
+.foot .foot-contact a{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
+.foot .foot-contact a:hover{color:var(--teal)}
+.foot .foot-contact svg{color:currentColor}
 
 /* entrance: heading, then the two cards */
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -294,6 +298,11 @@ button{font:inherit;cursor:pointer}
     <span class="note">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6Z"/><path d="m8.8 12 2.3 2.3 4.3-4.6"/></svg>
       Every role signs in with an account. Mentors are verified before they appear.
+    </span>
+    <span class="note foot-contact">
+      <a href="mailto:contact@valwithproof.com">contact@valwithproof.com</a>
+      <a href="https://www.linkedin.com/company/valwithproof/" target="_blank" rel="noopener" aria-label="ValWithProof on LinkedIn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.5V16.5M8 7.6v.01M12 16.5v-3.4a2.3 2.3 0 0 1 4.6 0v3.4M12 10.5v6"/></svg></a>
+      <a href="https://www.instagram.com/valwithproof/" target="_blank" rel="noopener" aria-label="ValWithProof on Instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7v.01"/></svg></a>
     </span>
   </footer>
 

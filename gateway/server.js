@@ -64,8 +64,8 @@ import {
 } from './auth.js';
 import * as chat from './threads.js';
 import * as founders from './founders.js';
+import * as whatsapp from './whatsapp.js';
 import * as ideas from './ideas.js';
-import * as tracker from './tracker.js';
 import * as journey from './journey.js';
 import * as files from './files.js';
 import * as support from './support.js';
@@ -941,6 +941,20 @@ const instantEligible = (m) => Boolean(m)
 
 /** Why this mentor cannot be rung, in the words the console shows. Null when
  *  there is no reason — which is the only answer that means "you are live". */
+/**
+ * May this founder hold an instant meeting with this mentor at all?
+ *
+ * Instant meetings are for PAID founders only. Outside a booked slot that
+ * means the mentor sells paid sessions (the founder then pays for this one
+ * before it rings); inside a booked slot it means this founder has a paid
+ * session with this mentor on record. A free session never opens the
+ * instant path.
+ */
+async function instantPaidOk(founderId, mentor, q, slot) {
+  if (slot) return hasPaidSessionWith(founderId, mentor.id).catch(() => false);
+  return Boolean(q?.isPaid);
+}
+
 function instantBlocker(m) {
   if (!m) return 'unknown';
   if (m.status !== 'active') return 'pending';
@@ -2033,6 +2047,11 @@ const liveRing = (r) => {
 };
 
 async function expertsBookingsFor(mentorId) {
+  return expertsBookingsWhere((b) => b.mentorId === mentorId);
+}
+
+/** Every booking in the Experts feature that `keep` accepts, stamped the same way. */
+async function expertsBookingsWhere(keep) {
   const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
   if (!port) return [];
   let all = [];
@@ -2045,8 +2064,9 @@ async function expertsBookingsFor(mentorId) {
   }
   if (!Array.isArray(all)) return [];
 
-  const mine = all.filter((b) => b.mentorId === mentorId);
+  const mine = all.filter(keep);
   return Promise.all(mine.map(async (b) => {
+    const mentorId = b.mentorId;
     const ownerId = await bookingOwner(b.id);
     const owner = ownerId ? founderById(ownerId) : null;
     const roomId = roomIdForBooking(b);
@@ -2602,6 +2622,21 @@ async function startInstantMeeting(req, res) {
      what a session nobody attended is worth, and a second refund path
      pointed at the same money is how a founder gets paid back twice. */
   const q = await quoteFor(mentor, { sessionMins: body?.sessionMins });
+
+  /* ── paid founders only (Sept 2026) ─────────────────────────────────────
+     An instant meeting is something a founder has paid for: either the
+     instant session itself (below) or the booked slot it opens. A mentor
+     whose sessions are free cannot be rung, and a booked slot opens the
+     instant path only when the founder has actually paid this mentor. */
+  if (!(await instantPaidOk(s.sub, mentor, q, slot))) {
+    return json(res, 402, {
+      error: 'paid_only',
+      detail: 'Instant meetings are only for paid sessions. '
+        + (q.isPaid ? 'Pay for a session with this mentor to ring them.'
+          : `${mentor.name.split(' ')[0]}'s sessions are free, so book a scheduled time instead.`),
+    });
+  }
+
   let ticket = null;
   if (q.isPaid && !slot) {
     ticket = await claimPaidBooking(s.sub, mentor.id);
@@ -4022,149 +4057,6 @@ const server = createServer(async (req, res) => {
      person behind the idea — publicProfile(), the same object a mentor is
      already shown on a confirmed booking, which deliberately does not carry
      an email address. */
-  /* ══════════════════════════════════════════════════════════════════════
-     Founder Success Tracker — six stages in three months. See gateway/tracker.js.
-
-       GET  /api/tracker                         founder: my tracker + meetings I can attach
-       POST /api/tracker/start                   founder: begin the 90 days
-       POST /api/tracker/stage/:key/meeting      founder: this attended meeting is this stage's
-       POST /api/tracker/stage/:key/proof        founder: the proof — completes the stage
-       GET  /api/tracker/mentor                  mentor: founders I mentored + recent updates
-       GET  /api/tracker/proof/:fileId           the stage's mentor, the founder, or an admin
-     ══════════════════════════════════════════════════════════════════════ */
-  if (path.startsWith('/api/tracker')) {
-    const s = sessionFromReq(req);
-    if (!s) return json(res, 401, { error: 'sign in' });
-    const myRooms = () => meetings.filter((m) => m.founderId === s.sub);
-    /* The founder's details ride along with every founder answer: the page
-       opens on them, and the stages appear only once they are complete. */
-    const withDetails = async (view) => {
-      const details = tracker.detailsOf(founderById(s.sub)?.name, await founders.get(s.sub));
-      return { ...view, details, missingDetails: tracker.missingDetails(details), taxonomy: {
-        stages: founders.TAXONOMY.stages, sectors: founders.TAXONOMY.domains, teamSizes: founders.TAXONOMY.teamSizes } };
-    };
-    const answer = async (fn) => {
-      try { return await fn(); }
-      catch (err) {
-        if (err.code && err.status) return json(res, err.status, { error: err.code, detail: err.message });
-        throw err;
-      }
-    };
-
-    if (path === '/api/tracker' && req.method === 'GET') {
-      if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
-      return json(res, 200, await withDetails(tracker.founderView(await tracker.get(s.sub), myRooms())));
-    }
-
-    if (path === '/api/tracker/start' && req.method === 'POST') {
-      if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
-      const missing = tracker.missingDetails(tracker.detailsOf(founderById(s.sub)?.name, await founders.get(s.sub)));
-      if (missing.length) {
-        return json(res, 428, { error: 'details_required', detail: `Fill in your founder details first — ${missing.join(', ')}.`, missing });
-      }
-      const t = await tracker.start(s.sub);
-      return json(res, 200, await withDetails(tracker.founderView(t, myRooms())));
-    }
-
-    const stageRoute = /^\/api\/tracker\/stage\/([a-z]+)\/(meeting|proof)$/.exec(path);
-    if (stageRoute && req.method === 'POST') {
-      if (s.role !== 'founder') return json(res, 403, { error: 'founders only' });
-      const [, key, what] = stageRoute;
-      if (!tracker.stageOf(key)) return json(res, 404, { error: 'bad_stage' });
-
-      if (what === 'meeting') {
-        let raw;
-        try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
-        /* Looked up among THIS founder's rooms only — a meeting id that is
-           somebody else's is answered exactly like one that does not exist. */
-        const room = myRooms().find((m) => m.id === String(raw?.meetingId ?? ''));
-        return answer(async () => {
-          const t = await tracker.linkMeeting(s.sub, key, room ?? null);
-          return json(res, 200, await withDetails(tracker.founderView(t, myRooms())));
-        });
-      }
-
-      let raw;
-      try { raw = await readBody(req, 22 * 1024 * 1024); }
-      catch (err) {
-        return json(res, 413, { error: err.message === 'body too large' ? 'those files are too large — up to 5 MB each' : err.message });
-      }
-      return answer(async () => {
-        const out = await tracker.submitProof(s.sub, key, {
-          note: raw?.note, link: raw?.link, files: raw?.files,
-        });
-        const st = tracker.stageOf(key);
-        const who = founderById(s.sub);
-        const mentorId = out.stage?.meeting?.mentorId;
-        if (mentorId) {
-          await notify({
-            role: 'mentor', sub: mentorId, kind: 'tracker-update',
-            title: `${who?.name ?? 'A founder'} completed stage ${st.n}`,
-            body: `${st.milestone} — the proof from your ${st.mentorRole.toLowerCase()} session is in.`,
-            href: '/mentor#founder-updates',
-            meta: { founderId: s.sub, stage: key },
-            dedupeKey: `tracker:${s.sub}:${key}`,
-          });
-        }
-        return json(res, 200, { ...(await withDetails(tracker.founderView(out.tracker, myRooms()))), completed: key, finished: out.finished });
-      });
-    }
-
-    if (path === '/api/tracker/mentor' && req.method === 'GET') {
-      if (s.role !== 'mentor') return json(res, 403, { error: 'mentors only' });
-      const cache = new Map();
-      return json(res, 200, await tracker.mentorView(s.sub, {
-        nameOf: async (fid) => {
-          if (!cache.has(fid)) {
-            const acct = founderById(fid);
-            cache.set(fid, acct ? tracker.detailsOf(acct.name, await founders.get(fid).catch(() => null)) : null);
-          }
-          return cache.get(fid);
-        },
-      }));
-    }
-
-    if (path === '/api/tracker/admin' && req.method === 'GET') {
-      if (s.role !== 'admin') return json(res, 403, { error: 'administrators only' });
-      const list = await tracker.adminList(async (fid) => {
-        const acct = founderById(fid);
-        return acct ? tracker.detailsOf(acct.name, await founders.get(fid).catch(() => null)) : null;
-      });
-      return json(res, 200, {
-        trackers: list,
-        totals: {
-          active: list.filter((t) => !t.finished).length,
-          finished: list.filter((t) => t.finished).length,
-          overdue: list.filter((t) => t.overdue).length,
-          proofs: list.reduce((n, t) => n + t.stages.filter((x) => x.proof).length, 0),
-        },
-      });
-    }
-
-    const proofRoute = /^\/api\/tracker\/proof\/([a-z0-9_]+)$/.exec(path);
-    if (proofRoute && req.method === 'GET') {
-      const loc = await tracker.locateProof(proofRoute[1]);
-      /* One answer for "no such proof" and "not yours". */
-      if (!tracker.mayOpenProof(s, loc)) return json(res, 404, { error: 'no such file' });
-      const rec = await tracker.proofBytes(proofRoute[1]);
-      if (!rec) return json(res, 404, { error: 'no such file' });
-      const buf = Buffer.from(rec.b64, 'base64');
-      const inline = url.searchParams.get('inline') === '1' && /^image\/(png|jpeg|gif|webp)$/.test(rec.type);
-      res.writeHead(200, {
-        'Content-Type': rec.type,
-        'Content-Length': buf.length,
-        'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${String(rec.name).replace(/["\\\r\n]/g, '')}"; filename*=UTF-8''${encodeURIComponent(rec.name)}`,
-        'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': "default-src 'none'; sandbox",
-        'Cross-Origin-Resource-Policy': 'same-origin',
-        'Cache-Control': 'private, no-store',
-      });
-      return res.end(buf);
-    }
-
-    return json(res, 404, { error: 'not found' });
-  }
-
   if (path === '/api/ideas/browse' && req.method === 'GET') {
     const s = sessionFromReq(req);
     if (s?.role !== 'mentor') return json(res, s ? 403 : 401, { error: 'mentors only' });
@@ -4207,7 +4099,6 @@ const server = createServer(async (req, res) => {
         founder: {
           ...(founders.publicProfile(profile, { name: acct?.name })
             ?? { name: acct?.name ?? 'A founder', photo: '', company: '', oneLiner: '' }),
-          tracker: tracker.summary(await tracker.get(r.founderId).catch(() => null)),
         },
         /* So the console can show "Offered" instead of a second button that
            would make the same offer again. */
@@ -4795,7 +4686,6 @@ const server = createServer(async (req, res) => {
         ...pub,
         ideas: e.ideas.sort((a, b) => b.updatedAt - a.updatedAt),
         known: e.why.has('thread') || e.why.has('booking'),
-        tracker: tracker.summary(await tracker.get(fid)),
         lastActive: Math.max(pub.updatedAt ?? 0, ...e.ideas.map((i) => i.updatedAt ?? 0)),
       });
     }
@@ -6595,6 +6485,83 @@ const server = createServer(async (req, res) => {
      booking through the money routes, which keep the audit trail; nothing
      here duplicates that with a second, quieter way to change the same rows.
      ══════════════════════════════════════════════════════════════════════ */
+  /* ══════════════════════════════════════════════════════════════════════
+     WhatsApp desk (Sept 2026) — the admin messages founders and mentors who
+     have booked a meeting slot, BY HAND. See gateway/whatsapp.js: nothing
+     here sends anything; it lists the bookings with a number for each side,
+     keeps the numbers the team confirms, and logs what was sent by whom.
+
+       GET  /api/admin/whatsapp            booked slots + numbers + recent log
+       POST /api/admin/whatsapp/contact    { role, personId, phone }  save a number
+       POST /api/admin/whatsapp/log        { bookingId, role, personId, name, phone, message }
+     ══════════════════════════════════════════════════════════════════════ */
+  if (path.startsWith('/api/admin/whatsapp')) {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrators only' });
+    const by = String(s.label || s.sub || 'Administrator');
+
+    if (path === '/api/admin/whatsapp' && req.method === 'GET') {
+      const BOOKED = new Set(['pending', 'confirmed', 'rescheduled', 'done']);
+      const rows = await expertsBookingsWhere((b) => BOOKED.has(b.status));
+      const saved = await whatsapp.contacts();
+      const profiles = new Map();
+      const out = [];
+      for (const b of rows) {
+        const mentor = mentors.find((m) => m.id === b.mentorId);
+        const founder = b.founderId ? founderById(b.founderId) : null;
+        if (b.founderId && !profiles.has(b.founderId)) {
+          profiles.set(b.founderId, await founders.get(b.founderId).catch(() => null));
+        }
+        const fprof = b.founderId ? profiles.get(b.founderId) : null;
+        const start = slotStartMs(b);
+        out.push({
+          bookingId: b.id,
+          status: b.status,
+          topic: b.topic ?? '',
+          date: b.date ?? null,
+          utcHour: b.utcHour ?? null,
+          startsAt: start,
+          sessionMins: Number(mentor?.sessionMins) || 45,
+          founder: {
+            id: b.founderId || '',
+            name: founder?.name || b.founderName || 'Founder',
+            email: founder?.email || '',
+            ...whatsapp.pick(saved[`founder:${b.founderId}`], fprof?.whatsapp, founder?.phone),
+          },
+          mentor: {
+            id: b.mentorId,
+            name: mentor?.name || b.mentorName || 'Mentor',
+            email: mentor?.email || '',
+            ...whatsapp.pick(saved[`mentor:${b.mentorId}`], mentor?.phone, null),
+          },
+        });
+      }
+      out.sort((a, b) => (a.startsAt ?? Infinity) - (b.startsAt ?? Infinity));
+      return json(res, 200, { bookings: out, log: await whatsapp.log({ limit: 300 }) });
+    }
+
+    if (req.method === 'POST' && (path === '/api/admin/whatsapp/contact' || path === '/api/admin/whatsapp/log')) {
+      let body;
+      try { body = await readBody(req, 20000); } catch (err) { return json(res, 400, { error: err.message }); }
+      const role = body?.role === 'mentor' ? 'mentor' : 'founder';
+      const personId = String(body?.personId ?? '').slice(0, 80);
+      if (!personId) return json(res, 400, { error: 'personId is required' });
+      try {
+        if (path.endsWith('/contact')) {
+          const saved = await whatsapp.saveContact(role, personId, body?.phone ?? '', by);
+          return json(res, 200, { ok: true, contact: saved });
+        }
+        if (!whatsapp.normalise(body?.phone)) return json(res, 400, { error: 'bad_phone', detail: 'Add a WhatsApp number first.' });
+        const entry = await whatsapp.record({ ...body, role, personId, by });
+        return json(res, 200, { ok: true, entry, link: whatsapp.waLink(entry.phone, entry.message) });
+      } catch (err) {
+        if (err.status) return json(res, err.status, { error: err.code, detail: err.message });
+        throw err;
+      }
+    }
+    return json(res, 404, { error: 'not found' });
+  }
+
   if (path === '/api/admin/meetings' && req.method === 'GET') {
     const s = sessionFromReq(req);
     if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrators only' });
@@ -7601,9 +7568,12 @@ const server = createServer(async (req, res) => {
     }
     const present = (mentor.availableUntil ?? 0) > Date.now();
     const slot = present ? null : await bookedSlotNow(s.sub, mentor.id);
-    const blocker = instantBlocker(mentor);
+    const blocker0 = instantBlocker(mentor);
+    const paidOk = await instantPaidOk(s.sub, mentor, await quoteFor(mentor).catch(() => null), slot);
+    const blocker = blocker0 || (paidOk ? null : 'unpaid');
     return json(res, 200, {
       ready: !blocker && (present || Boolean(slot)),
+      paidOnly: true,
       /* Which of the two reasons it is open, so the page can say the right
          sentence. A booked slot is a different fact from a mentor being at
          their desk and reads differently to the person looking at it. */
