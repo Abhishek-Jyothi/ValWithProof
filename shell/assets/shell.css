@@ -1165,14 +1165,22 @@ iframe.feature { background: transparent; }
    leave at once when it closes. Only the toggle moves anything here — no data
    refresh can trigger it. */
 @media (min-width: 1001px) {
-  .layout { transition: grid-template-columns .32s cubic-bezier(.32, .72, 0, 1); }
-  .rail { transition: padding .32s cubic-bezier(.32, .72, 0, 1); }
+  /* Only while body.rail-anim is set, i.e. for the 700 ms after somebody
+     pressed the toggle (shell.js animateRail). On load nothing moves. */
+  .layout { transition: none; }
+  body.rail-anim .layout { transition: grid-template-columns .32s cubic-bezier(.32, .72, 0, 1); }
+  body.rail-anim .rail { transition: padding .32s cubic-bezier(.32, .72, 0, 1); }
   .rail-collapse { transition: transform .32s cubic-bezier(.32, .72, 0, 1), color .15s ease, background-color .15s ease; }
-  body:not(.rail-collapsed) .nav-name,
-  body:not(.rail-collapsed) .nav-sub,
-  body:not(.rail-collapsed) .nav-tag,
-  body:not(.rail-collapsed) .rail-foot { animation: railWordsIn .28s .1s cubic-bezier(.32, .72, 0, 1) both; }
+  body.rail-anim:not(.rail-collapsed) .nav-name,
+  body.rail-anim:not(.rail-collapsed) .nav-sub,
+  body.rail-anim:not(.rail-collapsed) .nav-tag,
+  body.rail-anim:not(.rail-collapsed) .rail-foot { animation: railWordsIn .28s .1s cubic-bezier(.32, .72, 0, 1) both; }
 }
+/* Nothing in the rail may be wider than the rail. A row that overflowed by a
+   few pixels is what gave the hidden horizontal axis something to scroll. */
+.rail > *, .nav, .nav-item, .rail-foot { max-width: 100%; min-width: 0; box-sizing: border-box; }
+.nav-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-foot { overflow-wrap: anywhere; }
 @keyframes railWordsIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
 @media (max-width: 1000px) {
   .rail { transition: transform .34s cubic-bezier(.32, .72, 0, 1), box-shadow .34s ease; }

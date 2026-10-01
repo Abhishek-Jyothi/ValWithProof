@@ -883,8 +883,29 @@ function setRailCollapsed(on) {
 
 try { if (localStorage.getItem(RAIL_KEY) === '1') setRailCollapsed(true); } catch { /* ignore */ }
 
-$('#railCollapse')?.addEventListener('click', () =>
-  setRailCollapsed(!document.body.classList.contains('rail-collapsed')));
+/* The slide (shell.css, body.rail-anim) runs only for a toggle somebody made —
+   never on page load, where restoring the saved width must be instant. The
+   class is dropped again once the slide has finished. */
+function animateRail() {
+  document.body.classList.add('rail-anim');
+  clearTimeout(animateRail.t);
+  animateRail.t = setTimeout(() => document.body.classList.remove('rail-anim'), 700);
+}
+
+$('#railCollapse')?.addEventListener('click', () => {
+  animateRail();
+  setRailCollapsed(!document.body.classList.contains('rail-collapsed'));
+});
+
+/* The rail scrolls up and down only. It is overflow-x: hidden, but a hidden
+   axis can still be scrolled by the browser — focus landing on a link, a
+   font arriving late and widening a row for a frame — and once it moved it
+   stayed moved, cutting the left edge off the logo, the icons and the
+   footer card. Pinned to zero whatever moved it. */
+{
+  const rail = document.querySelector('.rail');
+  rail?.addEventListener('scroll', () => { if (rail.scrollLeft) rail.scrollLeft = 0; }, { passive: true });
+}
 
 window.addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'b' || e.altKey || e.shiftKey) return;
@@ -893,6 +914,7 @@ window.addEventListener('keydown', (e) => {
   const t = e.target;
   if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable)) return;
   e.preventDefault();
+  animateRail();
   setRailCollapsed(!document.body.classList.contains('rail-collapsed'));
 });
 

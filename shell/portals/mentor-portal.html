@@ -471,17 +471,20 @@ input,select,textarea{font:inherit;color:inherit}
    started to open, and are gone at once when it closes. This is the only
    motion added: nothing here runs on a data refresh, only on the toggle. */
 @media(min-width:1001px){
-  body:has(.console) .console>.tabwrap{
+  /* Scoped to body.mrail-anim, which the toggle sets for 700 ms — so the
+     console opens in place on load and only the toggle slides it. */
+  body.mrail-anim:has(.console) .console>.tabwrap{
     transition:width .32s cubic-bezier(.32,.72,0,1),padding .32s cubic-bezier(.32,.72,0,1)}
-  body:has(.console) .topbar::before{transition:width .32s cubic-bezier(.32,.72,0,1)}
-  body:has(.console) .app,body:has(.console) .topbar-in{
+  body.mrail-anim:has(.console) .topbar::before{transition:width .32s cubic-bezier(.32,.72,0,1)}
+  body.mrail-anim:has(.console) .app,body.mrail-anim:has(.console) .topbar-in{
     transition:padding-left .32s cubic-bezier(.32,.72,0,1)}
-  body:has(.console) .mrail-toggle{transition:left .32s cubic-bezier(.32,.72,0,1),background-color .15s ease,color .15s ease}
+  body.mrail-anim:has(.console) .mrail-toggle{transition:left .32s cubic-bezier(.32,.72,0,1),background-color .15s ease,color .15s ease}
   body:has(.console) .mrail-toggle svg{transition:transform .32s cubic-bezier(.32,.72,0,1)}
   body.mrail-off:has(.console) .mrail-toggle svg{transform:rotate(180deg)}
-  body:not(.mrail-off) .console .tabs button .nn,
-  body:not(.mrail-off) .console .tabs button .ns,
-  body:not(.mrail-off) .console>.tabwrap::before{animation:mrailLabelIn .28s .08s cubic-bezier(.32,.72,0,1) both}
+  body.mrail-anim:not(.mrail-off) .console .tabs button .nn,
+  body.mrail-anim:not(.mrail-off) .console .tabs button .ns,
+  body.mrail-anim:not(.mrail-off) .console>.tabwrap::before{animation:mrailLabelIn .28s .08s cubic-bezier(.32,.72,0,1) both}
+  body:has(.console) .console>.tabwrap{overflow-x:hidden}
 }
 @keyframes mrailLabelIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){
@@ -2924,7 +2927,13 @@ function App(){
   const [railOff,setRailOff]=useState(()=>{try{return localStorage.getItem('vwp.mentor.rail')==='off'}catch(e){return false}});
   useEffect(()=>{ document.body.classList.toggle('mrail-off',railOff);
     try{ localStorage.setItem('vwp.mentor.rail',railOff?'off':'on') }catch(e){} },[railOff]);
-  const toggleRail=()=>setRailOff(v=>!v);
+  const railAnimT=useRef(0);
+  const toggleRail=()=>{
+    document.body.classList.add('mrail-anim');
+    clearTimeout(railAnimT.current);
+    railAnimT.current=setTimeout(()=>document.body.classList.remove('mrail-anim'),700);
+    setRailOff(v=>!v);
+  };
   useEffect(()=>{ const k=e=>{ if((e.ctrlKey||e.metaKey)&&(e.key==='b'||e.key==='B')){ e.preventDefault(); toggleRail() } };
     window.addEventListener('keydown',k); return ()=>window.removeEventListener('keydown',k) },[]);
 
