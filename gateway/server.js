@@ -136,6 +136,7 @@ async function bookingsBetween(founderId, mentorId) {
    Waiting, because the only person this told was the founder — who in that
    direction is the one who never answered. */
 async function expireInstant() {
+  closeStaleMeetings();
   const expired = await instant.sweep();
   for (const r of expired) {
     const notStarted = r.endReason === 'not_started';
@@ -1375,6 +1376,40 @@ function scrubEndedBooking(b) {
    the Meet link, the instant path and the conversation all end on the same
    clock, and a rule three files hold separately is a rule three files can
    disagree about. */
+
+/* ══════════════════════════════════════════════════════════════════════════
+   A ROOM IS LIVE ONLY INSIDE ITS BOOKED WINDOW (Oct 2026).
+
+   A meeting turned 'live' when somebody opened it and stayed 'live' until
+   somebody pressed End — which, on a call that happens in Google Meet, nobody
+   ever does. So the admin's "Live now" filled with rooms "started 3d ago —
+   still in the room", fifteen of them, none of them real.
+
+   The booked window is the fact that needs nobody's cooperation: from when
+   the room opened to the booked length plus the same SLOT_GRACE_MS every
+   other surface uses. Past that, the room is finished. endedAt is left
+   empty on purpose — nobody recorded when they actually left, and writing the
+   booked end there would print an attendance figure nobody measured.
+   ══════════════════════════════════════════════════════════════════════════ */
+function closeStaleMeetings(now = Date.now()) {
+  let n = 0;
+  for (let k = 0; k < meetings.length; k += 1) {
+    const mt = meetings[k];
+    if (mt.status !== 'live') continue;
+    const start = mt.startedAt || mt.createdAt || 0;
+    const mins = Number(mt.durationMin) || 45;
+    if (!start || now < start + mins * 60_000 + SLOT_GRACE_MS) continue;
+    meetings[k] = shapeMeeting({ status: 'done' }, mt);
+    n += 1;
+    publish('meeting-ended', { meetingId: mt.id, at: now },
+      (c) => c.sub === mt.mentorId || c.sub === mt.founderId);
+  }
+  if (n) {
+    saveMeetings();
+    console.log(`  [MEETINGS] closed ${n} room(s) past their booked window`);
+  }
+  return n;
+}
 
 function slotIsSpent(b) {
   if (b?.status !== 'confirmed') return false;
@@ -5088,6 +5123,7 @@ const server = createServer(async (req, res) => {
   if (path === '/api/meetings' && req.method === 'GET') {
     const s = sessionFromReq(req);
     if (!s) return json(res, 401, { error: 'sign in to list meetings' });
+    closeStaleMeetings();
     if (s.role === 'mentor') {
       const mine = meetings.filter((m) => m.mentorId === s.sub);
       return json(res, 200, { meetings: await Promise.all(mine.map((m) => meetingFor(m, s))) });
@@ -6546,8 +6582,19 @@ const server = createServer(async (req, res) => {
     const by = String(s.label || s.sub || 'Administrator');
 
     if (path === '/api/admin/whatsapp' && req.method === 'GET') {
-      const BOOKED = new Set(['pending', 'confirmed', 'rescheduled', 'done']);
-      const rows = await expertsBookingsWhere((b) => BOOKED.has(b.status));
+      /* Scheduled meetings only (Oct 2026): a confirmed booking with an
+         agreed slot that has not finished yet. A request the mentor has not
+         accepted, a proposed new time, a finished session and an instant
+         meeting are not meetings anybody can be reminded about — and the
+         desk used to list all of them. */
+      const nowMs = Date.now();
+      const rows = await expertsBookingsWhere((b) => {
+        if (b.status !== 'confirmed') return false;
+        const start = slotStartMs(b);
+        if (start === null) return false;
+        const mins = Number(mentors.find((m) => m.id === b.mentorId)?.sessionMins) || 45;
+        return nowMs < start + mins * 60_000 + SLOT_GRACE_MS;
+      });
       const saved = await whatsapp.contacts();
       const profiles = new Map();
       const out = [];

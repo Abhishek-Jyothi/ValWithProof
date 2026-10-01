@@ -1118,6 +1118,9 @@ tr:last-child td{border-bottom:0}
 .pf2-ck{flex:1}
 .pf2-pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--well);color:var(--muted)}
 .pf2-pill.on{background:rgba(22,184,176,.14);color:var(--ink)}
+.pf2-pill.rev{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.pf2-pill.add{border:1px dashed var(--line);cursor:pointer;font-family:inherit}
+.pf2-pill.add:hover{color:var(--ink);border-color:var(--ink)}
 .pf2-tierbox{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px 16px;border-radius:12px;
   background:rgba(22,184,176,.07);border:1px solid rgba(22,184,176,.2)}
 .pf2-tierbox b{display:block;font-size:14.5px;margin-bottom:2px}
@@ -7917,8 +7920,14 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
          advisory scope, government ID, resume and price. Every "Edit" opens
          the same ProfileEditor as before. */
       const tierName=(t&&t.tier)||'Associate';
-      const checks=[['Government ID',me.idVerified],['LinkedIn profile',me.linkedinVerified],
-        ['Company & role',me.companyVerified],['Company revenue',me.revenueVerified]];
+      /* Third column: has the mentor given us what this tick vouches for?
+         A filled-in claim waiting on the team reads "In review", not
+         "Pending" — Pending read like the mentor still had something to do. */
+      const filled=v=>String(v||'').trim().length>0;
+      const checks=[['Government ID',me.idVerified,Boolean(me.idDoc)],
+        ['LinkedIn profile',me.linkedinVerified,filled(me.linkedin)],
+        ['Company & role',me.companyVerified,filled(me.company)&&filled(me.occupation)],
+        ['Company revenue',me.revenueVerified,filled(me.revenue)]];
       const done=checks.filter(c=>c[1]).length;
       const firstLine=String(me.resume||'').split('\n')[0].slice(0,160);
       const where=(me.geos||[])[0]||'';
@@ -7972,10 +7981,15 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
             <div className="pf2-hd"><span className="pf2-hi ok"><Ico n="shield" size={20}/></span>
               <h3>Verification & tier</h3>
               <span className="pf2-count">{done}/4 verified</span></div>
-            {checks.map(([k,v])=><div className="pf2-chk" key={k}>
+            {checks.map(([k,v,has])=><div className="pf2-chk" key={k}>
               <span className={'pf2-ci'+(v?' on':'')}>{v?<Ico n="check" size={15}/>:<Ico n="clock" size={16}/>}</span>
               <span className="pf2-ck">{k}</span>
-              <span className={'pf2-pill'+(v?' on':'')}>{v?'Verified':'Pending'}</span></div>)}
+              {v ? <span className="pf2-pill on">Verified</span>
+                : has ? <span className="pf2-pill rev" title="Submitted — the ValWithProof team checks it, usually within 48 hours">In review</span>
+                : <button className="pf2-pill add" onClick={()=>setEditing(true)}>Add details</button>}</div>)}
+            {checks.some(c=>!c[1]&&c[2]) && <p className="help" style={{margin:'10px 0 0'}}>
+              Items marked <b>In review</b> are complete on your side — the ValWithProof team verifies them by hand.
+              Editing a verified item sends it back for review.</p>}
             <div className="pf2-tierbox"><Ico n="chart" size={18}/>
               <div><b>{tierName} tier ({me.band})</b>
                 <span>{bumped(me)

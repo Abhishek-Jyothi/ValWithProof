@@ -3392,16 +3392,14 @@ function waTemplates(b,role){
   const m=(b.mentor.name||'').split(' ')[0]||'there';
   const when=waWhen(b.startsAt);
   const sign='\n\n— Team ValWithProof\nhttps://www.valwithproof.com';
+  /* Reminders for scheduled (confirmed) meetings only — the desk no longer
+     lists requests or proposed times, so their templates went with them. */
   if(role==='founder') return [
     ['reminder','Reminder',`Hi ${f}, this is the ValWithProof team. A reminder of your meeting with ${b.mentor.name} on ${when}.\n\nPlease sign in a few minutes early and join from Experts → Join meeting.${sign}`],
-    ['pending','Waiting on mentor',`Hi ${f}, this is the ValWithProof team. Your meeting request with ${b.mentor.name} for ${when} has reached them, and we will let you know as soon as they accept it or offer another time.${sign}`],
-    ['moved','New time proposed',`Hi ${f}, this is the ValWithProof team. ${b.mentor.name} has proposed a new time for your meeting. Please open Experts → Requests on ValWithProof to accept it or choose another.${sign}`],
     ['custom','Custom',`Hi ${f}, this is the ValWithProof team. `],
   ];
   return [
     ['reminder','Reminder',`Hi ${m}, this is the ValWithProof team. A reminder of your session with founder ${b.founder.name} on ${when}.\n\nPlease start your Google Meet on time — your payout for this session is released only when you attend at the scheduled time.${sign}`],
-    ['pending','Request waiting',`Hi ${m}, this is the ValWithProof team. ${b.founder.name} has requested a session with you on ${when}. Please accept it or propose another time from your mentor console: https://www.valwithproof.com/mentor${sign}`],
-    ['moved','Founder waiting',`Hi ${m}, this is the ValWithProof team. ${b.founder.name} is waiting on your reply about the session on ${when}. Please check Requests in your mentor console.${sign}`],
     ['custom','Custom',`Hi ${m}, this is the ValWithProof team. `],
   ];
 }
@@ -3409,7 +3407,7 @@ function waTemplates(b,role){
 function WhatsAppComposer({b,role,onClose,onSent,notify,onAuthLost}){
   const who=b[role];
   const tpls=waTemplates(b,role);
-  const first=b.status==='pending'?'pending':b.status==='rescheduled'?'moved':'reminder';
+  const first='reminder';
   const [kind,setKind]=useState(first);
   const [text,setText]=useState(()=>(tpls.find(t=>t[0]===first)||tpls[0])[2]);
   const [phone,setPhone]=useState(who.phone?waPretty(who.phone):'');
@@ -3479,11 +3477,12 @@ function WhatsAppConsole({notify,onAuthLost}){
   const all=(data&&data.bookings)||[];
   const log=(data&&data.log)||[];
   const now=Date.now();
-  const isUpcoming=b=>b.status!=='done' && (!b.startsAt || b.startsAt+((b.sessionMins||45)+45)*60000>now);
+  /* The gateway sends confirmed, not-yet-finished scheduled slots only. */
+  const isUpcoming=b=>b.status==='confirmed' && b.startsAt && b.startsAt+((b.sessionMins||45)+45)*60000>now;
   const lastTo=(bid,role)=>log.find(x=>x.bookingId===bid&&x.role===role);
   const match=b=>!q||[b.founder.name,b.mentor.name,b.topic,b.founder.email,b.mentor.email].join(' ').toLowerCase().includes(q.toLowerCase());
-  const up=all.filter(isUpcoming), past=all.filter(b=>!isUpcoming(b));
-  const shown=(tab==='upcoming'?up:past).filter(match);
+  const up=all.filter(isUpcoming);
+  const shown=up.filter(match);
   const missing=up.reduce((n,b)=>n+(b.founder.phone?0:1)+(b.mentor.phone?0:1),0);
   const today=log.filter(x=>now-x.at<86400000).length;
 
@@ -3502,11 +3501,11 @@ function WhatsAppConsole({notify,onAuthLost}){
 
   return <>
     <h1>WhatsApp</h1>
-    <p className="sub">Message founders and mentors who have booked a meeting slot. Pick a message, check the number,
+    <p className="sub">Send reminders to founders and mentors with a confirmed, scheduled meeting. Check the number,
       and WhatsApp opens with it typed in — you press Send. Every message sent from here is logged with your name.</p>
 
     {data && <div className="grid g4" style={{marginBottom:18}}>
-      <div className="card stat"><div className="n">{up.length}</div><div className="l">Upcoming booked slots</div><div className="d">&nbsp;</div></div>
+      <div className="card stat"><div className="n">{up.length}</div><div className="l">Scheduled meetings</div><div className="d">&nbsp;</div></div>
       <div className="card stat"><div className="n" style={{color:missing?'var(--warn)':undefined}}>{missing}</div><div className="l">Numbers missing</div><div className="d">on upcoming slots</div></div>
       <div className="card stat"><div className="n">{today}</div><div className="l">Sent in 24 hours</div><div className="d">&nbsp;</div></div>
       <div className="card stat"><div className="n">{log.length}</div><div className="l">Messages logged</div><div className="d">&nbsp;</div></div>
@@ -3514,7 +3513,7 @@ function WhatsAppConsole({notify,onAuthLost}){
 
     <div className="row wrap" style={{justifyContent:'space-between',gap:12}}>
       <div className="tabs" style={{marginBottom:14,flex:1}}>
-        {[['upcoming','Upcoming',up.length],['past','Past',past.length],['log','Sent log',log.length]].map(([k,l,c])=>
+        {[['upcoming','Scheduled meetings',up.length],['log','Sent log',log.length]].map(([k,l,c])=>
           <button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>{l}{c>0&&<span className="count">{c}</span>}</button>)}
       </div>
       {tab!=='log' && <input className="inp" style={{maxWidth:260,marginBottom:14}} placeholder="Search founder, mentor, topic"
@@ -3533,12 +3532,11 @@ function WhatsAppConsole({notify,onAuthLost}){
           </div>)}</div>
         </Panel>
       : <Panel busy={data===null} err={err} retry={load} icon="video"
-          empty={data&&!shown.length?(q?'Nobody matches that search.':tab==='upcoming'?'No upcoming booked slots.':'No past bookings.'):null}>
+          empty={data&&!shown.length?(q?'Nobody matches that search.':'No scheduled meetings coming up. Only confirmed bookings appear here.'):null}>
           <div className="card">{shown.map(b=><div className="wa-row" key={b.bookingId}>
             <div className="wa-h">
               <span className="ttl">{b.founder.name} ↔ {b.mentor.name}</span>
-              <span className={'tag '+(b.status==='confirmed'?'g':b.status==='done'?'':'w')}>
-                {b.status==='pending'?'awaiting mentor':b.status==='rescheduled'?'new time proposed':b.status}</span>
+              <span className="tag g">scheduled</span>
               <span className="meta">{waWhen(b.startsAt)}{b.topic?' · '+b.topic:''}</span>
             </div>
             <div className="wa-ps"><Person b={b} role="founder"/><Person b={b} role="mentor"/></div>
@@ -3853,7 +3851,7 @@ function MeetingsConsole({onAuthLost}){
                 "Attended —" on it would be a claim rather than a blank. */}
             {m.startedAt && <div className="meta" style={{marginTop:3,fontWeight:600,color:'var(--ink2)'}}>
               Attended {stamp(m.startedAt)}
-              {m.endedAt?' – '+clock(m.endedAt):' — still in the room'}
+              {m.endedAt?' – '+clock(m.endedAt):m.status==='live'?' — in the room now':' — closed after the booked time'}
               {TZ_LABEL?' '+TZ_LABEL:''}
               {attendedMin(m)!==null && <>
                 {' · '}<b>{attendedMin(m)} min in the room</b>
@@ -4548,6 +4546,9 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
   const verify=m=>decide(m,
     {status:'active',idVerified:true,linkedinVerified:true,companyVerified:true},
     m.name+' verified — profile is now live for founders');
+  /* One tick at a time, from the drawer's checklist. */
+  const check=(m,flag,on,label)=>decide(m,{[flag]:on},
+    m.name+' · '+label+(on?' verified':' set back to review'));
   const reject=m=>decide(m,{status:'rejected'},m.name+' rejected — profile hidden from founders');
   const restore=m=>decide(m,{status:'pending'},m.name+' restored to pending');
   /* Suspending is not rejecting. It used to be the same PATCH — a status
@@ -4693,7 +4694,8 @@ function AdminConsole({mentors,load,decide,refresh,notify,onAuthLost}){
 
     {adding && <AddAccountSheet kind="mentor" onClose={()=>setAdding(false)}
       onAdded={refresh} notify={notify} onAuthLost={onAuthLost}/>}
-    {detail&&<AdminDetailDrawer m={detail} onClose={()=>setDetail(null)} onVerify={verify} onReject={reject}
+    {detail&&<AdminDetailDrawer m={mentors.find(x=>x.id===detail.id)||detail} onCheck={check}
+      onClose={()=>setDetail(null)} onVerify={verify} onReject={reject}
       onRestore={restore} onSuspend={suspend} onReinstate={reinstate}/>}
     {record&&<MentorRecord id={record.id} name={record.name} onClose={()=>setRecord(null)}
       onAuthLost={onAuthLost}/>}
@@ -4747,7 +4749,19 @@ function IdDocument({m}){
 const ID_DOC_LABEL={aadhaar:'Aadhaar',pan:'PAN card',passport:'Passport',
   driving_licence:'Driving licence',voter_id:'Voter ID',other:'Other document'};
 
-function AdminDetailDrawer({m,onClose,onVerify,onReject,onRestore,onSuspend,onReinstate}){
+const CHECKS=[['idVerified','Government ID'],['linkedinVerified','LinkedIn profile'],
+  ['companyVerified','Company & role'],['revenueVerified','Company revenue']];
+/* Has the mentor given us the thing this tick vouches for? */
+const claimFilled=(m,flag)=>{
+  const t=v=>String(v||'').trim().length>0;
+  if(flag==='idVerified') return Boolean(m.idDoc);
+  if(flag==='linkedinVerified') return t(m.linkedin);
+  if(flag==='companyVerified') return t(m.company)&&t(m.occupation);
+  if(flag==='revenueVerified') return t(m.revenue);
+  return false;
+};
+
+function AdminDetailDrawer({m,onClose,onVerify,onReject,onRestore,onSuspend,onReinstate,onCheck}){
   const t=tierOf(m);
   const vCount=[m.idVerified,m.linkedinVerified,m.companyVerified,m.revenueVerified].filter(Boolean).length;
   return <div className="scrim" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
@@ -4784,13 +4798,22 @@ function AdminDetailDrawer({m,onClose,onVerify,onReject,onRestore,onSuspend,onRe
         <div className="card pad">
           <h3>Verification checklist</h3>
           <div style={{marginTop:8}}>
-            {[['Government ID',m.idVerified],['LinkedIn profile',m.linkedinVerified],
-              ['Company & role',m.companyVerified],['Company revenue',m.revenueVerified]].map(([k,v])=>
-              <div className="row" style={{padding:'9px 0',borderBottom:'1px solid var(--line2)'}} key={k}>
-                <span style={{color:v?'var(--g600)':'var(--danger)',fontWeight:800}}>{v?'✓':'○'}</span>
+            {/* Three states, not two (Oct 2026). "Pending" used to mean both
+                "the mentor never filled this in" and "the mentor filled it in
+                and is waiting on us" — so a mentor who had completed their
+                profile still read Pending with no way to tell why, and this
+                drawer had no control to clear it. Each row now says which, and
+                carries the tick itself. */}
+            {CHECKS.map(([flag,k])=>{
+              const v=Boolean(m[flag]); const has=claimFilled(m,flag);
+              return <div className="row" style={{padding:'9px 0',borderBottom:'1px solid var(--line2)',gap:8}} key={flag}>
+                <span style={{color:v?'var(--g600)':has?'var(--warn)':'var(--danger)',fontWeight:800}}>{v?'✓':'○'}</span>
                 <span style={{flex:1,fontSize:12.5}}>{k}</span>
-                <span className={'tag '+(v?'g':'d')}>{v?'Verified':'Pending'}</span>
-              </div>)}
+                <span className={'tag '+(v?'g':has?'w':'d')}>{v?'Verified':has?'Ready to review':'Not provided'}</span>
+                {onCheck && <button className="btn sm" disabled={!v&&!has}
+                  title={!v&&!has?'The mentor has not provided this yet':''}
+                  onClick={()=>onCheck(m,flag,!v,k)}>{v?'Undo':'Verify'}</button>}
+              </div>;})}
           </div>
           <IdDocument m={m}/>
         </div>
