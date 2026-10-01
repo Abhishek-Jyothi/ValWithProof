@@ -132,7 +132,7 @@ export function Monogram({
 
   return (
     <div
-      className={`${dimensions} ${colour} shrink-0 rounded-lg grid place-items-center font-semibold text-white`}
+      className={`${dimensions} ${colour} shrink-0 rounded-lg grid place-items-center font-semibold text-snow`}
       aria-hidden="true"
     >
       {initials || '?'}
@@ -379,7 +379,7 @@ export function ErrorBox({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-3 rounded-lg bg-rose-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-rose-700"
+          className="mt-3 rounded-lg bg-rose-600 px-3 py-1.5 text-sm font-medium text-snow hover:bg-rose-700"
         >
           Try again
         </button>

@@ -41,13 +41,14 @@
  */
 
 /* The brand teal, as its own name too, for markup written after this. */
-const brand = {
-  /* shadcn/ui pass (Sept 2026): the washes are neutral, the strong steps are
-     shadcn's near-black primary; 300/500 keep the teal as a small accent. */
-  50: '#FAFAFA', 100: '#F5F5F5', 200: '#E5E5E5', 300: '#16B8B0',
-  400: '#262626', 500: '#16B8B0', 600: '#171717', 700: '#0A0A0A',
-  800: '#0A0A0A', 900: '#0A0A0A', 950: '#0A0A0A',
-};
+/* Dark mode (Oct 2026): every neutral and brand step is a CSS variable, set
+   in src/index.css for light and re-pointed under [data-theme="dark"]. The
+   light values are exactly the hexes this file used to hold, so light mode is
+   unchanged; dark inverts the ramp, the same move /assets/theme.css makes
+   for the rest of the product. No className changes. */
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+const ramp = (prefix, steps) => Object.fromEntries(steps.map((k) => [k, v(`${prefix}-${k}`)]));
+const brand = ramp('br', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]);
 
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -57,19 +58,18 @@ export default {
         /* The mark's navy, carrying slate's lightness curve. `150` is a stop
            Tailwind has no equivalent for — this app reaches for a divider
            softer than 200 without vanishing like 100. */
-        slate: {
-          /* shadcn/ui neutral */
-          50: '#FAFAFA', 100: '#F5F5F5', 150: '#F0F0F0', 200: '#E5E5E5',
-          300: '#D4D4D4', 400: '#A3A3A3', 500: '#737373', 600: '#525252',
-          700: '#404040', 800: '#262626', 900: '#171717', 950: '#0A0A0A',
-        },
+        slate: ramp('sl', [50, 100, 150, 200, 300, 400, 500, 600, 700, 800, 900, 950]),
+        /* `white` is the card surface: white on paper, near-black in dark. */
+        white: v('surface'),
         blue: brand,
         emerald: brand,
         brand,
         /* The two hexes that ARE the logo, under their own names, for the
            mark and for anything that has to be exactly it. */
-        navy: '#171717',
+        navy: v('br-600'),
         teal: { ...brand, DEFAULT: '#16B8B0', bright: '#16B8B0' },
+        /* White that stays white, for type on a coloured tile. */
+        snow: '#FFFFFF',
       },
 
       /* Shadows that read on paper: tight and near-neutral, invisible until
