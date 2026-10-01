@@ -1,0 +1,59 @@
+/* Reports — dark mode (Oct 2026).
+
+   Reports was the one framed feature that never learned dark mode: in a dark
+   product it opened as a white panel. It now follows the same switch as the
+   rest of the product — <html data-theme="dark">, set before first paint by
+   /assets/theme.js (loaded in index.html), kept in step with the shell by
+   that script's storage event and postMessage.
+
+   Same approach as /assets/theme.css: styles.css keeps its token names and
+   light values untouched; this file re-points the tokens for dark, plus the
+   handful of literals styles.css writes directly. Light mode is unchanged. */
+
+:root[data-theme="dark"]{
+  color-scheme:dark;
+
+  /* The "strong" ramp turns white with black type on it, as everywhere else
+     in the product; the pale fills become lifted wells. */
+  --brand-50:#17181A; --brand-100:#1D1E21;
+  --brand-200:#2E3034; --brand-300:#3A3D42;
+  --brand-400:#E5E7EA; --brand-500:#FFFFFF;
+  --brand-600:#FFFFFF; --brand-700:#FFFFFF; --brand-800:#FFFFFF;
+  --navy:#FFFFFF;
+  --grad-ink:linear-gradient(0deg,#FFFFFF,#FFFFFF);
+
+  --white:#0E0F10; --bg:#000000; --bg-alt:#000000; --bg-sunken:#17181A;
+  --surface-raised:#0E0F10; --surface-hover:#1D1E21;
+  --border:#26282B; --border-strong:#3A3D42;
+  --text:#FFFFFF; --text-2:#C2C8CF; --text-3:#9BA3AD;
+
+  --success:#FFFFFF; --success-text:#FFFFFF; --success-bg:rgba(255,255,255,.08); --success-border:rgba(255,255,255,.22);
+  --warning:#FFFFFF; --warning-text:#FFFFFF; --warning-bg:rgba(255,255,255,.08); --warning-border:rgba(255,255,255,.22);
+  --error:#E9776C;   --error-text:#E9776C;   --error-bg:rgba(233,119,108,.12);   --error-border:rgba(233,119,108,.38);
+
+  --sh-xs:0 1px 2px 0 rgba(0,0,0,.5);
+  --sh-sm:0 1px 3px 0 rgba(0,0,0,.6),0 1px 2px -1px rgba(0,0,0,.6);
+  --sh-md:0 4px 6px -1px rgba(0,0,0,.6),0 2px 4px -2px rgba(0,0,0,.6);
+  --sh-lg:0 10px 15px -3px rgba(0,0,0,.6),0 4px 6px -4px rgba(0,0,0,.6);
+  --sh-xl:0 20px 25px -5px rgba(0,0,0,.6),0 8px 10px -6px rgba(0,0,0,.6);
+  --sh-2xl:0 25px 50px -12px rgba(0,0,0,.8);
+  --sh-brand:none;
+}
+
+/* Literals in styles.css that tokens cannot reach. */
+:root[data-theme="dark"] .btn{--fg:#000000}
+:root[data-theme="dark"] .persona-head .tier,
+:root[data-theme="dark"] .tier-flag,
+:root[data-theme="dark"] .team-initials{color:#000000}
+:root[data-theme="dark"] .topbar{background:rgba(0,0,0,.82)}
+:root[data-theme="dark"] .section-pill.active{background:rgba(255,255,255,.10);border-color:#FFFFFF}
+:root[data-theme="dark"] .sk{
+  background:linear-gradient(100deg,rgba(255,255,255,.05) 30%,rgba(22,184,176,.16) 50%,rgba(255,255,255,.05) 70%);
+  background-size:200% 100%}
+/* The "no reception data" note sets its colours inline (DemandPanel.jsx). */
+:root[data-theme="dark"] .error-box[style]{
+  background:var(--bg-sunken) !important;border-color:var(--border) !important;color:var(--text-2) !important}
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select{background-color:var(--white);color:var(--text)}
+:root[data-theme="dark"] ::placeholder{color:var(--text-3)}

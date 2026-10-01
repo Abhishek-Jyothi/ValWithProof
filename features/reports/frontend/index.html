@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Light/dark before first paint: sets <html data-theme> from the
+         person's choice or device, and follows the product shell when framed.
+         Served by the product at /assets; on a bare Vite port it 404s and the
+         page simply stays light. Colours: src/dark.css. -->
+    <script src="/assets/theme.js"></script>
     <meta name="description" content="ValWithProof — validate a startup idea against real companies. Every figure is arithmetic on records that exist." />
     <title>ValWithProof — Idea Validation</title>
     <!-- The mark, so the tab says which product this is. Inline rather than a
