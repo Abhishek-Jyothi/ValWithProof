@@ -196,7 +196,7 @@ async function main() {
     await page.click('#pwReveal');
     ok('  clicking again hides it', await page.getAttribute('#password', 'type') === 'password');
     await page.click('#pwReveal');
-    await page.click('#tabIn');
+    await page.click('#switchBtn');   // to Sign in (the foot-of-card switch, Oct 2026)
     ok('changing form never leaves a password on screen',
       await page.getAttribute('#password', 'type') === 'password');
 

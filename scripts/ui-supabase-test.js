@@ -386,7 +386,8 @@ async function run() {
     /* And it still works. */
     /* By id, not by role. These carry role="tab", which overrides the
        implicit button role — getByRole('button') matches neither of them. */
-    await p3.locator('#tabUp').click();
+    /* Sign up / Sign in is the line at the foot of the card now (Oct 2026). */
+    if ((await p3.textContent('#switchBtn')).trim() === 'Sign up') await p3.locator('#switchBtn').click();
     await p3.locator('#name').fill('Arjun Mehta');
     await p3.locator('#email').fill(`nosupa.${stamp}@example.test`);
     await p3.locator('#password').fill('founder-pass-1234');
@@ -430,7 +431,7 @@ async function main() {
     process.exit(1);
   }
 
-  browser = await chromium.launch({
+  browser = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
     headless: !HEADED,
     executablePath: process.env.PW_CHROMIUM || undefined,
     args: ['--no-sandbox', '--disable-dev-shm-usage'],

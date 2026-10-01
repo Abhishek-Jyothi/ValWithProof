@@ -246,19 +246,85 @@ button.go{min-height:56px;font-size:16.5px;font-weight:600;border-radius:14px;ma
   .box{padding:24px 20px}
   .head .mk{width:56px;height:56px}
 }
+
+/* ══ sign-in layout (Oct 2026) ════════════════════════════════════════════
+   Modelled on a clean single-card sign-in: the mark and wordmark above the
+   card, the heading INSIDE the card and left-aligned, soft filled fields,
+   "Remember me" and "Forgot password?" on one row, one solid button, the
+   social buttons as full-width outlines with the logo on the left, and the
+   switch between sign in and sign up as a line at the foot of the card
+   instead of a tab strip. In the product's own colours: black, white, the
+   teal only as the focus ring. Works in light and dark. */
+.card{max-width:520px;background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important}
+.tabs[hidden]{display:none !important}
+.lockup{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto 26px;
+  text-decoration:none;color:var(--th-ink,#0A0A0A);font-size:22px;font-weight:700;letter-spacing:-.02em;width:max-content}
+.lockup .mk{width:38px;height:38px;border-radius:10px;display:block}
+.box{padding:38px 40px 30px;border-radius:18px;background:var(--th-surface,#fff);
+  border:1px solid var(--th-line,#E7E9EC);box-shadow:0 30px 70px -40px rgba(0,0,0,.28)}
+:root[data-theme="dark"] .box{box-shadow:0 30px 70px -30px rgba(0,0,0,.9)}
+.boxhead{margin:0 0 26px}
+.boxhead h1{margin:0;font-size:clamp(24px,3.4vw,28px);font-weight:700;letter-spacing:-.02em;line-height:1.2;
+  color:var(--th-ink,#0A0A0A)}
+.boxhead p{margin:6px 0 0;font-size:14.5px;color:var(--th-muted,#737373)}
+.box label{font-size:15px;font-weight:500;color:var(--th-ink,#0A0A0A);margin-bottom:9px}
+.field{margin-bottom:22px}
+.box input[type='text'],.box input[type='email'],.box input[type='password'],.box input[type='tel'],.box input:not([type]){
+  min-height:56px;background:var(--th-well,#F3F4F6);border:1px solid var(--th-line,#E5E7EB);border-radius:12px;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
+.box input:focus{background:var(--th-surface,#fff);border-color:#16B8B0;box-shadow:0 0 0 3px rgba(22,184,176,.2)}
+.box input::placeholder{color:var(--th-muted,#9CA3AF)}
+
+.inrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-6px 0 22px}
+.box label.remember{display:inline-flex;align-items:center;gap:10px;margin:0;font-weight:400;font-size:15px;cursor:pointer}
+.remember input{width:18px !important;height:18px;min-height:0 !important;margin:0;padding:0 !important;
+  accent-color:var(--th-strong,#0A0A0A);border-radius:4px;flex:none;cursor:pointer}
+.inrow .forgot{display:inline;width:auto;margin:0;padding:0;font-size:15px;color:var(--th-muted,#8A8F98);text-align:right}
+.inrow .forgot:hover{color:var(--th-ink,#0A0A0A);text-decoration:underline}
+
+button.go{min-height:58px;border-radius:12px;font-size:17px;font-weight:600;margin-top:2px;
+  background:var(--th-strong,#0A0A0A) !important;color:var(--th-on-strong,#fff) !important;
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.55)}
+button.go:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}
+
+.orline{display:block;text-align:center;margin:30px 0 18px;font-size:15px;font-weight:400;letter-spacing:0;
+  text-transform:none;color:var(--th-ink2,#404040)}
+.orline::before,.orline::after{content:none}
+.alts{gap:12px}
+.alt{justify-content:flex-start;min-height:56px;padding:0 16px;gap:14px;border-radius:12px;font-size:16px;font-weight:500;
+  border:1px solid var(--th-line-strong,#D1D5DB);background:var(--th-surface,#fff)}
+.alt:hover:not(:disabled){border-color:var(--th-ink2,#6B7280);transform:none;box-shadow:0 4px 14px -8px rgba(0,0,0,.25)}
+.alt svg,.alt .g{width:26px;height:26px}
+.alt svg.li{border-radius:4px}
+
+.grant{margin-top:24px}
+.switch{margin:30px -40px -30px;padding:22px 40px 26px;border-top:1px solid var(--th-line,#E5E7EB);
+  font-size:15px;color:var(--th-muted,#6B7280)}
+.switchbtn{background:none;border:0;padding:0;margin-left:4px;font:inherit;color:var(--th-ink2,#404040);
+  text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.switchbtn:hover{color:var(--th-ink,#0A0A0A)}
+.back{margin-top:20px}
+@media (max-width:560px){
+  .box{padding:28px 22px 22px}
+  .switch{margin:26px -22px -22px;padding:18px 22px 20px}
+  .inrow{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
 
 <div class="card">
-  <div class="head">
+  <a class="lockup" href="/" aria-label="ValWithProof home">
     <img class="mk" src="/assets/logo.svg" alt="" aria-hidden="true">
-    <h1 id="title">Create your founder account</h1>
-    <p id="sub">Your reports, API plans and mentor sessions live here.</p>
-  </div>
+    <span>ValWithProof</span>
+  </a>
 
   <div class="box">
-    <div class="tabs" role="tablist">
+    <div class="boxhead">
+      <h1 id="title">Create your founder account</h1>
+      <p id="sub">Your reports, API plans and mentor sessions live here.</p>
+    </div>
+    <div class="tabs" role="tablist" hidden>
       <button id="tabUp" role="tab" aria-selected="true" type="button">Sign up</button>
       <button id="tabIn" role="tab" aria-selected="false" type="button">Sign in</button>
     </div>
@@ -288,8 +354,13 @@ button.go{min-height:56px;font-size:16.5px;font-weight:600;border-radius:14px;ma
         </span>
         <p class="hint" id="pwHint">At least 8 characters.</p>
       </div>
+      <div class="inrow" id="inRow">
+        <label class="remember" for="remember">
+          <input id="remember" type="checkbox"> <span>Remember me</span>
+        </label>
+        <button class="forgot" id="forgot" type="button">Forgot password?</button>
+      </div>
       <button class="go" id="go" type="submit">Create account</button>
-      <button class="forgot" id="forgot" type="button">Forgot your password?</button>
     </form>
 
     <!-- Supabase. Each button is hidden until the gateway confirms that
@@ -297,7 +368,7 @@ button.go{min-height:56px;font-size:16.5px;font-weight:600;border-radius:14px;ma
          provider-not-enabled error page is worse than no button at all, and
          an install with no Supabase project shows nothing here. -->
     <div id="alts" style="display:none">
-      <div class="orline">OR CONTINUE WITH</div>
+      <div class="orline" id="orline">or sign up with your social account</div>
       <div class="alts">
         <button class="alt" id="btnGoogle" type="button" style="display:none">
           <svg class="g" viewBox="0 0 48 48" aria-hidden="true">
@@ -306,20 +377,18 @@ button.go{min-height:56px;font-size:16.5px;font-weight:600;border-radius:14px;ma
             <path fill="#FBBC05" d="M11.1 28.2a13.2 13.2 0 0 1 0-8.4v-5.7H3.8a22 22 0 0 0 0 19.8l7.3-5.7z"/>
             <path fill="#EA4335" d="M24 9.9c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3A21.1 21.1 0 0 0 24 2 22 22 0 0 0 3.8 14.1l7.3 5.7A13.1 13.1 0 0 1 24 9.9z"/>
           </svg>
-          Continue with Google
+          <span class="altlbl" data-verb="Google">Sign up with Google</span>
         </button>
         <!-- A neutral glyph rather than LinkedIn's own mark. LinkedIn's brand
              guidelines require their supplied asset rather than a redrawn one,
              so if you want the real button art, download it from
              brand.linkedin.com and drop it in here. -->
         <button class="alt" id="btnLinkedIn" type="button" style="display:none">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2.5" y="7" width="19" height="13" rx="2"/>
-            <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/>
-            <path d="M2.5 12h19"/>
+          <svg class="li" viewBox="0 0 24 24" aria-hidden="true">
+            <rect width="24" height="24" rx="3" fill="#0A66C2"/>
+            <path fill="#fff" d="M6.9 9.4h2.6v8.4H6.9zM8.2 5.2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM11.1 9.4h2.5v1.2c.4-.7 1.2-1.4 2.6-1.4 2.7 0 3.2 1.8 3.2 4.1v4.5h-2.6v-4c0-1 0-2.2-1.3-2.2-1.4 0-1.6 1-1.6 2.1v4.1h-2.6z"/>
           </svg>
-          Continue with LinkedIn
+          <span class="altlbl" data-verb="LinkedIn">Sign up with LinkedIn</span>
         </button>
         <button class="alt" id="btnPhone" type="button" style="display:none">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -327,7 +396,7 @@ button.go{min-height:56px;font-size:16.5px;font-weight:600;border-radius:14px;ma
             <path d="M7.5 2.5h9a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V4a1.5 1.5 0 0 1 1.5-1.5z"/>
             <path d="M10.5 18.5h3"/>
           </svg>
-          Continue with a phone number
+          <span class="altlbl" data-verb="phone">Sign up with a phone number</span>
         </button>
       </div>
 
@@ -357,9 +426,13 @@ button.go{min-height:56px;font-size:16.5px;font-weight:600;border-radius:14px;ma
       Booking a mentor who charges is the only thing that costs anything, and
       you see the exact amount in rupees before you confirm it.</span>
     </div>
+    <div class="switch" id="switchLine">
+      <span id="switchQ">Already have an account?</span>
+      <button type="button" class="switchbtn" id="switchBtn">Sign in</button>
+    </div>
   </div>
 
-  <a class="back" href="/sign-in">← Back to sign in</a>
+  <a class="back" href="/sign-in">← Choose founder or mentor</a>
 </div>
 
 <script src="/assets/supabase-auth.js"></script>
@@ -441,12 +514,25 @@ function setMode(next) {
   el.grant.style.display = up ? '' : 'none';
   /* Nothing to sign in WITH while the password is being replaced. */
   el.emailField.style.display = reset ? 'none' : '';
-  el.forgot.style.display = next === 'in' ? 'block' : 'none';
-  el.title.textContent = up ? 'Create your founder account'
-    : reset ? 'Choose a new password' : 'Welcome back';
+  el.forgot.style.display = next === 'in' ? '' : 'none';
+  /* The sign-in layout (Oct 2026): Remember me and Forgot password share one
+     row under the password; the social buttons and the footer line say
+     "sign in" or "sign up" to match the form above them. */
+  document.getElementById('inRow').style.display = next === 'in' ? 'flex' : 'none';
+  var verb = up ? 'Sign up' : 'Sign in';
+  document.getElementById('orline').textContent = 'or ' + verb.toLowerCase() + ' with your social account';
+  Array.prototype.forEach.call(document.querySelectorAll('.altlbl'), function (n) {
+    var w = n.getAttribute('data-verb');
+    n.textContent = verb + ' with ' + (w === 'phone' ? 'a phone number' : w);
+  });
+  document.getElementById('switchLine').style.display = reset ? 'none' : '';
+  document.getElementById('switchQ').textContent = up ? 'Already have an account?' : 'Don\'t have an account?';
+  document.getElementById('switchBtn').textContent = up ? 'Sign in' : 'Sign up';
+  el.title.textContent = up ? 'Create your account.'
+    : reset ? 'Choose a new password.' : 'Welcome back, sign in.';
   el.sub.textContent = up ? 'Your reports, API plans and mentor sessions live here.'
     : reset ? 'This link works once, and only for the next 30 minutes.'
-      : 'Sign in to your founder account.';
+      : 'Founders — pick up where you left off.';
   el.go.textContent = up ? 'Create account' : reset ? 'Set new password' : 'Sign in';
   el.pwLabel.textContent = reset ? 'New password' : 'Password';
   el.pw.setAttribute('autocomplete', up || reset ? 'new-password' : 'current-password');
@@ -462,6 +548,26 @@ function setMode(next) {
 }
 el.tabUp.addEventListener('click', function () { setMode('up'); });
 el.tabIn.addEventListener('click', function () { setMode('in'); });
+document.getElementById('switchBtn').addEventListener('click', function () {
+  setMode(mode === 'up' ? 'in' : 'up');
+  (mode === 'up' ? el.name : el.email).focus();
+});
+
+/* Remember me: this device keeps the email address for next time. The
+   session itself is the server's HttpOnly cookie and is not affected — the
+   box only saves typing, so it promises nothing it cannot keep. */
+var REMEMBER_KEY = 'vwp.founder.email';
+var elRemember = document.getElementById('remember');
+try {
+  var savedEmail = localStorage.getItem(REMEMBER_KEY);
+  if (savedEmail) { el.email.value = savedEmail; elRemember.checked = true; }
+} catch (e) { /* storage closed — the box simply starts unticked */ }
+function rememberEmail() {
+  try {
+    if (mode === 'in' && elRemember.checked) localStorage.setItem(REMEMBER_KEY, el.email.value.trim());
+    else if (mode === 'in') localStorage.removeItem(REMEMBER_KEY);
+  } catch (e) { /* nothing to undo */ }
+}
 
 function fail(msg) {
   el.err.textContent = msg;
@@ -509,13 +615,13 @@ el.forgot.addEventListener('click', function () {
     .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
     .then(function (out) {
       el.forgot.disabled = false;
-      el.forgot.textContent = 'Forgot your password?';
+      el.forgot.textContent = 'Forgot password?';
       if (!out.ok) return fail((out.body && out.body.error) || 'Could not send a reset link.');
       succeed(out.body.detail, out.body.dev);
     })
     .catch(function () {
       el.forgot.disabled = false;
-      el.forgot.textContent = 'Forgot your password?';
+      el.forgot.textContent = 'Forgot password?';
       fail('Could not reach the server. Is it still running?');
     });
 });
@@ -557,6 +663,7 @@ el.form.addEventListener('submit', function (e) {
   el.go.disabled = true;
   el.go.textContent = mode === 'up' ? 'Creating…' : 'Signing in…';
   el.err.className = 'err';
+  rememberEmail();
 
   fetch('/api/auth/founder/' + (mode === 'up' ? 'register' : 'login'), {
     method: 'POST',
@@ -599,8 +706,11 @@ if (resetToken) {
     })
     .catch(function () { el.go.disabled = false; });
 } else {
-  setMode('up');
-  el.email.focus();
+  /* Somebody who ticked "Remember me" is coming back, not signing up. */
+  var back = false;
+  try { back = !!localStorage.getItem(REMEMBER_KEY); } catch (e) {}
+  setMode(back ? 'in' : 'up');
+  (back ? el.pw : el.email).focus();
 }
 
 /* ══════════════════════════════════════════════════ Supabase sign-in ══
