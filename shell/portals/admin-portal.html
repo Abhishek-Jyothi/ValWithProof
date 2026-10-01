@@ -960,8 +960,10 @@ function App(){
     try{
       const list=await api.list();
       if(Date.now()-wroteAt.current < 2000) return;
-      setMentors(list);
-      setLoad({ready:true,error:''});
+      /* Unchanged data keeps the same state object, so an idle poll does not
+         re-render the console. */
+      setMentors(prev=>JSON.stringify(prev)===JSON.stringify(list)?prev:list);
+      setLoad(l=>(l.ready&&!l.error)?l:{ready:true,error:''});
     }catch(e){
       if(e.auth){ setSession(null); return }
       setLoad(l=>({ready:l.ready,error:e.message}));
@@ -972,7 +974,7 @@ function App(){
   useEffect(()=>{
     if(!session) return;
     pull({quiet:true});
-    const t=setInterval(()=>pull({quiet:true}),5000);
+    const t=setInterval(()=>{ if(!document.hidden) pull({quiet:true}) },10000);
     return ()=>clearInterval(t);
   },[session]);
 

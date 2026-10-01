@@ -1156,3 +1156,33 @@ iframe.feature { background: transparent; }
 .idea-row .cm-in{flex:1;min-height:40px;resize:vertical;padding:8px 11px;font:inherit;font-size:13.5px;
   border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--text)}
 .idea-row .cm-send{padding:8px 14px}
+
+
+/* ── the sidebar slides (Oct 2026) ─────────────────────────────────────────
+   Collapsing and expanding the rail on a laptop, and opening the drawer on a
+   phone, move on one curve instead of snapping. The words fade in once the
+   rail has begun to open, so they never spill over a half-width column, and
+   leave at once when it closes. Only the toggle moves anything here — no data
+   refresh can trigger it. */
+@media (min-width: 1001px) {
+  .layout { transition: grid-template-columns .32s cubic-bezier(.32, .72, 0, 1); }
+  .rail { transition: padding .32s cubic-bezier(.32, .72, 0, 1); }
+  .rail-collapse { transition: transform .32s cubic-bezier(.32, .72, 0, 1), color .15s ease, background-color .15s ease; }
+  body:not(.rail-collapsed) .nav-name,
+  body:not(.rail-collapsed) .nav-sub,
+  body:not(.rail-collapsed) .nav-tag,
+  body:not(.rail-collapsed) .rail-foot { animation: railWordsIn .28s .1s cubic-bezier(.32, .72, 0, 1) both; }
+}
+@keyframes railWordsIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1000px) {
+  .rail { transition: transform .34s cubic-bezier(.32, .72, 0, 1), box-shadow .34s ease; }
+  body.rail-open .nav-item { animation: railWordsIn .3s cubic-bezier(.32, .72, 0, 1) both; }
+  body.rail-open .nav-item:nth-child(2) { animation-delay: .03s; }
+  body.rail-open .nav-item:nth-child(3) { animation-delay: .06s; }
+  body.rail-open .nav-item:nth-child(4) { animation-delay: .09s; }
+  body.rail-open .nav-item:nth-child(n+5) { animation-delay: .12s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layout, .rail, .rail-collapse { transition: none; }
+  .nav-name, .nav-sub, .nav-tag, .rail-foot, .nav-item { animation: none !important; }
+}

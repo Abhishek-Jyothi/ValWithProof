@@ -643,9 +643,16 @@ function rollUp(services) {
 
 async function poll() {
   try {
-    health = await get('/api/health');
+    const r = await fetch('/api/health', { cache: 'no-store' });
+    if (!r.ok) throw new Error(String(r.status));
+    health = await r.json();
   } catch {
-    health = null;
+    /* Keep the last good answer. One failed poll — a cold start, a deploy, a
+       proxy hiccup — used to null this out, which painted every feature as
+       "starting", hid the frame, and then re-pointed it on the next good poll:
+       a full reload of whatever the founder was looking at. Not knowing for a
+       moment is not news; the next poll will tell. */
+    if (health) return;
   }
   paint();
 }
@@ -683,6 +690,13 @@ function paintFrame() {
   /* The header used to carry a state pill and a New tab link off `state`
      and `openUrl`. Both are gone; the state still decides what this function
      does with the pane below, which is where it always mattered. */
+  /* A frame that is already showing this feature stays up through a passing
+     "starting" — the gateway restarting a process, or a deploy. Swapping it
+     for a spinner and back reloads the page inside it and throws away the
+     form, scroll and state the founder had. Only a feature that was never
+     framed shows the starting panel. */
+  if (state !== 'running' && state !== 'off' && framedUrl === target && !el.frame.hidden) return;
+
   if (state === 'running') {
     /* Point the frame only once per URL, so polling never reloads a form the
        user is halfway through. Changing the idea changes the URL, which is
@@ -939,10 +953,10 @@ window.addEventListener('keydown', (e) => {
      the tab is in the background. This was a flat 2.5 s for every open tab,
      forever — each one a round trip to the gateway across an ocean on a
      0.15-CPU instance, competing with the requests a founder was waiting on. */
-  const settled = () => MODULES.every((m) => {
-    const st = moduleState(m.id).state;
-    return st === 'running' || st === 'off';
-  });
+  /* Only "starting" is worth polling fast for. A feature that failed, needs
+     setup or is not deployed will not change in the next 2.5 s, and counting
+     it as unsettled kept every open tab polling at the fast rate forever. */
+  const settled = () => MODULES.every((m) => moduleState(m.id).state !== 'starting');
   let pollTimer = null;
   const schedule = () => {
     clearTimeout(pollTimer);

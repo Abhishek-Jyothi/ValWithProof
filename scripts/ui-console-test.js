@@ -152,7 +152,7 @@ async function main() {
     console.log(`\n  Gateway did not come up on ${PORT}.\n${bootLog}`);
     process.exit(1);
   }
-  browser = await chromium.launch({ headless: !HEADED });
+  browser = await chromium.launch({ headless: !HEADED, ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) });
   const stamp = Date.now();
 
   /* ══ 1 · the front door ═══════════════════════════════════════════════ */

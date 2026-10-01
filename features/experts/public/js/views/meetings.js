@@ -142,6 +142,26 @@ const clockLeft = (ms) => {
 let tick = null;
 const stopTicking = () => { if (tick) { clearTimeout(tick); clearInterval(tick); tick = null; } };
 
+/* A repaint nobody asked for — the clock tick, or the live stream coming back
+   after a drop. It must never cost the founder what they were doing: if they
+   are typing or choosing in this view it waits for the next tick, and the
+   scroll position is put back so the page does not jump. */
+function quietRepaint(root) {
+  const a = document.activeElement;
+  if (a && root.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
+    stopTicking();
+    tick = setTimeout(() => quietRepaint(root), 5000);
+    return;
+  }
+  const x = window.scrollX, y = window.scrollY;
+  meetingsView(root);
+  window.scrollTo(x, y);
+}
+
+/* What the cards are drawn from. A reconnect re-reads, and repaints only if
+   the re-read brought something new. */
+const bookingsKey = () => JSON.stringify(state.bookings ?? []);
+
 /* One live subscription for this view, module-scoped for exactly the reason
    the repaint timer is: what has to be true is "at most one open", and that
    is a fact about the view rather than about any one pass through it.
@@ -192,7 +212,17 @@ function subscribeToDecisions(root) {
   /* The stream drops on a deploy or a sleeping laptop. EventSource
      reconnects on its own; what it cannot do is tell this view that it
      missed something in the gap, so a reconnect re-reads. */
-  es.addEventListener('open', () => { refresh().then(() => meetingsView(root)).catch(() => {}); });
+  /* The first `open` is the initial connect — there is nothing missed to
+     catch up on. Every LATER one is a reconnect after a drop (a deploy, a
+     proxy closing an idle stream, a sleeping laptop): re-read, and repaint
+     only if a booking actually changed in the gap. Repainting on every
+     reconnect redrew the page each time the stream cycled. */
+  let opened = false;
+  es.addEventListener('open', () => {
+    if (!opened) { opened = true; return; }
+    const before = bookingsKey();
+    refresh().then(() => { if (wire === es && bookingsKey() !== before) quietRepaint(root); }).catch(() => {});
+  });
 
   onLeave(closeWire);
 }
@@ -316,7 +346,7 @@ export function meetingsView(root, opts) {
   stopTicking();
   const rate = repaintRate(viewMode === 'join' ? joinable : live);
   if (rate) {
-    tick = setTimeout(() => meetingsView(root), rate);
+    tick = setTimeout(() => quietRepaint(root), rate);
     onLeave(stopTicking);
   }
 

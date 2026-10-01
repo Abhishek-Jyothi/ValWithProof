@@ -145,7 +145,7 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  browser = await chromium.launch({
+  browser = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
     headless: !HEADED,
     ...(process.env.VWP_CHROME ? { executablePath: process.env.VWP_CHROME } : {}),
   });

@@ -464,6 +464,33 @@ input,select,textarea{font:inherit;color:inherit}
 :root[data-theme="dark"] .console>.tabwrap{background:#0A0A0A}
 :root[data-theme="dark"] body.mrail-off .console>.tabwrap{background:#0A0A0A}
 
+/* The rail SLIDES between its two widths rather than snapping (Oct 2026).
+   Everything that moves with it — the rail itself, the painted head in the
+   top bar, the toggle and the page's left edge — shares one duration and one
+   curve so they travel together. The labels fade in after the rail has
+   started to open, and are gone at once when it closes. This is the only
+   motion added: nothing here runs on a data refresh, only on the toggle. */
+@media(min-width:1001px){
+  body:has(.console) .console>.tabwrap{
+    transition:width .32s cubic-bezier(.32,.72,0,1),padding .32s cubic-bezier(.32,.72,0,1)}
+  body:has(.console) .topbar::before{transition:width .32s cubic-bezier(.32,.72,0,1)}
+  body:has(.console) .app,body:has(.console) .topbar-in{
+    transition:padding-left .32s cubic-bezier(.32,.72,0,1)}
+  body:has(.console) .mrail-toggle{transition:left .32s cubic-bezier(.32,.72,0,1),background-color .15s ease,color .15s ease}
+  body:has(.console) .mrail-toggle svg{transition:transform .32s cubic-bezier(.32,.72,0,1)}
+  body.mrail-off:has(.console) .mrail-toggle svg{transform:rotate(180deg)}
+  body:not(.mrail-off) .console .tabs button .nn,
+  body:not(.mrail-off) .console .tabs button .ns,
+  body:not(.mrail-off) .console>.tabwrap::before{animation:mrailLabelIn .28s .08s cubic-bezier(.32,.72,0,1) both}
+}
+@keyframes mrailLabelIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  body:has(.console) .console>.tabwrap,body:has(.console) .topbar::before,body:has(.console) .app,
+  body:has(.console) .topbar-in,body:has(.console) .mrail-toggle,body:has(.console) .mrail-toggle svg{transition:none}
+  body:not(.mrail-off) .console .tabs button .nn,body:not(.mrail-off) .console .tabs button .ns,
+  body:not(.mrail-off) .console>.tabwrap::before{animation:none}
+}
+
 .navico{flex:none;color:var(--muted);transition:color .15s ease}
 .tabs button:hover .navico,.tabs button.on .navico{color:var(--ink)}
 .tabs button{display:inline-flex;align-items:center;gap:9px}
@@ -2338,6 +2365,13 @@ const av=spec=>{const o={};Object.entries(spec).forEach(([i,h])=>{o[key(DAYS[+i]
    somewhere else.
    ══════════════════════════════════════════════════════════════════════════ */
 
+/* Background polls hand back a fresh copy of data that has almost always not
+   changed. Setting React state to an equal-but-new object still re-renders
+   the whole console and re-runs every effect keyed on it, so each poll keeps
+   the previous value when the new one says the same thing. */
+const sameJSON=(a,b)=>{ try{ return JSON.stringify(a)===JSON.stringify(b) }catch(e){ return false } };
+const keepIfSame=next=>prev=>sameJSON(prev,next)?prev:next;
+
 async function readErr(r){
   let msg='gateway answered '+r.status;
   try{ const d=await r.json(); if(d && d.error) msg=d.error }catch(e){}
@@ -2708,25 +2742,38 @@ function App(){
       const who=await api.me();
       /* A self-edit just happened; let the optimistic paint stand for a beat
          rather than overwriting it with a read that raced it. */
-      if(holdRefresh.current || Date.now()-wroteAt.current < 2000){ setLoad({ready:true,error:''}); return; }
+      if(holdRefresh.current || Date.now()-wroteAt.current < 2000){ setLoad(keepIfSame({ready:true,error:''})); return; }
       if(who && who.role==='mentor' && who.mentor){
         const me=who.mentor;
-        setMentors(ms=>{ const others=ms.filter(x=>x.id!==me.id); return [...others,me]; });
+        /* Only a record that CHANGED replaces the one on screen — otherwise
+           this poll re-rendered the entire console every few seconds. */
+        setMentors(ms=>{
+          const cur=ms.find(x=>x.id===me.id);
+          if(cur && sameJSON(cur,me)) return ms;
+          return cur ? ms.map(x=>x.id===me.id?me:x) : [...ms,me];
+        });
         setSession(me.id);
       }else{
         setSession(null);
-        setMentors([]);
+        setMentors(ms=>ms.length?[]:ms);
       }
-      setLoad({ready:true,error:''});
+      setLoad(keepIfSame({ready:true,error:''}));
     }catch(e){
-      setLoad(l=>({ready:l.ready,error:e.message}));
+      setLoad(l=>l.error===e.message?l:{ready:l.ready,error:e.message});
     }
   };
 
+  /* Fifteen seconds, not five, and not at all while the tab is hidden: the
+     one thing this read is for is an administrator's verification decision,
+     which nobody needs inside five seconds. Coming back to the tab reads at
+     once. A signed-in mentor's own edits are painted optimistically and do
+     not wait for this. */
   useEffect(()=>{
     pull();
-    const t=setInterval(pull,5000);
-    return ()=>clearInterval(t);
+    const t=setInterval(()=>{ if(!document.hidden) pull() },15000);
+    const vis=()=>{ if(!document.hidden) pull() };
+    document.addEventListener('visibilitychange',vis);
+    return ()=>{ clearInterval(t); document.removeEventListener('visibilitychange',vis) };
   },[]);
 
   useEffect(()=>{
@@ -2799,12 +2846,15 @@ function App(){
     const pull=async()=>{
       try{
         const r=await fetch('/api/meetings?mentorId='+encodeURIComponent(session),{cache:'no-store'});
-        if(r.ok) setMeetings((await r.json()).meetings||[]);
+        if(r.ok){ const list=(await r.json()).meetings||[]; setMeetings(keepIfSame(list)); }
       }catch(e){ /* the next tick tries again */ }
     };
     pullMeetings.current=pull;
     pull();
-    const t=setInterval(pull,6000);
+    /* A meeting ending is pushed to this console (refreshMeetingState), so the
+       poll is only the safety net — and it changes nothing on screen unless
+       the list actually changed. */
+    const t=setInterval(()=>{ if(!document.hidden) pull() },10000);
     return ()=>clearInterval(t);
   },[session]);
 
@@ -2852,7 +2902,7 @@ function App(){
       const r=await fetch('/api/mentor/bookings',{cache:'no-store'});
       if(!r.ok) throw new Error('gateway answered '+r.status);
       const {bookings:real}=await r.json();
-      if(Array.isArray(real) && real.length){ setBookings(real); return; }
+      if(Array.isArray(real) && real.length){ setBookings(keepIfSame(real)); return; }
     }catch(e){ /* fall through to the sample below */ }
     setBookings(b=>b.some(x=>x.mentorId===me.id) ? b : [...b,
       {id:'b0',mentorId:me.id,date:key(DAYS[0]),utcHour:7,topic:'Distribution channels',
@@ -2867,7 +2917,7 @@ function App(){
      socket, on the same cadence as everything else here. */
   useEffect(()=>{
     if(!me || me.status!=='active') return;
-    const t=setInterval(loadBookings,10000);
+    const t=setInterval(()=>{ if(!document.hidden) loadBookings() },15000);
     return ()=>clearInterval(t);
   },[me&&me.id,me&&me.status]);
 
@@ -5158,7 +5208,10 @@ function BrowseFounders({me,notify,onOpenIdea}){
         .filter(Boolean).join(' ').toLowerCase().includes(n)));
   },[rows,q,fil]);
   const cur=open&&rows?rows.find(f=>f.id===open):null;
-  const Pick=({k,label})=><label className="bf-sel">
+  /* Called as a function, not rendered as <Pick/>: a component declared
+     inside render is a NEW component type every render, so React unmounted
+     and remounted these selects on every poll — closing an open list. */
+  const pick=(k,label)=><label key={k} className="bf-sel">
     <select value={fil[k]} onChange={e=>setFil(x=>({...x,[k]:e.target.value}))} aria-label={label}>
       <option value="">{label}</option>
       {opts[k].map(v=><option key={v} value={v}>{v}</option>)}
@@ -5175,7 +5228,7 @@ function BrowseFounders({me,notify,onOpenIdea}){
       <label className="bf-search"><Lu n="search" size={18}/>
         <input placeholder="Search by name, company, stage, domain…" aria-label="Search founders"
           value={q} onChange={e=>setQ(e.target.value)}/></label>
-      <Pick k="stage" label="Stage"/><Pick k="market" label="Market"/><Pick k="domain" label="Domain"/>
+      {pick('stage','Stage')}{pick('market','Market')}{pick('domain','Domain')}
       {filtering && <button className="btn sm gh" onClick={()=>{setQ('');setFil({stage:'',market:'',domain:''})}}>Clear</button>}
     </div>}
 

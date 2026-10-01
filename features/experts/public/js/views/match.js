@@ -96,13 +96,21 @@ export function matchView(root) {
      other half of the same fact. Stopped by the router on the way out; see
      the note at the head of router.js. */
   let gone = false;
+  /* Repainted only when the rail would look different — who is at their desk
+     and until when. Redrawing an identical rail every tick is churn the
+     founder sees and gains nothing from. */
+  const railKey = () => JSON.stringify((state.mentors ?? [])
+    .map((m) => [m.id, m.name, m.photo, m.availableUntil, (m.availableUntil ?? 0) > Date.now()]));
+  let railShown = railKey();
   const tick = setInterval(async () => {
-    if (gone) return;
+    if (gone || document.hidden) return;
     try {
       const fresh = await api.mentors();
       if (Array.isArray(fresh)) state.mentors = fresh;
     } catch { /* the next tick tries again */ }
-    if (!gone) paintRail();
+    if (gone) return;
+    const k = railKey();
+    if (k !== railShown) { railShown = k; paintRail(); }
   }, 20000);
   onLeave(() => { gone = true; clearInterval(tick); });
 

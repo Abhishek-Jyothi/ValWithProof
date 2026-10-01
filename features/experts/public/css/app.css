@@ -1763,17 +1763,19 @@ body.embed .profile-side{top:var(--s4)}
 @keyframes vwpMarkIn{from{opacity:0;transform:translateY(-4px) rotate(-14deg) scale(.7)}to{opacity:1;transform:none}}
 @keyframes vwpShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 
-/* The view, on every route change. `#view` is remounted wholesale by
-   router.js, so the animation restarts by itself and needs no class toggling
-   from JS. */
-#view > *{animation:vwpRise var(--t-mid) var(--ease) both}
+/* The view, on a route change ONLY. app.js render() puts `.vw-enter` on
+   #view for 900 ms when the page changes. It used to be unconditional
+   (`#view > *`), so every background repaint — Browse re-reading the mentors
+   every few seconds, a meetings card ticking — re-created the children and
+   replayed the rise, which read as the whole page reloading itself. */
+#view.vw-enter > *{animation:vwpRise var(--t-mid) var(--ease) both}
 
 /* The mark, once, on first paint. */
 .logo .mark{animation:vwpMarkIn var(--t-slow) var(--ease-back) both}
 
 /* Lists of results. The stagger stops at six — past that the delay outruns
    the animation and the list reads as loading rather than as arriving. */
-.vwp-stagger > *{animation:vwpRise var(--t-mid) var(--ease) both}
+#view.vw-enter .vwp-stagger > *{animation:vwpRise var(--t-mid) var(--ease) both}
 .vwp-stagger > :nth-child(1){animation-delay:0ms}
 .vwp-stagger > :nth-child(2){animation-delay:45ms}
 .vwp-stagger > :nth-child(3){animation-delay:90ms}
