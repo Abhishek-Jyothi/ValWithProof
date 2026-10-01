@@ -534,3 +534,25 @@ body.rail-collapsed .nav-item::after{font-size:13px;padding:7px 12px}
   body.rail-collapsed .rail{padding:20px 16px}
   body.rail-collapsed #nav .nav-ico{width:48px;height:48px}
 }
+
+/* ══ collapsed rail, medium (Oct 2026) ═════════════════════════════════════
+   The Sept "larger" pass made the collapsed tiles 58px in a 92px rail —
+   oversized next to the 48px tiles of the open rail, and in dark mode the
+   current row's grey plate showed as a second, off-centre box behind the
+   white tile. Medium: a 76px rail, 44px tiles with 21px glyphs, even 10px
+   spacing, and the tile alone marks the current page. */
+body.rail-collapsed .layout{grid-template-columns:76px 1fr}
+body.rail-collapsed .rail{padding:20px 10px}
+body.rail-collapsed .brand-mark{width:38px;height:38px;border-radius:10px}
+body.rail-collapsed .nav{gap:10px}
+body.rail-collapsed .nav-item{padding:2px 0 !important}
+body.rail-collapsed #nav .nav-ico{width:44px;height:44px;border-radius:12px}
+body.rail-collapsed #nav .nav-ico svg{width:21px !important;height:21px !important}
+body.rail-collapsed .rail-collapse{width:34px;height:34px}
+body.rail-collapsed .rail-collapse svg{width:19px;height:19px}
+body.rail-collapsed .nav-item[aria-current='page'],
+:root[data-theme="dark"] body.rail-collapsed .nav-item[aria-current='page']{background:transparent !important}
+@media (max-width:1000px){
+  body.rail-collapsed .layout{grid-template-columns:1fr}
+  body.rail-collapsed #nav .nav-ico{width:44px;height:44px}
+}
