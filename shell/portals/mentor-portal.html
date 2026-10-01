@@ -7765,12 +7765,12 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         </div>
         <div className="row wrap" style={{gap:8}}>
           <span className="help" style={{marginTop:0}}>From</span>
-          <select className="inp" style={{width:104}} value={pat.from}
+          <select className="inp" style={{width:128}} value={pat.from}
             onChange={e=>setPat(p=>({...p,from:+e.target.value}))}>
             {Array.from({length:24},(_,h)=><option key={h} value={h}>{fmtH(h,0).t}</option>)}
           </select>
           <span className="help" style={{marginTop:0}}>to</span>
-          <select className="inp" style={{width:104}} value={pat.to}
+          <select className="inp" style={{width:128}} value={pat.to}
             onChange={e=>setPat(p=>({...p,to:+e.target.value}))}>
             {Array.from({length:25},(_,h)=><option key={h} value={h}>{h===24?'midnight':fmtH(h,0).t}</option>)}
           </select>
