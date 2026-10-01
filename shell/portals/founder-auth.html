@@ -309,6 +309,43 @@ button.go:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px
   .switch{margin:26px -22px -22px;padding:18px 22px 20px}
   .inrow{flex-wrap:wrap}
 }
+
+/* ══ sign-in, compact (Oct 2026) ══════════════════════════════════════════
+   One size down so the whole card — Sign in, and Sign up with its note —
+   fits a laptop screen without scrolling: a 460px card, 48px fields and
+   buttons, 15px type, tighter spacing. */
+body{padding:28px 20px}
+.card{max-width:460px}
+.lockup{margin-bottom:18px;font-size:19px;gap:9px}
+.lockup .mk{width:32px;height:32px;border-radius:9px}
+.box{padding:28px 30px 22px;border-radius:16px}
+.boxhead{margin-bottom:20px}
+.boxhead h1{font-size:23px}
+.boxhead p{font-size:13.5px;margin-top:4px}
+.box label{font-size:14px;margin-bottom:7px}
+.field{margin-bottom:16px}
+.box input[type='text'],.box input[type='email'],.box input[type='password'],.box input[type='tel'],.box input:not([type]){
+  min-height:48px;padding:11px 14px;font-size:15px;border-radius:10px}
+.pwwrap > input{padding-right:46px !important}
+.pwreveal svg{width:19px;height:19px}
+.hint{font-size:12px;margin-top:6px}
+.inrow{margin:-4px 0 18px}
+.box label.remember,.inrow .forgot{font-size:14px}
+.remember input{width:16px !important;height:16px}
+button.go{min-height:48px;font-size:15.5px;border-radius:10px}
+.orline{margin:22px 0 14px;font-size:14px}
+.alts{gap:10px}
+.alt{min-height:48px;font-size:15px;border-radius:10px;gap:12px;padding:0 14px}
+.alt svg,.alt .g{width:22px;height:22px}
+.grant{margin-top:18px;padding:12px 14px}
+.grant b{font-size:13.5px}.grant span{font-size:12px}.grant .amt{font-size:20px}
+.switch{margin:22px -30px -22px;padding:16px 30px 18px;font-size:14px}
+.back{margin-top:14px;font-size:13px}
+.err,.ok{font-size:13px;padding:10px 12px}
+@media (max-width:560px){
+  .box{padding:24px 20px 18px}
+  .switch{margin:20px -20px -18px;padding:14px 20px 16px}
+}
 </style>
 </head>
 <body>
