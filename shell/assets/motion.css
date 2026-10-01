@@ -34,6 +34,13 @@
 .vw-enter > *:nth-child(5){animation-delay:.22s}
 .vw-enter > *:nth-child(6){animation-delay:.27s}
 .vw-enter > *:nth-child(n+7){animation-delay:.3s}
+/* After the entrance the node is marked .vw-settled rather than simply
+   losing .vw-enter (Oct 2026). Dropping the class used to hand these
+   containers back to brand.css's `:where(.view,.app,.content,.main) > *`
+   fade — a DIFFERENT animation, so the browser started it from opacity 0 and
+   the whole console / feature pane blinked out and back ~0.9 s after every
+   tab change. Settled means: no animation at all until the next .vw-enter. */
+.vw-settled,.vw-settled > *{animation:none}
 /* the mentor console keeps its sidebar still; only the content moves */
 .console.vw-enter{animation:none}
 .console.vw-enter > .tabwrap{animation:none}

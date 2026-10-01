@@ -789,11 +789,13 @@ function seeThrough() {
 /* Play the page's entrance once (motion.css) — on navigation only. */
 function enter(node) {
   if (!node) return;
-  node.classList.remove('vw-enter');
+  node.classList.remove('vw-enter', 'vw-settled');
   void node.offsetWidth;
   node.classList.add('vw-enter');
   clearTimeout(enter.t);
-  enter.t = setTimeout(() => node.classList.remove('vw-enter'), 900);
+  /* Swap to .vw-settled rather than just dropping .vw-enter — see motion.css:
+     dropping it re-ran a different fade and blinked the pane. */
+  enter.t = setTimeout(() => node.classList.replace('vw-enter', 'vw-settled'), 900);
 }
 
 function route(path, { push = true } = {}) {

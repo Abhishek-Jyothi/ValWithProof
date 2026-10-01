@@ -6871,8 +6871,10 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
   /* A new section opened: let its blocks rise in once (motion.css). */
   useEffect(()=>{
     const c=document.querySelector('.console'); if(!c) return;
-    c.classList.remove('vw-enter'); void c.offsetWidth; c.classList.add('vw-enter');
-    const t=setTimeout(()=>c.classList.remove('vw-enter'),900);
+    c.classList.remove('vw-enter','vw-settled'); void c.offsetWidth; c.classList.add('vw-enter');
+    /* Settle rather than drop the class: dropping it re-ran brand.css's fade
+       on .console and blinked the whole console (motion.css). */
+    const t=setTimeout(()=>c.classList.replace('vw-enter','vw-settled'),900);
     return ()=>clearTimeout(t);
   },[tab]);
   const [sring,setSring]=useState(null);   // the scheduled-session ring on screen
