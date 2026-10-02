@@ -2792,3 +2792,7 @@ body.catalog-only nav.app{display:none}
   .psec-ic{width:34px;height:34px}
   .psec-ic .ico{width:17px;height:17px}
 }
+
+/* LinkedIn button: the real logo, white button with LinkedIn-blue text and border. */
+.mp-hero .hero-acts a.btn.mp-li{gap:10px;font-weight:600}
+.mp-li-logo{flex:none;display:block}

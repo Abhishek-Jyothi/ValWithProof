@@ -379,7 +379,7 @@ export async function mentorView(root, id) {
           el('button.btn.mp-ghost', { onclick: () => navigate(`/messages/${m.id}`) },
             icon('message', 18), `Message ${m.name.split(' ')[0]}`),
           m.linkedin
-            ? el('a.btn.mp-li', { href: m.linkedin, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${m.name} on LinkedIn (opens in a new tab)` }, icon('linkedin', 18), 'LinkedIn ↗')
+            ? el('a.btn.mp-li', { href: m.linkedin, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${m.name} on LinkedIn (opens in a new tab)` }, liLogo(20), 'LinkedIn ↗')
             : null)));
   }
 
@@ -2039,6 +2039,22 @@ const ACTIVITY_WORDS = {
 };
 
 const heroTag = (name, text, kind = 'n') => el(`span.mp-badge.${kind}`, icon(name, 14), text);
+
+/* The LinkedIn logo itself — the blue rounded square with a white "in" —
+   rather than a line icon, so the button reads as LinkedIn at a glance. */
+function liLogo(size = 20) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.classList.add('mp-li-logo');
+  svg.innerHTML = '<rect width="24" height="24" rx="4" fill="#0A66C2"/>'
+    + '<path fill="#fff" d="M7.1 9.6h2.6V18H7.1zM8.4 5.6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM11.3 9.6h2.5v1.15h.04c.35-.66 1.2-1.36 2.47-1.36 2.64 0 3.13 1.74 3.13 4V18h-2.6v-4.1c0-.98-.02-2.24-1.36-2.24-1.37 0-1.58 1.07-1.58 2.17V18h-2.6z"/>';
+  return svg;
+}
 
 /* One profile section: icon disc on the left, title and body on the right —
    the sample's card shape (2 Oct 2026). */
