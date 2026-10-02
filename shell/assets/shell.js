@@ -873,10 +873,10 @@ window.addEventListener('popstate', () => route(location.pathname + location.has
 $('#railToggle').addEventListener('click', () => document.body.classList.toggle('rail-open'));
 
 /* ── collapsing the rail ─────────────────────────────────────────────────
-   Remembered in localStorage rather than sessionStorage: how wide you like
-   your sidebar is a preference, not part of a signed-in session, and having it
-   reset every time the tab closes is the thing that makes people stop using
-   the control. */
+   The founder portal always opens with the sidebar OPEN (Oct 2026). Collapsing
+   it with the button or Ctrl+B lasts until the page is reloaded; the width is
+   no longer remembered across visits, so nobody lands on a strip of icons
+   they folded weeks ago. */
 
 const RAIL_KEY = 'vwp.rail.collapsed';
 
@@ -888,10 +888,11 @@ function setRailCollapsed(on) {
     btn.title = on ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)';
     btn.setAttribute('aria-label', btn.title);
   }
-  try { localStorage.setItem(RAIL_KEY, on ? '1' : '0'); } catch { /* private mode */ }
 }
 
-try { if (localStorage.getItem(RAIL_KEY) === '1') setRailCollapsed(true); } catch { /* ignore */ }
+/* Open by default: start expanded and drop the old remembered-collapse flag. */
+setRailCollapsed(false);
+try { localStorage.removeItem(RAIL_KEY); } catch { /* private mode */ }
 
 /* The slide (shell.css, body.rail-anim) runs only for a toggle somebody made —
    never on page load, where restoring the saved width must be instant. The
