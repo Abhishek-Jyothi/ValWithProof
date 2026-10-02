@@ -2796,3 +2796,71 @@ body.catalog-only nav.app{display:none}
 /* LinkedIn button: the real logo, white button with LinkedIn-blue text and border. */
 .mp-hero .hero-acts a.btn.mp-li{gap:10px;font-weight:600}
 .mp-li-logo{flex:none;display:block}
+
+/* ══ My meetings — from Abhishek's sample (2 Oct 2026) ══════════════════════
+   One card per meeting: square photo, name + "Business mentor" badge, date,
+   tag row (Google Meet · length, area, Paid), status pills top-right; a grey
+   "has passed" bar with Mark completed; a two-column details box with icons;
+   Receipt and a red Cancel. The same card opens inside a Requests row. */
+.mm-head{position:relative;display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:6px}
+.mm-head h1{font-size:clamp(26px,3vw,32px);letter-spacing:-.02em;margin:0}
+.mm-head .sub{max-width:62ch;font-size:14.5px;line-height:1.5;margin-top:8px}
+.mm-head-art{flex:none;color:var(--ink);opacity:.08;transform:rotate(-8deg);margin:-4px 4px 0 0}
+.mm-list{display:flex;flex-direction:column;gap:18px}
+.mm-card.item{flex-direction:column;align-items:stretch!important;gap:0;padding:16px 16px 14px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.rq-detail .mm-card.item{border:0;box-shadow:none;padding:4px 0 0;background:transparent}
+.mm-top{display:flex;gap:16px;align-items:flex-start}
+.mm-ph .pf{width:64px!important;height:64px!important;border-radius:8px!important;font-size:22px}
+.mm-card .ttl{font-size:17px;font-weight:700;color:var(--ink)}
+.mm-badge{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;border-radius:5px;font-size:12.5px;font-weight:500;
+  background:var(--well);border:1px solid var(--line);color:var(--ink2)}
+.mm-when{font-size:14px!important;margin-top:4px;color:var(--muted)}
+.mm-tags{gap:8px;margin-top:10px}
+.mm-tag{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 11px;border-radius:6px;font-size:13px;font-weight:500;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+.mm-gmeet{display:block;flex:none}
+.mm-pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+.mm-pill{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:6px;font-size:13px;font-weight:500;white-space:nowrap}
+.mm-pill.ok{background:rgba(22,163,74,.1);color:#15803D}
+.mm-okdot{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#16A34A;color:#fff}
+.mm-okdot .ico{stroke-width:3}
+.mm-pill.paid{background:rgba(22,184,176,.1);color:#0F766E}
+.mm-pill.wait{background:var(--well);color:var(--ink2)}
+.mm-pill.bad{background:var(--danger-soft);color:var(--danger)}
+.mm-card .mm-oldtags{display:none}
+.mm-body{min-width:0}
+.mm-card .when{margin-top:14px;padding:8px 8px 8px 16px;border-radius:8px;gap:12px;border:1px solid var(--line2)}
+.mm-card .when.past{background:var(--well);border-color:var(--line2)}
+.mm-card .when.past b{color:var(--ink);font-size:13.5px;font-weight:600}
+.mm-card .when.past span{color:var(--muted);opacity:1;font-size:13px}
+.mm-card .when.past .btn{height:36px;padding:0 18px;font-size:13.5px;font-weight:600}
+.mm-passed{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--panel);flex:none}
+.mm-passed .ico{stroke-width:3}
+.mm-card .bkbox.mm-bk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:12px;padding:6px 0;border:1px solid var(--line2);border-radius:8px}
+.mm-bkcol{padding:4px 14px;min-width:0}
+.mm-bkcol+.mm-bkcol{border-left:1px solid var(--line2)}
+.mm-bk .bkrow{justify-content:flex-start;gap:12px;padding:4px 0;border:0;font-size:13.5px}
+.mm-bk .bk-k{display:inline-flex;align-items:center;gap:10px;width:132px;flex:none}
+.mm-bk .bk-k .ico{color:var(--muted)}
+.mm-bk .bk-v{text-align:left;font-weight:500}
+.mm-acts{margin-top:14px!important;gap:12px!important}
+.mm-acts .btn.sm{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 18px;font-size:13.5px;font-weight:500}
+.mm-acts .btn.sm.dg{color:var(--danger);border-color:rgba(179,38,30,.45)!important;background:var(--panel)}
+.mm-acts .btn.sm.dg:hover{background:var(--danger-soft)}
+@media (max-width:720px){
+  .mm-top{flex-wrap:wrap}
+  .mm-pills{order:-1;width:100%;justify-content:flex-start;margin-left:0}
+  .mm-card .bkbox.mm-bk{grid-template-columns:minmax(0,1fr)}
+  .mm-bkcol+.mm-bkcol{border-left:0;border-top:1px solid var(--line2)}
+  .mm-bk .bk-k{width:112px}
+  .mm-head-art{display:none}
+}
+:root[data-theme="dark"] .mm-pill.ok{color:#4ADE80}
+:root[data-theme="dark"] .mm-pill.paid{color:#2DD4BF}
+.mm-card .bkbox.mm-bk{background:var(--panel)}
+.mm-acts a.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 18px;font-size:13.5px;font-weight:500;text-decoration:none!important}
+.mm-card .when{background:var(--panel)}
+.mm-card .when b{font-size:13.5px}
+.mm-card .when span{font-size:13px}
+.rq-detail .mm-card.item{padding:6px 16px 16px}

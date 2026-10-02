@@ -69,6 +69,8 @@ const P = {
   linkedin: '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="2.4"/><path d="M8 10.4v6M8 7.6v.01M12 16.4v-3.6a2.3 2.3 0 0 1 4.6 0v3.6M12 10.4v6"/>',
   bars:     '<path d="M6 20v-5M12 20V9M18 20V4"/>',
   arrowleft:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  trash:    '<path d="M4 6.6h16M9.4 6.6V4.4h5.2v2.2M6.4 6.6l.9 12.6a1.6 1.6 0 0 0 1.6 1.4h6.2a1.6 1.6 0 0 0 1.6-1.4l.9-12.6"/>',
+  card:     '<rect x="3" y="5.4" width="18" height="13.2" rx="2"/><path d="M3 9.8h18M6.6 15h3.6"/>',
   chevright:'<path d="m9 6 6 6-6 6"/>',
 };
 

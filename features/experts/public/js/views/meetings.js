@@ -87,6 +87,37 @@ const longDay = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? '')
       { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
   : '—');
 
+/* "Tue, 2 Sep 2025" and "2 Sep 2025" — spelled out here rather than left to
+   toLocaleDateString, which writes "Sept" on newer ICU builds. */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const shortDay = (iso) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso ?? '')) return '—';
+  const d = new Date(`${iso}T00:00:00Z`);
+  return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+};
+const cardDay = (iso) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso ?? '')) return '—';
+  return `${WDAY[new Date(`${iso}T00:00:00Z`).getUTCDay()]}, ${shortDay(iso)}`;
+};
+
+/* Google Meet's own mark, drawn small, for the tag on each meeting card. */
+function gmeetLogo(size = 18) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 87.5 72');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(Math.round(size * 72 / 87.5)));
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('mm-gmeet');
+  svg.innerHTML = '<path fill="#00832d" d="M49.5 36l8.53 9.75 11.47 7.33 2-17.02-2-16.64-11.69 6.44z"/>'
+    + '<path fill="#0066da" d="M0 51.5V66c0 3.315 2.685 6 6 6h14.5l3-10.96-3-9.54-9.95-3z"/>'
+    + '<path fill="#e94235" d="M20.5 0L0 20.5l10.55 3 9.95-3 2.95-9.41z"/>'
+    + '<path fill="#2684fc" d="M20.5 20.5H0v31h20.5z"/>'
+    + '<path fill="#00ac47" d="M82.6 8.68L69.5 19.42v33.66l13.16 10.79c1.97 1.54 4.85.135 4.85-2.37V11c0-2.535-2.945-3.925-4.91-2.32zM49.5 36v15.5h-29V72h43c3.315 0 6-2.685 6-6V53.08z"/>'
+    + '<path fill="#ffba00" d="M63.5 0h-43v20.5h29V36l20-16.57V6c0-3.315-2.685-6-6-6z"/>';
+  return svg;
+}
+
 /** A booking's start as real time. Slots are a UTC date plus a UTC hour. */
 function startMs(b) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b?.date ?? '')) return null;
@@ -298,10 +329,15 @@ export function meetingsView(root, opts) {
               el('div', { style: { marginTop: '12px' } },
                 el('button.btn.p', { onclick: () => navigate('/match') }, 'Find a mentor')))));
   } else mount(root,
-    el('h1', 'My meetings'),
-    el('p.sub', 'Every meeting gets its own Google Meet room, created the moment you send the request. ',
-      'The room opens once the mentor confirms a slot.'),
-    el('div.card', { style: { marginBottom: '16px' } },
+    /* Layout from Abhishek's sample (2 Oct 2026): a title with a faint
+       calendar drawn behind it, and one card per meeting. */
+    el('div.mm-head',
+      el('div',
+        el('h1', 'My meetings'),
+        el('p.sub', 'View and manage all your mentor meetings. Join live sessions, mark them as completed ',
+          'and keep track of your past conversations.')),
+      el('span.mm-head-art', icon('calendar', 76))),
+    el(live.length ? 'div.mm-list' : 'div.card', { style: { marginBottom: '16px' } },
       live.length
         ? live.map(card)
         : el('div.empty', icon('calendar', 28), 'Nothing scheduled.',
@@ -605,19 +641,40 @@ export function meetingsView(root, opts) {
           title: open
             ? 'Opens Google Meet in a new tab'
             : `Opens ${inWords(p.until ?? 0)} — the room is there whenever you are`,
-        }, open ? 'Join now ↗' : 'Join Google Meet ↗')
+        }, gmeetLogo(16), open ? 'Join now ↗' : 'Join Google Meet ↗')
       : null;
 
-    return el('div.item', { style: { alignItems: 'flex-start' } },
-      m ? portrait(m, { size: 46 }) : null,
-      el('div.grow',
-        el('div.row.wrap', { style: { gap: '7px' } },
-          el('button.ttl', {
-            style: { border: 0, background: 0, padding: 0, cursor: 'pointer' },
-            onclick: () => m && navigate(`/mentor/${m.id}`)
-          }, m?.name ?? 'Mentor'),
-          mentorTag()),
-        el('div.meta', confirmed
+    const statusPill = declined
+      ? el('span.mm-pill.bad', icon('block', 15), 'Declined')
+      : confirmed
+        ? el('span.mm-pill.ok', el('span.mm-okdot', icon('check', 11)), b.meetUrl ? 'Confirmed' : 'Accepted')
+        : proposed
+          ? el('span.mm-pill.wait', icon('repeat', 15), 'Alternative slot')
+          : el('span.mm-pill.wait', icon('clock', 15), 'Pending');
+    const area = m?.expertise?.[0] || m?.domains?.[0] || null;
+
+    return el('div.item.mm-card', { style: { alignItems: 'flex-start' } },
+      el('div.mm-top',
+        m ? el('div.mm-ph', portrait(m, { size: 64 })) : null,
+        el('div.grow',
+          el('div.row.wrap', { style: { gap: '10px' } },
+            el('button.ttl', {
+              style: { border: 0, background: 0, padding: 0, cursor: 'pointer' },
+              onclick: () => m && navigate(`/mentor/${m.id}`)
+            }, m?.name ?? 'Mentor'),
+            el('span.mm-badge', icon('briefcase', 14), 'Business mentor')),
+          el('div.meta.mm-when', confirmed || proposed
+            ? `${proposed ? `${m?.name?.split(' ')[0] ?? 'Your mentor'} proposed ` : ''}${cardDay(f.day ?? b.date)} at ${f.mine.t}${f.theirs ? ` · ${f.theirs.t} theirs` : ''}`
+            : `Sent ${waitedFor(b.createdAt) ?? 'recently'} · ${b.options.length} time${b.options.length > 1 ? 's' : ''} offered`),
+          el('div.row.wrap.mm-tags',
+            el('span.mm-tag', gmeetLogo(), `Google Meet · ${f.mins} min`),
+            area ? el('span.mm-tag', area) : null,
+            b.paid === false ? null : el('span.mm-tag', 'Paid'))),
+        el('div.mm-pills',
+          statusPill,
+          b.paid === false ? null : el('span.mm-pill.paid', icon('card', 15), 'Paid'))),
+      el('div.grow.mm-body',
+        el('div.meta', { style: { display: 'none' } }, confirmed
           ? `${dateLabel(f.day ?? b.date)} · ${f.mine.t} your time${f.theirs ? ` · ${f.theirs.t} theirs` : ''}`
           : proposed
             ? `${m?.name?.split(' ')[0] ?? 'Your mentor'} proposed ${dateLabel(f.day ?? b.date)} · ${f.mine.t} your time`
@@ -635,7 +692,7 @@ export function meetingsView(root, opts) {
            so the card cannot end up showing "Confirmed" beside a panel that
            says "waiting" — which is exactly what happened while
            `rescheduled` was being treated as confirmed. */
-        el('div.row.wrap', { style: { gap: '6px', marginTop: '6px' } },
+        el('div.row.wrap.mm-oldtags', { style: { gap: '6px', marginTop: '6px' } },
           el('span.tag.g', `Google Meet · ${f.mins} min`),
           /* Five states, and the split inside `confirmed` is the one worth
              explaining. The mentor saying yes and the room being ready are
@@ -674,8 +731,8 @@ export function meetingsView(root, opts) {
            stays with the other actions below. */
         bookingDetails(b, m, f),
 
-        el('div.row.wrap', { style: { gap: '8px', marginTop: '10px' } },
-          el('button.btn.sm', { onclick: () => openReceipt(b) }, 'Receipt'),
+        el('div.row.wrap.mm-acts', { style: { gap: '8px', marginTop: '10px' } },
+          el('button.btn.sm', { onclick: () => openReceipt(b) }, icon('doc', 16), 'Receipt'),
           joinBtn,
           /* A "Simulate confirmation" button lived here — it called
              api.confirm(b.id) from the FOUNDER's side, which let a founder
@@ -708,7 +765,7 @@ export function meetingsView(root, opts) {
              take back, and the hours it frees go straight back on the
              mentor's calendar. Same call, honest label. */
           confirmed
-            ? action('Cancel', () => api.cancel(b.id), 'Meeting cancelled', null, 'dg')
+            ? action('Cancel', () => api.cancel(b.id), 'Meeting cancelled', null, 'dg', 'trash')
             : action('Withdraw request', () => api.withdraw(b.id),
                 'Request withdrawn · refunded in full, and the times you offered are free again',
                 null, 'dg'))));
@@ -752,10 +809,13 @@ export function meetingsView(root, opts) {
     if (p.key === 'ended' || p.key === 'missed') {
       const mins = Math.round(p.since / MINUTE);
       return el('div.when.past',
+        el('span.mm-passed', icon('check', 11)),
         el('b', p.key === 'missed' ? 'This meeting has passed' : 'This meeting has ended'),
         el('span', mins < 60
           ? `${mins} min ago`
-          : `${Math.round(mins / 60)} hour${mins >= 120 ? 's' : ''} ago`),
+          : mins < 36 * 60
+            ? `${Math.round(mins / 60)} hour${Math.round(mins / 60) === 1 ? '' : 's'} ago`
+            : `${Math.round(mins / 1440)} day${Math.round(mins / 1440) === 1 ? '' : 's'} ago`),
         action('Mark completed', () => api.complete(b.id),
           'Meeting completed', () => openRating(b), 'p'));
     }
@@ -932,9 +992,9 @@ export function meetingsView(root, opts) {
      runs before this line is reached, and it reaches card() → bookingDetails()
      → here. A `const` would still be in its temporal dead zone at that
      moment and the whole page would throw. */
-  function fact(label, value) {
+  function fact(label, value, ico) {
     return value
-      ? el('div.bkrow', el('span.bk-k', label), el('span.bk-v', value))
+      ? el('div.bkrow', el('span.bk-k', ico ? icon(ico, 15) : null, label), el('span.bk-v', value))
       : null;
   }
 
@@ -946,22 +1006,22 @@ export function meetingsView(root, opts) {
     const times = f.start === null
       ? null
       : `${f.mine.t} – ${f.mineEnd.t}`;
-    return el('div.bkbox',
-      el('div.bkbox-hd',
-        el('span.bk-ref', receiptNo(b)),
-        el('span.bk-kind', confirmed ? 'Booked slot' : 'Requested')),
-      el('div.bkgrid',
-        fact('Mentor', m?.name ?? 'Mentor'),
-        fact(confirmed ? 'Date' : 'First choice', longDay(f.day)),
-        fact('Your time', times),
-        f.theirs ? fact('Their time', `${f.theirs.t} – ${f.theirsEnd.t}`) : null,
-        fact('Duration', `${f.mins} minutes`),
-        fact('Type', 'Online · video meeting'),
+    /* Two columns, an icon on every row — the sample's details box. */
+    return el('div.bkbox.mm-bk',
+      el('div.mm-bkcol',
+        fact('Booking ID', receiptNo(b), 'repeat'),
+        fact('Mentor', m?.name ?? 'Mentor', 'user'),
+        fact('Your time', times, 'clock'),
+        f.theirs ? fact('Their time', `${f.theirs.t} – ${f.theirsEnd.t}`, 'clock') : null),
+      el('div.mm-bkcol',
+        fact(confirmed ? 'Date' : 'First choice', f.day ? shortDay(f.day) : null, 'calendar'),
+        fact('Duration', `${f.mins} minutes`, 'clock'),
+        fact('Type', 'Online · Video meeting', 'video'),
         /* What it cost is deliberately NOT here. The card knows the mentor's
            list price and not what this founder was actually charged, and a
            number this view computes is a number it can get wrong — the
            receipt reads it off the payment record instead. */
-        fact('Topic', b.topic)));
+        fact('Topic', b.topic, 'note')));
   }
 
   /**
@@ -1036,8 +1096,8 @@ export function meetingsView(root, opts) {
         + 'ValWithProof · Startup validation & founder–mentor meetings.'));
   }
 
-  function action(label, fn, okMsg, after, variant) {
-    const btn = el('button.btn.sm', { class: variant ?? '' }, label);
+  function action(label, fn, okMsg, after, variant, ico) {
+    const btn = el('button.btn.sm', { class: variant ?? '' }, ico ? icon(ico, 16) : null, label);
     btn.onclick = async () => {
       btn.disabled = true;
       const original = btn.textContent;
