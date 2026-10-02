@@ -2005,19 +2005,45 @@ export async function mentorView(root, id) {
        http(s) URL — and mentors do type things like "aqswdefrtyui;" into that
        field — prints as text rather than becoming an anchor that goes nowhere.
        See format.js for what it refuses and why. */
+    /* Layout from Abhishek's sample (2 Oct 2026): a header with a
+       "Verified profile" pill, one bordered row per fact with a coloured icon
+       tile and a copy button, and an info note at the foot. The copy button
+       copies the link itself for LinkedIn and Website, the text otherwise. */
+    const verified = Boolean(m.idVerified || m.linkedinVerified || m.companyVerified);
+    const valueOf = (node) => node?.href || node?.textContent?.replace(/\s*↗\s*$/, '').trim() || '';
     const rows = [
-      ['LinkedIn', linkOrText(m.linkedin, { fallback: 'Not provided' })],
-      ['Website', linkOrText(m.website, { fallback: '—' })],
-      ['Company', el('span', m.company)],
-      ['Experience band', el('span', m.band)],
-      ['Time zone', el('span', m.tz)],
-      ['Languages', el('span', (m.langs ?? []).join(', ') || '—')],
+      ['LinkedIn', 'li', linkOrText(m.linkedin, { fallback: 'Not provided' }), Boolean(m.linkedin)],
+      ['Website', 'web', linkOrText(m.website, { fallback: '—' }), Boolean(m.website)],
+      ['Company', 'co', el('span', m.company || '—'), Boolean(m.company)],
+      ['Experience band', 'xp', el('span', m.band || '—'), Boolean(m.band)],
+      ['Time zone', 'tz', el('span', m.tz || '—'), Boolean(m.tz)],
+      ['Languages', 'lang', el('span', (m.langs ?? []).join(', ') || '—'), Boolean(m.langs?.length)],
     ];
-    return psec('id', 'Contact & profile', 'contactcard',
-      el('table', el('tbody', rows.map(([k, v]) => el('tr',
-        el('td', { style: { color: 'var(--muted)', width: '150px' } }, k),
-        el('td.tright', { style: { fontWeight: 600 } }, v))))),
-      el('div.help', { style: { marginTop: '9px' } },
+    const tile = (kind) => kind === 'li'
+      ? liLogo(26)
+      : icon({ web: 'globe', co: 'building', xp: 'briefcase', tz: 'clock', lang: 'languages' }[kind], 22);
+    const copyBtn = (label, node, has) => has
+      ? el('button.cp-copy', {
+          type: 'button', title: `Copy ${label.toLowerCase()}`, 'aria-label': `Copy ${label.toLowerCase()}`,
+          onclick: async () => {
+            try { await navigator.clipboard.writeText(valueOf(node)); toast(`${label} copied`); }
+            catch { toast('Could not copy — select it instead'); }
+          },
+        }, icon('copy', 18))
+      : el('span.cp-copy.off', { 'aria-hidden': 'true' });
+    return el('div.card.pad.contactcard.cp-card',
+      el('div.cp-head',
+        el('span.cp-head-ic', icon('user', 26)),
+        el('div.grow',
+          el('h2', 'Contact & profile'),
+          el('div.cp-sub', 'Key information about the mentor')),
+        verified ? el('span.cp-verified', el('span.cp-vdot'), 'Verified profile') : null),
+      el('div.cp-rows', rows.map(([label, kind, node, has]) => el('div.cp-row',
+        el(`span.cp-ic.${kind}`, tile(kind)),
+        el('span.cp-k', label),
+        el('span.cp-v', node),
+        copyBtn(label, node, has)))),
+      el('div.cp-note', el('span.cp-note-ic', icon('info', 20)),
         'Email and phone are shared once a meeting is confirmed.'));
   }
 }
