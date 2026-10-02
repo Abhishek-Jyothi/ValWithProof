@@ -365,6 +365,24 @@ details[open] .pm{transform:rotate(45deg)}
 .bt-wa svg{width:18px;height:18px}
 @media (prefers-reduced-motion:reduce){.wa-tile{transition:none}.li-card:hover .wa-tile{transform:none}}
 
+/* contact chooser — a mailto link does nothing on a laptop with no mail app set up,
+   so on mouse devices "Contact us" offers Gmail, Outlook, the mail app, or a copy */
+.cm{position:fixed;z-index:80;min-width:250px;padding:6px;border-radius:12px;background:#fff;color:#000;
+  border:1px solid rgba(0,0,0,.1);box-shadow:0 18px 40px -18px rgba(0,0,0,.45);font-size:14.5px;
+  animation:cm-in .16s cubic-bezier(.2,.7,.2,1)}
+@keyframes cm-in{from{opacity:0;transform:translateY(-4px)}}
+.cm[hidden]{display:none}
+.cm .cm-to{padding:8px 10px 6px;font-size:12.5px;color:#54667D}
+.cm a,.cm button{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;border-radius:8px;
+  background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:none}
+.cm a:hover,.cm button:hover,.cm a:focus-visible,.cm button:focus-visible{background:#F0F2F4;outline:none}
+.cm svg{width:18px;height:18px;flex:none}
+:root[data-theme="dark"] .cm{background:#161616;color:#FAFAFA;border-color:#2A2A2A}
+:root[data-theme="dark"] .cm .cm-to{color:#A3A3A3}
+:root[data-theme="dark"] .cm a:hover,:root[data-theme="dark"] .cm button:hover,
+:root[data-theme="dark"] .cm a:focus-visible,:root[data-theme="dark"] .cm button:focus-visible{background:#262626}
+@media (prefers-reduced-motion:reduce){.cm{animation:none}}
+
 /* team — dark band, built from Abhishek's sample (2 Oct 2026) */
 .tm{position:relative;overflow:hidden;background:var(--v-navy);color:#fff;border-top:0;
   background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px);background-size:22px 22px}
@@ -826,7 +844,7 @@ details[open] .pm{transform:rotate(45deg)}
         <div class="acts">
           <a class="bt bt-teal" href="/sign-in">Get started
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <a class="bt bt-line" href="mailto:contact@valwithproof.com">Contact us</a>
+          <a class="bt bt-line" href="mailto:contact@valwithproof.com?subject=Hello%20ValWithProof" data-contact>Contact us</a>
         </div>
       </div>
     </div>
@@ -846,7 +864,7 @@ details[open] .pm{transform:rotate(45deg)}
   </div>
   <!-- Contact and social (Sept 2026). -->
   <div class="wrap vf-contact" id="contact">
-    <a class="vf-mail" href="mailto:contact@valwithproof.com"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>contact@valwithproof.com</span></a>
+    <a class="vf-mail" href="mailto:contact@valwithproof.com?subject=Hello%20ValWithProof" data-contact><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>contact@valwithproof.com</span></a>
     <div class="vf-soc" aria-label="ValWithProof on social media">
       <a href="https://www.linkedin.com/company/valwithproof/" target="_blank" rel="noopener" aria-label="ValWithProof on LinkedIn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.5V16.5M8 7.6v.01M12 16.5v-3.4a2.3 2.3 0 0 1 4.6 0v3.4M12 10.5v6"/></svg><span>LinkedIn</span></a>
       <a href="https://www.instagram.com/valwithproof/" target="_blank" rel="noopener" aria-label="ValWithProof on Instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7v.01"/></svg><span>Instagram</span></a>
@@ -943,6 +961,59 @@ document.querySelectorAll('img.ph').forEach(function (img) {
       paint();
     }); }
   q.addEventListener('input', paint); area.addEventListener('change', paint);
+})();
+</script>
+<script>
+/* Contact us. Phones and tablets have a mail app, so the mailto link opens it.
+   A laptop often has none set up, and there a mailto link silently does
+   nothing — so on a mouse device the click opens a small chooser instead. */
+(function () {
+  var TO = 'contact@valwithproof.com', SUBJ = 'Hello ValWithProof';
+  var links = document.querySelectorAll('a[data-contact]');
+  if (!links.length) return;
+  var I = {
+    g: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>',
+    ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+    cp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>'
+  };
+  var m = document.createElement('div');
+  m.className = 'cm'; m.hidden = true; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Email ValWithProof');
+  m.innerHTML =
+    '<div class="cm-to">Email ' + TO + '</div>' +
+    '<a role="menuitem" target="_blank" rel="noopener" href="https://mail.google.com/mail/?view=cm&fs=1&to=' + TO + '&su=' + encodeURIComponent(SUBJ) + '">' + I.ext + 'Open in Gmail</a>' +
+    '<a role="menuitem" target="_blank" rel="noopener" href="https://outlook.live.com/mail/0/deeplink/compose?to=' + TO + '&subject=' + encodeURIComponent(SUBJ) + '">' + I.ext + 'Open in Outlook</a>' +
+    '<a role="menuitem" href="mailto:' + TO + '?subject=' + encodeURIComponent(SUBJ) + '">' + I.g + 'Use my mail app</a>' +
+    '<button role="menuitem" type="button" data-copy>' + I.cp + '<span>Copy email address</span></button>';
+  document.body.appendChild(m);
+  var from = null;
+  function close() { if (m.hidden) return; m.hidden = true; if (from) from.setAttribute('aria-expanded', 'false'); }
+  function place(a) {
+    var r = a.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    var left = Math.min(Math.max(8, r.left), innerWidth - w - 8);
+    var top = r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8;
+    m.style.left = left + 'px'; m.style.top = Math.max(8, top) + 'px';
+  }
+  links.forEach(function (a) {
+    a.setAttribute('aria-haspopup', 'menu'); a.setAttribute('aria-expanded', 'false');
+    a.addEventListener('click', function (e) {
+      if (matchMedia('(pointer: coarse)').matches) return;   /* phones: the mail app */
+      e.preventDefault();
+      if (!m.hidden && from === a) { close(); return; }
+      from = a; m.hidden = false; place(a); a.setAttribute('aria-expanded', 'true');
+      m.querySelector('a').focus();
+    });
+  });
+  m.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-copy]');
+    if (!c) { if (e.target.closest('a')) close(); return; }
+    var span = c.querySelector('span');
+    function done() { span.textContent = 'Copied ' + TO; setTimeout(function () { span.textContent = 'Copy email address'; close(); }, 1200); }
+    if (navigator.clipboard) navigator.clipboard.writeText(TO).then(done, function () { span.textContent = TO; });
+    else span.textContent = TO;
+  });
+  document.addEventListener('click', function (e) { if (!m.hidden && !m.contains(e.target) && !e.target.closest('a[data-contact]')) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !m.hidden) { close(); if (from) from.focus(); } });
+  addEventListener('scroll', close, { passive: true }); addEventListener('resize', close);
 })();
 </script>
 </body>
