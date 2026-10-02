@@ -123,6 +123,24 @@ try {
   const asAdmin = await fetch(`${BASE}/api/status`, { headers: { ...remote, cookie } });
   ok('and is shown the status', asAdmin.status === 200 && Array.isArray((await asAdmin.json()).services),
     String(asAdmin.status));
+
+  head('THE ROOM — a meeting record needs a person and a mentor');
+  const anonRoom = await post('/api/meetings', { topic: 'drive-by', status: 'live' }, '203.0.113.90');
+  ok('an anonymous caller cannot mint a meeting', anonRoom.status === 401, String(anonRoom.status));
+  const reg = await post('/api/auth/founder/register',
+    { name: 'Room Tester', email: `room-${Date.now()}@x.io`, password: 'room-tester-pw-1' }, '203.0.113.91');
+  const fcookie = (reg.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
+  const noMentor = await fetch(`${BASE}/api/meetings`, {
+    method: 'POST', headers: { 'content-type': 'application/json', cookie: fcookie, 'x-forwarded-for': '203.0.113.91' },
+    body: JSON.stringify({ topic: 'no mentor', status: 'live' }),
+  });
+  ok('a signed-in founder cannot mint a mentor-less room', reg.status < 300 && noMentor.status === 400,
+    `register ${reg.status}, room ${noMentor.status}`);
+  const ghost = await fetch(`${BASE}/api/meetings`, {
+    method: 'POST', headers: { 'content-type': 'application/json', cookie: fcookie, 'x-forwarded-for': '203.0.113.91' },
+    body: JSON.stringify({ mentorId: 'no-such-mentor', topic: 'ghost', status: 'live' }),
+  });
+  ok('nor one naming a mentor who does not exist', ghost.status === 400, String(ghost.status));
 } catch (err) {
   ok('the suite ran to the end', false, err.stack?.split('\n')[0] ?? String(err));
 }

@@ -41,6 +41,9 @@
    that ordering is load-bearing rather than stylistic. */
 import './log-install.js';
 import log, { installCrashHandlers } from './log.js';
+/* Error tracking (Sentry, over its envelope protocol — no dependency). Off
+   unless SENTRY_DSN is set; see gateway/sentry.js. */
+import sentry from './sentry.js';
 import { mailEnabled, sendMail } from './mail.js';
 
 import { createServer, request as httpRequest } from 'node:http';
@@ -1040,7 +1043,34 @@ function markMentorPresence(mentorId, { leaving = false } = {}) {
    ══════════════════════════════════════════════════════════════════════════ */
 
 const MEETINGS_FILE = join(DATA_DIR, 'meetings.json');
-const MAX_MEETINGS = 300;
+const MAX_MEETINGS = 1000;
+
+/**
+ * Make room under MAX_MEETINGS instead of refusing every new meeting forever.
+ *
+ * The cap used to be a wall: the 301st room ever opened got a 507, and so did
+ * every one after it, because nothing was ever removed. Now, at the cap, the
+ * oldest rooms that carry nothing worth keeping — no chat, no files, no notes,
+ * no booking behind them, and untouched for a week — are dropped first. If
+ * none qualify the cap still holds, so a flood cannot grow the file without
+ * bound. Returns true if there is now space.
+ */
+function pruneMeetings() {
+  const WEEK = 7 * 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const empty = (m) => !(m.chat?.length) && !(m.files?.length) && !String(m.notes ?? '').trim()
+    && !m.expertBookingId && (now - Number(m.startedAt || m.createdAt || 0)) > WEEK;
+  const victims = meetings
+    .filter(empty)
+    .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0))
+    .slice(0, Math.max(1, meetings.length - MAX_MEETINGS + 50));
+  if (!victims.length) return false;
+  const drop = new Set(victims.map((m) => m.id));
+  for (let i = meetings.length - 1; i >= 0; i--) if (drop.has(meetings[i].id)) meetings.splice(i, 1);
+  saveMeetings();
+  log.warn(`  [MEETINGS] at the cap — pruned ${drop.size} empty room(s) older than a week`);
+  return meetings.length < MAX_MEETINGS;
+}
 const MAX_CHAT = 400;
 const MAX_FILES = 30;
 /* 3 MB per file, base64 in a JSON record. Enough for a deck or a report,
@@ -5360,7 +5390,6 @@ async function handleRequest(req, res) {
      enumeration that would expose everyone else's is the LIST route above,
      and that one is closed. */
   if (path === '/api/meetings' && req.method === 'POST') {
-    if (meetings.length >= MAX_MEETINGS) return json(res, 507, { error: 'too many meetings on file' });
     let raw;
     try { raw = await readBody(req, 6_000_000); } catch (err) { return json(res, 400, { error: err.message }); }
     if (!raw || typeof raw !== 'object') return json(res, 400, { error: 'expected an object' });
@@ -5434,6 +5463,23 @@ async function handleRequest(req, res) {
          • a free mentor, or a meeting naming no mentor at all — a founder who
            holds an unguessable room id is still a participant, which is the
            capability the product has always run on. */
+    /* A NEW room needs a person behind it and a mentor in it. Both used to be
+       optional, and the meeting page minted a fresh record for every bare
+       /meeting visit — anonymous, mentor-less rooms that nobody could ever
+       be in, each one a step towards MAX_MEETINGS. Every real creation path
+       (a booking, an instant call, the mentor console) is signed in and names
+       its mentor. */
+    const creator = sessionFromReq(req);
+    if (!creator) {
+      return json(res, 401, { error: 'sign_in_required', detail: 'Sign in to open a meeting room.' });
+    }
+    if (creator.role !== 'admin' && !(raw.mentorId && mentors.some((m) => m.id === raw.mentorId))) {
+      return json(res, 400, { error: 'mentor_required', detail: 'A meeting room has to name a mentor on ValWithProof.' });
+    }
+    if (meetings.length >= MAX_MEETINGS && !pruneMeetings()) {
+      return json(res, 507, { error: 'too many meetings on file' });
+    }
+
     const mentorForMeeting = raw.mentorId ? mentors.find((m) => m.id === raw.mentorId) : null;
     const isPaidMentor = mentorForMeeting?.priceMode === 'paid'
       && Number(mentorForMeeting.sessionPriceInr) > 0;
@@ -8418,6 +8464,7 @@ const server = createServer(async (req, res) => {
   } catch (err) {
     const malformed = err instanceof URIError;
     if (!malformed) log.error(`  [HTTP] ${req.method} ${String(req.url || '').split('?')[0].slice(0, 120)} failed — ${err?.message ?? err}`);
+    if (!malformed) sentry.captureException(err, { request: { method: req.method, url: req.url } });
     if (res.headersSent || res.writableEnded) { if (!res.writableEnded) res.end(); return; }
     try {
       json(res, malformed ? 400 : 500, malformed
@@ -8612,6 +8659,7 @@ server.listen(GATEWAY_PORT, HOST, () => {
      which one a deployment is on by making a booking is not a test anybody
      should have to run. */
   log.banner(`  Logging      ${log.levelName()}${log.levelName() === 'info' ? '   (VWP_LOG_LEVEL=debug for per-request tracing)' : ''}`);
+  log.banner(`  Errors       ${sentry.enabled() ? "reported to Sentry" : "not reported (set SENTRY_DSN)"}`);
   log.banner(`  Payments     razorpay · ${paymentsMode()}`);
   /* Said next to it, because the two are separately configurable and the
      dangerous state is the one where money comes IN and cannot go OUT. */

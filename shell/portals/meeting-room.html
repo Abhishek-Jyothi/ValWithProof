@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
+<script src="/assets/monitor.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Says which role this page is, on every request it makes. Must come
@@ -1362,21 +1363,31 @@ function Room({meeting, setMeeting}){
 
      Pushed on a slow heartbeat, so a browser that was closed rather than left
      stops looking like somebody sitting there in silence. */
+  /* The latest presence map, read through a ref. The heartbeat used to be a
+     callback keyed on meeting.presence, and every PATCH (and every 2.5s poll)
+     hands back a new presence object — so the callback changed, the effect
+     below re-ran, and re-running it fires a beat immediately. That was a
+     tight PATCH loop: a dozen writes a second for as long as the room was
+     open. Keyed on the meeting id alone, it beats once on entry and then
+     every 15 seconds, which is what it was always meant to do. */
+  const presenceRef = useRef(meeting.presence);
+  presenceRef.current = meeting.presence;
+
   const pushPresence = useCallback(async (extra = {}) => {
     try{
       const m = await api.patch(meeting.id, {
-        presence: {...meeting.presence, [ROLE]: {here:true, at:Date.now(), ...extra}}
+        presence: {...presenceRef.current, [ROLE]: {here:true, at:Date.now(), ...extra}}
       });
       setMeeting(m);
     }catch(e){ /* the poll will catch up */ }
-  }, [meeting.id, meeting.presence, setMeeting]);
+  }, [meeting.id, setMeeting]);
 
   useEffect(() => {
     pushPresence();
     const t = setInterval(() => pushPresence(), 15000);
     const bye = () => {
       navigator.sendBeacon?.('/api/meetings/'+meeting.id, new Blob([JSON.stringify({
-        presence:{...meeting.presence, [ROLE]:{here:false, at:Date.now()}}
+        presence:{...presenceRef.current, [ROLE]:{here:false, at:Date.now()}}
       })], {type:'application/json'}));
     };
     window.addEventListener('pagehide', bye);
@@ -1791,18 +1802,12 @@ function App(){
           await enter();
           return;
         }
-        /* No id — open a room anyway rather than showing a dead end. Useful
-           for trying the room out, and it is a real meeting record: share the
-           link and the other side joins the same one. */
-        const m = await api.create({
-          mentorName: qs.get('mentor') || 'Your mentor',
-          founderName: qs.get('founder') || 'Founder',
-          topic: qs.get('topic') || 'Mentor session',
-          durationMin: Number(qs.get('mins')) || 45,
-          startedAt: Date.now(), status:'live',
-        });
-        history.replaceState(null,'', `?id=${m.id}&role=${ROLE}`);
-        setMeeting(m);
+        /* No id. This used to mint a brand-new meeting record on every visit
+           — so a crawler, a bookmark or a bare /meeting link each wrote a
+           junk room into the store (and towards its cap). Every real door
+           into a room (a booking, an instant call, the mentor console)
+           arrives with an id, so a link without one is simply incomplete. */
+        setError('This link is missing its meeting id. Open the meeting from your bookings or from the link your mentor or founder sent you.');
       }catch(e){ setError(e.message) }
     })();
   }, []);

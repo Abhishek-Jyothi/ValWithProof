@@ -255,7 +255,14 @@ function remember(levelName_, args) {
   if (recentRing.length > RECENT_MAX) recentRing.shift();
 }
 
+/* An outside listener for error-level lines — the error tracker (see
+   sentry.js). Set once; called with the raw arguments, after redaction is
+   available to it, and never allowed to throw back into a log call. */
+let errorSink = null;
+export function onErrorLine(fn) { errorSink = typeof fn === 'function' ? fn : null; }
+
 function emit(levelName_, method, args) {
+  if (levelName_ === 'error' && errorSink) { try { errorSink(args); } catch { /* never break logging */ } }
   /* Remembered whether or not the level gate lets it through to the stream.
      An operator running at `warn` should still see errors on the screen, and
      an error that was filtered out of the log is exactly the one nobody
@@ -340,7 +347,7 @@ export function installCrashHandlers({ onFatal } = {}) {
     if (err?.stack) log.error(redact(String(err.stack)));
     try { onFatal?.(err); } catch { /* the handler is not allowed to make this worse */ }
     /* Out of the handler before exiting, so the lines above are flushed. */
-    setTimeout(() => process.exit(1), 50).unref();
+    setTimeout(() => process.exit(1), process.env.SENTRY_DSN ? 1500 : 50).unref();
   });
 
   /* stdout/stderr closing under us is the container platform doing its job,
