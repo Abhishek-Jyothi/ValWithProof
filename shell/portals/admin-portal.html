@@ -3804,6 +3804,8 @@ function MeetingsConsole({onAuthLost}){
     : tab==='scheduled' ? m.status==='scheduled'
     : tab==='done' ? (m.status==='done'||m.endedAt)
     : true);
+  /* Upcoming first on the Scheduled tab — the next session is the one that matters. */
+  if(tab==='scheduled') shown.sort((a,b)=>(a.startsAt??Infinity)-(b.startsAt??Infinity));
   const t=data&&data.totals;
 
   return <>
@@ -3842,12 +3844,14 @@ function MeetingsConsole({onAuthLost}){
             <div className="row wrap" style={{gap:7}}>
               <span className="ttl">{m.founderName} ↔ {m.mentorName}</span>
               <span className={'tag '+(m.status==='live'?'g':m.status==='scheduled'?'w':'')}>{m.status}</span>
-              {!m.hasRoom && <span className="tag d">no room</span>}
+              {!m.hasRoom && !m.bookingId && <span className="tag d">no room</span>}
             </div>
             <div className="meta">{m.topic||'Session'}
               {m.founderCompany?' · '+m.founderCompany:''}
               {m.durationMin?' · booked for '+m.durationMin+' min':''}
-              {' · '}{m.startedAt?'started '+ago(m.startedAt):'created '+ago(m.createdAt)}
+              {' · '}{m.startedAt?'started '+ago(m.startedAt)
+                :m.startsAt?'starts '+stamp(m.startsAt)+(TZ_LABEL?' '+TZ_LABEL:'')
+                :'created '+ago(m.createdAt)}
               {m.endedAt?' · ended '+ago(m.endedAt):''}</div>
             {/* The attendance line. Only on a meeting somebody actually turned
                 up to — a scheduled row has nothing to report, and printing

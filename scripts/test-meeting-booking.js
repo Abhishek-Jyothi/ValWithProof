@@ -225,6 +225,16 @@ ok('and NOW the session is scheduled', mA?.sessionStatus === 'scheduled', `sessi
 ok('at the hour that was actually agreed',
   Number.isFinite(mA?.slot?.startsAt), JSON.stringify(mA?.slot ?? null));
 
+/* The admin console's Meetings page lists a confirmed booking as scheduled,
+   before anybody has opened a room for it. */
+const adminMeetings = await call('a', 'GET', '/api/admin/meetings');
+const listed = (adminMeetings.data?.meetings ?? []).find((m) => m.bookingId === bookingA);
+ok('the admin Meetings page lists it as scheduled', listed?.status === 'scheduled',
+  JSON.stringify(listed ?? null).slice(0, 160));
+ok('  at the agreed hour', Number.isFinite(listed?.startsAt), String(listed?.startsAt));
+ok('  and it counts in the Scheduled total', Number(adminMeetings.data?.totals?.scheduled) >= 1,
+  JSON.stringify(adminMeetings.data?.totals ?? null));
+
 /* ── 4. a decline gives the money back ──────────────────────────────────── */
 
 head('DECLINE — refunded in full, and the hour goes back');

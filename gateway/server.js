@@ -6727,6 +6727,51 @@ async function handleRequest(req, res) {
       hasRoom: Boolean(m.googleMeetUrl),
     }));
 
+    /* Scheduled sessions. A booked slot has no room until somebody opens it
+       at the agreed hour, so a list built from rooms alone showed
+       "0 Scheduled" while mentors had confirmed bookings on their calendars.
+       Every confirmed booking whose slot has not finished yet (the same rule
+       as the WhatsApp desk) is listed here, unless its room already is. */
+    const nowMs = Date.now();
+    const roomIds = new Set(rows.map((r) => r.id));
+    const booked = await expertsBookingsWhere((b) => {
+      if (b.status !== 'confirmed') return false;
+      const start = slotStartMs(b);
+      if (start === null) return false;
+      const mins = Number(mentors.find((m) => m.id === b.mentorId)?.sessionMins) || 45;
+      return nowMs < start + mins * 60_000 + SLOT_GRACE_MS;
+    });
+    for (const b of booked) {
+      if (b.roomId && roomIds.has(b.roomId)) {
+        /* The room exists already; give its row the agreed time. */
+        const r = rows.find((x) => x.id === b.roomId);
+        if (r && !r.startsAt) r.startsAt = slotStartMs(b);
+        continue;
+      }
+      const mentor = mentors.find((m) => m.id === b.mentorId);
+      const paid = await getMoneyBooking(b.id).catch(() => null);
+      rows.push({
+        id: `booking:${b.id}`,
+        bookingId: b.id,
+        status: 'scheduled',
+        mentorId: b.mentorId,
+        mentorName: mentor?.name || b.mentorName || 'Mentor',
+        founderId: b.founderId || null,
+        founderName: b.founderName || nameOfFounder(b.founderId) || 'Founder',
+        founderCompany: '',
+        topic: b.topic ?? '',
+        durationMin: Number(mentor?.sessionMins) || null,
+        priceInr: paid?.founderTotalPaise != null
+          ? Math.round(paid.founderTotalPaise / 100)
+          : Number(mentor?.sessionPriceInr) || 0,
+        startsAt: slotStartMs(b),
+        startedAt: null,
+        endedAt: null,
+        createdAt: b.createdAt ?? null,
+        hasRoom: false,
+      });
+    }
+
     rows.sort((a, b) => (b.startedAt ?? b.createdAt ?? 0) - (a.startedAt ?? a.createdAt ?? 0));
 
     return json(res, 200, {
