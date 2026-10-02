@@ -58,6 +58,12 @@ data/
 .env
 **/.env
 **/.env.local
+# Backups and per-environment copies (.env.live-backup, .env.production, …)
+# hold the same secrets; only the templates may enter an image.
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
 
 node_modules/
 **/node_modules/

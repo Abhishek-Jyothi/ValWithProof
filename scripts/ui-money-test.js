@@ -172,7 +172,7 @@ async function main() {
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
 
-    const tab = page.locator('button:text-is("Payment setup")');
+    const tab = page.locator('button[data-label="Payment setup"]');
     await tab.waitFor({ state: 'visible', timeout: 25000 });
     ok('the console offers a Payment setup tab', await tab.isVisible());
     await tab.click();

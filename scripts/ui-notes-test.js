@@ -494,7 +494,7 @@ try {
   /* And the console behind it really is out of reach. A tab that still takes
      a click under a ringing call is a call somebody walks away from without
      answering. */
-  const earnings = page.locator('button:text-is("Earnings")').first();
+  const earnings = page.locator('button[data-label="Earnings"]').first();
   let blocked = false;
   try {
     await earnings.click({ timeout: 1500 });
@@ -527,7 +527,7 @@ try {
      page and a Hide that does not release it is a trap. */
   let freed = true;
   try {
-    await page.locator('button:text-is("Earnings")').first().click({ timeout: 3000 });
+    await page.locator('button[data-label="Earnings"]').first().click({ timeout: 3000 });
   } catch {
     freed = false;
   }

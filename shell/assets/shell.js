@@ -830,7 +830,15 @@ function route(path, { push = true } = {}) {
     framedUrl = null;
     document.title = 'Idea dashboard — ValWithProof';
     const hash = path.includes('#') ? path.slice(path.indexOf('#')) : '';
-    if (hash && hash.length > 1) document.querySelector(hash)?.scrollIntoView();
+    /* By id, not querySelector: a fragment is whatever the link said, and
+       `#/browse` or `#access_token=…` is not a valid selector — querySelector
+       threw, and because this runs during boot it stopped everything after
+       it (the profile chip, the validation panel, the health poll). */
+    let target = null;
+    if (hash.length > 1) {
+      try { target = document.getElementById(decodeURIComponent(hash.slice(1))); } catch { target = null; }
+    }
+    if (target) target.scrollIntoView();
     else el.view.scrollTop = 0;
     el.input.focus({ preventScroll: true });
     return;

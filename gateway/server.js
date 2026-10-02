@@ -41,6 +41,7 @@
    that ordering is load-bearing rather than stylistic. */
 import './log-install.js';
 import log, { installCrashHandlers } from './log.js';
+import { mailEnabled, sendMail } from './mail.js';
 
 import { createServer, request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
@@ -53,7 +54,7 @@ import { DATA_DIR, GATEWAY_PORT, HOST, INTERNAL_TOKEN, MODULES, PROXY, PUBLIC_UR
 import { logs, snapshot, startAll, stopAll, watch } from './supervisor.js';
 import {
   ACCOUNT_KINDS,
-  burnTime, clearFail, clearSessionCookie, clientIp, consumeResetToken, createFounderAccount,
+  attemptKeys, burnTime, clearFail, clearSessionCookie, clientIp, consumeResetToken, createFounderAccount,
   createResetToken, createSession, credBySub, deliverReset, destroySession, dropSessionsFor,
   createSupabaseCred, credByEmail, credByPhone, credBySupabase, linkSupabase,
   ensureAdminSeed, founderById, founderCount, getAdminCred, getFounderCred, getInvestorCred,
@@ -3609,7 +3610,7 @@ const securityCtx = (req) => ({
   },
 });
 
-const server = createServer(async (req, res) => {
+async function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
   const path = url.pathname.replace(/\/{2,}/g, '/').replace(/(.)\/$/, '$1');
 
@@ -4608,13 +4609,15 @@ const server = createServer(async (req, res) => {
     try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
     const email = String(raw?.email ?? '').trim().toLowerCase();
     const pw = String(raw?.password ?? raw?.pw ?? '');
+    const keys = attemptKeys(req, 'founder', email);
+    if (throttled(keys)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
     const cred = getFounderCred(email);
     /* Hash either way, so a wrong email and a wrong password cost the same
        and this endpoint is not a "which emails are registered" oracle. The
        same defence the mentor login already had. */
     const ok = cred ? await verifyPassword(pw, cred.pass) : await burnTime(pw);
-    if (!cred || !ok) { noteFail(ip); return json(res, 401, { error: 'wrong email or password' }); }
-    clearFail(ip);
+    if (!cred || !ok) { noteFail(keys); return json(res, 401, { error: 'wrong email or password' }); }
+    clearFail(keys);
     const locked = lockedAnswer('founder', cred.founderId);
     if (locked) return json(res, 423, locked);
     const s = await createSession('founder', cred.founderId, cred.name);
@@ -4772,16 +4775,23 @@ const server = createServer(async (req, res) => {
   }
 
   if (path === '/api/auth/mentor/login' && req.method === 'POST') {
+    /* This route had no brake at all — unlimited guesses at the accounts
+       that can read founders' ideas under NDA. Same throttle as every other
+       sign-in now. */
+    if (throttled(clientIp(req))) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
     let raw;
     try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
     const email = String(raw?.email ?? '').trim().toLowerCase();
     const pw = String(raw?.password ?? raw?.pw ?? '');
+    const keys = attemptKeys(req, 'mentor', email);
+    if (throttled(keys)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
     const cred = getMentorCred(email);
     /* Hash either way, so a wrong email and a wrong password take the same
        time and the endpoint does not become a "which emails are registered"
        oracle. */
     const ok = cred ? await verifyPassword(pw, cred.pass) : await burnTime(pw);
-    if (!cred || !ok) return json(res, 401, { error: 'wrong email or password' });
+    if (!cred || !ok) { noteFail(keys); return json(res, 401, { error: 'wrong email or password' }); }
+    clearFail(keys);
     const m = mentors.find((x) => x.id === cred.mentorId);
     if (!m) return json(res, 410, { error: 'your application is no longer on file' });
     /* Checked AFTER the password, deliberately. Telling somebody their
@@ -4819,11 +4829,14 @@ const server = createServer(async (req, res) => {
     const kind = raw?.role === 'mentor' ? 'mentor' : 'founder';
     const email = String(raw?.email ?? '').trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(email)) return json(res, 400, { error: 'a valid email is required' });
+    const keys = attemptKeys(req, `reset-${kind}`, email);
+    if (throttled(keys)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
 
     /* Counted as a failure so a script cannot walk an address list at speed.
        Counted on every request, including the ones that find an account, so
-       the throttle does not itself distinguish the two cases. */
-    noteFail(ip);
+       the throttle does not itself distinguish the two cases. The address is
+       counted too, so one inbox cannot be flooded with reset mail. */
+    noteFail(keys);
 
     const minted = createResetToken(kind, email);
     let echo = null;
@@ -4839,6 +4852,34 @@ const server = createServer(async (req, res) => {
         kind, email, token: minted.token, link,
         ttlMinutes: minted.ttlMinutes, local: isLoopback(req),
       });
+      /* The page promises "a reset link is on its way", and until now
+         nothing sent one: deployed, the link went nowhere at all. It goes by
+         mail whenever SMTP is configured. Not awaited — the answer must not
+         take longer for an address that exists than for one that does not,
+         or the timing becomes the "is this email registered" oracle the
+         single response body exists to prevent. */
+      /* PUBLIC_URL is required: without it the link's origin is the Host
+         header, which the requester chose — mailing that would hand the
+         victim's token to whatever host an attacker named. */
+      if (!echo && mailEnabled() && PUBLIC_URL) {
+        const who = kind === 'mentor' ? 'mentor' : 'founder';
+        sendMail({
+          to: email,
+          subject: 'Reset your ValWithProof password',
+          text: `Someone asked to reset the password on the ValWithProof ${who} account for ${email}.\n\n`
+            + `Open this link to choose a new password. It works once and expires in ${minted.ttlMinutes} minutes:\n\n`
+            + `${link}\n\nIf this was not you, ignore this email — your password has not changed.\n`,
+          html: `<p>Someone asked to reset the password on the ValWithProof ${who} account for `
+            + `<b>${email.replace(/[<>&"]/g, '')}</b>.</p>`
+            + `<p><a href="${link}">Choose a new password</a> — the link works once and expires in `
+            + `${minted.ttlMinutes} minutes.</p>`
+            + '<p>If this was not you, ignore this email — your password has not changed.</p>',
+        }).then((out) => {
+          if (!out.ok) log.warn(`  [AUTH] reset mail for ${kind} could not be sent — ${out.error}`);
+        }).catch(() => {});
+      } else if (!echo) {
+        log.warn('  [AUTH] password reset requested but SMTP_HOST / PUBLIC_URL are not configured — no link was delivered');
+      }
     }
 
     /* One body, both cases. */
@@ -4889,10 +4930,12 @@ const server = createServer(async (req, res) => {
     try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
     const user = String(raw?.user ?? '').trim();
     const pw = String(raw?.password ?? raw?.pw ?? '');
+    const keys = attemptKeys(req, 'admin', user);
+    if (throttled(keys)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
     const acct = getAdminCred(user);
     const ok = acct ? await verifyPassword(pw, acct.pass) : await burnTime(pw);
-    if (!acct || !ok) { noteFail(ip); return json(res, 401, { error: 'wrong username or password' }); }
-    clearFail(ip);
+    if (!acct || !ok) { noteFail(keys); return json(res, 401, { error: 'wrong username or password' }); }
+    clearFail(keys);
     const label = acct.label || 'Administrator';
     const s = await createSession('admin', user, label);
     setSessionCookie(res, s, secureFor(req));
@@ -5827,12 +5870,14 @@ const server = createServer(async (req, res) => {
     try { raw = await readBody(req); } catch (err) { return json(res, 400, { error: err.message }); }
     const email = String(raw?.email ?? '').trim().toLowerCase();
     const pw = String(raw?.password ?? raw?.pw ?? '');
+    const keys = attemptKeys(req, 'investor', email);
+    if (throttled(keys)) return json(res, 429, { error: 'too many attempts — wait a minute and try again' });
     const cred = getInvestorCred(email);
     /* Hash either way — a wrong email and a wrong password cost the same, so
        this route is not a "which addresses are registered" oracle. */
     const good = cred ? await verifyPassword(pw, cred.pass) : await burnTime(pw);
-    if (!cred || !good) { noteFail(ip); return json(res, 401, { error: 'wrong email or password' }); }
-    clearFail(ip);
+    if (!cred || !good) { noteFail(keys); return json(res, 401, { error: 'wrong email or password' }); }
+    clearFail(keys);
     const iv = await investors.byId(cred.investorId);
     if (!iv) return json(res, 410, { error: 'your application is no longer on file' });
     const locked = lockedAnswer('investor', iv.id);
@@ -8113,8 +8158,17 @@ const server = createServer(async (req, res) => {
     });
   }
 
-  if (path === '/api/status') return json(res, 200, { services: snapshot() });
-  if (path.startsWith('/api/logs/')) {
+  /* Process status and the feature processes' own output. Both were open to
+     anybody: the second is every line a feature printed — request paths with
+     booking and mentor ids, stack traces, file paths — and the first carries
+     the last lines of a failing one. Nothing in the product's pages reads
+     either; they are an operator's tools, so they answer an administrator,
+     or the person at the machine on a loopback request. */
+  if (path === '/api/status' || path.startsWith('/api/logs/')) {
+    if (!isLoopback(req) && sessionFromReq(req)?.role !== 'admin') {
+      return json(res, 403, { error: 'admin only' });
+    }
+    if (path === '/api/status') return json(res, 200, { services: snapshot() });
     return json(res, 200, { id: path.slice(10), lines: logs(path.slice(10)) });
   }
   /* The module URLs in this answer carry an idea, and it is the caller's own:
@@ -8292,6 +8346,28 @@ const server = createServer(async (req, res) => {
 
   res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
   res.end(`Not found: ${path}`);
+}
+
+/* Every request goes through one guard. A route that throws used to become an
+   unhandled rejection: the [CRASH] line in the log, and — worse — a response
+   that was never written, so the socket hung until the server's request
+   timeout. The commonest trigger was a malformed escape in a path id
+   (`/api/files/%E0`), which makes decodeURIComponent throw. Now the client
+   gets an answer: 400 for a URL that cannot be decoded, 500 for anything else,
+   logged once. */
+const server = createServer(async (req, res) => {
+  try {
+    await handleRequest(req, res);
+  } catch (err) {
+    const malformed = err instanceof URIError;
+    if (!malformed) log.error(`  [HTTP] ${req.method} ${String(req.url || '').split('?')[0].slice(0, 120)} failed — ${err?.message ?? err}`);
+    if (res.headersSent || res.writableEnded) { if (!res.writableEnded) res.end(); return; }
+    try {
+      json(res, malformed ? 400 : 500, malformed
+        ? { error: 'bad_request', detail: 'The address contains an invalid escape sequence.' }
+        : { error: 'internal_error', detail: 'Something went wrong on our side. Try again in a moment.' });
+    } catch { /* the socket is already gone */ }
+  }
 });
 
 /* ------------------------------------------------------------------ boot -- */

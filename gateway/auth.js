@@ -832,18 +832,43 @@ export function clientIp(req) {
   return fwd || req.socket?.remoteAddress || 'unknown';
 }
 export function throttled(key) {
+  if (Array.isArray(key)) return key.some(throttled);
   const f = fails.get(key);
   if (!f) return false;
   if (Date.now() - f.first > WINDOW_MS) { fails.delete(key); return false; }
   return f.n >= MAX_FAILS;
 }
 export function noteFail(key) {
+  if (Array.isArray(key)) { key.forEach(noteFail); return; }
+  /* The map is keyed partly by a client-supplied header, so it must not be a
+     place an attacker can grow without bound. Expired entries are swept once
+     it gets large. */
+  if (fails.size > 10000) {
+    const now = Date.now();
+    for (const [k, v] of fails) if (now - v.first > WINDOW_MS) fails.delete(k);
+  }
   const f = fails.get(key);
   if (!f || Date.now() - f.first > WINDOW_MS) fails.set(key, { n: 1, first: Date.now() });
   else f.n += 1;
 }
 export function clearFail(key) {
+  if (Array.isArray(key)) { key.forEach(clearFail); return; }
   fails.delete(key);
+}
+
+/**
+ * The keys one credential attempt counts against: the address it came from
+ * AND the account it was aimed at.
+ *
+ * The address alone is not enough. It comes from X-Forwarded-For, whose first
+ * entry is whatever the client wrote — a request sent straight to the Render
+ * origin can put a fresh value there every time and never meet the brake. The
+ * account key cannot be rotated that way, so guessing one account's password
+ * stays limited however the requests are dressed.
+ */
+export function attemptKeys(req, kind, account) {
+  const id = String(account ?? '').trim().toLowerCase();
+  return id ? [clientIp(req), `acct:${kind}:${id}`] : [clientIp(req)];
 }
 
 /* ─────────────────────────────────────────────────────── password resets ──

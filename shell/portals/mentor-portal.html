@@ -6640,6 +6640,13 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
      cleared on a timer rather than in pointerup, because the click is
      dispatched between the two and clearing it earlier would swallow it. */
   const mouseHandled=useRef(false);
+  /* The "Nothing is open" banner sits under the grid. Removing it the moment
+     the first hour opens shortens the page; scrolled near the bottom, the
+     browser re-clamps the scroll, the grid slides under a mouse button that
+     is still down, and the pointerenter that follows paints a second hour
+     nobody chose. So the banner keeps whatever it was when the gesture began
+     and only updates once the button is released. */
+  const emptyAtPaint=useRef(false);
 
   const paintSlot=(dk,h,open)=>{
     const cur=availRef.current[dk]||[];
@@ -6650,6 +6657,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
 
   const startPaint=(dk,h)=>{
     const open=!(availRef.current[dk]||[]).includes(h);
+    emptyAtPaint.current=!DAYS.some(d=>(availRef.current[key(d)]||[]).length);
     dragged.current=new Set([dk+':'+h]);
     paint.current={open};
     mouseHandled.current=true;
@@ -7886,7 +7894,7 @@ function MentorConsole({me,mentors,setMentors,patchMentor,pauseRefresh,load,setS
         <span><i className="dot" style={{background:'var(--th-surface,#fff)',border:'1px solid var(--line)'}}/>Closed</span>
         <span style={{marginLeft:'auto',fontWeight:700,color:openCount?'var(--g700)':'var(--danger)'}}>
           {openCount} hour{openCount===1?'':'s'} open this week</span></div>
-      {!openCount && <div className="banner warn" style={{marginTop:12,marginBottom:0}}><Ico n="warn" size={17}/>
+      {(painting?emptyAtPaint.current:!openCount) && <div className="banner warn" style={{marginTop:12,marginBottom:0}}><Ico n="warn" size={17}/>
         <div><b>Nothing is open.</b> Founders cannot book you until at least one hour is.</div></div>}
       <div className="banner" style={{marginTop:14,marginBottom:0}}><Ico n="bell" size={17}/>
         <div>You'll get {prefs.email?'an email':''}{prefs.email&&prefs.sms?', ':''}{prefs.sms?'an SMS':''}

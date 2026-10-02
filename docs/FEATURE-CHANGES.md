@@ -878,3 +878,15 @@ vertical now, from the same bank that already gave the product screens real
 names and prices. The duplicate headline — the hero and the search block both
 rendered `copy.heroTitle` — is gone, and the empty image placeholders read as
 "picture goes here" rather than as a broken image.
+
+## 16. APIs engine binds to the host it is given
+
+`features/apis/server/src/index.ts`
+
+`app.listen(port)` listened on every interface regardless of `HOST`. Under the
+gateway the supervisor passes `HOST=127.0.0.1`, but the engine ignored it, so in
+the Render container port 4020 was open on the public interface: Render's port
+scan detected it ("additional ports HTTP:4020") and every probe was logged as a
+`HEAD / 404` warning. The engine now listens on `HOST` when one is set and on
+every interface otherwise, so a standalone deploy of `features/apis` behaves
+exactly as before.

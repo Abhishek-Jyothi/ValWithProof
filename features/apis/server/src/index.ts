@@ -11,7 +11,13 @@ async function start(): Promise<void> {
   const repo = getRepo();
   const catalogue = await repo.listAll();
 
-  const server = app.listen(config.port, () => {
+  // Bind where we are told to. Under the product gateway that is HOST=127.0.0.1
+  // (gateway/supervisor.js): this engine is reached through the gateway's
+  // proxy and has no business listening on the container's public interface,
+  // where the platform's port scan found it and logged a 404 for every probe.
+  // Standalone deploys that set no HOST keep listening on every interface.
+  const host = process.env.HOST?.trim();
+  const onListening = (): void => {
     logger.info(
       { port: config.port, apis: catalogue.length },
       `ValWithProof API engine listening on :${config.port}`,
@@ -25,7 +31,10 @@ async function start(): Promise<void> {
     if (!config.admin.enabled) {
       logger.info('ADMIN_TOKEN is unset, so catalogue writes are refused. Reads are unaffected.');
     }
-  });
+  };
+  const server = host
+    ? app.listen(config.port, host, onListening)
+    : app.listen(config.port, onListening);
 
   const shutdown = (signal: string): void => {
     logger.info({ signal }, 'shutting down');

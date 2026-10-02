@@ -257,8 +257,8 @@ async function main() {
     /* Onboarding (profile, then session setup) was completed over the API
        above — see scripts/mentor-ready.js. */
 
-    await page.locator('button:text-is("Availability")').waitFor({ state: 'visible', timeout: 25000 });
-    await page.click('button:text-is("Availability")');
+    await page.locator('button[data-label="Availability"]').waitFor({ state: 'visible', timeout: 25000 });
+    await page.click('button[data-label="Availability"]');
     await sleep(600);
 
     ok('the week is drawn', (await page.$$('.slot')).length === 7 * 24,
@@ -291,6 +291,12 @@ async function main() {
       JSON.stringify(boxes.map((b) => b && Math.round(b.y))));
 
     const drag = async () => {
+      /* Measured per gesture: the "Nothing is open" banner under the grid
+         comes and goes with the first and last open hour, which moves the
+         grid between drags. */
+      await slots[3].scrollIntoViewIfNeeded();
+      await sleep(200);
+      for (let i = 3; i <= 7; i += 1) boxes[i - 3] = await slots[i].boundingBox();
       await page.mouse.move(boxes[0].x + 10, boxes[0].y + boxes[0].height / 2);
       await page.mouse.down();
       for (const b of boxes.slice(1)) {
