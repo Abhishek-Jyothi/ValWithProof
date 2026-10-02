@@ -62,11 +62,11 @@ button{font:inherit;cursor:pointer}
 .doors{min-height:100vh;min-height:100dvh;padding-bottom:0;position:relative;overflow:hidden;
   display:flex;flex-direction:column;background:
   radial-gradient(1200px 520px at -10% 0%,rgba(22,184,176,.07),transparent 60%),
-  radial-gradient(900px 480px at 110% 20%,rgba(37,99,235,.06),transparent 60%),var(--bg)}
+  radial-gradient(900px 480px at 110% 20%,rgba(22,184,176,.04),transparent 60%),var(--bg)}
 /* two faint arcs behind everything */
 .doors::before,.doors::after{content:'';position:absolute;border-radius:50%;pointer-events:none;z-index:0}
-.doors::before{width:720px;height:720px;left:-420px;top:60px;background:rgba(15,23,42,.025)}
-.doors::after{width:640px;height:640px;right:-380px;top:120px;background:rgba(15,23,42,.02)}
+.doors::before{width:720px;height:720px;left:-420px;top:60px;background:rgba(0,0,0,.025)}
+.doors::after{width:640px;height:640px;right:-380px;top:120px;background:rgba(0,0,0,.02)}
 .doors>*{position:relative;z-index:1}
 
 /* top bar */
@@ -77,19 +77,15 @@ button{font:inherit;cursor:pointer}
 .bar-r{display:flex;align-items:center;gap:18px}
 .bar-r .back{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:500;color:var(--ink);
   text-decoration:none;border-radius:8px;padding:6px 8px;transition:color .16s,background .16s}
-.bar-r .back:hover{background:#F4F5F7}
+.bar-r .back:hover{background:#F0F2F4}
 
 /* heading */
 .brand{text-align:center;padding:38px 24px 36px}
-.brand .eyebrow{display:inline-flex;align-items:center;gap:10px;padding:7px 16px;border-radius:999px;
-  background:#F1F3F5;font-size:15px;font-weight:500;color:#475569}
-.brand .eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--teal);
-  box-shadow:0 0 0 0 rgba(22,184,176,.5);animation:ping 2s ease-out infinite}
-@keyframes ping{0%{box-shadow:0 0 0 0 rgba(22,184,176,.5)}80%,100%{box-shadow:0 0 0 7px rgba(22,184,176,0)}}
+.brand h1:first-child{margin-top:0}
 .brand h1{font-size:clamp(30px,4.2vw,50px);font-weight:700;letter-spacing:-.035em;line-height:1.1;margin:22px 0 14px}
-.brand h1 em{font-style:normal;background:linear-gradient(90deg,#16B8B0 0%,#1C7FD6 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent}
-.brand p{margin:0 auto;font-size:17px;line-height:1.7;color:#64748B;max-width:36ch}
+.brand h1 em{font-style:normal;color:inherit;text-decoration:underline;text-decoration-color:var(--teal);
+  text-decoration-thickness:.12em;text-underline-offset:.14em;text-decoration-skip-ink:none}
+.brand p{margin:0 auto;font-size:17px;line-height:1.7;color:#54667D;max-width:36ch}
 
 /* the two cards */
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:32px;width:100%;max-width:1700px;
@@ -99,13 +95,12 @@ button{font:inherit;cursor:pointer}
   transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s var(--ease)}
 .door:focus-visible{outline:3px solid var(--teal);outline-offset:4px}
 .door:hover{transform:translateY(-4px)}
-.door.founder{background:#fff;color:var(--ink);border:1px solid #E6E9EE;
-  box-shadow:0 1px 2px rgba(15,23,42,.04),0 20px 50px -30px rgba(15,23,42,.25)}
-.door.founder:hover{border-color:#CFEFEC;box-shadow:0 2px 4px rgba(15,23,42,.05),0 30px 60px -28px rgba(22,184,176,.35)}
-.door.mentor{color:#fff;border:1px solid #1E293B;
-  background:linear-gradient(135deg,#1A2230 0%,#121926 55%,#0F172A 100%);
-  box-shadow:0 20px 50px -24px rgba(15,23,42,.6)}
-.door.mentor:hover{box-shadow:0 30px 70px -24px rgba(15,23,42,.75),0 0 0 1px rgba(56,189,248,.18)}
+.door.founder{background:#fff;color:var(--ink);border:1px solid #E7E9EC;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 20px 50px -30px rgba(0,0,0,.25)}
+.door.founder:hover{border-color:#B9EAE7;box-shadow:0 2px 4px rgba(0,0,0,.05),0 30px 60px -28px rgba(22,184,176,.35)}
+.door.mentor{color:#fff;border:1px solid #000;background:#000;
+  box-shadow:0 20px 50px -24px rgba(0,0,0,.6)}
+.door.mentor:hover{box-shadow:0 30px 70px -24px rgba(0,0,0,.75),0 0 0 1px rgba(22,184,176,.35)}
 
 /* waves in the bottom-right corner */
 .wave{position:absolute;right:-1px;bottom:-1px;width:62%;height:78%;z-index:-1;pointer-events:none;
@@ -116,42 +111,41 @@ button{font:inherit;cursor:pointer}
 .door .top{display:flex;align-items:center;gap:32px}
 .door .ic{width:66px;height:66px;border-radius:16px;display:grid;place-items:center;flex:none;
   transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
-.door.founder .ic{background:#DDF4F2;color:#0F172A}
-.door.mentor .ic{background:linear-gradient(135deg,#0F4C5C,#0B3A4A);color:#E2F7F6}
+.door.founder .ic{background:#DEF5F4;color:#000}
+.door.mentor .ic{background:#16B8B0;color:#000}
 .door:hover .ic{transform:translateY(-3px) rotate(-4deg)}
 .door .tag{font-size:14px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
-.door.founder .tag{color:#64748B}
-.door.mentor .tag{color:#2DD4BF}
+.door.founder .tag{color:#54667D}
+.door.mentor .tag{color:#16B8B0}
 
 .door .tx{margin-top:4px}
 .door .tx b{display:block;font-size:38px;font-weight:700;letter-spacing:-.035em;line-height:1.05}
 .door .tx > span{display:block;font-size:17px;margin-top:14px}
-.door.founder .tx > span{color:#64748B}
+.door.founder .tx > span{color:#54667D}
 .door.mentor .tx > span{color:rgba(255,255,255,.88)}
 
 .door ul{list-style:none;margin:6px 0 4px;padding:0;display:grid;gap:14px}
 .door li{display:flex;gap:14px;align-items:center;font-size:17px;line-height:1.4}
-.door.founder li{color:#0F172A}
+.door.founder li{color:#000}
 .door.mentor li{color:rgba(255,255,255,.95)}
 .door .ck{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none}
-.door.founder .ck{background:#E3F6F4}
+.door.founder .ck{background:#DEF5F4}
 .door.mentor .ck{background:rgba(255,255,255,.08)}
-.door .ck i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#16B8B0;color:#fff}
-.door.mentor .ck i{background:#1FA6C4}
+.door .ck i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#16B8B0;color:#000}
 
 .door .go{align-self:flex-start;display:inline-flex;align-items:center;gap:18px;margin-top:8px;
   font-size:18px;font-weight:600;border-radius:10px;padding:15px 42px;border:1px solid;
   transition:box-shadow .25s var(--ease),transform .25s var(--ease)}
 .door.founder .go{background:#000;border-color:#000;color:#fff}
-.door.mentor .go{background:#fff;border-color:#fff;color:#0F172A}
+.door.mentor .go{background:#fff;border-color:#fff;color:#000}
 .door:hover .go{transform:translateY(-1px);box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
-.door.mentor:hover .go{box-shadow:0 0 0 4px rgba(45,212,191,.25)}
+.door.mentor:hover .go{box-shadow:0 0 0 4px rgba(22,184,176,.3)}
 .door .go svg{transition:transform .25s var(--ease)}
 .door:hover .go svg{transform:translateX(5px)}
 .door:active .go{transform:scale(.98)}
 
 .foot{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:center;padding:0 24px 28px}
-.foot .note{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#64748B;text-align:center}
+.foot .note{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#54667D;text-align:center}
 .foot .note svg{flex:none;color:var(--teal)}
 .foot .foot-contact{gap:14px}
 .foot .foot-contact a{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
@@ -166,7 +160,7 @@ button{font:inherit;cursor:pointer}
 .door li{animation:rise .5s var(--ease) both}
 .door li:nth-child(1){animation-delay:.3s}.door li:nth-child(2){animation-delay:.38s}.door li:nth-child(3){animation-delay:.46s}
 @media (prefers-reduced-motion:reduce){
-  .brand,.door,.door li,.brand .eyebrow i{animation:none}
+  .brand,.door,.door li{animation:none}
   .door,.door .ic,.door .go,.door .go svg,.wave{transition:none}
   .door:hover{transform:none}
 }
@@ -178,31 +172,28 @@ button{font:inherit;cursor:pointer}
 .admin:focus-visible{outline:2px solid var(--teal);outline-offset:2px;color:var(--ink)}
 
 /* shared stylesheets load after this block (shadcn.css flattens every
-   .door.mentor and .eyebrow); these win back the design for this page only. */
-.doors .door.mentor,.doors .door.mentor:hover,
-:root[data-theme="dark"] .doors .door.mentor,:root[data-theme="dark"] .doors .door.mentor:hover{
-  background:linear-gradient(135deg,#1A2230 0%,#121926 55%,#0F172A 100%) !important}
-.doors .brand .eyebrow{font-size:15px !important;color:#475569 !important;gap:10px}
-:root[data-theme="dark"] .doors .brand .eyebrow{color:#CBD5E1 !important}
+   .door.mentor); this wins back the design for this page only. */
+.doors .door.mentor,.doors .door.mentor:hover{background:#000 !important}
+/* in dark mode the page is already black, so the dark door lifts one step */
+:root[data-theme="dark"] .doors .door.mentor,:root[data-theme="dark"] .doors .door.mentor:hover{background:#161616 !important}
 .doors .door .ic svg{width:30px;height:30px}
 
 /* dark */
 :root[data-theme="dark"] .doors{background:
   radial-gradient(1200px 520px at -10% 0%,rgba(22,184,176,.08),transparent 60%),
-  radial-gradient(900px 480px at 110% 20%,rgba(37,99,235,.08),transparent 60%),#0A0A0A}
+  radial-gradient(900px 480px at 110% 20%,rgba(22,184,176,.05),transparent 60%),#0A0A0A}
 :root[data-theme="dark"] .doors::before,:root[data-theme="dark"] .doors::after{background:rgba(255,255,255,.02)}
 :root[data-theme="dark"] .bar{background:rgba(10,10,10,.8);border-color:#26282B}
 :root[data-theme="dark"] .bar-r .back{color:#E5E7EB}
 :root[data-theme="dark"] .bar-r .back:hover{background:#17181A}
-:root[data-theme="dark"] .brand .eyebrow{background:#17181A;color:#CBD5E1}
-:root[data-theme="dark"] .brand p,:root[data-theme="dark"] .foot .note{color:#94A3B8}
+:root[data-theme="dark"] .brand p,:root[data-theme="dark"] .foot .note{color:#A3A3A3}
 :root[data-theme="dark"] .door.founder{background:#111214;border-color:#26282B;color:#F8FAFC}
 :root[data-theme="dark"] .door.founder .ic{background:rgba(22,184,176,.16);color:#E2F7F6}
-:root[data-theme="dark"] .door.founder .tx > span,:root[data-theme="dark"] .door.founder .tag{color:#94A3B8}
+:root[data-theme="dark"] .door.founder .tx > span,:root[data-theme="dark"] .door.founder .tag{color:#A3A3A3}
 :root[data-theme="dark"] .door.founder li{color:#E5E7EB}
 :root[data-theme="dark"] .door.founder .ck{background:rgba(22,184,176,.12)}
 :root[data-theme="dark"] .door.founder .go{background:#fff;border-color:#fff;color:#000}
-:root[data-theme="dark"] .door.mentor{border-color:#26282B}
+:root[data-theme="dark"] .door.mentor{border-color:#2A2A2A}
 
 /* ── one screen, no scroll (30 Sept 2026) ────────────────────────────────
    On a laptop the whole picker fits the window: the top bar, the heading and
@@ -216,7 +207,6 @@ button{font:inherit;cursor:pointer}
   .bar{padding-top:clamp(10px,1.7vh,18px);padding-bottom:clamp(10px,1.7vh,18px)}
   .bar .vwp-brand-mark{width:clamp(32px,4.4vh,40px);height:clamp(32px,4.4vh,40px)}
   .brand{padding:clamp(14px,3vh,38px) 24px clamp(14px,2.8vh,34px)}
-  .brand .eyebrow{padding:clamp(4px,.7vh,7px) 16px}
   .brand h1{font-size:clamp(28px,min(4.2vw,5.4vh),50px);margin:clamp(10px,1.8vh,22px) 0 clamp(6px,1.2vh,14px)}
   .brand p{font-size:clamp(14px,1.9vh,17px);line-height:1.55;max-width:none;text-wrap:balance}
   .cards{flex:1 1 auto;min-height:0;align-items:stretch;align-content:stretch;
@@ -236,9 +226,8 @@ button{font:inherit;cursor:pointer}
   .foot{padding-bottom:clamp(10px,1.8vh,28px)}
 }
 /* A short window (a small laptop, browser chrome and a taskbar) drops the
-   eyebrow and the promises' second line of air before anything is cut. */
+   footer note and the promises' second line of air before anything is cut. */
 @media(min-width:901px) and (max-height:700px){
-  .brand .eyebrow{display:none}
   .brand h1{margin-top:0}
   .foot .note:first-child{display:none}
 }
@@ -247,6 +236,12 @@ button{font:inherit;cursor:pointer}
 }
 @media(max-width:760px){
   .bar{padding:14px 16px}
+  .bar .vwp-brand{gap:10px}
+  .bar .vwp-brand-name{display:inline}
+  .admin{position:static;display:block;margin:0 auto 14px}
+  .foot .note{display:block;text-align:center}
+  .foot .note svg{display:inline;vertical-align:-2px;margin-right:6px}
+  .foot .foot-contact{display:flex;justify-content:center}
   .bar-r .back{display:none}
   .brand{padding:26px 16px 24px}
   .brand p{font-size:15px}
@@ -281,7 +276,6 @@ button{font:inherit;cursor:pointer}
   </header>
 
   <section class="brand">
-    <span class="eyebrow"><i></i>Continue as</span>
     <h1>Sign in to <em>ValWithProof</em></h1>
     <p>Choose how you are joining. You can hold both accounts with the same email.</p>
   </section>
@@ -309,7 +303,7 @@ button{font:inherit;cursor:pointer}
   </a>
 
   <a class="role door mentor" href="/mentor" data-role="mentor" data-on-dark>
-    <svg class="wave" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true"><path d="M400 20C300 40 230 120 190 210 165 265 120 300 60 320H400Z" fill="#1C7FD6" fill-opacity=".10"/><path d="M400 110C330 120 280 170 250 230 228 272 200 300 150 320H400Z" fill="#1C7FD6" fill-opacity=".16" stroke="#38BDF8" stroke-opacity=".35" stroke-width="1"/></svg>
+    <svg class="wave" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true"><path d="M400 20C300 40 230 120 190 210 165 265 120 300 60 320H400Z" fill="#16B8B0" fill-opacity=".07"/><path d="M400 110C330 120 280 170 250 230 228 272 200 300 150 320H400Z" fill="#16B8B0" fill-opacity=".12" stroke="#16B8B0" stroke-opacity=".35" stroke-width="1"/></svg>
     <div class="door-in">
       <div class="top">
         <span class="ic">

@@ -124,12 +124,12 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
 /* What the account is for, stated before anybody signs up rather than
    discovered after. */
 .grant{margin:16px 0 0;padding:13px 14px;border-radius:11px;
-  background:linear-gradient(135deg,rgba(var(--th-ink-rgb,0, 0, 0),.07),rgba(22, 184, 176,.09));
-  border:1px solid rgba(var(--th-ink-rgb,0, 0, 0),.18)}
+  background:rgba(22,184,176,.06);border:1px solid rgba(22,184,176,.3)}
 .grant b{display:block;font-size:13px;color:var(--ink);margin-bottom:3px}
 .grant span{font-size:11.5px;color:var(--muted);line-height:1.55;display:block}
-.grant .amt{font-size:24px;font-weight:800;letter-spacing:-.6px;color:var(--blue);
-  line-height:1;margin:4px 0 6px;display:block}
+.grant .amt{font-size:24px;font-weight:800;letter-spacing:-.6px;color:var(--th-ink,#000);
+  line-height:1;margin:0 0 6px;display:block}
+.grant b{margin-bottom:4px}
 
 /* ── the other ways in ────────────────────────────────────────────────────
    Below the password form, not above it. A product whose own accounts work
@@ -196,11 +196,11 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0, 0, 0,.18)}
 body{background:linear-gradient(rgba(255,255,255,.9),rgba(255,255,255,.9)) fixed,#FFFFFF url(/assets/bg/bg-light.webp) center / cover no-repeat fixed;position:relative;isolation:isolate}
 :root[data-theme="dark"] body{background:linear-gradient(rgba(10,10,10,.9),rgba(10,10,10,.9)) fixed,#0A0A0A url(/assets/bg/bg-dark.webp) center / cover no-repeat fixed}
 body::after{content:'';position:fixed;right:6%;bottom:7%;width:min(34vw,420px);aspect-ratio:1;z-index:-1;
-  pointer-events:none;background:#0B2A55;opacity:.04;
+  pointer-events:none;background:#000;opacity:.04;
   -webkit-mask:url(/assets/logo-mark.svg) center / contain no-repeat;
           mask:url(/assets/logo-mark.svg) center / contain no-repeat}
 :root[data-theme="dark"] body::after{background:#fff;opacity:.03}
-.box{box-shadow:0 24px 60px -28px rgba(11,42,85,.35)}
+.box{box-shadow:0 24px 60px -28px rgba(0,0,0,.3)}
 :root[data-theme="dark"] .box{box-shadow:0 24px 60px -24px rgba(0,0,0,.8)}
 </style>
 <!-- Loaded last, deliberately: the cross-product rules that should be the
@@ -339,7 +339,7 @@ button.go{min-height:48px;font-size:15.5px;border-radius:10px}
 .alt{min-height:48px;font-size:15px;border-radius:10px;gap:12px;padding:0 14px}
 .alt svg,.alt .g{width:22px;height:22px}
 .grant{margin-top:18px;padding:12px 14px}
-.grant b{font-size:13.5px}.grant span{font-size:12px}.grant .amt{font-size:20px}
+.grant b{font-size:13.5px}.grant span{font-size:12.5px;line-height:1.55}.grant .amt{font-size:20px}
 .switch{margin:22px -30px -22px;padding:16px 30px 18px;font-size:14px}
 .back{margin-top:14px;font-size:13px}
 .err,.ok{font-size:13px;padding:10px 12px}
@@ -386,7 +386,7 @@ button.go{min-height:48px;font-size:15.5px;border-radius:10px}
              with the same sentence. See polish.css for the two class names. -->
         <span class="pwwrap">
           <input id="password" name="password" type="password" required
-                 autocomplete="current-password" placeholder="At least 8 characters">
+                 autocomplete="current-password" placeholder="Create a password">
           <button type="button" class="pwreveal" id="pwReveal" aria-pressed="false"
             aria-controls="password" aria-label="Show password" title="Show password"><svg class="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 12S5.8 5.5 12 5.5 21.8 12 21.8 12 18.2 18.5 12 18.5 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="i-eyeoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c6.2 0 9.8 6 9.8 6a17.3 17.3 0 0 1-2.9 3.6"/><path d="M6.4 7.7A17.3 17.3 0 0 0 2.2 12s3.6 6 9.8 6a9.4 9.4 0 0 0 3.7-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3.5 3.5 17 17"/></svg></button>
         </span>
@@ -457,8 +457,8 @@ button.go{min-height:48px;font-size:15.5px;border-radius:10px}
     </div>
 
     <div class="grant" id="grant">
-      <b>Everything except a mentor's time is free</b>
       <span class="amt">Free</span>
+      <b>Everything except a mentor's time is free</b>
       <span>Reports and API recommendations — generate as many as you like and
       download them. No wallet, no balance, no card.
       Booking a mentor who charges is the only thing that costs anything, and
@@ -574,6 +574,7 @@ function setMode(next) {
   el.go.textContent = up ? 'Create account' : reset ? 'Set new password' : 'Sign in';
   el.pwLabel.textContent = reset ? 'New password' : 'Password';
   el.pw.setAttribute('autocomplete', up || reset ? 'new-password' : 'current-password');
+  el.pw.placeholder = up ? 'Create a password' : reset ? 'Choose a new password' : 'Your password';
   el.pwHint.style.display = up || reset ? '' : 'none';
   hidePassword();
   el.err.className = 'err';
@@ -748,7 +749,7 @@ if (resetToken) {
   var back = false;
   try { back = !!localStorage.getItem(REMEMBER_KEY); } catch (e) {}
   setMode(back ? 'in' : 'up');
-  (back ? el.pw : el.email).focus();
+  (back ? el.pw : el.name).focus();
 }
 
 /* ══════════════════════════════════════════════════ Supabase sign-in ══
