@@ -8440,10 +8440,13 @@ async function handleRequest(req, res) {
        byte-identical forever. A year, and immutable, because a change to any
        of them is a new filename rather than new bytes at the old one.
        `assets/` is this product's own CSS and JS, which changes with a deploy
-       and gets a short cache instead. */
-    const store = rel.startsWith('vendor/')
+       and gets a short cache instead — unless the URL carries the content
+       hash the build stamps on it (`?v=`, scripts/build.js), in which case a
+       new version is a new URL and a year is safe. Unversioned assets are
+       served from cache while they revalidate, so a revisit never waits. */
+    const store = rel.startsWith('vendor/') || (rel.startsWith('assets/') && url.searchParams.has('v'))
       ? 'public, max-age=31536000, immutable'
-      : rel.startsWith('assets/') ? 'public, max-age=60' : 'no-cache';
+      : rel.startsWith('assets/') ? 'public, max-age=60, stale-while-revalidate=86400' : 'no-cache';
     if (await sendFile(res, file, { store })) return;
   }
 

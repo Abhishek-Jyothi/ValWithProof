@@ -34,6 +34,7 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 import { createContext, runInContext } from 'node:vm';
+import { createHash } from 'node:crypto';
 import {
   cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
@@ -272,6 +273,67 @@ function copyStatic() {
   }
 }
 
+/* ── asset fingerprints ──────────────────────────────────────────────────
+   /assets/* is this product's own CSS, JS and images under fixed names, so the
+   CDN could only cache them for a few minutes: every visit after that window
+   sent a render-blocking revalidation per stylesheet before anything painted,
+   which on a phone network is the "buffering" people feel. Every reference in
+   the built pages now carries the file's content hash (`?v=<hash>`), and
+   vercel.json caches a versioned URL for a year — a changed file is a new URL,
+   so a deploy is never hidden behind a stale copy.
+
+   CSS is stamped first (its url() images), then hashed, so a stylesheet's
+   version changes when an image it points at does. Pages are stamped last.
+   Only references that resolve to a real file are touched, and an existing
+   `?v=` is replaced rather than appended to. */
+const ASSET_REF = /(["'(=\s])\/assets\/([A-Za-z0-9_\-./]+?\.(?:css|js|svg|png|jpe?g|webp|gif|ico|woff2?))(?:\?v=[A-Za-z0-9]+)?(?=["')\s#])/g;
+
+function walk(dir, out = []) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) walk(p, out); else out.push(p);
+  }
+  return out;
+}
+
+function fingerprintAssets() {
+  const assets = join(DIST, 'assets');
+  if (!existsSync(assets)) return;
+  const hashes = new Map();
+  const hashOf = (rel) => {
+    if (!hashes.has(rel)) {
+      const file = join(assets, rel);
+      if (rel.includes('..') || !existsSync(file) || !statSync(file).isFile()) hashes.set(rel, null);
+      else hashes.set(rel, createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 10));
+    }
+    return hashes.get(rel);
+  };
+  const stamp = (text) => text.replace(ASSET_REF, (whole, lead, rel) => {
+    const h = hashOf(rel);
+    return h ? `${lead}/assets/${rel}?v=${h}` : whole;
+  });
+  let stamped = 0;
+  const files = walk(DIST);
+  /* Stylesheets reference images only, never each other, so one pass is enough. */
+  for (const f of files.filter((f) => f.startsWith(assets) && f.endsWith('.css'))) {
+    const before = readFileSync(f, 'utf8');
+    const after = stamp(before);
+    if (after !== before) { writeFileSync(f, after); stamped += 1; }
+  }
+  /* The app shell (dist/index.html) is NOT stamped. On production it is
+     served by the gateway on Render while /assets comes from Vercel, and the
+     two deploy separately: a shell that went live first would ask Vercel for
+     ?v=<new> while Vercel still held the old bytes, and the browser would keep
+     that mismatch for a year. It relies on stale-while-revalidate instead. */
+  const appShell = join(DIST, 'index.html');
+  for (const f of files.filter((f) => f.endsWith('.html') && f !== appShell)) {
+    const before = readFileSync(f, 'utf8');
+    const after = stamp(before);
+    if (after !== before) { writeFileSync(f, after); stamped += 1; }
+  }
+  say(`${'asset fingerprints'.padEnd(24)} ${stamped} file(s) stamped · versioned URLs cache for a year`);
+}
+
 function main() {
   if (CLEAN) {
     if (existsSync(DIST)) { rmSync(DIST, { recursive: true, force: true }); say('removed dist/'); }
@@ -312,6 +374,7 @@ function main() {
       + `· drops ${kb(result.saved)} of compiler from every page load`);
   }
   injectVerification();
+  fingerprintAssets();
 
   console.log('  ─────────────────────────────────────────────');
   say(`${compiled} portal${compiled === 1 ? '' : 's'} compiled into dist/`);
