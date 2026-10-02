@@ -95,7 +95,10 @@ try {
   for (let i = 0; i < 10; i += 1) {
     resets.push((await post('/api/auth/forgot', { role: 'founder', email: 'flood@x.io' }, `192.0.2.${i + 1}`)).status);
   }
-  ok('the first requests get the same neutral answer', resets.slice(0, 8).every((c) => c === 200), resets.join(' '));
+  /* 200 with mail configured; 503 "not available" on a deploy without it.
+     Either way every request gets the same answer until the brake. */
+  ok('the first requests get the same answer', resets.slice(0, 8).every((c) => c === resets[0] && (c === 200 || c === 503)),
+    resets.join(' '));
   ok('then the address is braked', resets.slice(8).every((c) => c === 429), resets.join(' '));
 
   head('THE GUARD — a throwing route answers instead of hanging');

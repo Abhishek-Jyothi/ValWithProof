@@ -4838,6 +4838,18 @@ async function handleRequest(req, res) {
        counted too, so one inbox cannot be flooded with reset mail. */
     noteFail(keys);
 
+    /* A deploy that cannot send mail must not answer "a reset link is on its
+       way" — that sentence sent founders to an inbox that never received
+       anything. This is a fact about the server, the same for every address,
+       so saying it reveals nothing about which emails have accounts. */
+    if (!isLoopback(req) && !(mailEnabled() && PUBLIC_URL)) {
+      log.warn('  [AUTH] password reset requested but SMTP_HOST / SMTP_FROM / PUBLIC_URL are not configured');
+      return json(res, 503, {
+        error: 'Password reset by email is not available right now. Sign in with Google or LinkedIn '
+          + 'if you used one of them, or write to contact@valwithproof.com and we will reset it for you.',
+      });
+    }
+
     const minted = createResetToken(kind, email);
     let echo = null;
     if (minted) {
