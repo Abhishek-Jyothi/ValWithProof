@@ -38,13 +38,23 @@ import { connect as netConnect } from 'node:net';
 import { connect as tlsConnect } from 'node:tls';
 import { hostname } from 'node:os';
 
-const env = (k, d = '') => String(process.env[k] ?? d).trim();
+/* Trimmed, and with one pair of wrapping quotes removed: a dashboard value
+   pasted as "ValWithProof <a@b.c>" keeps its quotes, and they would make an
+   otherwise good address unreadable. */
+const env = (k, d = '') => String(process.env[k] ?? d).trim().replace(/^(['"])(.*)\1$/s, '$2').trim();
 
 const HOST = env('SMTP_HOST');
 const PORT = Number(env('SMTP_PORT', '465')) || 465;
 const USER = env('SMTP_USER');
 const PASS = env('SMTP_PASS');
-const FROM = env('SMTP_FROM') || USER;
+/* SMTP_FROM when it holds a readable address; otherwise the account being
+   signed in as, which is the sender Gmail and most hosts insist on anyway.
+   A From that cannot be parsed used to switch mail off entirely even with a
+   perfectly good SMTP_USER beside it. */
+const FROM = addr(env('SMTP_FROM'))
+  ? env('SMTP_FROM')
+  : (addr(USER) ? `ValWithProof <${addr(USER)}>` : env('SMTP_FROM'));
+const FROM_SOURCE = addr(env('SMTP_FROM')) ? 'SMTP_FROM' : addr(USER) ? 'SMTP_USER' : null;
 const EHLO_NAME = env('SMTP_EHLO') || hostname() || 'valwithproof';
 const SECURE = env('SMTP_SECURE')
   ? /^(1|yes|true|on)$/i.test(env('SMTP_SECURE'))
@@ -65,8 +75,13 @@ export const mailEnabled = () => Boolean(HOST && addr(FROM));
 /** What is configured, for the boot banner. Never returns the password. */
 export function mailStatus() {
   if (!HOST) return { on: false, why: 'SMTP_HOST is not set' };
-  if (!addr(FROM)) return { on: false, why: 'neither SMTP_FROM nor SMTP_USER is a valid address' };
-  return { on: true, host: HOST, port: PORT, secure: SECURE, auth: Boolean(USER), from: FROM };
+  if (!addr(FROM)) {
+    /* Say which values were looked at and what shape they had, never what
+       they are — the boot banner goes to the deploy log. */
+    const shape = (v) => (!v ? 'empty' : v.includes('@') ? 'not an email address' : 'has no @');
+    return { on: false, why: `neither SMTP_FROM (${shape(env('SMTP_FROM'))}) nor SMTP_USER (${shape(USER)}) is a valid address` };
+  }
+  return { on: true, host: HOST, port: PORT, secure: SECURE, auth: Boolean(USER), from: FROM, fromSource: FROM_SOURCE };
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
