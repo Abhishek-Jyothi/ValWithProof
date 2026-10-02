@@ -542,6 +542,12 @@ export async function claimPitch(pitchId, founderId) {
   }));
 }
 
+/** pitch id → founder id, for the administrator's Registered ideas desk. */
+export async function pitchOwners() {
+  const { pitches } = await readJson(OWNERS, OWNERS_FALLBACK);
+  return pitches ?? {};
+}
+
 export async function filterPitches(rows, founderId) {
   if (!Array.isArray(rows)) return rows;
   const { pitches } = await readJson(OWNERS, OWNERS_FALLBACK);

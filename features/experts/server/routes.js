@@ -489,9 +489,15 @@ export function buildRouter() {
     if (line1.length > RULES.ideaLineMax || line2.length > RULES.ideaLineMax)
       throw badRequest(`each line is at most ${RULES.ideaLineMax} characters`);
     if (!body.file?.name) throw badRequest('a PDF report is required');
+    /* A mobile number is required on every registered idea (2 Oct 2026), so
+       the team can reach the founder. Digits only, with an optional leading +;
+       a bare 10-digit number is taken as Indian. */
+    const digits = String(body.phone ?? '').replace(/[\s().-]/g, '');
+    if (!/^\+?\d{10,15}$/.test(digits)) throw badRequest('a valid mobile number is required');
+    body.phone = digits.startsWith('+') ? digits : (digits.length === 10 ? '+91' + digits : '+' + digits);
 
     const pitch = { id: uid(), createdAt: now(), status: 'In review', score: 74,
-      ...pick(body, ['name', 'line1', 'line2', 'stage', 'sector', 'ask',
+      ...pick(body, ['name', 'phone', 'line1', 'line2', 'stage', 'sector', 'ask',
                      'equity', 'customers', 'mrr', 'geo', 'file']) };
     await store.update('pitches', list => [...list, pitch]);
     return pitch;

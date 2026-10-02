@@ -1024,6 +1024,8 @@ function App(){
           Mentors{pendingReview>0 && <span className="navcount">{pendingReview}</span>}</button>
         <button className={section==='founders'?'on':''} onClick={()=>setSection('founders')}>
           Founders</button>
+        <button className={section==='ideas'?'on':''} onClick={()=>setSection('ideas')}>
+          Registered ideas</button>
         <button className={section==='investors'?'on':''} onClick={()=>setSection('investors')}>
           Investors{investorsWaiting>0 && <span className="navcount">{investorsWaiting}</span>}</button>
         <button className={section==='money'?'on':''} onClick={()=>setSection('money')}>
@@ -1061,6 +1063,7 @@ function App(){
         refresh={()=>pull()} notify={notify} onAuthLost={authLost}/>}
       {section==='founders' && <FoundersConsole notify={notify} onAuthLost={authLost}/>}
       {section==='investors' && <InvestorsConsole notify={notify} onAuthLost={authLost}/>}
+      {section==='ideas' && <PitchesConsole onAuthLost={authLost}/>}
       {section==='money' && <MoneyConsole notify={notify} onAuthLost={authLost}/>}
       {section==='payouts' && <PayoutsConsole notify={notify} onAuthLost={authLost} me={session.label&&session.label!=='Administrator'?session.label:''}/>}
       {section==='ledger' && <LedgerConsole notify={notify} onAuthLost={authLost}/>}
@@ -3784,6 +3787,68 @@ function LedgerConsole({notify,onAuthLost}){
 }
 
 /* ── meetings ────────────────────────────────────────────────────────────── */
+
+/* ── registered ideas (2 Oct 2026) ──────────────────────────────────────────
+   Every idea a founder registers through Investor Pitch in the founder portal,
+   with the founder who registered it and the mobile number they gave. */
+function PitchesConsole({onAuthLost}){
+  const [data,setData]=useState(null);
+  const [err,setErr]=useState('');
+  const [q,setQ]=useState('');
+  const load=async()=>{
+    try{ setData(await adminGet('/api/admin/pitches')); setErr(''); }
+    catch(e){ if(e.auth) return onAuthLost(); setErr(e.message); }
+  };
+  useEffect(()=>{ load() },[]);
+  useEffect(()=>{ const t=setInterval(load,30000); return ()=>clearInterval(t) },[]);
+  const rows=(data&&data.pitches)||[];
+  const needle=q.trim().toLowerCase();
+  const shown=rows.filter(p=>!needle||[p.name,p.founderName,p.founderEmail,p.phone,p.sector,p.line1,p.line2]
+    .some(v=>String(v||'').toLowerCase().includes(needle)));
+  const week=rows.filter(p=>p.createdAt&&Date.now()-new Date(p.createdAt).getTime()<7*864e5).length;
+  return <>
+    <h1>Registered ideas</h1>
+    <p className="sub">Ideas founders registered through Investor Pitch in the founder portal, newest first,
+      with the founder's account and the mobile number they gave on the form.</p>
+    {data && <div className="grid g3" style={{marginBottom:18}}>
+      <div className="card stat"><div className="n">{rows.length}</div><div className="l">Registered ideas</div><div className="d">all time</div></div>
+      <div className="card stat"><div className="n">{week}</div><div className="l">This week</div><div className="d">last 7 days</div></div>
+      <div className="card stat"><div className="n">{rows.filter(p=>p.phone).length}</div><div className="l">With a mobile number</div><div className="d">&nbsp;</div></div>
+    </div>}
+    <div style={{marginBottom:12}}>
+      <input className="inp" placeholder="Search name, founder, email, mobile, sector…" value={q}
+        onChange={e=>setQ(e.target.value)} style={{maxWidth:420}}/>
+    </div>
+    <Panel busy={data===null} err={err} retry={load} icon="trend"
+      empty={data&&!shown.length?(rows.length?'Nothing matches that search.':'No idea has been registered yet. They appear here as soon as a founder registers one.'):null}>
+      <div className="card">
+        {shown.map(p=><div className="item" key={p.id} style={{alignItems:'flex-start'}}>
+          <div className="grow">
+            <div className="row wrap" style={{gap:7}}>
+              <span className="ttl">{p.name||'Untitled'}</span>
+              {p.stage && <span className="tag g">{p.stage}</span>}
+              {p.sector && <span className="tag">{p.sector}</span>}
+              <span className="tag w">{p.status}</span>
+            </div>
+            <div style={{fontSize:13,marginTop:5,color:'var(--ink2)'}}>{p.line1}{p.line2?<><br/>{p.line2}</>:null}</div>
+            <div className="meta" style={{marginTop:5}}>
+              {p.founderName||'Unknown founder'}{p.founderEmail?' · '+p.founderEmail:''}
+              {' · '}{p.phone
+                ? <a href={'tel:'+p.phone} style={{fontWeight:600}}>{p.phone}</a>
+                : <span style={{color:'var(--warn)'}}>no mobile number (registered before it was required)</span>}
+            </div>
+            <div className="meta" style={{marginTop:3}}>
+              {p.ask?'Raising '+p.ask:''}{p.equity?' for '+p.equity+'%':''}
+              {p.customers?' · '+p.customers+' paying':''}{p.mrr?' · '+p.mrr+' MRR':''}{p.geo?' · '+p.geo:''}
+              {p.file?' · report: '+p.file.name:''}
+            </div>
+          </div>
+          <div className="meta" style={{textAlign:'right',minWidth:90}}>{p.createdAt?ago(new Date(p.createdAt).getTime()):''}</div>
+        </div>)}
+      </div>
+    </Panel>
+  </>;
+}
 
 function MeetingsConsole({onAuthLost}){
   const [data,setData]=useState(null);

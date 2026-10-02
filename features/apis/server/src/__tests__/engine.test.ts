@@ -168,7 +168,7 @@ describe('recommendation integrity', () => {
   });
 
   it('explains the capability each card is on, even when one vendor wins several', async () => {
-    const result = await recommend({ idea: 'Food Delivery App' });
+    const result = await recommend({ idea: 'Food Delivery App With Payments' });
 
     // Consolidation is intended: one vendor covering database and auth is a
     // good outcome. What is not acceptable is the second card inheriting the
@@ -192,7 +192,7 @@ describe('recommendation integrity', () => {
   });
 
   it('writes the purpose against the user’s own product, not a generic one', async () => {
-    const result = await recommend({ idea: 'Food Delivery App' });
+    const result = await recommend({ idea: 'Food Delivery App With Payments' });
     const purposes = result.recommendations.map((r) => r.recommended.purpose);
 
     expect(purposes.length).toBeGreaterThan(0);

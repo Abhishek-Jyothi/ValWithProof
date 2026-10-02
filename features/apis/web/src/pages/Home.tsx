@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type {
   BudgetPreference,
@@ -13,12 +13,10 @@ import { EmptyState, ErrorBox, SkeletonCard, Spinner } from '../components/ui';
 import { useRecommendation } from '../hooks/useRecommendation';
 import { api } from '../lib/api';
 
-/* The idea is collected once, on the ValWithProof home page, and arrives as
-   ?idea=. This page no longer asks for it — the stage, budget and market
-   controls below stay, because those are tuning, not the idea. */
-const params = new URLSearchParams(window.location.search);
-const SHARED_IDEA = (params.get('idea') ?? '').trim();
-const SHELL_HOME = params.get('home') ?? '/';
+/* The APIs page has its own idea box again (2 Oct 2026), EMPTY by default.
+   It used to show the gateway's held idea (?idea=) and run it on arrival,
+   which is why the same database/auth answer appeared on every visit. Now the
+   founder types what they are building and the suggestions follow that text. */
 
 const STAGES: { value: ProjectStage; label: string; hint: string }[] = [
   { value: 'prototype', label: 'Prototype', hint: 'Free tiers and speed matter most' },
@@ -34,7 +32,7 @@ const BUDGETS: { value: BudgetPreference; label: string }[] = [
 ];
 
 export function Home(): JSX.Element {
-  const [idea] = useState(SHARED_IDEA);
+  const [idea, setIdea] = useState('');
   const [stage, setStage] = useState<ProjectStage>('mvp');
   const [budget, setBudget] = useState<BudgetPreference>('balanced');
   const [region, setRegion] = useState('');
@@ -43,26 +41,11 @@ export function Home(): JSX.Element {
   const [health, setHealth] = useState<{ mode: string; llm: { enabled: boolean } } | null>(null);
 
   const { data, loading, error, progressLabel, run } = useRecommendation();
-  const ranShared = useRef(false);
 
   useEffect(() => {
     api.health().then(setHealth).catch(() => setHealth(null));
   }, []);
 
-  /* Run the shared idea once, on arrival. Changing stage or budget re-runs it
-     through the existing controls; this only covers the first load.
-
-     The guard is released on cleanup rather than latched forever. React 18
-     StrictMode mounts, runs this effect, unmounts — which aborts the request
-     the hook had in flight — and mounts again. A latched guard meant the
-     second mount never re-ran it, so the only request the page ever made was
-     the one that got cancelled, and it sat on "Working…" indefinitely. */
-  useEffect(() => {
-    if (!SHARED_IDEA || ranShared.current) return;
-    ranShared.current = true;
-    void run({ idea: SHARED_IDEA, stage: 'mvp', budget: 'balanced' });
-    return () => { ranShared.current = false; };
-  }, [run]);
 
   const canSubmit = idea.trim().length >= 15 && !loading;
 
@@ -103,26 +86,24 @@ export function Home(): JSX.Element {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       {/* ---- input ------------------------------------------------- */}
       <form onSubmit={submit} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-              Your idea
-            </span>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-800">
-              {idea || 'No idea yet. Write one on the ValWithProof home page and it runs here automatically.'}
-            </p>
-          </div>
-          {/* target="_top" because this app runs inside the product shell's
-              frame — the link has to move the page, not the frame. */}
-          <a
-            href={SHELL_HOME}
-            target="_top"
-            rel="noopener"
-            className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
-          >
-            {idea ? 'Change idea' : 'Write your idea'}
-          </a>
-        </div>
+        <label htmlFor="idea-input" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+          Your idea
+        </label>
+        <textarea
+          id="idea-input"
+          value={idea}
+          autoComplete="off"
+          onChange={(e) => setIdea(e.target.value.slice(0, 4000))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit();
+          }}
+          rows={4}
+          placeholder="e.g. A marketplace where students book tutors over video calls and pay by UPI, with reminders on WhatsApp."
+          className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+        />
+        <p className="mt-1 text-[11px] leading-snug text-slate-400">
+          Say what the product does — payments, video, maps, chat, uploads, login. Suggestions come only from what you write.
+        </p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
           <div>
@@ -310,11 +291,11 @@ export function Home(): JSX.Element {
       {!data && !loading && !error ? (
         <div className="mt-6">
           <EmptyState
-            title={idea ? 'Ready when you are' : 'No idea yet'}
+            title={idea.trim() ? 'Ready when you are' : 'Describe your idea'}
             message={
-              idea
-                ? 'The engine extracts the features you would actually have to build — including the ones you did not mention — then ranks real APIs from a vetted catalogue against your stage, budget and market.'
-                : 'Write your idea once on the ValWithProof home page. It runs here, in validation, in the prototype generator and in expert matching without being typed again.'
+              idea.trim()
+                ? 'Press Recommend APIs. Each feature your text mentions is matched to real APIs from a vetted catalogue, ranked for your stage, budget and market.'
+                : 'Type what you are building in the box above. The APIs suggested are the ones your words call for — nothing is assumed.'
             }
           />
         </div>

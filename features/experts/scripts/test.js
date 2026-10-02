@@ -248,7 +248,7 @@ try {
   check('100-pack unlocks the pitch', w5.unlocked === true);
 
   const pitched = await call('POST', '/api/pitches', {
-    name: 'Loomly Ops', line1: 'Invoicing for Indian SMBs.',
+    name: 'Loomly Ops', phone: '9876543210', line1: 'Invoicing for Indian SMBs.',
     line2: '40 paying customers, ₹7.2L MRR.', file: { name: 'report.pdf', size: '1.2 MB' } });
   check('registers pitch once unlocked', pitched.status === 201);
 

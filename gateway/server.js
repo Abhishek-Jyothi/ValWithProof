@@ -6195,6 +6195,41 @@ async function handleRequest(req, res) {
     return json(res, 201, { message: out.message, intro: out.intro });
   }
 
+  /* ═══════════════════════════════════════════ admin: registered ideas ══
+     GET /api/admin/pitches — every idea founders registered through
+     Investor Pitch (2 Oct 2026), newest first, with the founder who
+     registered it and the mobile number they gave on the form. Read-only.
+     The engine keeps pitches in one shared list; the owner comes from the
+     claim the gateway records on the way in (security.claimPitch). */
+  if (path === '/api/admin/pitches' && req.method === 'GET') {
+    const s = sessionFromReq(req);
+    if (s?.role !== 'admin') return json(res, s ? 403 : 401, { error: 'administrators only' });
+    const port = PROXY.find((p) => p.prefix === '/f/experts')?.port;
+    let rows = [];
+    try {
+      const r = await fetch(`http://127.0.0.1:${port}/api/pitches`, { signal: AbortSignal.timeout(5000) });
+      if (!r.ok) return json(res, 502, { error: 'the Experts engine answered ' + r.status });
+      rows = await r.json();
+    } catch (err) {
+      return json(res, 502, { error: 'the Experts engine is not reachable' });
+    }
+    const owners = await security.pitchOwners().catch(() => ({}));
+    const pitches = (Array.isArray(rows) ? rows : []).map((p) => {
+      const fid = owners[p.id] ?? null;
+      const f = fid ? founderById(fid) : null;
+      return {
+        id: p.id, createdAt: p.createdAt ?? null, status: p.status ?? 'In review',
+        name: p.name ?? '', line1: p.line1 ?? '', line2: p.line2 ?? '',
+        stage: p.stage ?? '', sector: p.sector ?? '', ask: p.ask ?? '', equity: p.equity ?? '',
+        customers: p.customers ?? '', mrr: p.mrr ?? '', geo: p.geo ?? '',
+        phone: p.phone ?? '', file: p.file?.name ? { name: p.file.name, size: p.file.size ?? '' } : null,
+        founderId: fid, founderName: f?.name ?? null, founderEmail: f?.email ?? null,
+      };
+    }).sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
+    res.setHeader('cache-control', 'no-store');
+    return json(res, 200, { pitches });
+  }
+
   /* ═════════════════════════════════════════════════════ admin: accounts ══
      Lock, unlock, and add a profile — for all three kinds of account, through
      one set of routes rather than three.

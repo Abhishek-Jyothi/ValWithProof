@@ -113,7 +113,7 @@ export function extractDeterministic(idea: string): ExtractionResult {
     if (score > 0 && best) {
       direct.set(capability, {
         score,
-        evidence: evidenceSpan(idea, best.phrase),
+        evidence: evidenceSpan(idea, best.phrase) ?? best.phrase,
         matched,
       });
     }

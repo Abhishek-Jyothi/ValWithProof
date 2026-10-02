@@ -53,7 +53,7 @@ export function pitchView(root) {
   }
 
   function pitchForm(onDone) {
-    const f = { name: state.account?.company ?? '', line1: '', line2: '', stage: config.taxonomy.stages[2],
+    const f = { name: state.account?.company ?? '', phone: state.account?.phone ?? '', line1: '', line2: '', stage: config.taxonomy.stages[2],
       sector: config.taxonomy.domains[0], ask: '$250k', equity: '8', customers: '3',
       mrr: '₹7,200', geo: 'India' };
     let file = null;
@@ -64,8 +64,16 @@ export function pitchView(root) {
     const submit = el('button.btn.p', { disabled: true }, 'Register pitch');
     const fileSlot = el('div');
 
+    /* Mobile number is required (2 Oct 2026): 10–15 digits, optional +. */
+    const phoneOk = () => /^\+?\d{10,15}$/.test(String(f.phone ?? '').replace(/[\s().-]/g, ''));
+    const phoneHelp = el('div.help', { style: { marginTop: '4px' } }, '10-digit mobile, or with country code (+91…).');
     const sync = () => {
-      submit.disabled = !(f.name.trim() && f.line1.trim() && f.line2.trim() && file && !file.err);
+      const typed = String(f.phone ?? '').trim().length > 0;
+      phoneHelp.style.color = typed && !phoneOk() ? 'var(--danger)' : 'var(--muted)';
+      phoneHelp.textContent = typed && !phoneOk()
+        ? 'Enter a valid mobile number — 10 digits, or with country code.'
+        : '10-digit mobile, or with country code (+91…).';
+      submit.disabled = !(f.name.trim() && phoneOk() && f.line1.trim() && f.line2.trim() && file && !file.err);
     };
 
     const line = (key, placeholder, counter) => el('input.inp', {
@@ -134,6 +142,12 @@ export function pitchView(root) {
       el('div.grid.g2', { style: { gap: '12px' } },
         field('Product / startup name', 'name'),
         field('Stage', 'stage', config.taxonomy.stages)),
+      el('div', { style: { marginTop: '12px' } },
+        el('label.f', { for: 'pitch-phone' }, 'Mobile number'),
+        el('input.inp', { id: 'pitch-phone', type: 'tel', inputmode: 'tel', autocomplete: 'tel',
+          placeholder: '98765 43210', value: f.phone, maxlength: 20,
+          oninput: e => { f.phone = e.target.value; sync(); } }),
+        phoneHelp),
       el('div', { style: { marginTop: '15px' } },
         el('label.f', 'Describe the idea — exactly two lines'),
         line('line1', "Line 1 — what it does and who it's for.", counter1),
@@ -165,7 +179,8 @@ const pitchRow = p => el('div.item', { style: { alignItems: 'flex-start' } },
     el('div', { style: { fontSize: '12.5px', marginTop: '5px', color: 'var(--ink2)' } },
       p.line1, el('br'), p.line2),
     el('div.meta', { style: { marginTop: '5px' } },
-      'Raising ', el('b', p.ask), ` for ${p.equity}% · ${p.customers} paying · ${p.mrr} MRR`),
+      'Raising ', el('b', p.ask), ` for ${p.equity}% · ${p.customers} paying · ${p.mrr} MRR`,
+      p.phone ? ` · ${p.phone}` : ''),
     p.file?.name ? el('div.row', { style: { marginTop: '9px', gap: '9px' } },
       el('span.pdfic', 'PDF'),
       el('div',

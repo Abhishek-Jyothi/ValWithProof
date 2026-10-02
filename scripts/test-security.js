@@ -375,10 +375,20 @@ async function run() {
   ok('and an empty goal does not wipe the brief', String(after.data?.meeting?.goal).includes(stamp));
 
   head('ROLES — founders are kept apart inside the engine');
-  const pitch = await call('f', 'POST', '/f/experts/api/pitches', {
+  const noPhone = await call('f', 'POST', '/f/experts/api/pitches', {
     name: `Pitch ${stamp}`, line1: 'one', line2: 'two', file: { name: 'r.pdf' },
   });
+  ok('a pitch without a mobile number is refused', noPhone.status === 400, brief(noPhone));
+  const pitch = await call('f', 'POST', '/f/experts/api/pitches', {
+    name: `Pitch ${stamp}`, phone: '98765 43210', line1: 'one', line2: 'two', file: { name: 'r.pdf' },
+  });
   ok('a founder registers a pitch', pitch.status === 201 || pitch.status === 200, brief(pitch));
+  const desk = await call('a', 'GET', '/api/admin/pitches');
+  const onDesk = (desk.data?.pitches ?? []).find((p) => p.name === `Pitch ${stamp}`);
+  ok('the admin portal lists the registered idea', Boolean(onDesk), brief(desk));
+  ok('with its mobile number and founder', onDesk?.phone === '+919876543210' && Boolean(onDesk?.founderEmail), JSON.stringify(onDesk));
+  const deskF = await call('f', 'GET', '/api/admin/pitches');
+  ok('a founder cannot read the admin list', deskF.status === 403 || deskF.status === 401, brief(deskF));
   const fState = await call('f', 'GET', '/f/experts/api/state');
   const gState = await call('g', 'GET', '/f/experts/api/state');
   ok('it is in their state', (fState.data?.pitches ?? []).some((p) => p.name === `Pitch ${stamp}`), brief(fState));

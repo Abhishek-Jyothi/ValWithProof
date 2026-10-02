@@ -4,7 +4,7 @@ import ComparablesTable from './components/ComparablesTable'
 import DemandPanel from './components/DemandPanel'
 import EvidenceGrid from './components/EvidenceGrid'
 import Icon from './components/Icon'
-import IdeaBanner from './components/IdeaBanner'
+import IdeaForm from './components/IdeaForm'
 import Interpretation from './components/Interpretation'
 import Loading from './components/Loading'
 import Logo from './components/Logo'
@@ -26,11 +26,11 @@ const SECTIONS = [
   { id: 'judgement', label: 'Judgement', icon: 'shield' },
 ]
 
-/* The idea is asked for once, on the ValWithProof home page, and arrives here
-   as ?idea=. This app no longer collects it — asking the same question in four
-   places was the thing that made four features feel like four products. */
+/* Generate reports opens with an EMPTY idea box (2 Oct 2026). It used to take
+   the idea held by the gateway as ?idea= and validate it on arrival, so a
+   founder landing here saw an old idea already run. Now nothing runs until the
+   founder types an idea here and presses Validate; ?idea= is ignored. */
 const params = new URLSearchParams(window.location.search)
-const SHARED_IDEA = (params.get('idea') || '').trim()
 const SHELL_HOME = params.get('home') || '/'
 
 /* `embed=1` means this is running inside the ValWithProof product shell, which
@@ -46,11 +46,10 @@ export default function App() {
   const [report, setReport] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const [topK] = useState(50)
+  const [topK, setTopK] = useState(50)
   const [navOpen, setNavOpen] = useState(false)
   const [active, setActive] = useState('verdict')
   const resultsRef = useRef(null)
-  const ranShared = useRef(false)
 
   useEffect(() => {
     getHealth().then(setHealth).catch(() => {})
@@ -93,13 +92,6 @@ export default function App() {
     }
   }, [topK])
 
-  /* Run the shared idea once. `submit` is rebuilt whenever topK changes, so the
-     ref — not the dependency list — is what keeps this to a single run. */
-  useEffect(() => {
-    if (!SHARED_IDEA || ranShared.current) return
-    ranShared.current = true
-    submit(SHARED_IDEA)
-  }, [submit])
 
   const jump = (id) => {
     setNavOpen(false)
@@ -231,7 +223,7 @@ export default function App() {
             </nav>
           )}
 
-          <IdeaBanner idea={SHARED_IDEA} home={SHELL_HOME} busy={busy} />
+          <IdeaForm onSubmit={submit} busy={busy} topK={topK} setTopK={setTopK} />
 
           {error && (
             <div className="card" role="alert">

@@ -35,6 +35,17 @@ import { llmAvailable } from './llm.js';
 import { explainRuledOut, rankForCapability, type RankedApi, type RankingContext } from './rank.js';
 import { buildRoadmap, recommendStack } from './stack.js';
 
+/**
+ * A feature is asked for when the idea's own words triggered it, strongly
+ * enough to be more than one generic word ("save", "history", "profile"), or
+ * when the founder added it by hand.
+ */
+const MIN_CONFIDENCE_FOR_MENTIONED = 0.6;
+function isAskedFor(f: ExtractedFeature): boolean {
+  if (f.reason === 'Added by you.') return true;
+  return f.evidence !== null && f.confidence >= MIN_CONFIDENCE_FOR_MENTIONED;
+}
+
 /** How many alternatives to return per feature. */
 const ALTERNATIVES = 3;
 /** Ruled-out entries shown beneath the alternatives. */
@@ -64,9 +75,20 @@ export async function recommend(
 
   const mentioned = findMentionedProviders(request.idea, catalogue);
 
+  // Only what the founder's text actually asks for becomes a card (2 Oct
+  // 2026). Baseline plumbing ("every product needs a database") and features
+  // implied by another feature used to become cards too, so database, auth and
+  // hosting appeared on every idea and Supabase won them every time, whatever
+  // was typed. They are still extracted and listed; they just are not
+  // recommended unless the text mentions them.
   const cardWorthy = extraction.features.filter(
-    (f) => f.confidence >= MIN_CONFIDENCE_FOR_CARD,
+    (f) => f.confidence >= MIN_CONFIDENCE_FOR_CARD && isAskedFor(f),
   );
+  if (cardWorthy.length === 0) {
+    warnings.push(
+      'Nothing in the text maps to a feature we can recommend an API for yet. Describe what the product does — payments, video calls, maps, uploads, chat — and the matching APIs appear.',
+    );
+  }
 
   // Ranking happens in dependency order so that consolidation bonuses can see
   // earlier decisions. Picking Supabase for the database should make Supabase

@@ -22,6 +22,7 @@ export default function IdeaForm({ onSubmit, busy, examples, topK, setTopK }) {
       <label htmlFor="idea-input" className="sr-only">Your startup idea</label>
       <textarea
         id="idea-input"
+        autoComplete="off"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="e.g. AI platform that helps small restaurants predict food demand and reduce food waste."
