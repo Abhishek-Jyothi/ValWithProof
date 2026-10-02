@@ -597,7 +597,7 @@ details[open] .pm{transform:rotate(45deg)}
           /* A different photo on every visit — never the same one twice in a row.
              Chosen before the image starts loading, so nothing flashes or loads twice. */
           (function () {
-            var pics = ['/assets/home/hero.webp', '/assets/home/hero-2.webp', '/assets/home/hero-3.webp', '/assets/home/hero-4.webp', '/assets/home/hero-5.webp'];
+            var pics = ['/assets/home/hero.webp', '/assets/home/hero-2.webp', '/assets/home/hero-3.webp', '/assets/home/hero-4.webp', '/assets/home/hero-5.webp', '/assets/home/hero-6.webp', '/assets/home/hero-7.webp', '/assets/home/hero-8.webp'];
             var last = -1, i;
             try { last = parseInt(localStorage.getItem('vwp.hero') || '-1', 10); } catch (e) {}
             do { i = Math.floor(Math.random() * pics.length); } while (pics.length > 1 && i === last);
