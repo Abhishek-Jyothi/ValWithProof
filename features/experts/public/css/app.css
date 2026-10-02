@@ -2660,3 +2660,135 @@ body.catalog-only nav.app{display:none}
 .ib .panehd > div{min-width:0}
 .ib .panehd .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:860px){ .ib-chip{display:none} .ib-sys{border-radius:12px;text-align:center} }
+
+/* ══ Mentor profile — from Abhishek's sample (2 Oct 2026) ═══════════════════
+   Light hero with a square photo, coloured badges, hairline-split stats and
+   icon buttons; an info strip with the price on the right; every section a
+   card with an icon disc on the left; a mint "next open slot" box in the
+   booking rail. Overrides the earlier dark hero; scoped by .mp-* / .psec. */
+.mp-crumb{font-size:14px;color:var(--ink);margin-bottom:12px;gap:10px}
+.mp-crumb>button:first-child{color:var(--ink);font-weight:500;font-size:14px}
+.mp-crumb>span:nth-child(3){font-weight:500!important}
+.mp-sep{display:inline-flex;color:var(--muted)}
+.mp-crumbbtn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;font-size:13.5px;font-weight:600;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+.mp-crumbbtn:hover{background:var(--surface-hover)}
+
+.hero.mp-hero{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;color:var(--ink);
+  background:linear-gradient(120deg,var(--panel) 45%,rgba(22,184,176,.07));
+  border:1px solid var(--line);border-radius:14px;padding:18px 22px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.mp-photo .pf{width:150px!important;height:150px!important;border-radius:10px!important;
+  box-shadow:0 10px 24px -12px rgba(0,0,0,.35),0 0 0 1px var(--line);font-size:52px}
+.mp-hero h1{color:var(--ink);font-size:clamp(26px,3vw,31px);letter-spacing:-.02em;margin:6px 0 0}
+.mp-hero .role{color:var(--muted);opacity:1;font-size:14.5px;margin-top:6px}
+.mp-hero .hero-place{display:flex;align-items:center;gap:8px;color:var(--muted);opacity:1;font-size:13.5px;margin-top:8px}
+.mp-badges{gap:8px;margin-bottom:2px}
+.mp-badge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;font-size:12px;font-weight:500;
+  border:1px solid var(--line);background:var(--well);color:var(--ink)}
+.mp-badge.ok{background:rgba(22,184,176,.12);border-color:rgba(22,184,176,.28);color:#0B7C76}
+.mp-badge.ok .ico{color:#fff;background:#16A34A;border-radius:50%;padding:2px;width:16px;height:16px}
+.mp-badge.nda{background:rgba(79,110,247,.1);border-color:rgba(79,110,247,.22);color:#3B5BDB}
+.mp-hero .kv{gap:0;margin-top:14px}
+.mp-hero .kv>div{padding:0 32px 0 0;margin-right:32px;border-right:1px solid var(--line)}
+.mp-hero .kv>div:last-child{border-right:0;margin-right:0}
+.mp-hero .kv b{font-size:17px;color:var(--ink)}
+.mp-hero .kv span{display:block;margin-top:2px;opacity:1;color:var(--muted);font-size:10.5px;letter-spacing:.06em;font-weight:500}
+.mp-hero .hero-acts{gap:10px;margin-top:14px}
+.mp-hero .hero-acts .btn{height:44px;padding:0 20px;font-size:15px;font-weight:600;gap:10px;border-radius:6px;display:inline-flex;align-items:center}
+.mp-hero .hero-acts .btn.p{background:#0F766E;color:#fff;border-color:#0F766E;padding:0 26px}
+.mp-hero .hero-acts .btn.p:hover:not(:disabled){background:#0B5F59;box-shadow:none}
+.mp-hero .hero-acts .btn.mp-ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.mp-hero .hero-acts .btn.mp-ghost:hover{background:var(--surface-hover)}
+.mp-hero .hero-acts a.btn.mp-li{background:var(--panel);color:#0A66C2;border:1px solid #0A66C2}
+.mp-hero .hero-acts a.btn.mp-li:hover{background:rgba(10,102,194,.06)}
+
+.accessbar{border-radius:12px;padding:12px 16px;gap:14px;align-items:center;font-size:13.5px;margin-top:14px}
+.accessbar.open{background:linear-gradient(90deg,rgba(22,184,176,.05),var(--panel));border:1px solid var(--line)}
+.mp-info{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#3B82C4;background:rgba(59,130,196,.1)}
+.accessbar .pricetag{flex:none;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;
+  padding:4px 18px 4px 40px;display:flex;flex-direction:column;align-items:center;font-size:22px;font-weight:700;color:var(--ink)}
+.accessbar .pricetag small{font-size:13px;font-weight:500;color:var(--muted);margin-top:2px}
+
+.ptabs{gap:0;margin-top:14px}
+.ptab{padding:12px 22px;font-size:15px;color:var(--muted);border-bottom:2px solid transparent}
+.ptab:first-child{padding-left:14px}
+.ptab.on{color:#0F766E;font-weight:600;border-bottom-color:#0F766E}
+
+.psec{display:flex;gap:20px;align-items:flex-start}
+.psec-ic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(59,130,196,.1);color:#3B82C4}
+.psec-body{flex:1;min-width:0}
+.psec-body>h2{font-size:17.5px;margin:6px 0 0}
+.psec .bio{color:var(--muted);font-size:14.5px;line-height:1.55;margin-top:8px}
+.psec .helpgroup h3{font-size:13.5px;font-weight:600;margin:0 0 8px}
+.psec .helpgroup{margin-top:10px}
+.psec .tag{background:var(--well);border:1px solid var(--line);color:var(--ink2);font-size:13px;font-weight:500;padding:4px 11px;border-radius:5px}
+.mp-tl{list-style:none;margin:14px 0 0;padding:0 0 0 20px;position:relative}
+.mp-tl li{position:relative;display:flex;gap:44px;padding:4px 0 10px}
+.mp-tl li::before{content:'';position:absolute;left:-18px;top:9px;width:8px;height:8px;border-radius:50%;background:#2F80ED}
+.mp-tl li::after{content:'';position:absolute;left:-15px;top:20px;bottom:-4px;width:1px;background:var(--line)}
+.mp-tl-yr{width:56px;flex:none;color:var(--muted);font-size:13px}
+.mp-tl b{font-size:14.5px}
+.mp-tl-role{font-size:13px;color:var(--muted);margin-top:2px}
+
+.safecard .safe-status{margin-top:14px;align-items:center;gap:14px;padding:12px 16px;border-radius:6px;font-size:13px}
+.safecard .safe-status.ok{background:var(--well);border:1px solid var(--line)}
+.mp-lock{flex:none;display:inline-flex;color:var(--ink)}
+.mp-checks{list-style:none;padding:0;margin-top:12px}
+.mp-checks li{display:flex;gap:10px;align-items:flex-start;font-size:13px;margin-bottom:8px}
+.mp-ck{flex:none;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:#16A34A;color:#fff;margin-top:1px}
+.mp-ck .ico{stroke-width:3}
+
+.mp-ver{margin-top:10px}
+.mp-verrow{display:flex;align-items:center;gap:18px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.mp-verico{display:inline-flex;color:var(--ink2)}
+.mp-pill{font-size:12.5px;font-weight:500;padding:4px 10px;border-radius:5px;background:var(--well);color:var(--ink2)}
+.mp-pill.ok{background:rgba(22,163,74,.12);color:#15803D}
+.trustcard .trust4{margin-top:14px}
+
+.railcard .pad{padding:22px}
+.rp-big{font-size:32px}
+.rp-per{font-size:13.5px;font-weight:500}
+.railcard .help{font-size:14px;margin-top:10px!important}
+.mp-next{margin-top:18px;padding:14px 16px;gap:14px;align-items:flex-start;border-radius:8px;
+  background:rgba(22,184,176,.08);font-size:14px;color:var(--ink)}
+.mp-next-ic{display:inline-flex;color:#0F766E;margin-top:1px}
+.mp-next b{display:block;font-weight:600}
+.mp-next-when{display:flex;align-items:center;gap:8px;margin-top:4px;font-weight:500}
+.mp-next-when .rn-dot{margin-top:0;background:#16A34A}
+.railcard .railbook,.railcard .railmsg{height:46px;font-size:15px;font-weight:600;gap:10px;display:inline-flex;align-items:center;border-radius:6px}
+.railcard .railbook{margin-top:18px;background:#0F766E;border-color:#0F766E;color:#fff}
+.railcard .railbook:hover:not(:disabled){background:#0B5F59}
+.railcard .railmsg{margin-top:10px}
+.railcard .railincl{gap:16px;font-size:13.5px;color:var(--ink2)}
+
+@media (max-width:640px){
+  .hero.mp-hero{padding:16px}
+  .mp-photo .pf{width:112px!important;height:112px!important;font-size:40px}
+  .mp-hero .kv{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .mp-hero .kv>div{border:0;margin:0;padding:0}
+  .mp-hero .hero-acts .btn{flex:1 1 auto;justify-content:center}
+  .accessbar{flex-wrap:wrap}
+  .accessbar .pricetag{border-left:0;padding:0;flex-direction:row;gap:6px;align-items:baseline}
+  .psec{gap:14px}
+  .ptab{padding:12px 14px}
+}
+:root[data-theme="dark"] .mp-badge.ok{color:#5EE0D8}
+:root[data-theme="dark"] .mp-badge.nda{color:#93A8FF}
+:root[data-theme="dark"] .mp-pill.ok{color:#4ADE80}
+:root[data-theme="dark"] .ptab.on,:root[data-theme="dark"] .mp-next-ic{color:#2DD4BF;border-bottom-color:#2DD4BF}
+:root[data-theme="dark"] .mp-hero .hero-acts a.btn.mp-li{color:#70B5F9;border-color:#70B5F9}
+/* shadcn.css loads after this file and paints every .btn.p near-black with
+   !important; the profile's two Book Session buttons are teal in the sample. */
+.mp-hero .hero-acts .btn.p,.railcard .btn.p.railbook{background:#0F766E!important;border-color:#0F766E!important;color:#fff!important}
+.mp-hero .hero-acts .btn.p:hover,.railcard .btn.p.railbook:hover{background:#0B5F59!important;border-color:#0B5F59!important}
+.mp-crumbbtn.btn.sm{border:1px solid var(--line)!important;min-height:38px;padding:0 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.mp-verrow .grow{flex:1;min-width:0}
+.railcard .railincl{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+@media (max-width:640px){
+  .mp-crumb{flex-wrap:wrap;row-gap:10px}
+  .mp-crumb>span:nth-child(3){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
+  .mp-crumbbtn.btn.sm{min-height:34px;padding:0 12px}
+  .psec-ic{width:34px;height:34px}
+  .psec-ic .ico{width:17px;height:17px}
+}

@@ -269,9 +269,9 @@ export async function mentorView(root, id) {
 
   function render() {
     mount(root,
-      el('div.crumb',
+      el('div.crumb.mp-crumb',
         el('button', { onclick: () => navigate('/match') }, 'Mentors'),
-        el('span', '/'),
+        el('span.mp-sep', icon('chevright', 14)),
         el('span', { style: { color: 'var(--ink)', fontWeight: 600 } }, m.name),
         el('div', { style: { flex: 1 } }),
         /* Message before you book. A founder with one question does not need
@@ -285,14 +285,14 @@ export async function mentorView(root, id) {
            and a note saying the mentor answers it as part of a paid session —
            which is a different sentence and a better one. The button says what
            it does; the sheet it opens says what it costs. */
-        el('button.btn.sm', {
+        el('button.btn.sm.mp-crumbbtn', {
           onclick: () => navigate(`/messages/${m.id}`),
-        }, 'Message'),
-        el('button.btn.sm', { onclick: () => navigate('/match') }, '← Back')),
+        }, icon('message', 16), 'Message'),
+        el('button.btn.sm.mp-crumbbtn', { onclick: () => navigate('/match') }, icon('arrowleft', 16), 'Back')),
       hero(),
       accessBar(),
       tabsBar(),
-      tab === 'overview' ? el('div.grid.profile-grid',
+      tab === 'overview' ? el('div.grid.profile-grid.mp-grid',
         el('div.profile-main',
           aboutCard(), helpCard(), proofCard(), careerCard(), quotesCard(),
           safetyCard(), verificationCard(), contactCard()),
@@ -347,16 +347,20 @@ export async function mentorView(root, id) {
        what hours this person is awake, and the timezone beside it says so. */
     const place = [m.geos?.[0], m.tz].filter(Boolean).join(' · ');
 
-    return el('div.hero',
-      portrait(m, { size: 124, ring: true }),
+    /* Light hero, from Abhishek's sample (2 Oct 2026): square photo, three
+       coloured badges, stats split by hairlines, icon buttons. */
+    return el('div.hero.mp-hero',
+      el('div.mp-photo', portrait(m, { size: 150 })),
       el('div.hero-main',
-        el('div.row.wrap', { style: { gap: '8px', marginBottom: '7px' } },
-          heroTag('◆ Business mentor'),
-          heroTag(checked.length ? `✓ ${checked.join(' · ')} verified` : 'Verification in progress'),
-          trust?.nda?.signed ? heroTag('NDA signed') : null),
+        el('div.row.wrap.mp-badges',
+          heroTag('briefcase', 'Business mentor', 'n'),
+          heroTag(checked.length ? 'check' : 'clock',
+            checked.length ? `${checked.join(' · ')} verified` : 'Verification in progress',
+            checked.length ? 'ok' : 'n'),
+          trust?.nda?.signed ? heroTag('lock', 'NDA signed', 'nda') : null),
         el('h1', m.name),
         role ? el('div.role', role) : null,
-        place ? el('div.hero-place', place) : null,
+        place ? el('div.hero-place', icon('pin', 15), place) : null,
         el('div.kv',
           /* A new mentor has no rating, not a rating of zero, and has no
              completion record rather than a perfect one. Printing 0.0★ and
@@ -371,11 +375,11 @@ export async function mentorView(root, id) {
            a ranking of the person. It still appears — once, on the booking
            sheet, next to the price it actually explains. */
         el('div.hero-acts',
-          el('button.btn.p.hero-book', { onclick: () => openBookSheet() }, 'Book Session'),
-          el('button.btn', { onclick: () => navigate(`/messages/${m.id}`) },
-            `Message ${m.name.split(' ')[0]}`),
+          el('button.btn.p.hero-book', { onclick: () => openBookSheet() }, icon('calendar', 18), 'Book Session'),
+          el('button.btn.mp-ghost', { onclick: () => navigate(`/messages/${m.id}`) },
+            icon('message', 18), `Message ${m.name.split(' ')[0]}`),
           m.linkedin
-            ? el('a.btn.sm.btn-li', { href: m.linkedin, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${m.name} on LinkedIn (opens in a new tab)` }, 'LinkedIn ↗')
+            ? el('a.btn.mp-li', { href: m.linkedin, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${m.name} on LinkedIn (opens in a new tab)` }, icon('linkedin', 18), 'LinkedIn ↗')
             : null)));
   }
 
@@ -389,10 +393,11 @@ export async function mentorView(root, id) {
   */
   function accessBar() {
     if (!access) return null;
+    /* The bar is the sample's info strip: icon disc, text, hairline, price. */
 
     if (!access.isPaid) {
       return el('div.accessbar.open',
-        el('span.lock', '✓'),
+        el('span.lock.mp-info', icon('info', 20)),
         el('span.grow',
           el('b', `${m.name.split(' ')[0]} meets founders for free.`),
           ' Message them, or pick a time below and send the request — nothing to pay and no card to add.'),
@@ -402,7 +407,7 @@ export async function mentorView(root, id) {
     if (access.chat) {
       const bought = access.sessionsBought ?? 1;
       return el('div.accessbar.open',
-        el('span.lock', '✓'),
+        el('span.lock.mp-info', icon('info', 20)),
         el('span.grow',
           el('b', 'You have already paid for a session with them.'),
           ` Your conversation is open for good — ${bought} session${bought === 1 ? '' : 's'} bought so far. `,
@@ -432,7 +437,7 @@ export async function mentorView(root, id) {
        carries the number, because hiding the price would be the opposite
        mistake. */
     return el('div.accessbar.open',
-      el('span.lock', '✓'),
+      el('span.lock.mp-info', icon('info', 20)),
       el('span.grow',
         el('b', 'Everything on this page is free to read.'),
         ` ${m.name.split(' ')[0]} charges for the session itself — one payment covers the meeting `,
@@ -452,8 +457,7 @@ export async function mentorView(root, id) {
      deciding whether they are the right one. */
   function aboutCard() {
     const first = m.name.split(' ')[0];
-    return el('div.card.pad',
-      el('h2', `Meet ${first}`),
+    return psec('user', `Meet ${first}`, null,
       m.bio
         ? el('p.bio', m.bio)
         : el('p.help', { style: { marginTop: '8px' } },
@@ -466,15 +470,14 @@ export async function mentorView(root, id) {
      speaks Telugu and is pre-MVP is choosing on exactly those two things. */
   function helpCard() {
     const groups = [
-      ['Advisory areas', m.expertise ?? [], 'span.tag.g'],
+      ['Advisory areas', m.expertise ?? [], 'span.tag'],
       ['Industries', m.domains ?? [], 'span.tag'],
       ['Founder stages', m.stages ?? [], 'span.tag'],
       ['Speaks', m.langs ?? [], 'span.tag'],
     ].filter(([, items]) => items.length);
     /* Nothing to say rather than four empty headings. */
     if (!groups.length) return null;
-    return el('div.card.pad',
-      el('h2', 'Where they can help'),
+    return psec('target', 'Where they can help', null,
       groups.map(([title, items, tag], i) => el('div.helpgroup',
         { style: i ? { marginTop: '15px' } : null },
         el('h3', title),
@@ -497,31 +500,31 @@ export async function mentorView(root, id) {
       el('div.pad',
         el('div.railprice',
           el('span.rp-big', paid ? `₹${Number(m.sessionPriceInr).toLocaleString('en-IN')}` : 'Free'),
-          el('span.rp-per', `${mins} min video call`)),
+          el('span.rp-per', `/ ${mins} min video call`)),
         priceRange(m)
           ? el('div.help', { style: { marginTop: '6px' } }, `Usually charges ${priceRange(m)} per ${mins} min`)
           : null,
-        el('div.divider', { style: { margin: '14px 0' } }),
         /* The one fact that decides whether the button is worth pressing,
            said before it is pressed. A booking sheet that opens onto an empty
            calendar is a door into a room with nothing in it. */
-        el('div.railnext',
-          el('span.rn-dot', { class: next ? 'rn-dot open' : 'rn-dot shut' }),
+        el('div.railnext.mp-next',
+          el('span.mp-next-ic', icon('calendar', 20)),
           next
-            ? el('span', el('b', 'Next open slot '), `${longDate(next.localDate)}, ${next.mine}`)
+            ? el('span', el('b', 'Next open slot'),
+                el('span.mp-next-when', el('span.rn-dot.open'), `${longDate(next.localDate)}, ${next.mine}`))
             : el('span', el('b', 'No open hours right now. '),
                 `Ask ${first} for a time and they usually open more.`)),
         availableNow()
           ? el('div.railnext', el('span.rn-dot.open'),
               el('span', el('b', 'At their desk now. '), 'An instant meeting can start in minutes.'))
           : null,
-        el('button.btn.p.railbook', { onclick: () => openBookSheet() }, 'Book Session'),
+        el('button.btn.p.railbook', { onclick: () => openBookSheet() }, icon('calendar', 18), 'Book Session'),
         el('button.btn.railmsg', { onclick: () => navigate(`/messages/${m.id}`) },
-          `Message ${first}`),
+          icon('message', 18), `Message ${first}`),
         el('div.railincl',
           INCLUDED(mins).map(([name, x]) =>
-            el('div.row', { style: { gap: '8px', alignItems: 'flex-start' } },
-              icon(name, 15), el('span', x))))));
+            el('div.row', { style: { gap: '12px', alignItems: 'flex-start' } },
+              icon(name, 18), el('span', x))))));
   }
 
   /* ── the Availability tab ─────────────────────────────────────────────
@@ -776,26 +779,23 @@ export async function mentorView(root, id) {
   /* Declarations, not const arrows — render() runs before this point. */
   function proofCard() {
     if (!m.wins?.length) return null;
-    return el('div.card.pad',
-      el('h2', 'Proof of impact'),
+    return psec('trend', 'Proof of impact', null,
       el('ul', { style: { margin: '10px 0 0', paddingLeft: '18px', fontSize: '13px', color: 'var(--ink2)' } },
         m.wins.map(w => el('li', { style: { marginBottom: '7px' } }, w))));
   }
 
   function careerCard() {
     if (!m.career?.length) return null;
-    return el('div.card.pad',
-      el('h2', 'Career history'),
-      el('table', { style: { marginTop: '9px' } }, el('tbody', m.career.map(([yr, co, role]) =>
-        el('tr',
-          el('td', { style: { width: '110px', color: 'var(--muted)', whiteSpace: 'nowrap' } }, yr),
-          el('td', el('b', co), el('div', { style: { fontSize: '11.5px', color: 'var(--muted)' } }, role)))))));
+    return psec('briefcase', 'Career history', null,
+      el('ol.mp-tl', m.career.map(([yr, co, role]) =>
+        el('li',
+          el('span.mp-tl-yr', yr),
+          el('div', el('b', co), el('div.mp-tl-role', role))))));
   }
 
   function quotesCard() {
     if (!m.quotes?.length) return null;
-    return el('div.card.pad',
-      el('h2', 'What founders said'),
+    return psec('message', 'What founders said', null,
       el('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' } },
         m.quotes.map(([q, who]) => el('div', {
           style: { background: 'var(--g50)', border: '1px solid var(--line2)',
@@ -1851,13 +1851,13 @@ export async function mentorView(root, id) {
   function verificationCard() {
     const rows = [['Government ID', m.idVerified], ['LinkedIn profile', m.linkedinVerified],
                   ['Company & role', m.companyVerified], ['Company revenue', m.revenueVerified]];
-    return el('div.card.pad.trustcard',
-      el('h2', 'Verification'),
-      rows.map(([label, ok]) => el('div.row', {
-        style: { padding: '7px 0', borderBottom: '1px solid var(--line2)' } },
-        el('span', { style: { color: ok ? 'var(--g600)' : '#c9cfd6', fontWeight: 800 } }, ok ? '✓' : '○'),
-        el('span', { style: { flex: 1, fontSize: '12.5px' } }, label),
-        el('span', { class: `tag ${ok ? 'g' : 'w'}` }, ok ? 'Verified' : 'Pending'))),
+    const ROW_ICON = { 'Government ID': 'check', 'LinkedIn profile': 'linkedin',
+                       'Company & role': 'briefcase', 'Company revenue': 'bars' };
+    return psec('shield', 'Verification', 'trustcard',
+      el('div.mp-ver', rows.map(([label, ok]) => el('div.mp-verrow',
+        el('span.mp-verico', icon(ROW_ICON[label], 18)),
+        el('span.grow', label),
+        el('span', { class: `mp-pill ${ok ? 'ok' : ''}` }, ok ? 'Verified' : 'Pending')))),
       /* Reliability is a record, and a mentor with no sessions has none —
          "100% on time" and "~0h reply" for somebody who has never met anyone
          are numbers with nothing behind them. */
@@ -1884,21 +1884,20 @@ export async function mentorView(root, id) {
     const status = !trust
       ? el('div.safe-status', el('span.safe-dot'), 'Checking the agreement…')
       : nda?.signed
-        ? el('div.safe-status.ok', el('span.safe-dot'),
+        ? el('div.safe-status.ok', el('span.mp-lock', icon('lock', 18)),
           el('span', el('b', `${first} signed the ${nda.title || 'Mentor NDA'}`),
             ` on ${when} (version ${nda.version}).`))
         : el('div.safe-status.wait', el('span.safe-dot'),
           el('span', el('b', `${first} has not signed the NDA yet.`),
             ' They cannot read anything you send until they do.'));
-    return el('div.card.pad.safecard',
-      el('h2', 'Confidentiality & safety'),
+    return psec('shield', 'Confidentiality & safety', 'safecard',
       status,
-      el('ul.safe-list',
+      el('ul.safe-list.mp-checks',
         (trust?.protections ?? [
           'They cannot read your brief, idea, files or meeting room until they confirm the NDA for you.',
           'Your email address is shown to them only after a meeting is confirmed.',
           'Every confirmation and every opening is recorded.',
-        ]).map(t => el('li', t))),
+        ]).map(t => el('li', el('span.mp-ck', icon('check', 11)), el('span', t)))),
       el('div.row.wrap', { style: { gap: '8px', marginTop: '12px' } },
         el('button.btn.sm', { type: 'button', onclick: openActivity }, 'Privacy & activity'),
         el('button.btn.sm.dg', { type: 'button', onclick: openReport }, 'Report misuse')));
@@ -2014,8 +2013,7 @@ export async function mentorView(root, id) {
       ['Time zone', el('span', m.tz)],
       ['Languages', el('span', (m.langs ?? []).join(', ') || '—')],
     ];
-    return el('div.card.pad.contactcard',
-      el('h2', 'Contact & profile'),
+    return psec('id', 'Contact & profile', 'contactcard',
       el('table', el('tbody', rows.map(([k, v]) => el('tr',
         el('td', { style: { color: 'var(--muted)', width: '150px' } }, k),
         el('td.tright', { style: { fontWeight: 600 } }, v))))),
@@ -2040,6 +2038,13 @@ const ACTIVITY_WORDS = {
   'report.updated': 'updated a report',
 };
 
-const heroTag = text => el('span.tag', {
-  style: { background: 'rgba(255,255,255,.16)', color: '#fff', borderColor: 'transparent' } }, text);
+const heroTag = (name, text, kind = 'n') => el(`span.mp-badge.${kind}`, icon(name, 14), text);
+
+/* One profile section: icon disc on the left, title and body on the right —
+   the sample's card shape (2 Oct 2026). */
+function psec(name, title, extra, ...body) {
+  return el(`div.card.pad.psec${extra ? '.' + extra : ''}`,
+    el('span.psec-ic', icon(name, 20)),
+    el('div.psec-body', el('h2', title), ...body));
+}
 const kv = (big, small) => el('div', el('b', big), el('span', small));

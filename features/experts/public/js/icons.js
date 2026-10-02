@@ -61,6 +61,15 @@ const P = {
   chevron:  '<path d="m6 9 6 6 6-6"/>',
   copy:     '<rect x="8" y="8" width="13" height="13" rx="2.2"/><path d="M16 8V5.2A2.2 2.2 0 0 0 13.8 3H5.2A2.2 2.2 0 0 0 3 5.2v8.6A2.2 2.2 0 0 0 5.2 16H8"/>',
   ext:      '<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v4.8a1.2 1.2 0 0 1-1.2 1.2H5.2A1.2 1.2 0 0 1 4 18.8V7.2A1.2 1.2 0 0 1 5.2 6H10"/>',
+  /* Added 2 Oct 2026 for the mentor profile (sample) — experts copy only. */
+  target:   '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.4"/><path d="M12 12 19 5M16.4 4.6v3h3"/>',
+  briefcase:'<rect x="3.4" y="7.2" width="17.2" height="12.6" rx="2.2"/><path d="M8.8 7.2V5.4a1.6 1.6 0 0 1 1.6-1.6h3.2a1.6 1.6 0 0 1 1.6 1.6v1.8M3.4 12.4h17.2"/>',
+  pin:      '<path d="M12 21s-6.6-5.6-6.6-11a6.6 6.6 0 0 1 13.2 0c0 5.4-6.6 11-6.6 11Z"/><circle cx="12" cy="10" r="2.4"/>',
+  info:     '<circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.4M12 7.8v.01"/>',
+  linkedin: '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="2.4"/><path d="M8 10.4v6M8 7.6v.01M12 16.4v-3.6a2.3 2.3 0 0 1 4.6 0v3.6M12 10.4v6"/>',
+  bars:     '<path d="M6 20v-5M12 20V9M18 20V4"/>',
+  arrowleft:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  chevright:'<path d="m9 6 6 6-6 6"/>',
 };
 
 /**
